@@ -50,7 +50,9 @@ type Event struct {
 	Type          string
 	SchemaVersion int
 	ActorID       string
+	ActorKind     string
 	OnBehalfOfID  string
+	OnBehalfKind  string
 	Subject       Subject
 	Mutation      *MutationRef
 	Payload       json.RawMessage
@@ -140,28 +142,11 @@ func validateEvent(e NewEvent) error {
 // EventsAfter returns up to limit events with seq greater than after, in
 // seq order. It is the basis of the pull feed and of sync catch-up.
 func (db *DB) EventsAfter(ctx context.Context, after int64, limit int) ([]Event, error) {
-	rows, err := db.pool.Query(ctx, `SELECT seq, id::text, type, schema_version,
-			actor_id::text, on_behalf_of_actor_id::text,
-			subject_kind, subject_id::text, coalesce(subject_project_id::text, ''),
-			mutation_name, client_mutation_id::text, payload, coalesce(visibility_scope, ''), occurred_at
-		FROM events WHERE seq > $1 ORDER BY seq LIMIT $2`, after, limit)
+	rows, err := db.pool.Query(ctx, `SELECT `+eventColumns+` FROM events e WHERE e.seq > $1 ORDER BY e.seq LIMIT $2`, after, limit)
 	if err != nil {
 		return nil, fmt.Errorf("store: read events: %w", err)
 	}
-	events, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Event, error) {
-		var e Event
-		var mutationName, clientMutationID *string
-		var payload []byte
-		err := row.Scan(&e.Seq, &e.ID, &e.Type, &e.SchemaVersion,
-			&e.ActorID, &e.OnBehalfOfID,
-			&e.Subject.Kind, &e.Subject.ID, &e.Subject.ProjectID,
-			&mutationName, &clientMutationID, &payload, &e.Visibility, &e.OccurredAt)
-		if mutationName != nil && clientMutationID != nil {
-			e.Mutation = &MutationRef{Name: *mutationName, ClientMutationID: *clientMutationID}
-		}
-		e.Payload = payload
-		return e, err
-	})
+	events, err := pgx.CollectRows(rows, scanEvent)
 	if err != nil {
 		return nil, fmt.Errorf("store: read events: %w", err)
 	}

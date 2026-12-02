@@ -244,3 +244,49 @@ func FromAgent(a store.AgentRecord) (Actor, AgentDetails) {
 	return Actor{ID: a.ActorID, Kind: "agent", DisplayName: a.DisplayName},
 		AgentDetails{OwnerActorID: a.OwnerActorID, Description: Nullable(a.Description), AutonomyLevel: a.AutonomyLevel, GrantedScopes: scopes, ModelHint: a.ModelHint}
 }
+
+// ActorRef is the ActorRef schema.
+type ActorRef struct {
+	ID   string `json:"id"`
+	Kind string `json:"kind"`
+}
+
+// EventSubject is the EventSubject schema.
+type EventSubject struct {
+	Kind string `json:"kind"`
+	ID   string `json:"id"`
+}
+
+// EventMutation names the client mutation that caused an event.
+type EventMutation struct {
+	Name             string `json:"name"`
+	ClientMutationID string `json:"client_mutation_id"`
+}
+
+// Event is the Event schema.
+type Event struct {
+	Seq           int64           `json:"seq"`
+	ID            string          `json:"id"`
+	Type          string          `json:"type"`
+	SchemaVersion int             `json:"schema_version"`
+	WorkspaceID   string          `json:"workspace_id"`
+	OccurredAt    time.Time       `json:"occurred_at"`
+	Actor         ActorRef        `json:"actor"`
+	OnBehalfOf    *ActorRef       `json:"on_behalf_of,omitempty"`
+	Subject       EventSubject    `json:"subject"`
+	Mutation      *EventMutation  `json:"mutation,omitempty"`
+	Payload       json.RawMessage `json:"payload"`
+}
+
+// FromEvent converts a stored event of a workspace.
+func FromEvent(workspaceID string, e store.Event) Event {
+	out := Event{Seq: e.Seq, ID: e.ID, Type: e.Type, SchemaVersion: e.SchemaVersion, WorkspaceID: workspaceID, OccurredAt: e.OccurredAt,
+		Actor: ActorRef{ID: e.ActorID, Kind: e.ActorKind}, Subject: EventSubject{Kind: e.Subject.Kind, ID: e.Subject.ID}, Payload: e.Payload}
+	if e.OnBehalfOfID != "" && e.OnBehalfOfID != e.ActorID {
+		out.OnBehalfOf = &ActorRef{ID: e.OnBehalfOfID, Kind: e.OnBehalfKind}
+	}
+	if e.Mutation != nil {
+		out.Mutation = &EventMutation{Name: e.Mutation.Name, ClientMutationID: e.Mutation.ClientMutationID}
+	}
+	return out
+}
