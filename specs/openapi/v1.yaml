@@ -1749,6 +1749,7 @@ components:
         - 'items:write'
         events:
         - item.deleted
+        - item.updated
         risk: high
         commutative: false
         reasons:
