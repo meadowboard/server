@@ -52,6 +52,7 @@
   "status.done": "Done",
   "status.in_progress": "In progress",
   "status.todo": "To do",
+  "search.embeddings_unavailable": "Similar items can't be found right now. An admin needs to set up an embedding model, or items are still being prepared.",
   "status.anchor_not_found": "The status to place this after isn't in this project.",
   "status.last_in_category": "Each project needs at least one status in every category.",
   "status.name_taken": "This project already has a status with that name.",

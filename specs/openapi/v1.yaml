@@ -67,6 +67,42 @@ paths:
         - $ref: '#/components/parameters/cursor'
         - $ref: '#/components/parameters/limit'
       responses: { '200': { $ref: '#/components/responses/ItemSearchResults' }, '400': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } }
+  /search/similar:
+    post:
+      operationId: findSimilarItems
+      x-meadowboard-mcp-tool: find_similar_items
+      summary: Find items whose meaning is close to an item or to a piece of text
+      description: |
+        Semantic search over item titles and bodies using the workspace's
+        embedding provider, for duplicate detection and triage. Give either
+        item_id (find items similar to it, excluding itself) or text (for
+        example a new forge issue before it becomes an item). Results are the
+        closest items first, with a score from 0 to 1, and include only items
+        the caller may see. Fails with search.embeddings_unavailable (409) when
+        the workspace has no embedding provider or items are still being
+        embedded for a new model. The text is sent to the configured provider
+        and is not stored.
+      tags: [items]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                item_id: { type: string, format: uuid }
+                text: { type: string, minLength: 1, maxLength: 20000 }
+                project: { type: string, format: uuid, description: 'Only items of this project' }
+                include_closed: { type: boolean, default: true, description: 'Include items in done and cancelled statuses' }
+                min_score: { type: number, minimum: 0, maximum: 1, default: 0.75 }
+                limit: { type: integer, minimum: 1, maximum: 50, default: 10 }
+      responses:
+        '200': { description: Similar items, content: { application/json: { schema: { type: object, required: [results, model], properties: { results: { type: array, items: { $ref: '#/components/schemas/SimilarItem' } }, model: { type: string, description: 'The embedding model id that produced the scores. Scores from different models are not comparable.' } } } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
   /items/{itemId}:
     get: { operationId: getItem, x-meadowboard-mcp-tool: get_item, summary: 'Get an item with its links and attachments', tags: [items], parameters: [ { $ref: '#/components/parameters/itemId' } ], responses: { '200': { $ref: '#/components/responses/ItemDetail' }, '404': { $ref: '#/components/responses/Problem' } } }
   /items/{itemId}/comments:
@@ -330,6 +366,12 @@ components:
         created_by_actor_id: { type: string, format: uuid }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+    SimilarItem:
+      type: object
+      required: [item, score]
+      properties:
+        item: { $ref: '#/components/schemas/Item' }
+        score: { type: number, minimum: 0, maximum: 1, description: 'Cosine similarity mapped to 0..1; higher is closer' }
     CustomFieldValue:
       type: [string, number, boolean, 'null']
       description: 'A custom field value. Its type follows the field in the app manifest: string, url, date (YYYY-MM-DD) and enum are strings, number is a number and boolean is a boolean.'
