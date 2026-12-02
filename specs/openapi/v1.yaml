@@ -10,6 +10,8 @@ info:
     agents and apps alike. There are no private endpoints.
     Every write is a named mutation (see specs/mutations-and-sync.md) and
     every change produces audited events (see specs/events.md).
+    Request, pagination, rate limit and deprecation rules are in
+    specs/api-conventions.md.
 servers:
   - url: https://{workspace}.meadowboard.com/v1
     variables:
