@@ -13,6 +13,9 @@ import (
 func Handlers() map[string]Handler {
 	return map[string]Handler{
 		"createProject": createProject,
+		"createItem":    createItem,
+		"setStatus":     setStatus,
+		"assign":        assign,
 	}
 }
 

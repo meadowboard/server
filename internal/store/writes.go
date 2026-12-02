@@ -2,8 +2,12 @@ package store
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"strings"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // The inserts below write rows only. Callers append the matching events in
@@ -122,4 +126,130 @@ func (tx *Tx) InsertAttachment(ctx context.Context, a Attachment) error {
 		return fmt.Errorf("store: insert attachment: %w", err)
 	}
 	return nil
+}
+
+// LockItem returns an item the viewer can see and locks its row until the
+// transaction ends, or ErrNotFound.
+func (tx *Tx) LockItem(ctx context.Context, v Viewer, id string) (Item, error) {
+	q := newVisibility(v, id)
+	it, err := scanItem(tx.tx.QueryRow(ctx, `SELECT `+itemColumns+` FROM items i JOIN projects p ON p.id = i.project_id
+		WHERE i.id = $1 AND `+q.item("i", "p")+` FOR UPDATE OF i`, q.args...))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Item{}, ErrNotFound
+	}
+	if err != nil {
+		return Item{}, fmt.Errorf("store: lock item: %w", err)
+	}
+	return it, nil
+}
+
+// LockProject returns a project the viewer can see and locks its row
+// until the transaction ends, or ErrNotFound.
+func (tx *Tx) LockProject(ctx context.Context, v Viewer, id string) (Project, error) {
+	q := newVisibility(v, id)
+	p, err := scanProject(tx.tx.QueryRow(ctx, `SELECT `+projectColumns+` FROM projects p WHERE p.id = $1 AND `+q.project("p")+` FOR UPDATE`, q.args...))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Project{}, ErrNotFound
+	}
+	if err != nil {
+		return Project{}, fmt.Errorf("store: lock project: %w", err)
+	}
+	return p, nil
+}
+
+// ItemChanges are the fields of an item to change. Nil fields stay.
+type ItemChanges struct {
+	StatusID        *string
+	AssigneeActorID **string // a nil inner pointer clears the assignee
+}
+
+// UpdateItem applies changes to an item, bumps its version and returns
+// the new version.
+func (tx *Tx) UpdateItem(ctx context.Context, id string, c ItemChanges, at time.Time) (int64, error) {
+	sets := []string{"updated_at = $2", "version = version + 1"}
+	args := []any{id, at}
+	if c.StatusID != nil {
+		args = append(args, *c.StatusID)
+		sets = append(sets, fmt.Sprintf("status_id = $%d", len(args)))
+	}
+	if c.AssigneeActorID != nil {
+		args = append(args, *c.AssigneeActorID)
+		sets = append(sets, fmt.Sprintf("assignee_actor_id = $%d", len(args)))
+	}
+	var version int64
+	err := tx.tx.QueryRow(ctx, `UPDATE items SET `+strings.Join(sets, ", ")+` WHERE id = $1 RETURNING version`, args...).Scan(&version)
+	if err != nil {
+		return 0, fmt.Errorf("store: update item: %w", err)
+	}
+	return version, nil
+}
+
+// StatusProject returns the project a status belongs to. ok is false when the status does not exist.
+func (tx *Tx) StatusProject(ctx context.Context, statusID string) (projectID string, ok bool, err error) {
+	err = tx.tx.QueryRow(ctx, `SELECT project_id::text FROM statuses WHERE id = $1`, statusID).Scan(&projectID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, fmt.Errorf("store: status project: %w", err)
+	}
+	return projectID, true, nil
+}
+
+// FirstStatusInCategory returns the id of the project's first status (by
+// position) in category, or "" when it has none.
+func (tx *Tx) FirstStatusInCategory(ctx context.Context, projectID, category string) (string, error) {
+	var id string
+	err := tx.tx.QueryRow(ctx, `SELECT id::text FROM statuses WHERE project_id = $1 AND category = $2 ORDER BY position, id LIMIT 1`, projectID, category).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("store: first status: %w", err)
+	}
+	return id, nil
+}
+
+// ProjectOfEntity returns the project of a label or cycle, and whether it
+// exists. table is labels or cycles.
+func (tx *Tx) ProjectOfEntity(ctx context.Context, table, id string) (string, bool, error) {
+	if table != "labels" && table != "cycles" {
+		return "", false, fmt.Errorf("store: ProjectOfEntity: unknown table %q", table)
+	}
+	var projectID string
+	err := tx.tx.QueryRow(ctx, `SELECT project_id::text FROM `+table+` WHERE id = $1`, id).Scan(&projectID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", false, nil
+	}
+	if err != nil {
+		return "", false, fmt.Errorf("store: project of %s: %w", table, err)
+	}
+	return projectID, true, nil
+}
+
+// LastRank returns the greatest rank in a project, or "" when it has no
+// items.
+func (tx *Tx) LastRank(ctx context.Context, projectID string) (string, error) {
+	var r *string
+	if err := tx.tx.QueryRow(ctx, `SELECT max(rank) FROM items WHERE project_id = $1`, projectID).Scan(&r); err != nil {
+		return "", fmt.Errorf("store: last rank: %w", err)
+	}
+	if r == nil {
+		return "", nil
+	}
+	return *r, nil
+}
+
+// ItemFieldChangedSince reports whether an item.updated event changed field
+// on the item after version base. It answers the three-way check of
+// non-commutative mutations.
+func (tx *Tx) ItemFieldChangedSince(ctx context.Context, itemID string, base int64, field string) (bool, error) {
+	var changed bool
+	err := tx.tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM events
+		WHERE subject_kind = 'item' AND subject_id = $1 AND type = 'item.updated'
+		AND (payload->>'version')::bigint > $2 AND payload->'changes' ? $3)`, itemID, base, field).Scan(&changed)
+	if err != nil {
+		return false, fmt.Errorf("store: item field changed: %w", err)
+	}
+	return changed, nil
 }
