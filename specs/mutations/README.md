@@ -24,6 +24,7 @@ Each mutation also has a page here (`<name>.md`) with its permissions, validatio
 | [`setStatus`](setStatus.md) | `items:write` | `item.updated` | no |
 | [`assign`](assign.md) | `items:write` | `item.updated` | no |
 | [`addLabel`](addLabel.md) / [`removeLabel`](removeLabel.md) | `items:write` | `item.updated` | yes |
+| [`setCustomFieldValue`](setCustomFieldValue.md) | `items:write` | `item.updated` | no, per field |
 | [`linkItems`](linkItems.md) / [`unlinkItems`](unlinkItems.md) | `items:write` | `item.link_added` / `item.link_removed` | yes |
 | [`moveItem`](moveItem.md) | `items:write` | `item.updated` | no |
 | [`deleteItem`](deleteItem.md) | `items:write` | `item.deleted` | no |
@@ -67,7 +68,7 @@ Each mutation also has a page here (`<name>.md`) with its permissions, validatio
 
 ## Autonomy
 
-Each mutation has a risk level, `low` or `high`, in `x-meadowboard-mutation.risk` and on its page. Low-risk mutations add or remove things that are easy to see and undo: `createItem`, labels, links, comments, attachments and `createProposal`. Everything else is high risk.
+Each mutation has a risk level, `low` or `high`, in `x-meadowboard-mutation.risk` and on its page. Low-risk mutations add or remove things that are easy to see and undo: `createItem`, labels, custom field values, links, comments, attachments and `createProposal`. Everything else is high risk.
 
 When an agent submits a mutation it has the scope for, its `autonomy_level` decides what happens:
 
