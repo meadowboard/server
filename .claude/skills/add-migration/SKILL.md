@@ -15,7 +15,7 @@ Migrations always need the maintainer's review (AGENTS.md section 8). Open the P
 ## Rules
 
 - One migration per logical change, forward-only, numbered in sequence. No down migrations; fix forward.
-- Must run on Postgres 17 and the latest release. Use portable SQL; Postgres-specific features only behind named store methods.
+- Must run on Postgres 16 (the minimum) and the latest release. Use portable SQL; Postgres-specific features only behind named store methods.
 - Must be safe on a live database with many workspaces:
   - Add columns as nullable or with a constant default; backfill in a separate job, then add constraints.
   - Create indexes `CONCURRENTLY` (in their own migration, outside a transaction).
