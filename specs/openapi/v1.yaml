@@ -2944,7 +2944,7 @@ components:
           type:
           - string
           - 'null'
-          description: Message key of a default status; null when the status has a custom name.
+          description: 'Message key of a default status (status.backlog, status.todo, status.in_progress, status.done or status.cancelled; see specs/data-model.md); null when the status has a custom name. Clients that do not know a key show it through their fallback catalogue.'
         name:
           type:
           - string
