@@ -59,8 +59,8 @@ func TestItemRank_ExistingItemsGetARankAndTheIndexIsBuilt(t *testing.T) {
 	}
 
 	var rank string
-	if err := db.pool.QueryRow(ctx, `SELECT rank FROM items`).Scan(&rank); err != nil || rank != "U" {
-		t.Fatalf("existing item rank = %q, %v; want U", rank, err)
+	if err := db.pool.QueryRow(ctx, `SELECT rank FROM items`).Scan(&rank); err != nil || rank != "a0" {
+		t.Fatalf("existing item rank = %q, %v; want a0", rank, err)
 	}
 	var scopes []string
 	if err := db.pool.QueryRow(ctx, `SELECT granted_scopes FROM agents`).Scan(&scopes); err != nil || len(scopes) != 0 {
@@ -86,7 +86,6 @@ func TestItemRank_Constraints(t *testing.T) {
 	}{
 		{"missing", nil, "23502"},
 		{"empty", "", "23514"},
-		{"trailing zero", "U0", "23514"},
 		{"outside base 62", "U-", "23514"},
 		{"valid", "a1", ""},
 	}
