@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -115,22 +116,111 @@ type ItemCursor struct {
 	Number int
 }
 
+// ItemFilter narrows ListItems. Empty fields don't filter.
+type ItemFilter struct {
+	StatusID       string
+	StatusCategory string
+	AssigneeID     string
+	LabelID        string
+	CycleID        string
+}
+
 // ListItems returns up to limit items of a project that the viewer can
 // see, in rank order, starting after the cursor (nil for the start).
-func (db *DB) ListItems(ctx context.Context, v Viewer, projectID string, after *ItemCursor, limit int) ([]Item, error) {
+func (db *DB) ListItems(ctx context.Context, v Viewer, projectID string, f ItemFilter, after *ItemCursor, limit int) ([]Item, error) {
 	if after == nil {
 		after = &ItemCursor{}
 	}
 	q := newVisibility(v, projectID, after.Rank, after.Number, limit)
+	where := []string{`i.project_id = $1`, `(i.rank, i.number) > ($2::text COLLATE "C", $3)`, q.item("i", "p")}
+	if f.StatusID != "" {
+		where = append(where, "i.status_id = "+q.arg(f.StatusID)+"::uuid")
+	}
+	if f.StatusCategory != "" {
+		where = append(where, "EXISTS (SELECT 1 FROM statuses s WHERE s.id = i.status_id AND s.category = "+q.arg(f.StatusCategory)+")")
+	}
+	if f.AssigneeID != "" {
+		where = append(where, "i.assignee_actor_id = "+q.arg(f.AssigneeID)+"::uuid")
+	}
+	if f.LabelID != "" {
+		where = append(where, "EXISTS (SELECT 1 FROM item_labels il WHERE il.item_id = i.id AND il.label_id = "+q.arg(f.LabelID)+"::uuid)")
+	}
+	if f.CycleID != "" {
+		where = append(where, "i.cycle_id = "+q.arg(f.CycleID)+"::uuid")
+	}
 	rows, err := db.pool.Query(ctx, `SELECT `+itemColumns+` FROM items i JOIN projects p ON p.id = i.project_id
-		WHERE i.project_id = $1 AND (i.rank, i.number) > ($2::text COLLATE "C", $3) AND `+q.item("i", "p")+`
-		ORDER BY i.rank, i.number LIMIT $4`, q.args...)
+		WHERE `+strings.Join(where, " AND ")+` ORDER BY i.rank, i.number LIMIT $4`, q.args...)
 	if err != nil {
 		return nil, fmt.Errorf("store: list items: %w", err)
 	}
 	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (Item, error) { return scanItem(r) })
 	if err != nil {
 		return nil, fmt.Errorf("store: list items: %w", err)
+	}
+	return out, nil
+}
+
+// ItemLink is a directed link between two items.
+type ItemLink struct {
+	FromItemID string
+	ToItemID   string
+	Kind       string // blocks, relates or duplicates
+}
+
+// ListItemLinks returns the links from and to an item where the viewer can
+// see both items. The caller has checked that the viewer can see the item.
+func (db *DB) ListItemLinks(ctx context.Context, v Viewer, itemID string) ([]ItemLink, error) {
+	q := newVisibility(v, itemID)
+	rows, err := db.pool.Query(ctx, `SELECT l.from_item_id::text, l.to_item_id::text, l.kind FROM item_links l
+		JOIN items a ON a.id = l.from_item_id JOIN projects pa ON pa.id = a.project_id
+		JOIN items b ON b.id = l.to_item_id JOIN projects pb ON pb.id = b.project_id
+		WHERE (l.from_item_id = $1 OR l.to_item_id = $1) AND `+q.item("a", "pa")+` AND `+q.item("b", "pb")+`
+		ORDER BY l.created_at, l.from_item_id, l.to_item_id, l.kind`, q.args...)
+	if err != nil {
+		return nil, fmt.Errorf("store: list item links: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (ItemLink, error) {
+		var l ItemLink
+		err := r.Scan(&l.FromItemID, &l.ToItemID, &l.Kind)
+		return l, err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("store: list item links: %w", err)
+	}
+	return out, nil
+}
+
+// Attachment is a link to an external file on an item.
+type Attachment struct {
+	ID               string
+	ItemID           string
+	URL              string
+	Name             string
+	MIMEType         *string
+	PreviewURL       *string
+	SourceAppActorID *string
+	CreatedBy        string
+	CreatedAt        time.Time
+}
+
+// ListAttachments returns an item's attachments, oldest first, when the
+// viewer can see the item.
+func (db *DB) ListAttachments(ctx context.Context, v Viewer, itemID string) ([]Attachment, error) {
+	q := newVisibility(v, itemID)
+	rows, err := db.pool.Query(ctx, `SELECT a.id::text, a.item_id::text, a.url, a.name, a.mime_type, a.preview_url, a.source_app_actor_id::text,
+			a.created_by::text, a.created_at
+		FROM attachments a JOIN items i ON i.id = a.item_id JOIN projects p ON p.id = i.project_id
+		WHERE a.item_id = $1 AND `+q.item("i", "p")+` ORDER BY a.created_at, a.id`, q.args...)
+	if err != nil {
+		return nil, fmt.Errorf("store: list attachments: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (Attachment, error) {
+		var a Attachment
+		err := r.Scan(&a.ID, &a.ItemID, &a.URL, &a.Name, &a.MIMEType, &a.PreviewURL, &a.SourceAppActorID, &a.CreatedBy, &a.CreatedAt)
+		return a, err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("store: list attachments: %w", err)
 	}
 	return out, nil
 }

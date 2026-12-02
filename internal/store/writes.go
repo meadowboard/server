@@ -71,3 +71,55 @@ func (tx *Tx) SetProjectArchived(ctx context.Context, id string, at *time.Time, 
 	}
 	return nil
 }
+
+// TakeItemNumber returns the next item number of a project and advances
+// the project's sequence. It locks the project row until the transaction
+// ends, so numbers never repeat.
+func (tx *Tx) TakeItemNumber(ctx context.Context, projectID string) (int, error) {
+	var n int
+	err := tx.tx.QueryRow(ctx, `UPDATE projects SET next_item_number = next_item_number + 1 WHERE id = $1 RETURNING next_item_number - 1`, projectID).Scan(&n)
+	if err != nil {
+		return 0, fmt.Errorf("store: take item number: %w", err)
+	}
+	return n, nil
+}
+
+// InsertItem adds an item with its labels. CreatedAt is also its
+// UpdatedAt, and its version is 1.
+func (tx *Tx) InsertItem(ctx context.Context, it Item) error {
+	_, err := tx.tx.Exec(ctx, `INSERT INTO items (id, project_id, number, title, body_md, status_id, priority, assignee_actor_id, cycle_id,
+			parent_item_id, rank, confidential, embargo_until, created_by, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $15)`,
+		it.ID, it.ProjectID, it.Number, it.Title, it.BodyMD, it.StatusID, it.Priority, nullIfEmpty(it.AssigneeActorID), nullIfEmpty(it.CycleID),
+		nullIfEmpty(it.ParentItemID), it.Rank, it.Confidential, it.EmbargoUntil, it.CreatedBy, it.CreatedAt)
+	if err != nil {
+		return fmt.Errorf("store: insert item: %w", err)
+	}
+	for _, l := range it.LabelIDs {
+		if _, err := tx.tx.Exec(ctx, `INSERT INTO item_labels (item_id, label_id, created_at) VALUES ($1, $2, $3)`, it.ID, l, it.CreatedAt); err != nil {
+			return fmt.Errorf("store: insert item label: %w", err)
+		}
+	}
+	return nil
+}
+
+// InsertItemLink links two items.
+func (tx *Tx) InsertItemLink(ctx context.Context, l ItemLink, at time.Time) error {
+	_, err := tx.tx.Exec(ctx, `INSERT INTO item_links (from_item_id, to_item_id, kind, created_at) VALUES ($1, $2, $3, $4)`,
+		l.FromItemID, l.ToItemID, l.Kind, at)
+	if err != nil {
+		return fmt.Errorf("store: insert item link: %w", err)
+	}
+	return nil
+}
+
+// InsertAttachment adds an attachment to an item.
+func (tx *Tx) InsertAttachment(ctx context.Context, a Attachment) error {
+	_, err := tx.tx.Exec(ctx, `INSERT INTO attachments (id, item_id, source_app_actor_id, url, name, mime_type, preview_url, created_by, created_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+		a.ID, a.ItemID, a.SourceAppActorID, a.URL, a.Name, a.MIMEType, a.PreviewURL, a.CreatedBy, a.CreatedAt)
+	if err != nil {
+		return fmt.Errorf("store: insert attachment: %w", err)
+	}
+	return nil
+}

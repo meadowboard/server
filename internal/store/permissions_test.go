@@ -177,7 +177,7 @@ func TestPermissions_Items(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			var listed []string
 			for _, project := range []string{permPublic, permWorkspace, permPrivate} {
-				items, err := db.ListItems(ctx, tt.viewer, project, nil, 100)
+				items, err := db.ListItems(ctx, tt.viewer, project, ItemFilter{}, nil, 100)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -216,7 +216,7 @@ func TestListItems_PagesInRankOrder(t *testing.T) {
 	var got []int
 	var after *ItemCursor
 	for {
-		page, err := db.ListItems(ctx, v, projectA, after, 1)
+		page, err := db.ListItems(ctx, v, projectA, ItemFilter{}, after, 1)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -228,5 +228,94 @@ func TestListItems_PagesInRankOrder(t *testing.T) {
 	}
 	if want := []int{2, 3, 4, 1}; !slices.Equal(got, want) {
 		t.Fatalf("numbers in order = %v, want %v", got, want)
+	}
+}
+
+func TestPermissions_LinksAndAttachments(t *testing.T) {
+	ctx := context.Background()
+	db := permissionsDB(t)
+	err := db.InTx(ctx, func(tx *Tx) error {
+		for _, l := range []ItemLink{
+			{FromItemID: permItems["ws1"], ToItemID: permItems["ws2"], Kind: "blocks"},
+			{FromItemID: permItems["pub1"], ToItemID: permItems["ws1"], Kind: "relates"},
+		} {
+			if err := tx.InsertItemLink(ctx, l, testTime); err != nil {
+				return err
+			}
+		}
+		return tx.InsertAttachment(ctx, Attachment{ID: "0193a5e0-0000-7000-8000-0000000e0501", ItemID: permItems["ws2"], URL: "https://example.com/spec.pdf", Name: "spec.pdf", CreatedBy: permAdmin, CreatedAt: testTime})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	links := func(v Viewer, item string) []string {
+		t.Helper()
+		ls, err := db.ListItemLinks(ctx, v, permItems[item])
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out []string
+		for _, l := range ls {
+			out = append(out, l.Kind)
+		}
+		return out
+	}
+	admin, member, guest := session(permAdmin, "admin"), session(permMember, "member"), session(permGuest, "guest")
+	if got := links(admin, "ws1"); !slices.Equal(got, []string{"relates", "blocks"}) {
+		t.Fatalf("admin links of ws1 = %v", got)
+	}
+	if got := links(member, "ws1"); !slices.Equal(got, []string{"relates"}) {
+		t.Fatalf("member links of ws1 = %v, want only the link to the public item", got)
+	}
+	if got := links(guest, "pub1"); len(got) != 0 {
+		t.Fatalf("guest links of pub1 = %v, want none: the linked item is in a project the guest can't see", got)
+	}
+	for _, tt := range []struct {
+		v    Viewer
+		want int
+	}{{admin, 1}, {member, 0}} {
+		as, err := db.ListAttachments(ctx, tt.v, permItems["ws2"])
+		if err != nil || len(as) != tt.want {
+			t.Fatalf("ListAttachments(ws2) for %s = %d, %v; want %d", tt.v.Role, len(as), err, tt.want)
+		}
+	}
+}
+
+func TestListItems_Filters(t *testing.T) {
+	ctx := context.Background()
+	db := permissionsDB(t)
+	v := session(permAdmin, "admin")
+	const label, cycle, doneStatus = "0193a5e0-0000-7000-8000-0000000e0601", "0193a5e0-0000-7000-8000-0000000e0602", "0193a5e0-0000-7000-8000-0000000e0603"
+	doneKey := "status.done"
+	err := db.InTx(ctx, func(tx *Tx) error {
+		if err := tx.InsertLabel(ctx, Label{ID: label, ProjectID: permWorkspace, Name: "Bug", ColorToken: "red"}, testTime); err != nil {
+			return err
+		}
+		if err := tx.InsertCycle(ctx, Cycle{ID: cycle, ProjectID: permWorkspace, Name: "W1", StartsOn: testTime, EndsOn: testTime}, testTime); err != nil {
+			return err
+		}
+		if err := tx.InsertStatus(ctx, Status{ID: doneStatus, ProjectID: permWorkspace, NameKey: &doneKey, Category: "done", Position: 2}, testTime); err != nil {
+			return err
+		}
+		n, err := tx.TakeItemNumber(ctx, permWorkspace)
+		if err != nil {
+			return err
+		}
+		return tx.InsertItem(ctx, Item{ID: "0193a5e0-0000-7000-8000-0000000e0611", ProjectID: permWorkspace, Number: n, Title: "filtered", StatusID: doneStatus,
+			AssigneeActorID: permMember, CycleID: cycle, Rank: "a5", LabelIDs: []string{label}, CreatedBy: permAdmin, CreatedAt: testTime})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range []ItemFilter{{StatusID: doneStatus}, {StatusCategory: "done"}, {LabelID: label}, {CycleID: cycle}, {AssigneeID: permMember, LabelID: label}} {
+		items, err := db.ListItems(ctx, v, permWorkspace, f, nil, 100)
+		if err != nil || len(items) != 1 || items[0].Title != "filtered" || !slices.Equal(items[0].LabelIDs, []string{label}) {
+			t.Fatalf("ListItems(%+v) = %+v, %v", f, items, err)
+		}
+	}
+	// The assignee filter alone also matches ws3, which is assigned to the member.
+	items, err := db.ListItems(ctx, v, permWorkspace, ItemFilter{AssigneeID: permMember}, nil, 100)
+	if err != nil || len(items) != 2 {
+		t.Fatalf("ListItems(assignee) = %d items, %v; want 2", len(items), err)
 	}
 }

@@ -15,7 +15,7 @@ const (
 	maxLimit     = 200
 )
 
-var errBadPaging = errors.New("api: invalid cursor or limit")
+var errBadPaging = errors.New("api: invalid query parameter")
 
 // paging reads the cursor and limit query parameters. The cursor is
 // decoded into after, which is left untouched when there is no cursor.
