@@ -9,7 +9,7 @@ The args of every mutation are a JSON Schema in `specs/openapi/v1.yaml` (OpenAPI
 | Component | Contents |
 |---|---|
 | `Mutation` | A `oneOf` over every mutation, discriminated by `name`. This is the request body of `submitMutation`. |
-| `<Name>Mutation` | One mutation: `MutationEnvelope` plus a fixed `name`, the supported `version`s and its `args`. Carries `x-meadowboard-mutation` with its `scopes`, `events`, `risk` and whether it is `commutative` (always present; `false` for mutations that create). |
+| `<Name>Mutation` | One mutation: `MutationEnvelope` plus a fixed `name`, the supported `version`s and its `args`. Carries `x-meadowboard-mutation` with its `scopes`, `events`, `risk`, whether it is `commutative` (`false` for mutations that create), whether it is `proposable`, and the actor kinds that may submit it (`actors`). All six are always present. |
 | `<Name>Args` | The args of one mutation, e.g. `SetStatusArgs`. Unknown fields are rejected. |
 | `MutationEnvelope`, `MutationBase`, `Evidence`, `MutationName` | The shared envelope fields. |
 
@@ -93,5 +93,7 @@ Every mutation can be rejected with these `reason_key`s, in addition to the ones
 | `permission.denied` | The actor has the scopes but not the permission for this entity (for example a guest on a private project). |
 | `project.archived` | The mutation would change an archived project or anything in it (only `unarchiveProject` is allowed). |
 | `<kind>.not_found` | A referenced entity (`item`, `project`, `status`, `label`, `cycle`, `comment`, `attachment`, `proposal`) does not exist or is not visible to the actor. |
+
+Over HTTP (`POST /v1/mutations`) a rejection is an RFC 9457 problem document with the `reason_key`: `400` for the `mutation.*` reasons and `project.archived`, `403` for permission reasons, `404` for `<kind>.not_found` and `422` for other validation reasons. On the sync socket it is a `result` with status `rejected`. Either way, resending the mutation gives the same answer.
 
 `conflict` is a result status, not a rejection: the result then carries the current values of the conflicting fields in `current`.

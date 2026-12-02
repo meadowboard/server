@@ -69,7 +69,7 @@ Tool annotations:
 |---|---|
 | `applied`, `proposed` | `false` |
 | `conflict` | `true`; `structuredContent.current` holds the current values, so the agent can re-read and retry with a new `base_item_version` |
-| `rejected` | `true`; the `reason_key` says why |
+| `rejected` (a problem document from the API) | `true`; `structuredContent` is a `MutationResult` with status `rejected` and the problem's `reason_key` |
 
 Invalid arguments are also a tool result with `isError: true` and `reason_key` `mutation.args_invalid`, not a JSON-RPC error, so the model can correct itself. JSON-RPC errors are reserved for protocol problems such as an unknown tool name.
 
