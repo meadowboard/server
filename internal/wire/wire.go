@@ -253,8 +253,10 @@ type ActorRef struct {
 
 // EventSubject is the EventSubject schema.
 type EventSubject struct {
-	Kind string `json:"kind"`
-	ID   string `json:"id"`
+	Kind      string `json:"kind"`
+	ID        string `json:"id"`
+	ProjectID string `json:"project_id,omitempty"`
+	ItemID    string `json:"item_id,omitempty"`
 }
 
 // EventMutation names the client mutation that caused an event.
@@ -281,7 +283,7 @@ type Event struct {
 // FromEvent converts a stored event of a workspace.
 func FromEvent(workspaceID string, e store.Event) Event {
 	out := Event{Seq: e.Seq, ID: e.ID, Type: e.Type, SchemaVersion: e.SchemaVersion, WorkspaceID: workspaceID, OccurredAt: e.OccurredAt,
-		Actor: ActorRef{ID: e.ActorID, Kind: e.ActorKind}, Subject: EventSubject{Kind: e.Subject.Kind, ID: e.Subject.ID}, Payload: e.Payload}
+		Actor: ActorRef{ID: e.ActorID, Kind: e.ActorKind}, Subject: EventSubject{Kind: e.Subject.Kind, ID: e.Subject.ID, ProjectID: e.Subject.ProjectID, ItemID: e.SubjectItemID}, Payload: e.Payload}
 	if e.OnBehalfOfID != "" && e.OnBehalfOfID != e.ActorID {
 		out.OnBehalfOf = &ActorRef{ID: e.OnBehalfOfID, Kind: e.OnBehalfKind}
 	}

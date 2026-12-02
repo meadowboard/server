@@ -12,7 +12,10 @@ const eventColumns = `e.seq, e.id::text, e.type, e.schema_version,
 	e.actor_id::text, (SELECT a.kind FROM actors a WHERE a.id = e.actor_id),
 	e.on_behalf_of_actor_id::text, (SELECT a.kind FROM actors a WHERE a.id = e.on_behalf_of_actor_id),
 	e.subject_kind, e.subject_id::text, coalesce(e.subject_project_id::text, ''),
-	e.mutation_name, e.client_mutation_id::text, e.payload, coalesce(e.visibility_scope, ''), e.occurred_at`
+	e.mutation_name, e.client_mutation_id::text, e.payload, coalesce(e.visibility_scope, ''), e.occurred_at,
+	CASE WHEN e.subject_kind IN ('comment', 'attachment') THEN coalesce((SELECT coalesce(c.payload->'comment', c.payload->'attachment')->>'item_id'
+		FROM events c WHERE c.subject_kind = e.subject_kind AND c.subject_id = e.subject_id AND c.type IN ('comment.created', 'attachment.added') LIMIT 1), '')
+	ELSE '' END`
 
 func scanEvent(row pgx.CollectableRow) (Event, error) {
 	var e Event
@@ -21,7 +24,7 @@ func scanEvent(row pgx.CollectableRow) (Event, error) {
 	err := row.Scan(&e.Seq, &e.ID, &e.Type, &e.SchemaVersion,
 		&e.ActorID, &e.ActorKind, &e.OnBehalfOfID, &e.OnBehalfKind,
 		&e.Subject.Kind, &e.Subject.ID, &e.Subject.ProjectID,
-		&mutationName, &clientMutationID, &payload, &e.Visibility, &e.OccurredAt)
+		&mutationName, &clientMutationID, &payload, &e.Visibility, &e.OccurredAt, &e.SubjectItemID)
 	if mutationName != nil && clientMutationID != nil {
 		e.Mutation = &MutationRef{Name: *mutationName, ClientMutationID: *clientMutationID}
 	}

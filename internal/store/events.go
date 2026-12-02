@@ -64,6 +64,7 @@ type Event struct {
 	OnBehalfOfID  string
 	OnBehalfKind  string
 	Subject       Subject
+	SubjectItemID string // the item of a comment or attachment subject
 	Mutation      *MutationRef
 	Payload       json.RawMessage
 	Visibility    string

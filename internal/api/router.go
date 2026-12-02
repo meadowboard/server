@@ -44,6 +44,7 @@ func New(opts Options) *API {
 	a.HandleAuthenticated("GET /v1/agents", http.HandlerFunc(a.listAgents))
 	a.HandleAuthenticated("GET /v1/agents/{agentId}", http.HandlerFunc(a.getAgent))
 	a.HandleAuthenticated("POST /v1/agents/{agentId}/client-secret", http.HandlerFunc(a.createAgentClientSecret))
+	a.HandleAuthenticated("GET /v1/sync/events", http.HandlerFunc(a.syncEvents))
 	a.HandleAuthenticated("POST /v1/mutations", http.HandlerFunc(a.submitMutation))
 	return a
 }
