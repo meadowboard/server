@@ -1,0 +1,124 @@
+package store
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+)
+
+// AgentRecord is an agent actor with its details, as agent management
+// mutations read it.
+type AgentRecord struct {
+	Agent
+	DisplayName string
+	Status      string // active or disabled
+	ModelHint   *string
+}
+
+// LockAgent locks an agent for update and returns it, or ErrNotFound when
+// the actor doesn't exist or isn't an agent.
+func (tx *Tx) LockAgent(ctx context.Context, actorID string) (AgentRecord, error) {
+	var a AgentRecord
+	err := tx.tx.QueryRow(ctx, `SELECT g.actor_id::text, g.owner_actor_id::text, g.description, g.autonomy_level, g.granted_scopes,
+			g.model_hint, a.display_name, a.status
+		FROM agents g JOIN actors a ON a.id = g.actor_id
+		WHERE g.actor_id = $1 FOR UPDATE OF g, a`, actorID).
+		Scan(&a.ActorID, &a.OwnerActorID, &a.Description, &a.AutonomyLevel, &a.GrantedScopes, &a.ModelHint, &a.DisplayName, &a.Status)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return AgentRecord{}, ErrNotFound
+	}
+	if err != nil {
+		return AgentRecord{}, fmt.Errorf("store: lock agent: %w", err)
+	}
+	return a, nil
+}
+
+// InsertAgentRecord adds an agent actor with its details. The caller
+// appends the matching actor.created event in the same transaction.
+func (tx *Tx) InsertAgentRecord(ctx context.Context, a AgentRecord, at time.Time) error {
+	if err := tx.InsertActor(ctx, Actor{ID: a.ActorID, Kind: "agent", DisplayName: a.DisplayName, Status: "active"}, at); err != nil {
+		return err
+	}
+	if err := tx.InsertAgent(ctx, a.Agent, at); err != nil {
+		return err
+	}
+	if a.ModelHint != nil {
+		if _, err := tx.tx.Exec(ctx, `UPDATE agents SET model_hint = $2 WHERE actor_id = $1`, a.ActorID, *a.ModelHint); err != nil {
+			return fmt.Errorf("store: set agent model hint: %w", err)
+		}
+	}
+	return nil
+}
+
+// UpdateAgentRecord writes an agent's name and details. The caller appends
+// the matching agent.updated event in the same transaction.
+func (tx *Tx) UpdateAgentRecord(ctx context.Context, a AgentRecord, at time.Time) error {
+	scopes := a.GrantedScopes
+	if scopes == nil {
+		scopes = []string{}
+	}
+	if _, err := tx.tx.Exec(ctx, `UPDATE actors SET display_name = $2, updated_at = $3 WHERE id = $1`, a.ActorID, a.DisplayName, at); err != nil {
+		return fmt.Errorf("store: update agent actor: %w", err)
+	}
+	_, err := tx.tx.Exec(ctx, `UPDATE agents SET owner_actor_id = $2, description = $3, autonomy_level = $4, granted_scopes = $5,
+			model_hint = $6, updated_at = $7, version = version + 1
+		WHERE actor_id = $1`, a.ActorID, a.OwnerActorID, a.Description, a.AutonomyLevel, scopes, a.ModelHint, at)
+	if err != nil {
+		return fmt.Errorf("store: update agent: %w", err)
+	}
+	return nil
+}
+
+// RevokeTokens revokes an actor's live tokens and returns their ids. With
+// keepScopes set, only tokens carrying a scope outside it are revoked;
+// with nil, every token is. The caller appends a token.revoked event for
+// each id in the same transaction.
+func (tx *Tx) RevokeTokens(ctx context.Context, actorID string, keepScopes []string, at time.Time) ([]string, error) {
+	query := `UPDATE tokens SET revoked_at = $2
+		WHERE actor_id = $1 AND revoked_at IS NULL AND expires_at > $2`
+	args := []any{actorID, at}
+	if keepScopes != nil {
+		query += ` AND NOT (scopes <@ $3)`
+		args = append(args, keepScopes)
+	}
+	rows, err := tx.tx.Query(ctx, query+` RETURNING id::text`, args...)
+	if err != nil {
+		return nil, fmt.Errorf("store: revoke tokens: %w", err)
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("store: revoke tokens: %w", err)
+	}
+	return ids, nil
+}
+
+// RevokeOAuthClients revokes every OAuth client of an actor.
+func (tx *Tx) RevokeOAuthClients(ctx context.Context, actorID string, at time.Time) error {
+	if _, err := tx.tx.Exec(ctx, `UPDATE oauth_clients SET revoked_at = $2 WHERE actor_id = $1 AND revoked_at IS NULL`, actorID, at); err != nil {
+		return fmt.Errorf("store: revoke oauth clients: %w", err)
+	}
+	return nil
+}
+
+// SupersedeOpenProposals marks every open proposal of a proposer as
+// superseded and returns their subjects. The caller appends a
+// proposal.superseded event for each in the same transaction.
+func (tx *Tx) SupersedeOpenProposals(ctx context.Context, proposerID string, at time.Time) ([]Subject, error) {
+	rows, err := tx.tx.Query(ctx, `UPDATE proposals SET status = 'superseded', updated_at = $2, version = version + 1
+		WHERE proposer_actor_id = $1 AND status = 'open'
+		RETURNING id::text, project_id::text`, proposerID, at)
+	if err != nil {
+		return nil, fmt.Errorf("store: supersede proposals: %w", err)
+	}
+	subjects, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (Subject, error) {
+		s := Subject{Kind: "proposal"}
+		return s, r.Scan(&s.ID, &s.ProjectID)
+	})
+	if err != nil {
+		return nil, fmt.Errorf("store: supersede proposals: %w", err)
+	}
+	return subjects, nil
+}
