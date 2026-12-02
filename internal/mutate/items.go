@@ -33,7 +33,7 @@ type itemCreatedPayload struct {
 }
 
 // lockOpenProject locks a project the caller can see and rejects archived
-// projects.
+// projects. Guests may only comment (specs/permissions.md#writes).
 func lockOpenProject(ctx context.Context, m *Mutation, projectID string) (store.Project, error) {
 	p, err := m.Tx.LockProject(ctx, m.Caller.Viewer, projectID)
 	if errors.Is(err, store.ErrNotFound) {
@@ -42,11 +42,17 @@ func lockOpenProject(ctx context.Context, m *Mutation, projectID string) (store.
 	if err != nil {
 		return p, err
 	}
+	if m.Caller.Viewer.Role == "guest" && !guestMayWrite[m.Spec.Name] {
+		return p, Reject(http.StatusForbidden, "permission.denied")
+	}
 	if p.ArchivedAt != nil {
 		return p, Reject(http.StatusBadRequest, "project.archived")
 	}
 	return p, nil
 }
+
+// guestMayWrite lists the mutations guests may submit.
+var guestMayWrite = map[string]bool{"addComment": true, "editComment": true, "deleteComment": true}
 
 // lockItem locks an item the caller can see, in a project that is not
 // archived.
