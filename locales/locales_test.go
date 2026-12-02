@@ -46,3 +46,10 @@ func TestLoad_EmbeddedCatalogues(t *testing.T) {
 		t.Fatal("en catalogue is missing problem.internal")
 	}
 }
+
+func TestLoad_RejectsDuplicateKeys(t *testing.T) {
+	_, err := load(fstest.MapFS{"en.json": {Data: []byte(`{"greeting": "Hello", "other": "x", "greeting": "Hi"}`)}})
+	if err == nil {
+		t.Fatal("load with a duplicate key succeeded")
+	}
+}
