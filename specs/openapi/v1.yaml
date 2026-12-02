@@ -2259,6 +2259,7 @@ components:
         - 'projects:write'
         events:
         - status.created
+        - status.updated
         risk: high
         commutative: false
         reasons:
