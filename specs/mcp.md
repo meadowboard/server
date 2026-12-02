@@ -33,6 +33,8 @@ Each operation with an `x-meadowboard-mcp-tool` extension is one read tool:
 | `get_item_timeline` | `getItemTimeline` |
 | `list_proposals` | `listProposals` |
 | `list_agents` | `listAgents` |
+| `get_agent` | `getAgent` |
+| `get_agent_stats` | `getAgentStats` |
 | `list_events` | `syncEvents` |
 
 - `inputSchema` is an object with one property per path and query parameter of the operation, named as in the operation, with the parameter's schema. Path parameters are required.
