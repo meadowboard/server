@@ -75,7 +75,7 @@ paths:
 
   /apps:
     get: { operationId: listApps, summary: 'List installed apps', tags: [apps], responses: { '200': { description: Installed apps, content: { application/json: { schema: { type: object, required: [apps], properties: { apps: { type: array, items: { $ref: '#/components/schemas/App' } } } } } } } } }
-    post: { operationId: installApp, summary: 'Install an app', tags: [apps], requestBody: { required: true, content: { application/json: { schema: { type: object, required: [manifest_url, granted_scopes], properties: { manifest_url: { type: string, format: uri }, granted_scopes: { type: array, items: { type: string } } } } } } }, responses: { '201': { description: 'Installed. The webhook secret is returned only here and on rotation.', content: { application/json: { schema: { $ref: '#/components/schemas/AppInstallation' } } } } } }
+    post: { operationId: installApp, summary: 'Install an app', tags: [apps], requestBody: { required: true, content: { application/json: { schema: { type: object, required: [manifest_url, granted_scopes], properties: { manifest_url: { type: string, format: uri }, granted_scopes: { type: array, items: { $ref: '#/components/schemas/OAuthScope' } } } } } } }, responses: { '201': { description: 'Installed. The webhook secret is returned only here and on rotation.', content: { application/json: { schema: { $ref: '#/components/schemas/AppInstallation' } } } } } }
   /apps/{appId}:
     delete: { operationId: uninstallApp, summary: 'Uninstall an app', tags: [apps], parameters: [ { name: appId, in: path, required: true, schema: { type: string } } ], responses: { '204': { description: Uninstalled } } }
   /apps/{appId}/webhook/secret:
@@ -3393,7 +3393,7 @@ components:
         id: { type: string, format: uuid, description: 'The app actor id' }
         manifest_id: { type: string, description: 'Reverse-DNS id from the manifest' }
         version: { type: string }
-        granted_scopes: { type: array, items: { type: string } }
+        granted_scopes: { type: array, items: { $ref: '#/components/schemas/OAuthScope' } }
         installed_at: { type: string, format: date-time }
         webhook: { type: [object, 'null'], required: [url, enabled], properties: { url: { type: string, format: uri }, enabled: { type: boolean } } }
     Snapshot:
@@ -3414,6 +3414,132 @@ components:
         comments: { type: array, items: { $ref: '#/components/schemas/Comment' } }
         attachments: { type: array, items: { $ref: '#/components/schemas/Attachment' } }
         actors: { type: array, items: { $ref: '#/components/schemas/Actor' }, description: 'Every actor referenced by the rest of the snapshot' }
+    OAuthScope:
+      type: string
+      enum: ['items:read', 'items:write', 'items:propose', 'comments:read', 'comments:write', 'attachments:write', 'projects:read', 'projects:write', 'members:read', 'confidential:read']
+      description: OAuth scope for agents and apps. See specs/app-manifest.md.
+    AppManifest:
+      type: object
+      description: |
+        The manifest an app serves at its manifest URL. See specs/app-manifest.md.
+        A manifest_version the host does not know is rejected.
+      additionalProperties: false
+      required: [manifest_version, id, name_key, publisher, version, license, base_url, locales, scopes]
+      properties:
+        manifest_version: { type: integer, enum: [1] }
+        id: { type: string, maxLength: 200, pattern: '^[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*)+$', description: 'Reverse-DNS id, e.g. com.example.files' }
+        name_key: { $ref: '#/components/schemas/AppMessageKey' }
+        description_key: { $ref: '#/components/schemas/AppMessageKey' }
+        publisher:
+          type: object
+          additionalProperties: false
+          required: [name, url, contact]
+          properties:
+            name: { type: string, minLength: 1, maxLength: 200 }
+            url: { type: string, format: uri, pattern: '^https://' }
+            contact: { type: string, format: email }
+        version: { type: string, pattern: '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$', description: Semantic version }
+        license: { type: string, maxLength: 100, description: SPDX license expression }
+        base_url: { type: string, format: uri, pattern: '^https://', description: 'Relative URLs in the manifest resolve against it' }
+        icon_url: { $ref: '#/components/schemas/AppUrl' }
+        locales: { type: array, minItems: 1, uniqueItems: true, items: { type: string, pattern: '^[a-z]{2,3}(-[A-Z]{2})?$' }, description: 'Catalogues served at base_url/locales/<locale>.json. Must include en.' }
+        scopes: { type: array, uniqueItems: true, items: { $ref: '#/components/schemas/OAuthScope' } }
+        events: { type: array, uniqueItems: true, items: { $ref: '#/components/schemas/EventType' }, description: 'Event types delivered to the webhook' }
+        webhook:
+          type: object
+          additionalProperties: false
+          required: [url]
+          properties:
+            url: { $ref: '#/components/schemas/AppUrl' }
+        mcp_tools:
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, description_key, input_schema, endpoint]
+            properties:
+              name: { type: string, pattern: '^[a-z][a-z0-9_]{0,63}$', description: 'Exposed by the core MCP server as <app id>.<name>' }
+              description_key: { $ref: '#/components/schemas/AppMessageKey' }
+              input_schema: { type: object, description: 'JSON Schema 2020-12 for the arguments; must have type object' }
+              endpoint: { $ref: '#/components/schemas/AppUrl' }
+        ui:
+          type: object
+          additionalProperties: false
+          properties:
+            item_side_panel: { $ref: '#/components/schemas/AppUiSlot' }
+            item_actions:
+              type: array
+              maxItems: 10
+              items:
+                allOf:
+                  - $ref: '#/components/schemas/AppUiSlot'
+                  - type: object
+                    required: [id, label_key]
+                    properties:
+                      id: { type: string, pattern: '^[a-z][a-z0-9_-]{0,63}$' }
+                      label_key: { $ref: '#/components/schemas/AppMessageKey' }
+            settings_page: { $ref: '#/components/schemas/AppUiSlot' }
+            attachment_source:
+              type: object
+              additionalProperties: false
+              required: [label_key, picker_url]
+              properties:
+                label_key: { $ref: '#/components/schemas/AppMessageKey' }
+                picker_url: { $ref: '#/components/schemas/AppUrl' }
+        custom_fields:
+          type: array
+          maxItems: 50
+          items:
+            type: object
+            additionalProperties: false
+            required: [key, type, label_key]
+            properties:
+              key: { type: string, pattern: '^[a-z][a-z0-9_]{0,63}$' }
+              type: { type: string, enum: [string, number, boolean, date, url, enum] }
+              label_key: { $ref: '#/components/schemas/AppMessageKey' }
+              options: { type: array, minItems: 1, maxItems: 100, items: { type: object, additionalProperties: false, required: [value, label_key], properties: { value: { type: string, maxLength: 100 }, label_key: { $ref: '#/components/schemas/AppMessageKey' } } }, description: 'Required when type is enum' }
+    AppUiSlot:
+      type: object
+      description: |
+        A UI extension. declarative: the host calls endpoint and renders the
+        returned AppUiNode tree. iframe: the host loads url in a sandboxed
+        iframe that talks only through the app bridge.
+      required: [mode]
+      properties:
+        mode: { type: string, enum: [declarative, iframe] }
+        endpoint: { $ref: '#/components/schemas/AppUrl' }
+        url: { $ref: '#/components/schemas/AppUrl' }
+        size: { type: string, enum: [small, medium, large], default: medium, description: 'Iframe dialogs only' }
+        allow_same_origin: { type: boolean, default: false, description: 'Iframe only. Adds allow-same-origin to the sandbox; shown to the admin at install as an extra permission.' }
+    AppUrl:
+      type: string
+      maxLength: 2048
+      description: An https URL, or a path relative to base_url
+      pattern: '^(https://|/)'
+    AppMessageKey:
+      type: string
+      pattern: '^[a-z][a-z0-9_]*(\.[a-z0-9_]+)*$'
+      maxLength: 200
+      description: Key in the app's own message catalogue
+    AppUiNode:
+      type: object
+      description: |
+        One node of a declarative UI tree. The host validates the tree, drops
+        unknown node types and properties, and renders it with its own
+        accessible components. Text comes pre-localised by the app for the
+        locale it was asked for. Trees are at most 8 levels deep and 200 nodes.
+      required: [type]
+      properties:
+        type: { type: string, enum: [card, field, text, list, button, link, badge, divider] }
+        title: { type: string, maxLength: 200, description: card }
+        label: { type: string, maxLength: 200, description: 'field, button, link, badge' }
+        value: { type: string, maxLength: 2000, description: field }
+        text: { type: string, maxLength: 4000, description: 'text: plain text, no markup' }
+        href: { type: string, format: uri, pattern: '^https://', description: 'link: opens in a new tab' }
+        action: { type: string, pattern: '^[a-z][a-z0-9_-]{0,63}$', description: 'button: action id posted back to the slot endpoint' }
+        tone: { type: string, enum: [neutral, info, success, warning, danger], description: badge }
+        children: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/AppUiNode' }, description: 'card, list' }
     WebhookSecret:
       type: object
       required: [secret]
