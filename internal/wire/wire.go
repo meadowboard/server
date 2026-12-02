@@ -74,19 +74,17 @@ func FromCycle(c store.Cycle) Cycle {
 
 // Item is the Item schema. Optional references are null, not omitted.
 type Item struct {
-	ID              string   `json:"id"`
-	ProjectID       string   `json:"project_id"`
-	Number          int      `json:"number"`
-	Title           string   `json:"title"`
-	BodyMD          string   `json:"body_md"`
-	StatusID        string   `json:"status_id"`
-	Priority        int      `json:"priority"`
-	AssigneeActorID *string  `json:"assignee_actor_id"`
-	CycleID         *string  `json:"cycle_id"`
-	ParentItemID    *string  `json:"parent_item_id"`
-	LabelIDs        []string `json:"label_ids"`
-	// CustomFields is always empty until setCustomFieldValue is implemented,
-	// because nothing writes custom_field_values before that.
+	ID               string                    `json:"id"`
+	ProjectID        string                    `json:"project_id"`
+	Number           int                       `json:"number"`
+	Title            string                    `json:"title"`
+	BodyMD           string                    `json:"body_md"`
+	StatusID         string                    `json:"status_id"`
+	Priority         int                       `json:"priority"`
+	AssigneeActorID  *string                   `json:"assignee_actor_id"`
+	CycleID          *string                   `json:"cycle_id"`
+	ParentItemID     *string                   `json:"parent_item_id"`
+	LabelIDs         []string                  `json:"label_ids"`
 	CustomFields     map[string]map[string]any `json:"custom_fields"`
 	Rank             string                    `json:"rank"`
 	Confidential     bool                      `json:"confidential"`
@@ -111,10 +109,14 @@ func FromItem(it store.Item) Item {
 	if labels == nil {
 		labels = []string{}
 	}
+	custom := it.CustomFields
+	if custom == nil {
+		custom = map[string]map[string]any{}
+	}
 	return Item{
 		ID: it.ID, ProjectID: it.ProjectID, Number: it.Number, Title: it.Title, BodyMD: it.BodyMD, StatusID: it.StatusID,
 		Priority: it.Priority, AssigneeActorID: Nullable(it.AssigneeActorID), CycleID: Nullable(it.CycleID),
-		ParentItemID: Nullable(it.ParentItemID), LabelIDs: labels, CustomFields: map[string]map[string]any{}, Rank: it.Rank, Confidential: it.Confidential,
+		ParentItemID: Nullable(it.ParentItemID), LabelIDs: labels, CustomFields: custom, Rank: it.Rank, Confidential: it.Confidential,
 		EmbargoUntil: it.EmbargoUntil, Version: it.Version, CreatedByActorID: it.CreatedBy, CreatedAt: it.CreatedAt, UpdatedAt: it.UpdatedAt,
 	}
 }
