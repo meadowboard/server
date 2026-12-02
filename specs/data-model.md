@@ -35,8 +35,8 @@ The control-plane and workspace schemas are applied by forward-only migrations i
 |---|---|---|
 | `projects` | Containers of items | id, key (e.g. `MDW`; 2–10 upper-case letters or digits, starting with a letter), name, visibility (`workspace` \| `private` \| `public`), next_item_number (taken under the project row lock), archived_at |
 | `items` | Tasks, bugs, etc. | id, project_id, number (per-project sequence), title, body_md, status_id, priority (0–4, see Rules), assignee_actor_id, cycle_id, parent_item_id, rank (ordering within the project, see Rules), confidential (bool), embargo_until, created_by, version |
-| `statuses` | Workflow states, owned by one project | id, project_id, name_key, category (`backlog` \| `todo` \| `in_progress` \| `done` \| `cancelled`), position |
-| `labels`, `item_labels` | Labels | id, project_id, name, color_token |
+| `statuses` | Workflow states, owned by one project | id, project_id, name_key (default statuses, translated), name (custom name; exactly one of name_key and name is set), category (`backlog` \| `todo` \| `in_progress` \| `done` \| `cancelled`), position |
+| `labels`, `item_labels` | Labels | id, project_id, name (unique per project, case-insensitive), color_token (`gray` \| `red` \| `orange` \| `yellow` \| `green` \| `teal` \| `blue` \| `purple` \| `pink`) |
 | `item_links` | Relations | from_item_id, to_item_id, kind (`blocks` \| `relates` \| `duplicates`) |
 | `cycles` | Time boxes | id, project_id, name, starts_on, ends_on |
 | `comments` | Discussion | id, item_id, author_actor_id, on_behalf_of_actor_id, body_md, edited_at |
@@ -67,6 +67,6 @@ The control-plane and workspace schemas are applied by forward-only migrations i
 - `items.body_md` and `comments.body_md` are CommonMark plus GFM tables and task lists. Raw HTML is stripped on write.
 - `confidential = true` or `embargo_until > now()` hides an item from every actor without explicit access. This is enforced in `store/` and covered by tests.
 - Soft deletes are used only where the audit trail needs them. GDPR erasure is a hard delete with a tombstone event that holds no personal data.
-- Statuses belong to a project. A new project gets a copy of the default set, one status per category, which it can rename, reorder and extend. An item's status must belong to the item's project, so `moveItem` to another project maps the status to the target project's first status in the same category. Anything that works across projects (filters, reports, agents, apps, issue sync) relies on `category`, never on a status id or name.
+- Statuses belong to a project. A new project gets a copy of the default set, one status per category, which it can rename, reorder and extend. Every project keeps at least one status in each category. Renaming a default status replaces its `name_key` with a custom `name`. An item's status must belong to the item's project, so `moveItem` to another project maps the status to the target project's first status in the same category. Anything that works across projects (filters, reports, agents, apps, issue sync) relies on `category`, never on a status id or name.
 - `priority` is a fixed scale, the same in every workspace: `0` none (the default), `1` urgent, `2` high, `3` medium, `4` low. It is not configurable. Clients show it through translated message keys. When sorting by priority, `0` sorts last. Workspaces that need other dimensions use labels or app-namespaced custom fields.
 - `items.rank` orders items within a project. It is a string compared byte by byte (a fractional index), so moving one item writes one row. Only the server computes ranks; clients may compute a provisional one for their optimistic effect, which the server's value replaces.

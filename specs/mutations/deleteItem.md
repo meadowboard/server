@@ -1,0 +1,39 @@
+# deleteItem (version 1)
+
+Delete an item.
+
+Status: draft for maintainer review. Shared rules are in [`README.md`](README.md). The args schema is `DeleteItemArgs` in `specs/openapi/v1.yaml`.
+
+## Args
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `item_id` | string (uuid) | yes | The item. |
+
+## Permissions
+
+Scopes: `items:write`. The actor must also be allowed to see every entity the args name; one it may not see is reported as not found.
+
+Actors with `items:propose` only, and agents or apps below the autonomy level for this mutation, get a proposal (`proposed`) instead.
+
+## Validation
+
+Besides the [common reasons](README.md#rejections), the server rejects with:
+
+| `reason_key` | When |
+|---|---|
+| `item.not_found` | The item does not exist or the actor cannot see it. |
+
+## Effects
+
+Events: `item.deleted`.
+
+The delete is permanent. The item's comments, attachments, label assignments and links are deleted with it. Its children stay and lose their parent (each gets an `item.updated` event). `item.deleted` is a tombstone that carries no content. Deleting an item that is already deleted is applied without an event.
+
+## Concurrency
+
+Conflicts if the item changed in any way after `base.item_version`, so nobody deletes an item that changed since they looked at it. Without `base` the delete always applies.
+
+## Optimistic client effect
+
+Remove the item, its comments, attachments, labels and links from the local store, and clear the parent of its children.

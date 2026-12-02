@@ -13,7 +13,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 
 ## Permissions
 
-Scopes: `comments:write`. The actor must also be allowed to see every item the args name; an item it may not see is reported as not found.
+Scopes: `comments:write`. The actor must also be allowed to see every entity the args name; one it may not see is reported as not found.
 
 Actors with `items:propose` only, and agents or apps below the autonomy level for this mutation, get a proposal (`proposed`) instead.
 
