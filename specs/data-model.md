@@ -1,0 +1,71 @@
+# Data model (draft)
+
+Status: draft for maintainer review. All IDs are UUIDv7. All timestamps are UTC `timestamptz`. Every table carries `created_at`. Mutable tables also carry `updated_at` and `version` (an integer, incremented on every change, used for optimistic concurrency and three-way merge).
+
+## Control-plane database (one per deployment)
+
+| Table | Purpose | Key columns |
+|---|---|---|
+| `accounts` | Human identities across workspaces | id, email (unique, citext), display_name, locale, time_zone, created_at |
+| `account_credentials` | Login methods | id, account_id, kind (`email_code` \| `passkey` \| `oidc`), passkey public key / OIDC issuer+subject, last_used_at |
+| `oidc_providers` | Configured OIDC IdPs | id, issuer, client_id, client_secret_ref, workspace_id (null = deployment-wide) |
+| `workspaces` | Tenants | id, slug (unique), name, region, db_dsn_ref, status (`active` \| `suspended` \| `deleting`), plan |
+| `workspace_members` | Account ↔ workspace | workspace_id, account_id, role (`owner` \| `admin` \| `member` \| `guest`) |
+| `sessions` | Web sessions | id, account_id, created_at, expires_at, user_agent |
+
+The control plane never stores workspace content.
+
+## Workspace database (one per workspace)
+
+### Actors
+
+| Table | Purpose | Key columns |
+|---|---|---|
+| `actors` | Everything that can act | id, kind (`human` \| `agent` \| `app`), account_id (humans), display_name, status (`active` \| `disabled`) |
+| `agents` | Agent details | actor_id, owner_actor_id (the human responsible), description, autonomy_level (`propose` \| `auto_low_risk` \| `auto`), model_hint |
+| `apps` | Installed apps | actor_id, manifest (JSONB, validated against specs/manifest), manifest_version, installed_by, granted_scopes (text[]) |
+| `tokens` | OAuth 2.1 tokens for agents and apps | id, actor_id, scopes, expires_at, revoked_at |
+
+### Work
+
+| Table | Purpose | Key columns |
+|---|---|---|
+| `projects` | Containers of items | id, key (e.g. `MDW`), name, visibility (`workspace` \| `private` \| `public`), archived_at |
+| `items` | Tasks, bugs, etc. | id, project_id, number (per-project sequence), title, body_md, status_id, priority (0–4), assignee_actor_id, cycle_id, parent_item_id, confidential (bool), embargo_until, created_by, version |
+| `statuses` | Workflow states per project | id, project_id, name_key, category (`backlog` \| `todo` \| `in_progress` \| `done` \| `cancelled`), position |
+| `labels`, `item_labels` | Labels | id, project_id, name, color_token |
+| `item_links` | Relations | from_item_id, to_item_id, kind (`blocks` \| `relates` \| `duplicates`) |
+| `cycles` | Time boxes | id, project_id, name, starts_on, ends_on |
+| `comments` | Discussion | id, item_id, author_actor_id, on_behalf_of_actor_id, body_md, edited_at |
+| `attachments` | Links to external files, never the files themselves | id, item_id, source_app_actor_id, url, name, mime_type, preview_url |
+| `custom_field_values` | App-namespaced fields | item_id, namespace (app id), key, value (JSONB) |
+
+### Supervision
+
+| Table | Purpose | Key columns |
+|---|---|---|
+| `proposals` | Changes awaiting review | id, item_id (nullable for new items), proposer_actor_id, on_behalf_of_actor_id, mutation_name, mutation_args (JSONB), evidence (JSONB: commits, PRs, test results, links), status (`open` \| `approved` \| `rejected` \| `superseded` \| `conflict`), reviewed_by, reviewed_at |
+| `agent_stats` | Approval rate per agent (materialised) | agent_actor_id, window, proposed, approved, rejected |
+
+### Events and integration
+
+| Table | Purpose | Key columns |
+|---|---|---|
+| `events` | Append-only audit log and sync stream | seq (bigserial, the global cursor), id, type, actor_id, on_behalf_of_actor_id, subject_kind, subject_id, payload (JSONB, validated against specs/events), visibility_scope, occurred_at |
+| `outbox` | Delivery queue | event_seq, target (`webhook:<app>` \| …), attempts, next_attempt_at, delivered_at |
+| `webhook_subscriptions` | App subscriptions | app_actor_id, event_types, url, secret_ref |
+| `sync_links` | Issue sync mapping | item_id, provider (`forgejo` \| `github`), remote_repo, remote_number, last_synced_snapshot (JSONB), last_synced_at |
+| `embeddings` | Duplicate detection | item_id, model_id, dims, vector (pgvector), created_at |
+| `model_providers` | BYO LLM config | id, role (`chat` \| `embeddings`), kind (`openai_compatible` \| `anthropic`), base_url, model, api_key_ref |
+
+## Rules
+
+- `events.seq` is the only ordering clients and apps rely on. No consumer orders by timestamps.
+- `items.body_md` and `comments.body_md` are CommonMark plus GFM tables and task lists. Raw HTML is stripped on write.
+- `confidential = true` or `embargo_until > now()` hides an item from every actor without explicit access. This is enforced in `store/` and covered by tests.
+- Soft deletes are used only where the audit trail needs them. GDPR erasure is a hard delete with a tombstone event that holds no personal data.
+
+## Open for review
+
+- Whether `statuses` are per project or per workspace. The draft says per project.
+- Whether `priority` is a fixed 0–4 scale or configurable. The draft says fixed.

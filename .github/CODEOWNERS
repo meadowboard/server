@@ -1,0 +1,10 @@
+# The maintainer reviews everything during pre-alpha.
+*                   @LukasHirt
+
+# Always need the maintainer's review (AGENTS.md section 8).
+/specs/             @LukasHirt
+/.github/           @LukasHirt
+/AGENTS.md          @LukasHirt
+/LICENSE            @LukasHirt
+/SECURITY.md        @LukasHirt
+/CONTRIBUTING.md    @LukasHirt

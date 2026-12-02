@@ -1,0 +1,175 @@
+openapi: 3.1.0
+info:
+  title: Meadowboard API
+  version: 1.0.0-draft
+  license:
+    name: Apache-2.0
+    identifier: Apache-2.0
+  description: |
+    Draft skeleton. The public API used by the web client, the MCP server,
+    agents and apps alike. There are no private endpoints.
+    Every write is a named mutation (see specs/mutations-and-sync.md) and
+    every change produces audited events (see specs/events.md).
+servers:
+  - url: https://{workspace}.meadowboard.com/v1
+    variables:
+      workspace: { default: example }
+security:
+  - oauth2: []
+  - session: []
+
+paths:
+  /projects:
+    get: { operationId: listProjects, summary: 'List projects', tags: [projects], responses: { '200': { $ref: '#/components/responses/ProjectList' } } }
+  /projects/{projectId}:
+    get: { operationId: getProject, summary: 'Get a project', tags: [projects], parameters: [ { $ref: '#/components/parameters/projectId' } ], responses: { '200': { $ref: '#/components/responses/Project' }, '404': { $ref: '#/components/responses/Problem' } } }
+  /projects/{projectId}/items:
+    get:
+      operationId: listItems
+      summary: List items in a project
+      tags: [items]
+      parameters:
+        - $ref: '#/components/parameters/projectId'
+        - { name: status, in: query, schema: { type: string } }
+        - { name: assignee, in: query, schema: { type: string, format: uuid } }
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+      responses: { '200': { $ref: '#/components/responses/ItemList' } }
+  /items/{itemId}:
+    get: { operationId: getItem, summary: 'Get an item', tags: [items], parameters: [ { $ref: '#/components/parameters/itemId' } ], responses: { '200': { $ref: '#/components/responses/Item' }, '404': { $ref: '#/components/responses/Problem' } } }
+  /items/{itemId}/events:
+    get: { operationId: getItemTimeline, summary: 'Get the audit timeline of an item', tags: [audit], parameters: [ { $ref: '#/components/parameters/itemId' } ], responses: { '200': { $ref: '#/components/responses/EventList' } } }
+  /proposals:
+    get: { operationId: listProposals, summary: 'List proposals awaiting supervision', tags: [supervision], parameters: [ { name: status, in: query, schema: { type: string, enum: [open, approved, rejected, conflict, superseded] } } ], responses: { '200': { $ref: '#/components/responses/ProposalList' } } }
+
+  /mutations:
+    post:
+      operationId: submitMutation
+      summary: Submit one named mutation (all writes go through here)
+      tags: [mutations]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Mutation' } } } }
+      responses:
+        '200': { description: Result, content: { application/json: { schema: { $ref: '#/components/schemas/MutationResult' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+
+  /sync/snapshot:
+    get: { operationId: syncSnapshot, summary: 'Get a sync snapshot for the given scopes', tags: [sync], parameters: [ { name: scope, in: query, required: true, schema: { type: array, items: { type: string, format: uuid } }, style: form, explode: false } ], responses: { '200': { description: 'Snapshot plus seq' } } }
+  /sync/events:
+    get: { operationId: syncEvents, summary: 'Get events after a sequence number', tags: [sync], parameters: [ { name: after, in: query, required: true, schema: { type: integer, format: int64 } }, { name: limit, in: query, schema: { type: integer, maximum: 1000 } } ], responses: { '200': { $ref: '#/components/responses/EventList' }, '410': { description: 'Cursor too old; re-bootstrap from a snapshot' } } }
+  /sync/stream:
+    get: { operationId: syncStream, summary: 'Open the sync WebSocket stream', tags: [sync], description: 'WebSocket upgrade. Ordered events, presence, and mutation submission.', responses: { '101': { description: Switching protocols } } }
+
+  /apps:
+    get: { operationId: listApps, summary: 'List installed apps', tags: [apps], responses: { '200': { description: Installed apps } } }
+    post: { operationId: installApp, summary: 'Install an app', tags: [apps], requestBody: { required: true, content: { application/json: { schema: { type: object, required: [manifest_url, granted_scopes], properties: { manifest_url: { type: string, format: uri }, granted_scopes: { type: array, items: { type: string } } } } } } }, responses: { '201': { description: Installed } } }
+  /apps/{appId}:
+    delete: { operationId: uninstallApp, summary: 'Uninstall an app', tags: [apps], parameters: [ { name: appId, in: path, required: true, schema: { type: string } } ], responses: { '204': { description: Uninstalled } } }
+
+  /me:
+    get: { operationId: getMe, summary: 'Get the current actor', tags: [auth], responses: { '200': { description: 'Current actor, locale and time zone' } } }
+
+components:
+  securitySchemes:
+    oauth2:
+      type: oauth2
+      description: OAuth 2.1 (authorization code + PKCE for apps, client credentials for agents)
+      flows:
+        authorizationCode:
+          authorizationUrl: /oauth/authorize
+          tokenUrl: /oauth/token
+          scopes:
+            items:read: Read items
+            items:write: Apply item mutations
+            items:propose: Create proposals only
+            comments:read: Read comments
+            comments:write: Write comments
+            attachments:write: Add attachment links
+            projects:read: Read projects
+            members:read: Read members
+            confidential:read: Read confidential items (explicit admin grant)
+    session:
+      type: apiKey
+      in: cookie
+      name: mb_session
+  parameters:
+    projectId: { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+    itemId: { name: itemId, in: path, required: true, schema: { type: string, format: uuid } }
+  schemas:
+    Actor:
+      type: object
+      required: [id, kind, display_name]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [human, agent, app] }
+        display_name: { type: string }
+    Item:
+      type: object
+      required: [id, project_id, number, title, status_id, version]
+      properties:
+        id: { type: string, format: uuid }
+        project_id: { type: string, format: uuid }
+        number: { type: integer }
+        title: { type: string, maxLength: 500 }
+        body_md: { type: string }
+        status_id: { type: string, format: uuid }
+        priority: { type: integer, minimum: 0, maximum: 4 }
+        assignee: { $ref: '#/components/schemas/Actor' }
+        labels: { type: array, items: { type: string } }
+        confidential: { type: boolean }
+        embargo_until: { type: [string, 'null'], format: date-time }
+        version: { type: integer }
+        created_by: { $ref: '#/components/schemas/Actor' }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    Mutation:
+      type: object
+      required: [client_mutation_id, name, version, args]
+      properties:
+        client_mutation_id: { type: string, format: uuid }
+        name: { type: string, description: 'See specs/mutations/<name>.md' }
+        version: { type: integer }
+        args: { type: object }
+        base: { type: object, properties: { item_version: { type: integer } } }
+        evidence: { type: object, description: 'Commits, PRs, test results (agents)' }
+    MutationResult:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [applied, proposed, conflict, rejected] }
+        seq: { type: integer, format: int64 }
+        proposal_id: { type: string, format: uuid }
+        reason_key: { type: string, description: Localisable reason }
+        current: { type: object, description: Current field values on conflict }
+    Event:
+      type: object
+      description: Envelope defined in specs/events.md
+      required: [seq, id, type, schema_version, occurred_at, actor, subject, payload]
+      properties:
+        seq: { type: integer, format: int64 }
+        id: { type: string, format: uuid }
+        type: { type: string }
+        schema_version: { type: integer }
+        occurred_at: { type: string, format: date-time }
+        actor: { $ref: '#/components/schemas/Actor' }
+        on_behalf_of: { $ref: '#/components/schemas/Actor' }
+        subject: { type: object }
+        mutation: { type: object }
+        payload: { type: object }
+    Problem:
+      type: object
+      description: RFC 9457 problem details, with a localisable key
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        reason_key: { type: string }
+  responses:
+    Problem: { description: Error, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+    Project: { description: Project }
+    ProjectList: { description: Projects }
+    Item: { description: Item, content: { application/json: { schema: { $ref: '#/components/schemas/Item' } } } }
+    ItemList: { description: Items, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/Item' } }, next_cursor: { type: [string, 'null'] } } } } } }
+    EventList: { description: Events, content: { application/json: { schema: { type: object, properties: { events: { type: array, items: { $ref: '#/components/schemas/Event' } }, next_after: { type: integer } } } } } }
+    ProposalList: { description: Proposals }
