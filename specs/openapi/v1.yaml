@@ -2503,6 +2503,7 @@ components:
           mutation.unknown: 400
           mutation.args_invalid: 400
           item.not_found: 404
+          project.not_found: 404
         proposable: false
         actors:
         - human
@@ -2532,6 +2533,7 @@ components:
         - 'items:write'
         events:
         - proposal.approved
+        - proposal.conflict
         risk: high
         commutative: false
         reasons:
