@@ -43,6 +43,16 @@ type NewEvent struct {
 	Outbox []string
 }
 
+// Visibility scopes of events that not everyone who can see their subject
+// may see.
+const (
+	// VisibilityAdmins: workspace owners and admins only.
+	VisibilityAdmins = "admins"
+	// VisibilityAgentOwner: the owner of the agent the event is about, and
+	// workspace owners and admins.
+	VisibilityAgentOwner = "agent_owner"
+)
+
 // Event is a stored event.
 type Event struct {
 	Seq           int64

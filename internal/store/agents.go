@@ -122,3 +122,86 @@ func (tx *Tx) SupersedeOpenProposals(ctx context.Context, proposerID string, at 
 	}
 	return subjects, nil
 }
+
+const agentRecordColumns = `g.actor_id::text, g.owner_actor_id::text, g.description, g.autonomy_level, g.granted_scopes,
+	g.model_hint, a.display_name, a.status, g.created_at,
+	(SELECT c.id::text FROM oauth_clients c WHERE c.actor_id = g.actor_id AND c.revoked_at IS NULL ORDER BY c.created_at DESC LIMIT 1)`
+
+// AgentListing is an agent as the agents endpoints return it.
+type AgentListing struct {
+	AgentRecord
+	CreatedAt time.Time
+	ClientID  *string // the current OAuth client, if credentials exist
+}
+
+func scanAgentListing(r pgx.Row) (AgentListing, error) {
+	var a AgentListing
+	err := r.Scan(&a.ActorID, &a.OwnerActorID, &a.Description, &a.AutonomyLevel, &a.GrantedScopes,
+		&a.ModelHint, &a.DisplayName, &a.Status, &a.CreatedAt, &a.ClientID)
+	return a, err
+}
+
+// GetAgentListing returns one agent, or ErrNotFound.
+func (db *DB) GetAgentListing(ctx context.Context, actorID string) (AgentListing, error) {
+	a, err := scanAgentListing(db.pool.QueryRow(ctx, `SELECT `+agentRecordColumns+`
+		FROM agents g JOIN actors a ON a.id = g.actor_id WHERE g.actor_id = $1`, actorID))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return AgentListing{}, ErrNotFound
+	}
+	if err != nil {
+		return AgentListing{}, fmt.Errorf("store: get agent: %w", err)
+	}
+	return a, nil
+}
+
+// AgentCursor is the position after which ListAgents continues.
+type AgentCursor struct {
+	CreatedAt time.Time
+	ID        string
+}
+
+// ListAgents returns up to limit agents in creation order, optionally only
+// those with the given status.
+func (db *DB) ListAgents(ctx context.Context, status string, after *AgentCursor, limit int) ([]AgentListing, error) {
+	where, args := "true", []any{}
+	arg := func(v any) string {
+		args = append(args, v)
+		return fmt.Sprintf("$%d", len(args))
+	}
+	if status != "" {
+		where += " AND a.status = " + arg(status)
+	}
+	if after != nil {
+		where += " AND (g.created_at, g.actor_id) > (" + arg(after.CreatedAt) + ", " + arg(after.ID) + "::uuid)"
+	}
+	rows, err := db.pool.Query(ctx, `SELECT `+agentRecordColumns+` FROM agents g JOIN actors a ON a.id = g.actor_id
+		WHERE `+where+` ORDER BY g.created_at, g.actor_id LIMIT `+arg(limit), args...)
+	if err != nil {
+		return nil, fmt.Errorf("store: list agents: %w", err)
+	}
+	agents, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (AgentListing, error) { return scanAgentListing(r) })
+	if err != nil {
+		return nil, fmt.Errorf("store: list agents: %w", err)
+	}
+	return agents, nil
+}
+
+// ReplaceOAuthClient revokes an actor's current OAuth clients and stores a
+// new one. It returns the id of the client it revoked, or "" when there
+// was none.
+func (tx *Tx) ReplaceOAuthClient(ctx context.Context, c OAuthClient, at time.Time) (string, error) {
+	var revoked *string
+	err := tx.tx.QueryRow(ctx, `WITH r AS (
+			UPDATE oauth_clients SET revoked_at = $2 WHERE actor_id = $1 AND revoked_at IS NULL RETURNING id, created_at
+		) SELECT (SELECT id::text FROM r ORDER BY created_at DESC LIMIT 1)`, c.ActorID, at).Scan(&revoked)
+	if err != nil {
+		return "", fmt.Errorf("store: revoke oauth clients: %w", err)
+	}
+	if err := tx.InsertOAuthClient(ctx, c, at); err != nil {
+		return "", err
+	}
+	if revoked == nil {
+		return "", nil
+	}
+	return *revoked, nil
+}

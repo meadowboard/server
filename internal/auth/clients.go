@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"crypto/subtle"
+	"encoding/json"
 	"errors"
 	"slices"
 	"time"
@@ -83,4 +84,96 @@ func ClientCredentials(ctx context.Context, db *store.DB, clock domain.Clock, id
 		Scopes:       slices.Compact(slices.Sorted(slices.Values(scopes))),
 		TTL:          AccessTokenTTL,
 	})
+}
+
+// ErrAgentNotFound means the agent does not exist.
+var ErrAgentNotFound = errors.New("auth: agent not found")
+
+// ErrNotAllowed means the caller may not manage the agent's credentials.
+var ErrNotAllowed = errors.New("auth: not allowed")
+
+// Manager is a human signed in with a session who manages an agent.
+type Manager struct {
+	ActorID string
+	Role    string // the workspace role
+}
+
+// AgentCredentials are an agent's new OAuth client. Secret is shown once
+// and never stored.
+type AgentCredentials struct {
+	ClientID string
+	Secret   string
+}
+
+type clientSecretCreatedPayload struct {
+	ClientID        string  `json:"client_id"`
+	RevokedClientID *string `json:"revoked_client_id"`
+}
+
+type tokenRevokedPayload struct {
+	TokenID string `json:"token_id"`
+}
+
+// RotateAgentClient creates a new OAuth client for an agent and revokes
+// its previous one, recording agent.client_secret_created (visible to the
+// agent's owner and admins). With revokeTokens it also revokes every token
+// of the agent, each with token.revoked. Only the agent's owner and
+// workspace owners and admins may do it.
+func RotateAgentClient(ctx context.Context, db *store.DB, clock domain.Clock, ids domain.IDGenerator, by Manager, agentID string, revokeTokens bool) (AgentCredentials, error) {
+	secret, err := NewSecret(ClientSecretPrefix)
+	if err != nil {
+		return AgentCredentials{}, err
+	}
+	creds := AgentCredentials{ClientID: ids.NewID().String(), Secret: secret}
+	now := clock.Now()
+	err = db.InTx(ctx, func(tx *store.Tx) error {
+		agent, err := tx.LockAgent(ctx, agentID)
+		if errors.Is(err, store.ErrNotFound) {
+			return ErrAgentNotFound
+		}
+		if err != nil {
+			return err
+		}
+		if agent.OwnerActorID != by.ActorID && by.Role != "owner" && by.Role != "admin" {
+			return ErrNotAllowed
+		}
+		revoked, err := tx.ReplaceOAuthClient(ctx, store.OAuthClient{ID: creds.ClientID, ActorID: agentID, SecretHash: HashSecret(secret)}, now)
+		if err != nil {
+			return err
+		}
+		emit := func(eventType, visibility string, payload any) error {
+			raw, err := json.Marshal(payload)
+			if err != nil {
+				return err
+			}
+			_, err = tx.AppendEvent(ctx, store.NewEvent{ID: ids.NewID().String(), Type: eventType, SchemaVersion: 1,
+				ActorID: by.ActorID, OnBehalfOfID: by.ActorID, Subject: store.Subject{Kind: "actor", ID: agentID},
+				Payload: raw, Visibility: visibility, OccurredAt: now})
+			return err
+		}
+		p := clientSecretCreatedPayload{ClientID: creds.ClientID}
+		if revoked != "" {
+			p.RevokedClientID = &revoked
+		}
+		if err := emit("agent.client_secret_created", store.VisibilityAgentOwner, p); err != nil {
+			return err
+		}
+		if !revokeTokens {
+			return nil
+		}
+		tokens, err := tx.RevokeTokens(ctx, agentID, nil, now)
+		if err != nil {
+			return err
+		}
+		for _, id := range tokens {
+			if err := emit("token.revoked", store.VisibilityAdmins, tokenRevokedPayload{TokenID: id}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return AgentCredentials{}, err
+	}
+	return creds, nil
 }

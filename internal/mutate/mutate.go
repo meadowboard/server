@@ -158,7 +158,7 @@ func (m *Mutation) EmitToAdmins(ctx context.Context, eventType string, subject s
 	if !slices.Contains(m.Spec.Events, eventType) {
 		return fmt.Errorf("mutate: %s may not emit %s", m.Request.Name, eventType)
 	}
-	return m.emitScoped(ctx, eventType, subject, payload, "admins")
+	return m.emitScoped(ctx, eventType, subject, payload, store.VisibilityAdmins)
 }
 
 func (m *Mutation) emitScoped(ctx context.Context, eventType string, subject store.Subject, payload any, visibility string) error {
