@@ -32,9 +32,11 @@ Each mutation also has a page here (`<name>.md`) with its permissions, validatio
 | [`deleteComment`](deleteComment.md) | `comments:write` | `comment.deleted` | yes |
 | [`addAttachment`](addAttachment.md) / [`removeAttachment`](removeAttachment.md) | `attachments:write` | `attachment.added` / `attachment.removed` | yes |
 | [`setConfidential`](setConfidential.md) | `items:write`, `confidential:read` | `item.confidentiality_changed` | no |
+| [`grantItemAccess`](grantItemAccess.md) / [`revokeItemAccess`](revokeItemAccess.md) | `items:write`, `confidential:read` | `item.access_granted` / `item.access_revoked` | yes |
 | [`createProject`](createProject.md) | `projects:write` | `project.created` | (creates) |
 | [`updateProject`](updateProject.md) | `projects:write` | `project.updated` | last writer wins |
 | [`archiveProject`](archiveProject.md) / [`unarchiveProject`](unarchiveProject.md) | `projects:write` | `project.archived` / `project.unarchived` | yes |
+| [`addProjectMember`](addProjectMember.md) / [`removeProjectMember`](removeProjectMember.md) | `projects:write` | `project.member_added` / `project.member_removed` | yes |
 | [`createStatus`](createStatus.md) | `projects:write` | `status.created` | (creates) |
 | [`updateStatus`](updateStatus.md) | `projects:write` | `status.updated` | last writer wins |
 | [`deleteStatus`](deleteStatus.md) | `projects:write` | `item.updated`, `status.deleted` | last writer wins |
@@ -59,7 +61,7 @@ Each mutation also has a page here (`<name>.md`) with its permissions, validatio
 - **Text.** Text fields are NFC-normalised and trimmed of leading and trailing whitespace before validation. Lengths count Unicode code points.
 - **Base.** `base.item_version` is the `version` of the target item the client saw. When it is given, a non-commutative mutation conflicts if the fields it touches changed since then (see each page). When it is omitted, the server applies the mutation without a three-way check (last writer wins). Clients that keep local state always send it.
 - **No-ops.** A mutation that would not change anything (adding a label the item already has, setting the current status) is `applied` without an event. Its result carries the current `seq`, and the client confirms its optimistic entry from that result.
-- **Proposals.** Item, comment and attachment mutations can be proposed instead of applied. Project, status, label and cycle mutations cannot: agents and apps need autonomy level `auto` to use them.
+- **Proposals.** Item, comment and attachment mutations can be proposed instead of applied. Project, membership, status, label, cycle and item access mutations cannot: agents and apps need autonomy level `auto` to use them.
 - **Evidence.** Agents and apps may attach `evidence` (commits, pull requests, test results, links) to any mutation. It is stored with the resulting events or proposal and shown to reviewers. It never affects permission decisions.
 - **Visibility.** An entity the actor may not see is reported exactly like one that does not exist (`<kind>.not_found`), so rejections never reveal confidential items.
 
@@ -75,7 +77,7 @@ When an agent submits a mutation it has the scope for, its `autonomy_level` deci
 | `auto_low_risk` | applied | proposal |
 | `auto` | applied | applied |
 
-A proposal is created by the server and the result is `proposed`; a human approves or rejects it (`approveProposal`, `rejectProposal`). Actors whose token has `items:propose` but not the write scope always get a proposal. Apps are not limited by an autonomy level: an admin approved their scopes at install. Mutations that cannot be proposed (projects, statuses, labels, cycles) need `auto`; agent management is for humans only.
+A proposal is created by the server and the result is `proposed`; a human approves or rejects it (`approveProposal`, `rejectProposal`). Actors whose token has `items:propose` but not the write scope always get a proposal. Apps are not limited by an autonomy level: an admin approved their scopes at install. Mutations that cannot be proposed (projects, members, statuses, labels, cycles, item access) need `auto`; agent management is for humans only.
 
 ## Rejections
 

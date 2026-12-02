@@ -25,7 +25,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 | `reason_key` | When |
 |---|---|
 | `item.not_found` | The item does not exist or the actor cannot see it. |
-| `item.confidential_not_allowed` | Human actors need the member role or higher. |
+| `item.confidential_not_allowed` | The caller is not an owner or admin and has no explicit access to the item (see `specs/permissions.md`). |
 
 ## Effects
 

@@ -267,10 +267,14 @@ components:
       - addAttachment
       - removeAttachment
       - setConfidential
+      - grantItemAccess
+      - revokeItemAccess
       - createProject
       - updateProject
       - archiveProject
       - unarchiveProject
+      - addProjectMember
+      - removeProjectMember
       - createStatus
       - updateStatus
       - deleteStatus
@@ -669,6 +673,38 @@ components:
           - 'null'
           format: date-time
           description: Hide the item until this time, or null for no embargo.
+    GrantItemAccessArgs:
+      type: object
+      description: Give an actor explicit access to a restricted item. See specs/mutations/grantItemAccess.md.
+      additionalProperties: false
+      required:
+      - item_id
+      - actor_id
+      properties:
+        item_id:
+          type: string
+          format: uuid
+          description: The item.
+        actor_id:
+          type: string
+          format: uuid
+          description: A human, agent or app of the workspace.
+    RevokeItemAccessArgs:
+      type: object
+      description: Take an actor's explicit access to an item away. See specs/mutations/revokeItemAccess.md.
+      additionalProperties: false
+      required:
+      - item_id
+      - actor_id
+      properties:
+        item_id:
+          type: string
+          format: uuid
+          description: The item.
+        actor_id:
+          type: string
+          format: uuid
+          description: A human, agent or app of the workspace.
     CreateProjectArgs:
       type: object
       description: Create a project with the default statuses. See specs/mutations/createProject.md.
@@ -749,6 +785,38 @@ components:
           type: string
           format: uuid
           description: The project.
+    AddProjectMemberArgs:
+      type: object
+      description: Add an actor to a project's members. See specs/mutations/addProjectMember.md.
+      additionalProperties: false
+      required:
+      - project_id
+      - actor_id
+      properties:
+        project_id:
+          type: string
+          format: uuid
+          description: The project.
+        actor_id:
+          type: string
+          format: uuid
+          description: A human, agent or app of the workspace.
+    RemoveProjectMemberArgs:
+      type: object
+      description: Remove an actor from a project's members. See specs/mutations/removeProjectMember.md.
+      additionalProperties: false
+      required:
+      - project_id
+      - actor_id
+      properties:
+        project_id:
+          type: string
+          format: uuid
+          description: The project.
+        actor_id:
+          type: string
+          format: uuid
+          description: A human, agent or app of the workspace.
     CreateStatusArgs:
       type: object
       description: Add a status to a project's workflow. See specs/mutations/createStatus.md.
@@ -1561,6 +1629,61 @@ components:
         - item.confidentiality_changed
         risk: high
         commutative: false
+    GrantItemAccessMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - grantItemAccess
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/GrantItemAccessArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'items:write'
+        - 'confidential:read'
+        events:
+        - item.access_granted
+        risk: high
+        commutative: true
+    RevokeItemAccessMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - revokeItemAccess
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/RevokeItemAccessArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'items:write'
+        - 'confidential:read'
+        events:
+        - item.access_revoked
+        - access.revoked
+        risk: high
+        commutative: true
     CreateProjectMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1662,6 +1785,59 @@ components:
         - 'projects:write'
         events:
         - project.unarchived
+        risk: high
+        commutative: true
+    AddProjectMemberMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - addProjectMember
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/AddProjectMemberArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - project.member_added
+        risk: high
+        commutative: true
+    RemoveProjectMemberMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - removeProjectMember
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/RemoveProjectMemberArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - project.member_removed
+        - access.revoked
         risk: high
         commutative: true
     CreateStatusMutation:
@@ -2250,10 +2426,14 @@ components:
       - $ref: '#/components/schemas/AddAttachmentMutation'
       - $ref: '#/components/schemas/RemoveAttachmentMutation'
       - $ref: '#/components/schemas/SetConfidentialMutation'
+      - $ref: '#/components/schemas/GrantItemAccessMutation'
+      - $ref: '#/components/schemas/RevokeItemAccessMutation'
       - $ref: '#/components/schemas/CreateProjectMutation'
       - $ref: '#/components/schemas/UpdateProjectMutation'
       - $ref: '#/components/schemas/ArchiveProjectMutation'
       - $ref: '#/components/schemas/UnarchiveProjectMutation'
+      - $ref: '#/components/schemas/AddProjectMemberMutation'
+      - $ref: '#/components/schemas/RemoveProjectMemberMutation'
       - $ref: '#/components/schemas/CreateStatusMutation'
       - $ref: '#/components/schemas/UpdateStatusMutation'
       - $ref: '#/components/schemas/DeleteStatusMutation'
@@ -2289,10 +2469,14 @@ components:
           addAttachment: '#/components/schemas/AddAttachmentMutation'
           removeAttachment: '#/components/schemas/RemoveAttachmentMutation'
           setConfidential: '#/components/schemas/SetConfidentialMutation'
+          grantItemAccess: '#/components/schemas/GrantItemAccessMutation'
+          revokeItemAccess: '#/components/schemas/RevokeItemAccessMutation'
           createProject: '#/components/schemas/CreateProjectMutation'
           updateProject: '#/components/schemas/UpdateProjectMutation'
           archiveProject: '#/components/schemas/ArchiveProjectMutation'
           unarchiveProject: '#/components/schemas/UnarchiveProjectMutation'
+          addProjectMember: '#/components/schemas/AddProjectMemberMutation'
+          removeProjectMember: '#/components/schemas/RemoveProjectMemberMutation'
           createStatus: '#/components/schemas/CreateStatusMutation'
           updateStatus: '#/components/schemas/UpdateStatusMutation'
           deleteStatus: '#/components/schemas/DeleteStatusMutation'
@@ -2638,6 +2822,8 @@ components:
       - project.updated
       - project.archived
       - project.unarchived
+      - project.member_added
+      - project.member_removed
       - status.created
       - status.updated
       - status.deleted
@@ -2651,6 +2837,8 @@ components:
       - item.updated
       - item.deleted
       - item.confidentiality_changed
+      - item.access_granted
+      - item.access_revoked
       - item.link_added
       - item.link_removed
       - comment.created
@@ -2752,6 +2940,26 @@ components:
       description: Payload of `project.unarchived`.
       additionalProperties: false
       properties: {}
+    ProjectMemberAddedPayload:
+      type: object
+      required:
+      - actor_id
+      additionalProperties: false
+      properties:
+        actor_id:
+          type: string
+          format: uuid
+      description: Payload of `project.member_added`.
+    ProjectMemberRemovedPayload:
+      type: object
+      required:
+      - actor_id
+      additionalProperties: false
+      properties:
+        actor_id:
+          type: string
+          format: uuid
+      description: Payload of `project.member_removed`.
     StatusCreatedPayload:
       type: object
       required:
@@ -3203,6 +3411,26 @@ components:
           type: integer
           description: The item version after this change.
       description: Payload of `item.confidentiality_changed`.
+    ItemAccessGrantedPayload:
+      type: object
+      required:
+      - actor_id
+      additionalProperties: false
+      properties:
+        actor_id:
+          type: string
+          format: uuid
+      description: Payload of `item.access_granted`. Visible to viewers with explicit access to the item.
+    ItemAccessRevokedPayload:
+      type: object
+      required:
+      - actor_id
+      additionalProperties: false
+      properties:
+        actor_id:
+          type: string
+          format: uuid
+      description: Payload of `item.access_revoked`. Visible to viewers with explicit access to the item.
     ItemLinkAddedPayload:
       type: object
       required:
@@ -3787,6 +4015,8 @@ components:
         project.updated: '#/components/schemas/ProjectUpdatedPayload'
         project.archived: '#/components/schemas/ProjectArchivedPayload'
         project.unarchived: '#/components/schemas/ProjectUnarchivedPayload'
+        project.member_added: '#/components/schemas/ProjectMemberAddedPayload'
+        project.member_removed: '#/components/schemas/ProjectMemberRemovedPayload'
         status.created: '#/components/schemas/StatusCreatedPayload'
         status.updated: '#/components/schemas/StatusUpdatedPayload'
         status.deleted: '#/components/schemas/StatusDeletedPayload'
@@ -3800,6 +4030,8 @@ components:
         item.updated: '#/components/schemas/ItemUpdatedPayload'
         item.deleted: '#/components/schemas/ItemDeletedPayload'
         item.confidentiality_changed: '#/components/schemas/ItemConfidentialityChangedPayload'
+        item.access_granted: '#/components/schemas/ItemAccessGrantedPayload'
+        item.access_revoked: '#/components/schemas/ItemAccessRevokedPayload'
         item.link_added: '#/components/schemas/ItemLinkAddedPayload'
         item.link_removed: '#/components/schemas/ItemLinkRemovedPayload'
         comment.created: '#/components/schemas/CommentCreatedPayload'
