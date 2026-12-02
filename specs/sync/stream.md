@@ -1,0 +1,78 @@
+# Sync stream (draft)
+
+Status: draft for maintainer review. The WebSocket protocol between a sync client and the server. `specs/mutations-and-sync.md` describes what the client does with what it receives; this file defines the wire format. The message schemas are `SyncClientMessage` and `SyncServerMessage` in `specs/openapi/v1.yaml`.
+
+## Connecting
+
+```
+GET /v1/sync/stream?after=<seq>&scope=<project id>,<project id>
+Upgrade: websocket
+Sec-WebSocket-Protocol: meadowboard.sync.v1
+```
+
+- `after` is the client's cursor: the seq of its snapshot or of the last event it applied.
+- `scope` lists the projects the client keeps locally, the same as for the snapshot it loaded. To change the scope, the client loads a snapshot for the new scope and reconnects with it.
+- Authentication is the session cookie (browsers) or `Authorization: Bearer` (other clients). Tokens never go in the URL.
+- The server accepts only the `meadowboard.sync.v1` subprotocol. A future incompatible protocol gets a new name, and the server offers both during a deprecation window.
+
+If the upgrade is refused, the HTTP status says why: `401` without valid credentials, `403` when the caller may not see a project in `scope`, `410` when `after` is older than the retained log (the client re-bootstraps).
+
+## Messages
+
+Every message is one JSON text frame with a `type`. Unknown message types are ignored by both sides, so either side can add types in a compatible way.
+
+### Server to client
+
+| `type` | Fields | Meaning |
+|---|---|---|
+| `ready` | `head_seq`, `heartbeat_seconds` | Sent first. `head_seq` is the latest seq the server has; events after `after` up to it follow. |
+| `event` | `event` | One `Event`, in strictly increasing `seq` order, filtered to what the caller may see. Includes `access.revoked` for this caller. |
+| `result` | `client_mutation_id`, `result` | The `MutationResult` of a mutation the client sent. |
+| `presence` | `presence` | Another viewer's presence on an item (see below). |
+| `pong` | `nonce` | Answer to `ping`. |
+| `error` | `reason_key`, `detail` | A fatal problem; the server closes the connection right after with the matching close code. |
+
+Ordering guarantees:
+
+- Events are delivered in `seq` order, without gaps in what the caller may see.
+- A `result` is sent only after every event the mutation produced has been sent on this connection. A client that applies messages in order therefore confirms a mutation by its event or, for a no-op, by its result without waiting.
+- Results arrive in the order the mutations were received.
+
+### Client to server
+
+| `type` | Fields | Meaning |
+|---|---|---|
+| `mutation` | `mutation` | One `Mutation`. The server processes the mutations of one connection in the order received. |
+| `presence` | `item_id`, `state`, `field` | The user's own presence (see below). |
+| `ping` | `nonce` | Application-level keepalive, for clients that cannot see WebSocket pings. |
+
+A client may send mutations as soon as the socket is open; it does not need to wait for `ready`.
+
+## Presence
+
+Presence shows who is looking at or editing an item. It is ephemeral: never stored in `events`, never delivered by webhook, and lost on reconnect.
+
+- A client sends `presence` with `state` `viewing` or `editing` (and optionally the `field` being edited, such as `title` or `body_md`) when the user opens or starts editing an item, again at least every 15 seconds while it stays true, and `idle` when the user leaves.
+- The server forwards it to every other connection whose caller can see the item, as a `Presence` with the sender's `actor_id` and an `expires_at` 30 seconds later. A presence that is not refreshed expires.
+- A client sends at most one presence message per second. The server drops extra messages.
+
+## Keepalive and closing
+
+- The server sends WebSocket ping frames every `heartbeat_seconds` (30 by default). A client that receives nothing for twice that long closes and reconnects.
+- After any close other than the codes below, the client reconnects with exponential backoff (1 second doubling to 60 seconds, with ±20% jitter) and `after` set to its cursor, then resends its queue (see `specs/mutations-and-sync.md`).
+
+| Close code | Name | The client… |
+|---|---|---|
+| `1000` | normal | reconnects only if it still needs the stream. |
+| `1012` | service restart | reconnects with backoff. |
+| `4000` | `cursor_too_old` | loads a new snapshot, then reconnects. |
+| `4001` | `unauthorized` | stops and asks the user to sign in again. |
+| `4003` | `scope_forbidden` | drops the projects it may no longer see, loads a snapshot for the rest, then reconnects. |
+| `4008` | `rate_limited` | reconnects after at least 60 seconds. |
+| `4009` | `protocol_error` | reports a bug; it sent a malformed message. |
+
+## Limits
+
+- A message is at most 1 MiB. Larger mutations are rejected with `mutation.args_invalid` in a `result`; a larger frame closes the connection with `4009`.
+- A connection may have at most 100 mutations without a result. Further mutations wait until results arrive (the client holds them in its queue).
+- The HTTP fallback is `GET /v1/sync/events?after=<seq>&limit=` for events and `POST /v1/mutations` for mutations, with the same semantics.

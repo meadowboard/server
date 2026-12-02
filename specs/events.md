@@ -81,4 +81,4 @@ Consumers skip event types they do not know: new types are added in minor specs 
 | `app.webhook_disabled` | app | `AppWebhookDisabledPayload` |  |
 | `app.webhook_enabled` | app | `AppWebhookEnabledPayload` |  |
 | `access.revoked` | any | `AccessRevokedPayload` | Per recipient. The recipient deletes the subject and everything under it from local state. |
-| `presence.updated` | item | not stored | ephemeral: sent over the socket only, never stored in `events` or delivered by webhook |
+| presence | item | not stored | Not an event: `presence` frames on the sync socket (`specs/sync/stream.md`), never stored in `events` or delivered by webhook. |

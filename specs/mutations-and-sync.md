@@ -33,7 +33,7 @@ Mutations are idempotent by `client_mutation_id`. Resending one returns the orig
 ## Client sync
 
 - **Bootstrap:** `GET /v1/sync/snapshot?scope=<project ids>` returns the current state and `seq`. The client stores it as **confirmed state** and sets its cursor to `seq`.
-- **Stream:** a WebSocket at `/v1/sync/stream?after=<seq>` pushes events in order and presence updates. The HTTP fallback is `GET /v1/sync/events?after=<seq>&limit=`.
+- **Stream:** a WebSocket at `/v1/sync/stream?after=<seq>&scope=<project ids>` pushes events in order, mutation results and presence updates, and accepts mutations. The wire format is in `specs/sync/stream.md`. The HTTP fallback is `GET /v1/sync/events?after=<seq>&limit=`.
 - **Send:** mutations go over the socket (or `POST /v1/mutations`) in order. The client keeps a persistent queue. After reconnecting it resends, in order, every queued mutation that has no result yet; resending is safe because mutations are idempotent by `client_mutation_id`.
 - **Local view:** what the user sees is the confirmed state with the optimistic effect of every queued mutation re-applied on top, in queue order. An effect whose target is missing does nothing. Optimistic effects never change `version`; clients send the confirmed `version` as `base.item_version`. Fields only the server can compute (an item's `number`, its final `rank`) stay provisional until confirmed.
 - **Events:** an event with `seq` at or below the cursor is ignored. Otherwise it is applied to confirmed state and the cursor moves to its `seq`. Item events carry the item's new `version` (see `specs/events.md`).
