@@ -1,19 +1,27 @@
 name: specs-release
 
-# Publishes a specs release: a `specs-vX.Y.Z` tag (or `specs-vX.Y.Z-rc.N`,
-# published as a pre-release) creates a GitHub release with a tarball of
-# specs/. The SDK repositories watch for new tags themselves; this workflow
-# holds no credentials for other repositories. See docs/specs-releases.md.
+# Publishes a specs release: a GitHub release with a tarball of specs/, on a
+# `specs-vX.Y.Z` tag (or `specs-vX.Y.Z-rc.N`, published as a pre-release).
+#
+# A release starts in one of two ways:
+# - a change to specs/VERSION merged into main: this workflow creates the tag
+#   and the release for that commit, unless the release already exists;
+# - a pushed specs-v* tag.
+#
+# The SDK repositories watch for new tags themselves; this workflow holds no
+# credentials for other repositories. See docs/specs-releases.md.
 
 on:
   push:
+    branches: [main]
+    paths: ["specs/VERSION"]
     tags: ["specs-v*"]
 
 permissions:
   contents: read
 
 concurrency:
-  group: specs-release-${{ github.ref }}
+  group: specs-release
   cancel-in-progress: false
 
 jobs:
@@ -21,28 +29,43 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - name: Check the tag
+      - name: Find the tag
+        id: tag
         env:
-          TAG: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          if [[ ! "$TAG" =~ ^specs-v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
-            echo "::error::$TAG is not a valid specs-vX.Y.Z tag"
+          if [[ "$REF_TYPE" == "tag" ]]; then
+            tag="$REF_NAME"
+          else
+            tag="specs-v$(tr -d '[:space:]' < specs/VERSION)"
+          fi
+          if [[ ! "$tag" =~ ^specs-v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::$tag is not a valid specs-vX.Y.Z tag"
             exit 1
           fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "$tag is already released."
+            exit 0
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - name: Lint OpenAPI
+        if: steps.tag.outputs.tag
         run: npx --yes @redocly/cli@1.34.5 lint specs/openapi/v1.yaml
       - name: Create release
+        if: steps.tag.outputs.tag
         env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ steps.tag.outputs.tag }}
         run: |
           tar -czf "$TAG.tar.gz" specs
           flags=()
           [[ "$TAG" == *-* ]] && flags+=(--prerelease)
-          gh release create "$TAG" "$TAG.tar.gz" \
+          gh release create "$TAG" "$TAG.tar.gz" --target "$GITHUB_SHA" \
             --title "$TAG" --generate-notes "${flags[@]}"
