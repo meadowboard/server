@@ -113,7 +113,7 @@ components:
         title: { type: string, maxLength: 500 }
         body_md: { type: string }
         status_id: { type: string, format: uuid }
-        priority: { type: integer, minimum: 0, maximum: 4 }
+        priority: { type: integer, minimum: 0, maximum: 4, default: 0, description: '0 none, 1 urgent, 2 high, 3 medium, 4 low. Fixed scale; see specs/data-model.md.' }
         assignee: { $ref: '#/components/schemas/Actor' }
         labels: { type: array, items: { type: string } }
         confidential: { type: boolean }

@@ -50,7 +50,7 @@ docs/adr/           Architecture decision records
 8. **Permissions decide what syncs.** Never send an item to a client, app or webhook that the recipient may not see. Confidential and embargoed items need an explicit test proving they don't leak.
 9. **Tenancy.** Workspace data lives only in that workspace's database. The control-plane database holds accounts, routing and billing only. No query may span workspaces.
 10. **IDs** are UUIDv7, generated in Go (server) or `sync-core` (client).
-11. **Postgres support:** minimum 17, Compose ships the latest. CI tests every supported major version (currently 17, 18 and 19) on every PR.
+11. **Postgres support:** minimum 16, Compose ships the latest. CI tests every supported major version (currently 16, 17, 18 and 19) on every PR.
 12. **Dependencies:** every new dependency needs a one-line justification in the PR. The license must be Apache-2.0-compatible (MIT, BSD, Apache, ISC, MPL-2.0 file-level). Never GPL, AGPL, SSPL, BSL or other source-available licenses. No UI component or ARIA libraries in `meadowboard/web`.
 
 ## 3. Accessibility contract (WCAG 2.2 AA, hard requirement)
