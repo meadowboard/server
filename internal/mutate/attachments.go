@@ -23,7 +23,7 @@ type addAttachmentArgs struct {
 // httpsURL reports whether s is an absolute https URL with a host.
 func httpsURL(s string) bool {
 	u, err := url.Parse(s)
-	return err == nil && u.Scheme == "https" && u.Host != "" && u.User == nil
+	return err == nil && u.Scheme == "https" && u.Host != "" && u.User == nil // no user info: it often carries credentials
 }
 
 // addAttachment implements specs/mutations/addAttachment.md.
