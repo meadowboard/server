@@ -166,6 +166,7 @@ type ItemChanges struct {
 	AssigneeActorID **string // a nil inner pointer clears the assignee
 	CycleID         **string // a nil inner pointer clears the cycle
 	ParentItemID    **string // a nil inner pointer clears the parent
+	Rank            *string
 }
 
 // UpdateItem applies changes to an item, bumps its version and returns
@@ -197,6 +198,9 @@ func (tx *Tx) UpdateItem(ctx context.Context, id string, c ItemChanges, at time.
 	}
 	if c.ParentItemID != nil {
 		set("parent_item_id", *c.ParentItemID)
+	}
+	if c.Rank != nil {
+		set("rank", *c.Rank)
 	}
 	var version int64
 	err := tx.tx.QueryRow(ctx, `UPDATE items SET `+strings.Join(sets, ", ")+` WHERE id = $1 RETURNING version`, args...).Scan(&version)
@@ -309,4 +313,78 @@ func (tx *Tx) IsAncestorOrSelf(ctx context.Context, ancestorID, itemID string) (
 		return false, fmt.Errorf("store: is ancestor: %w", err)
 	}
 	return found, nil
+}
+
+// RankAfter returns the smallest rank in a project greater than after
+// (the first rank when after is ""), ignoring one item, or "" when there
+// is none.
+func (tx *Tx) RankAfter(ctx context.Context, projectID, after, exceptItemID string) (string, error) {
+	var r *string
+	err := tx.tx.QueryRow(ctx, `SELECT min(rank) FROM items WHERE project_id = $1 AND id <> $2 AND rank > $3`,
+		projectID, exceptItemID, after).Scan(&r)
+	if err != nil {
+		return "", fmt.Errorf("store: rank after: %w", err)
+	}
+	if r == nil {
+		return "", nil
+	}
+	return *r, nil
+}
+
+// ChildItems returns the ids of an item's children, in id order.
+func (tx *Tx) ChildItems(ctx context.Context, itemID string) ([]string, error) {
+	rows, err := tx.tx.Query(ctx, `SELECT id::text FROM items WHERE parent_item_id = $1 ORDER BY id`, itemID)
+	if err != nil {
+		return nil, fmt.Errorf("store: child items: %w", err)
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("store: child items: %w", err)
+	}
+	return ids, nil
+}
+
+// MoveItem moves an item to another project with a new number, rank and
+// status, and drops what belonged to the old project: labels, cycle and
+// parent. It returns the new version.
+func (tx *Tx) MoveItem(ctx context.Context, id, projectID string, number int, rank, statusID string, at time.Time) (int64, error) {
+	if _, err := tx.tx.Exec(ctx, `DELETE FROM item_labels WHERE item_id = $1`, id); err != nil {
+		return 0, fmt.Errorf("store: move item: %w", err)
+	}
+	var version int64
+	err := tx.tx.QueryRow(ctx, `UPDATE items SET project_id = $2, number = $3, rank = $4, status_id = $5, cycle_id = NULL,
+		parent_item_id = NULL, updated_at = $6, version = version + 1 WHERE id = $1 RETURNING version`,
+		id, projectID, number, rank, statusID, at).Scan(&version)
+	if err != nil {
+		return 0, fmt.Errorf("store: move item: %w", err)
+	}
+	return version, nil
+}
+
+// DeleteItem deletes an item with its comments, attachments, labels,
+// links and proposals. Its children must have been detached first.
+func (tx *Tx) DeleteItem(ctx context.Context, id string) error {
+	if _, err := tx.tx.Exec(ctx, `DELETE FROM items WHERE id = $1`, id); err != nil {
+		return fmt.Errorf("store: delete item: %w", err)
+	}
+	return nil
+}
+
+// WasDeleted reports whether an item.deleted event exists for id.
+func (tx *Tx) WasDeleted(ctx context.Context, itemID string) (bool, error) {
+	var deleted bool
+	err := tx.tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM events WHERE subject_kind = 'item' AND subject_id = $1 AND type = 'item.deleted')`, itemID).Scan(&deleted)
+	if err != nil {
+		return false, fmt.Errorf("store: was deleted: %w", err)
+	}
+	return deleted, nil
+}
+
+// StatusCategory returns the category of a status.
+func (tx *Tx) StatusCategory(ctx context.Context, statusID string) (string, error) {
+	var category string
+	if err := tx.tx.QueryRow(ctx, `SELECT category FROM statuses WHERE id = $1`, statusID).Scan(&category); err != nil {
+		return "", fmt.Errorf("store: status category: %w", err)
+	}
+	return category, nil
 }
