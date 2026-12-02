@@ -2798,6 +2798,7 @@ components:
           minimum: 1
         args:
           type: object
+          additionalProperties: true
         base:
           $ref: '#/components/schemas/MutationBase'
         evidence:
@@ -2934,6 +2935,7 @@ components:
           minimum: 1
         args:
           type: object
+          additionalProperties: true
         base:
           $ref: '#/components/schemas/MutationBase'
     Mutation:
@@ -3032,7 +3034,7 @@ components:
         seq: { type: integer, format: int64 }
         proposal_id: { type: string, format: uuid }
         reason_key: { type: string, description: Localisable reason }
-        current: { type: object, description: Current field values on conflict }
+        current: { type: object, additionalProperties: true, description: Current field values on conflict }
     Project:
       type: object
       required:
@@ -4131,6 +4133,7 @@ components:
       properties:
         current:
           type: object
+          additionalProperties: true
           description: Current values of the conflicting fields.
       description: Payload of `proposal.conflict`.
     ProposalSupersededPayload:
@@ -4717,7 +4720,7 @@ components:
             properties:
               name: { type: string, pattern: '^[a-z][a-z0-9_]{0,63}$', description: 'Exposed by the core MCP server as <app id>.<name>' }
               description_key: { $ref: '#/components/schemas/AppMessageKey' }
-              input_schema: { type: object, description: 'JSON Schema 2020-12 for the arguments; must have type object' }
+              input_schema: { type: object, additionalProperties: true, description: 'JSON Schema 2020-12 for the arguments; must have type object' }
               endpoint: { $ref: '#/components/schemas/AppUrl' }
         ui:
           type: object
