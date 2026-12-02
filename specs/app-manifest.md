@@ -1,6 +1,6 @@
 # App manifest (draft)
 
-Status: draft for maintainer review. The JSON Schema will live in `specs/manifest/v1.json`.
+Status: draft for maintainer review. The schema is `AppManifest` in `specs/openapi/v1.yaml` (JSON Schema 2020-12), with `AppUiSlot`, `AppUiNode` and `OAuthScope`.
 
 ```json
 {
@@ -16,7 +16,7 @@ Status: draft for maintainer review. The JSON Schema will live in `specs/manifes
   "events": ["item.created", "item.updated"],
   "webhook": { "url": "/hooks/meadowboard" },
   "mcp_tools": [
-    { "name": "search_files", "description_key": "tools.search.desc", "input_schema": { "type": "object" } }
+    { "name": "search_files", "description_key": "tools.search.desc", "input_schema": { "type": "object" }, "endpoint": "/mcp/search_files" }
   ],
   "ui": {
     "item_side_panel": { "mode": "declarative", "endpoint": "/ui/panel" },
@@ -40,3 +40,7 @@ Status: draft for maintainer review. The JSON Schema will live in `specs/manifes
 - **Custom fields** are namespaced by app id. Uninstalling an app keeps the values read-only.
 - **Localisation:** every user-visible key resolves through the app's own catalogue, served at `base_url/locales/<locale>.json`.
 - Manifests are versioned. A newer `manifest_version` that the host doesn't know is rejected with a clear error.
+- **Iframe sandbox:** `allow-same-origin` is added only for a slot whose manifest sets `allow_same_origin: true`, and the admin sees it as an extra permission at install time.
+- **MCP tool calls** are `POST`ed to the tool's `endpoint` with the arguments as the JSON body, signed like webhooks (`specs/webhooks.md`) with the app's webhook secret. The response body is the tool result.
+- **Declarative UI** trees (`AppUiNode`) are at most 8 levels deep and 200 nodes. A button posts `{ "action": "<id>", "context": { … } }` to the slot's `endpoint`, signed the same way, and gets a new tree back.
+- **Validation:** the manifest is fetched over `https` at install and on every app update, and validated against `AppManifest`. `locales` must include `en`. `custom_fields` of type `enum` need `options`.
