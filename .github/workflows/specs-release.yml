@@ -1,0 +1,88 @@
+name: specs-release
+
+# Publishes a specs release and asks the SDK repositories to regenerate.
+#
+# - A `specs-vX.Y.Z` tag (or `specs-vX.Y.Z-rc.N`, published as a pre-release)
+#   creates a GitHub release with a tarball of specs/, then opens a
+#   regeneration PR in each SDK pinned to that tag.
+# - A push to main that changes specs/ updates the `next` channel: each SDK
+#   keeps one rolling PR pinned to the latest commit.
+#
+# See docs/specs-releases.md for the one-time setup.
+
+on:
+  push:
+    tags: ["specs-v*"]
+    branches: [main]
+    paths: ["specs/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: specs-release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  SDK_REPOS: sdk-go sdk-js
+
+jobs:
+  release:
+    if: startsWith(github.ref, 'refs/tags/specs-v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Check the tag
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [[ ! "$TAG" =~ ^specs-v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::$TAG is not a valid specs-vX.Y.Z tag"
+            exit 1
+          fi
+      - name: Lint OpenAPI
+        run: npx --yes @redocly/cli@1.34.5 lint specs/openapi/v1.yaml
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          tar -czf "$TAG.tar.gz" specs
+          flags=()
+          [[ "$TAG" == *-* ]] && flags+=(--prerelease)
+          gh release create "$TAG" "$TAG.tar.gz" \
+            --title "$TAG" --generate-notes "${flags[@]}"
+
+  dispatch:
+    needs: release
+    # needs: release is skipped for pushes to main; run anyway, but not after a failed release.
+    if: ${{ !cancelled() && needs.release.result != 'failure' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get a token for the SDK repositories
+        id: app
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.SPECS_BOT_APP_ID }}
+          private-key: ${{ secrets.SPECS_BOT_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: sdk-go,sdk-js
+      - name: Ask each SDK to regenerate
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          OWNER: ${{ github.repository_owner }}
+          VERSION: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || github.sha }}
+          CHANNEL: ${{ startsWith(github.ref, 'refs/tags/') && 'release' || 'next' }}
+        run: |
+          for repo in $SDK_REPOS; do
+            gh api "repos/$OWNER/$repo/dispatches" \
+              -f event_type=specs-release \
+              -f "client_payload[version]=$VERSION" \
+              -f "client_payload[channel]=$CHANNEL"
+            echo "Asked $OWNER/$repo to regenerate from $VERSION ($CHANNEL)"
+          done
