@@ -2090,6 +2090,7 @@ components:
         - 'projects:write'
         events:
         - project.updated
+        - project.member_added
         risk: high
         commutative: false
         reasons:

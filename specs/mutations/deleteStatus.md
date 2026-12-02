@@ -13,7 +13,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 
 ## Permissions
 
-Scopes: `projects:write`. The actor must also be allowed to see every entity the args name; one it may not see is reported as not found. Guests cannot use it. On a `private` project the actor must be a member of the project.
+Scopes: `projects:write`. The actor must also be allowed to see every entity the args name; one it may not see is reported as not found. Guests cannot use it. On a `private` project the actor must be a member of the project, unless its role is `owner` or `admin` (they can see every project).
 
 This mutation cannot be proposed. Agents and apps need autonomy level `auto` to use it; below that they are rejected with `permission.denied`.
 

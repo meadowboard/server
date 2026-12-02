@@ -35,7 +35,7 @@ Each mutation also has a page here (`<name>.md`) with its permissions, validatio
 | [`setConfidential`](setConfidential.md) | `items:write`, `confidential:read` | `item.confidentiality_changed` | no |
 | [`grantItemAccess`](grantItemAccess.md) / [`revokeItemAccess`](revokeItemAccess.md) | `items:write`, `confidential:read` | `item.access_granted` / `item.access_revoked` | yes |
 | [`createProject`](createProject.md) | `projects:write` | `project.created` | (creates) |
-| [`updateProject`](updateProject.md) | `projects:write` | `project.updated` | last writer wins |
+| [`updateProject`](updateProject.md) | `projects:write` | `project.updated`, `project.member_added` | last writer wins |
 | [`archiveProject`](archiveProject.md) / [`unarchiveProject`](unarchiveProject.md) | `projects:write` | `project.archived` / `project.unarchived` | yes |
 | [`addProjectMember`](addProjectMember.md) / [`removeProjectMember`](removeProjectMember.md) | `projects:write` | `project.member_added` / `project.member_removed` | yes |
 | [`createStatus`](createStatus.md) | `projects:write` | `status.created` | (creates) |
