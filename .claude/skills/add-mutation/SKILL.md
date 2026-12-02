@@ -9,10 +9,11 @@ A mutation is a named, versioned intent (see `specs/mutations-and-sync.md`). One
 
 ## 1. Spec (draft PR, maintainer review required)
 
-- `specs/mutations/<name>.md` plus `specs/mutations/<name>.schema.json`: args, required scopes, validation rules and `reason_key`s, the events it emits, the **optimistic client effect**, and whether it is commutative for the three-way check.
+- `specs/mutations/<name>.md`: required scopes, validation rules and `reason_key`s, the events it emits, the **optimistic client effect**, and whether it is commutative for the three-way check. Copy the layout of an existing page.
+- `specs/openapi/v1.yaml`: the `<Name>Args` schema, a `<Name>Mutation` variant with `x-meadowboard-mutation`, and entries in `MutationName`, the `Mutation` `oneOf` and its discriminator mapping. See `specs/mutations/README.md`.
 - Changing an existing mutation's args or effects: bump `version`. Keep the old version working until the next specs minor release.
 - New or changed events: also follow the event catalogue in `specs/events.md` (envelope fields, `payload.changes`).
-- Add the mutation to the mutation list and, if it is exposed over REST, to `specs/openapi/v1.yaml`.
+- Add the mutation to the catalogue in `specs/mutations/README.md`.
 - Add conformance cases to `specs/sync/conformance/` covering applied, conflict, rejected and replay (same `client_mutation_id`).
 
 ## 2. Domain (`internal/domain`)

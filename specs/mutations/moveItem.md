@@ -1,0 +1,54 @@
+# moveItem (version 1)
+
+Move an item to another project, or to another position in the ordering.
+
+Status: draft for maintainer review. Shared rules are in [`README.md`](README.md). The args schema is `MoveItemArgs` in `specs/openapi/v1.yaml`.
+
+## Args
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `item_id` | string (uuid) | yes | The item. |
+| `project_id` | string (uuid) | no | Target project. Omit to stay in the current project. |
+| `after_item_id` | string \| null (uuid) | no | Place the item directly after this item of the target project, or null to place it first. Omit to keep the position (within a project) or to place it last (when moving to another project). |
+
+## Permissions
+
+Scopes: `items:write`. The actor must also be allowed to see every item the args name; an item it may not see is reported as not found.
+
+Actors with `items:propose` only, and agents or apps below the autonomy level for this mutation, get a proposal (`proposed`) instead.
+
+## Validation
+
+Besides the [common reasons](README.md#rejections), the server rejects with:
+
+| `reason_key` | When |
+|---|---|
+| `item.not_found` | The item does not exist or the actor cannot see it. |
+| `project.not_found` | The target project does not exist or the actor cannot see it. |
+| `project.archived` | The target project is archived. |
+| `item.anchor_not_found` | `after_item_id` is not an item of the target project. |
+| `mutation.args_invalid` | Neither `project_id` nor `after_item_id` is given. |
+
+## Effects
+
+Events: `item.updated`.
+
+At least one of `project_id` and `after_item_id` must be given. The server computes the final `rank`.
+
+When the project changes, the server:
+
+- maps the status to the target project's first status of the same category (see `specs/data-model.md`);
+- removes the item's labels and clears its cycle, since both belong to the old project;
+- clears the item's parent, and clears the parent of its children, which stay in the old project (each child gets its own `item.updated` event);
+- assigns a new `number` in the target project. Links to other items are kept.
+
+The actor needs `items:write` on both projects. All changes to the moved item are in one `item.updated` event.
+
+## Concurrency
+
+Conflicts if `project_id` changed after `base.item_version`. Reordering alone never conflicts.
+
+## Optimistic client effect
+
+Set `project_id` and a local `rank` between the anchor and its successor. When the project changes, also apply the status, label, cycle and parent rules from Effects, and mark `number` as pending.
