@@ -38,4 +38,4 @@ Conflicts if `status_id` changed after `base.item_version`.
 
 ## Optimistic client effect
 
-Set `status_id` and increment `version`.
+Set `status_id`.

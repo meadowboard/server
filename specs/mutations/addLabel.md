@@ -39,4 +39,4 @@ Commutative: applied regardless of `base`, never returns `conflict`.
 
 ## Optimistic client effect
 
-Add `label_id` to the item's labels and increment `version`.
+Add `label_id` to the item's labels.
