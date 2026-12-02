@@ -79,12 +79,18 @@ func (q *visibility) item(i, p string) string {
 	if !q.v.ConfidentialRead() {
 		return "(" + q.project(p) + " AND " + unrestricted + ")"
 	}
-	explicit := "true"
-	if !q.admin() {
-		ids := q.actors()
-		explicit = "(" + i + ".created_by IN " + ids +
-			" OR " + i + ".assignee_actor_id IN " + ids +
-			" OR EXISTS (SELECT 1 FROM item_access ia WHERE ia.item_id = " + i + ".id AND ia.actor_id IN " + ids + "))"
+	return "(" + q.project(p) + " AND (" + unrestricted + " OR " + q.explicit(i) + "))"
+}
+
+// explicit returns a predicate that is true when the viewer has explicit
+// access to item i (specs/permissions.md#items), whether or not the item
+// is restricted. The confidential:read scope is checked separately.
+func (q *visibility) explicit(i string) string {
+	if q.admin() {
+		return "true"
 	}
-	return "(" + q.project(p) + " AND (" + unrestricted + " OR " + explicit + "))"
+	ids := q.actors()
+	return "(" + i + ".created_by IN " + ids +
+		" OR " + i + ".assignee_actor_id IN " + ids +
+		" OR EXISTS (SELECT 1 FROM item_access ia WHERE ia.item_id = " + i + ".id AND ia.actor_id IN " + ids + "))"
 }
