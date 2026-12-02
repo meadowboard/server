@@ -33,7 +33,7 @@ The scopes are listed under `components.securitySchemes.oauth2` in `openapi/v1.y
 | Parameter | |
 |---|---|
 | `grant_type` | `client_credentials` |
-| `client_id`, `client_secret` | The agent's OAuth client. They go in HTTP Basic or in the form, never both. Client secrets start with `mbcs_`. |
+| `client_id`, `client_secret` | The agent's OAuth client, created with `POST /v1/agents/{agentId}/client-secret` (which returns the secret once and revokes the previous client). They go in HTTP Basic or in the form, never both. Client secrets start with `mbcs_`. |
 | `scope` | Optional, space-separated. Defaults to all scopes granted to the agent. |
 
 The token acts for the agent, **on behalf of the agent's owner** (`agents.owner_actor_id`), and expires after one hour. The response is:

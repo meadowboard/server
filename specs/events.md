@@ -64,8 +64,11 @@ Consumers skip event types they do not know: new types are added in minor specs 
 | `proposal.rejected` | proposal | `ProposalRejectedPayload` |  |
 | `proposal.conflict` | proposal | `ProposalConflictPayload` |  |
 | `proposal.superseded` | proposal | `ProposalSupersededPayload` | A newer proposal from the same proposer replaced it. |
-| `actor.created` | actor | `ActorCreatedPayload` |  |
+| `actor.created` | actor | `ActorCreatedPayload` | `agent` is present for agents. |
 | `actor.disabled` | actor | `ActorDisabledPayload` |  |
+| `actor.enabled` | actor | `ActorEnabledPayload` |  |
+| `agent.updated` | actor | `AgentUpdatedPayload` |  |
+| `agent.client_secret_created` | actor | `AgentClientSecretCreatedPayload` | Never contains the secret. Visible to the owner and admins only. |
 | `member.added` | actor | `MemberAddedPayload` |  |
 | `member.role_changed` | actor | `MemberRoleChangedPayload` |  |
 | `member.removed` | actor | `MemberRemovedPayload` |  |
