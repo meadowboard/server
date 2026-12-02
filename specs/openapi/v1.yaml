@@ -22,6 +22,7 @@ paths:
   /projects:
     get:
       operationId: listProjects
+      x-meadowboard-mcp-tool: list_projects
       summary: List the projects the caller can see
       tags: [projects]
       parameters:
@@ -30,10 +31,11 @@ paths:
         - $ref: '#/components/parameters/limit'
       responses: { '200': { $ref: '#/components/responses/ProjectList' } }
   /projects/{projectId}:
-    get: { operationId: getProject, summary: 'Get a project with its statuses, labels and cycles', tags: [projects], parameters: [ { $ref: '#/components/parameters/projectId' } ], responses: { '200': { $ref: '#/components/responses/ProjectDetail' }, '404': { $ref: '#/components/responses/Problem' } } }
+    get: { operationId: getProject, x-meadowboard-mcp-tool: get_project, summary: 'Get a project with its statuses, labels and cycles', tags: [projects], parameters: [ { $ref: '#/components/parameters/projectId' } ], responses: { '200': { $ref: '#/components/responses/ProjectDetail' }, '404': { $ref: '#/components/responses/Problem' } } }
   /projects/{projectId}/items:
     get:
       operationId: listItems
+      x-meadowboard-mcp-tool: list_items
       summary: List items in a project
       tags: [items]
       parameters:
@@ -47,13 +49,13 @@ paths:
         - $ref: '#/components/parameters/limit'
       responses: { '200': { $ref: '#/components/responses/ItemList' }, '404': { $ref: '#/components/responses/Problem' } }
   /items/{itemId}:
-    get: { operationId: getItem, summary: 'Get an item with its links and attachments', tags: [items], parameters: [ { $ref: '#/components/parameters/itemId' } ], responses: { '200': { $ref: '#/components/responses/ItemDetail' }, '404': { $ref: '#/components/responses/Problem' } } }
+    get: { operationId: getItem, x-meadowboard-mcp-tool: get_item, summary: 'Get an item with its links and attachments', tags: [items], parameters: [ { $ref: '#/components/parameters/itemId' } ], responses: { '200': { $ref: '#/components/responses/ItemDetail' }, '404': { $ref: '#/components/responses/Problem' } } }
   /items/{itemId}/comments:
-    get: { operationId: listComments, summary: 'List the comments of an item, oldest first', tags: [items], parameters: [ { $ref: '#/components/parameters/itemId' }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/CommentList' }, '404': { $ref: '#/components/responses/Problem' } } }
+    get: { operationId: listComments, x-meadowboard-mcp-tool: list_comments, summary: 'List the comments of an item, oldest first', tags: [items], parameters: [ { $ref: '#/components/parameters/itemId' }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/CommentList' }, '404': { $ref: '#/components/responses/Problem' } } }
   /items/{itemId}/events:
-    get: { operationId: getItemTimeline, summary: 'Get the audit timeline of an item', tags: [audit], parameters: [ { $ref: '#/components/parameters/itemId' }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/Timeline' }, '404': { $ref: '#/components/responses/Problem' } } }
+    get: { operationId: getItemTimeline, x-meadowboard-mcp-tool: get_item_timeline, summary: 'Get the audit timeline of an item', tags: [audit], parameters: [ { $ref: '#/components/parameters/itemId' }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/Timeline' }, '404': { $ref: '#/components/responses/Problem' } } }
   /proposals:
-    get: { operationId: listProposals, summary: 'List proposals, newest first', tags: [supervision], parameters: [ { name: status, in: query, schema: { type: string, enum: [open, approved, rejected, conflict, superseded] } }, { name: item, in: query, description: 'Item id', schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/ProposalList' } } }
+    get: { operationId: listProposals, x-meadowboard-mcp-tool: list_proposals, summary: 'List proposals, newest first', tags: [supervision], parameters: [ { name: status, in: query, schema: { type: string, enum: [open, approved, rejected, conflict, superseded] } }, { name: item, in: query, description: 'Item id', schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/ProposalList' } } }
 
   /mutations:
     post:
@@ -61,15 +63,28 @@ paths:
       summary: Submit one named mutation (all writes go through here)
       tags: [mutations]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Mutation' } } } }
+      description: |
+        Applied, proposed and conflicting mutations answer 200 with a
+        MutationResult. Rejections answer with a problem document carrying the
+        reason_key: 400 for mutation.unknown, mutation.version_unsupported,
+        mutation.args_invalid (detail is a JSON pointer to the failing field),
+        mutation.id_conflict and project.archived; 403 for
+        permission.scope_missing, permission.denied and the mutation's own
+        permission reasons; 404 for <kind>.not_found; 422 for the mutation's
+        other validation reasons. Resending a mutation returns the same result
+        or problem. On the sync socket the same rejection is a result with
+        status rejected.
       responses:
-        '200': { description: Result, content: { application/json: { schema: { $ref: '#/components/schemas/MutationResult' } } } }
+        '200': { description: 'Applied, proposed or conflict', content: { application/json: { schema: { $ref: '#/components/schemas/MutationResult' } } } }
         '400': { $ref: '#/components/responses/Problem' }
         '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
 
   /sync/snapshot:
     get: { operationId: syncSnapshot, summary: 'Get a sync snapshot for the given scopes', tags: [sync], parameters: [ { name: scope, in: query, required: true, schema: { type: array, items: { type: string, format: uuid } }, style: form, explode: false } ], responses: { '200': { description: 'Snapshot plus seq', content: { application/json: { schema: { $ref: '#/components/schemas/Snapshot' } } } } } }
   /sync/events:
-    get: { operationId: syncEvents, summary: 'Get events after a sequence number', tags: [sync], parameters: [ { name: after, in: query, required: true, schema: { type: integer, format: int64 } }, { name: limit, in: query, schema: { type: integer, maximum: 1000 } } ], responses: { '200': { $ref: '#/components/responses/EventList' }, '410': { description: 'Cursor too old; re-bootstrap from a snapshot' } } }
+    get: { operationId: syncEvents, x-meadowboard-mcp-tool: list_events, summary: 'Get events after a sequence number', tags: [sync], parameters: [ { name: after, in: query, required: true, schema: { type: integer, format: int64 } }, { name: limit, in: query, schema: { type: integer, maximum: 1000 } } ], responses: { '200': { $ref: '#/components/responses/EventList' }, '410': { description: 'Cursor too old; re-bootstrap from a snapshot' } } }
   /sync/stream:
     get:
       operationId: syncStream
@@ -131,6 +146,7 @@ paths:
   /agents:
     get:
       operationId: listAgents
+      x-meadowboard-mcp-tool: list_agents
       summary: List the workspace's agents
       tags: [agents]
       parameters: [ { name: status, in: query, schema: { type: string, enum: [active, disabled] } }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ]
@@ -160,6 +176,7 @@ paths:
   /me:
     get:
       operationId: getMe
+      x-meadowboard-mcp-tool: whoami
       summary: Get the current actor
       description: |
         The actor the request's credentials belong to, the actor it acts on
@@ -1253,6 +1270,12 @@ components:
         events:
         - item.created
         risk: low
+        commutative: false
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
     UpdateItemFieldsMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1279,6 +1302,11 @@ components:
         - item.updated
         risk: high
         commutative: false
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
     SetStatusMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1305,6 +1333,11 @@ components:
         - item.updated
         risk: high
         commutative: false
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
     AssignMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1331,6 +1364,11 @@ components:
         - item.updated
         risk: high
         commutative: false
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
     AddLabelMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1357,6 +1395,11 @@ components:
         - item.updated
         risk: low
         commutative: true
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
     RemoveLabelMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1383,6 +1426,11 @@ components:
         - item.updated
         risk: low
         commutative: true
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
     LinkItemsMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1409,6 +1457,11 @@ components:
         - item.link_added
         risk: low
         commutative: true
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
     UnlinkItemsMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1435,6 +1488,11 @@ components:
         - item.link_removed
         risk: low
         commutative: true
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
     MoveItemMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1461,6 +1519,11 @@ components:
         - item.updated
         risk: high
         commutative: false
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
     DeleteItemMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1487,6 +1550,11 @@ components:
         - item.deleted
         risk: high
         commutative: false
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
     AddCommentMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1513,6 +1581,11 @@ components:
         - comment.created
         risk: low
         commutative: true
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
     EditCommentMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1539,6 +1612,11 @@ components:
         - comment.edited
         risk: low
         commutative: false
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
     DeleteCommentMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1565,6 +1643,11 @@ components:
         - comment.deleted
         risk: low
         commutative: true
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
     AddAttachmentMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1591,6 +1674,11 @@ components:
         - attachment.added
         risk: low
         commutative: true
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
     RemoveAttachmentMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1617,6 +1705,11 @@ components:
         - attachment.removed
         risk: low
         commutative: true
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
     SetConfidentialMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1644,6 +1737,11 @@ components:
         - item.confidentiality_changed
         risk: high
         commutative: false
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
     GrantItemAccessMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1671,6 +1769,11 @@ components:
         - item.access_granted
         risk: high
         commutative: true
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
     RevokeItemAccessMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1699,6 +1802,11 @@ components:
         - access.revoked
         risk: high
         commutative: true
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
     CreateProjectMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1724,6 +1832,12 @@ components:
         events:
         - project.created
         risk: high
+        commutative: false
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
     UpdateProjectMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1750,6 +1864,11 @@ components:
         - project.updated
         risk: high
         commutative: false
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
     ArchiveProjectMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1776,6 +1895,11 @@ components:
         - project.archived
         risk: high
         commutative: true
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
     UnarchiveProjectMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1802,6 +1926,11 @@ components:
         - project.unarchived
         risk: high
         commutative: true
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
     AddProjectMemberMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1828,6 +1957,11 @@ components:
         - project.member_added
         risk: high
         commutative: true
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
     RemoveProjectMemberMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1855,6 +1989,11 @@ components:
         - access.revoked
         risk: high
         commutative: true
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
     CreateStatusMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1880,6 +2019,12 @@ components:
         events:
         - status.created
         risk: high
+        commutative: false
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
     UpdateStatusMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1906,6 +2051,11 @@ components:
         - status.updated
         risk: high
         commutative: false
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
     DeleteStatusMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1933,6 +2083,11 @@ components:
         - item.updated
         risk: high
         commutative: false
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
     CreateLabelMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1958,6 +2113,12 @@ components:
         events:
         - label.created
         risk: high
+        commutative: false
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
     UpdateLabelMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1984,6 +2145,11 @@ components:
         - label.updated
         risk: high
         commutative: false
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
     DeleteLabelMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -2010,6 +2176,11 @@ components:
         - label.deleted
         risk: high
         commutative: true
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
     CreateCycleMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -2035,6 +2206,12 @@ components:
         events:
         - cycle.created
         risk: high
+        commutative: false
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
     UpdateCycleMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -2061,6 +2238,11 @@ components:
         - cycle.updated
         risk: high
         commutative: false
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
     DeleteCycleMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -2087,6 +2269,11 @@ components:
         - cycle.deleted
         risk: high
         commutative: true
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
     CreateProposalMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -2112,6 +2299,12 @@ components:
         events:
         - proposal.created
         risk: low
+        commutative: false
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
     ApproveProposalMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -2138,6 +2331,9 @@ components:
         - proposal.approved
         risk: high
         commutative: false
+        proposable: false
+        actors:
+        - human
     RejectProposalMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -2164,6 +2360,9 @@ components:
         - proposal.rejected
         risk: high
         commutative: false
+        proposable: false
+        actors:
+        - human
     CreateAgentMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -2188,6 +2387,10 @@ components:
         events:
         - actor.created
         risk: high
+        commutative: false
+        proposable: false
+        actors:
+        - human
     UpdateAgentMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -2214,6 +2417,9 @@ components:
         - token.revoked
         risk: high
         commutative: false
+        proposable: false
+        actors:
+        - human
     DisableAgentMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -2240,6 +2446,9 @@ components:
         - token.revoked
         risk: high
         commutative: true
+        proposable: false
+        actors:
+        - human
     EnableAgentMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -2265,6 +2474,9 @@ components:
         - actor.enabled
         risk: high
         commutative: true
+        proposable: false
+        actors:
+        - human
     MutationEnvelope:
       type: object
       required:

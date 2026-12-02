@@ -1,0 +1,88 @@
+# MCP server (draft)
+
+Status: draft for maintainer review. The server's built-in MCP server lets agents use Meadowboard as tools. It calls the system only through the public API (AGENTS.md rule 2), so every tool is a thin wrapper over an operation or mutation in `specs/openapi/v1.yaml`, and the tool list is generated from that document. Authentication (OAuth 2.1, protected resource metadata and discovery) is described in `specs/auth.md`.
+
+## Transport
+
+- One endpoint, `/mcp` on the workspace host, using the Streamable HTTP transport.
+- The server supports the latest stable MCP revision and the ones before it back to `2025-06-18`, and negotiates the revision during `initialize`.
+- It offers the `tools` capability with `listChanged`. It offers no resources, prompts or sampling in this version.
+- Every request carries the agent's access token. A tool call is made by the token's actor, on behalf of the token's principal, exactly as if the agent had called the API itself.
+
+## Tool names
+
+| Kind | Name | Example |
+|---|---|---|
+| Mutation | The mutation name in snake case | `setStatus` → `set_status` |
+| Read | `x-meadowboard-mcp-tool` on the operation | `listItems` → `list_items` |
+| App tool | `<app id>.<tool name>` from the app's manifest | `com.example.files.search_files` |
+
+## Read tools
+
+Each operation with an `x-meadowboard-mcp-tool` extension is one read tool:
+
+| Tool | Operation |
+|---|---|
+| `whoami` | `getMe` |
+| `list_projects` | `listProjects` |
+| `get_project` | `getProject` |
+| `list_items` | `listItems` |
+| `get_item` | `getItem` |
+| `list_comments` | `listComments` |
+| `get_item_timeline` | `getItemTimeline` |
+| `list_proposals` | `listProposals` |
+| `list_agents` | `listAgents` |
+| `list_events` | `syncEvents` |
+
+- `inputSchema` is an object with one property per path and query parameter of the operation, named as in the operation, with the parameter's schema. Path parameters are required.
+- `outputSchema` is the schema of the operation's `200` response, and `structuredContent` holds the response body. Lists keep their `next_cursor`; the agent passes it back as `cursor`.
+- Tool annotations: `readOnlyHint: true`, `openWorldHint: false`.
+
+## Mutation tools
+
+Every mutation in `MutationName` is one tool, except mutations that only humans may use (`createAgent`, `updateAgent`, `disableAgent`, `enableAgent`, `approveProposal`, `rejectProposal`), which are never listed.
+
+`inputSchema` is the mutation's `<Name>Args` schema, with every `$ref` resolved inline, plus these optional properties (no args field uses these names):
+
+| Property | Meaning |
+|---|---|
+| `base_item_version` | Sent as `base.item_version`. Agents should pass the `version` they read, so they don't overwrite changes they haven't seen. |
+| `evidence` | The `Evidence` schema: commits, pull requests, test results and links that support the change. Shown to reviewers. |
+| `client_mutation_id` | A UUIDv7 to make a retry idempotent. When omitted, the server generates one per call. |
+
+The tool's `description` is the mutation's summary, followed by its risk level and, for proposable mutations, a sentence saying the change may become a proposal for human review.
+
+Tool annotations:
+
+| Annotation | Value |
+|---|---|
+| `readOnlyHint` | `false` |
+| `destructiveHint` | `true` for `deleteItem`, `deleteComment`, `deleteStatus`, `deleteLabel`, `deleteCycle`, `removeAttachment`, `removeProjectMember`, `revokeItemAccess` and `archiveProject`; otherwise `false` |
+| `idempotentHint` | `true` when `x-meadowboard-mutation.commutative` is true |
+| `openWorldHint` | `false` |
+
+### Results
+
+`outputSchema` is `MutationResult`, and `structuredContent` holds the result. The text content is one English sentence for the model, for example `Applied. seq 18234.` or `Proposed for review as proposal 0193….`, followed by the `reason_key` when there is one.
+
+| Result `status` | `isError` |
+|---|---|
+| `applied`, `proposed` | `false` |
+| `conflict` | `true`; `structuredContent.current` holds the current values, so the agent can re-read and retry with a new `base_item_version` |
+| `rejected` (a problem document from the API) | `true`; `structuredContent` is a `MutationResult` with status `rejected` and the problem's `reason_key` |
+
+Invalid arguments are also a tool result with `isError: true` and `reason_key` `mutation.args_invalid`, not a JSON-RPC error, so the model can correct itself. JSON-RPC errors are reserved for protocol problems such as an unknown tool name.
+
+## Which tools a caller sees
+
+`tools/list` shows only the tools the caller could use:
+
+- Every read tool. The operation itself returns only what the caller may see.
+- A mutation tool when the token has its scopes from `x-meadowboard-mutation.scopes`, or `items:propose` for a proposable mutation. An agent below the autonomy level for a non-proposable mutation does not see it.
+- App tools of installed apps whose tools the caller's scopes allow.
+
+When the caller's scopes or the installed apps change, the server sends `notifications/tools/list_changed`.
+
+## App tools
+
+An app's `mcp_tools` (see `specs/app-manifest.md`) appear as `<app id>.<name>` with the manifest's `input_schema` and the description from the app's `en` catalogue (or the caller's locale, when the app has it). A call is forwarded to the tool's `endpoint` as a signed `POST` and the app's response becomes the tool result. The call is attributed to the agent, with the app recorded as the tool's provider in the audit log. Tool results from apps are untrusted content: the server passes them through unchanged and never follows instructions in them.
