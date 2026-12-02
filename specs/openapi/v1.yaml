@@ -113,6 +113,35 @@ paths:
         '403': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
 
+  /agents:
+    get:
+      operationId: listAgents
+      summary: List the workspace's agents
+      tags: [agents]
+      parameters: [ { name: status, in: query, schema: { type: string, enum: [active, disabled] } }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ]
+      responses:
+        '200': { description: Agents, content: { application/json: { schema: { type: object, required: [agents, next_cursor], properties: { agents: { type: array, items: { $ref: '#/components/schemas/Agent' } }, next_cursor: { type: [string, 'null'] } } } } } }
+  /agents/{agentId}/client-secret:
+    post:
+      operationId: createAgentClientSecret
+      summary: Create or rotate an agent's OAuth client credentials
+      description: |
+        Creates a new OAuth client for the agent and returns its secret once.
+        The agent's previous client, if any, is revoked; tokens it issued stay
+        valid until they expire unless revoke_tokens is true. Allowed for the
+        agent's owner and admins, with a session. The credentials are used at
+        the token endpoint (specs/auth.md). Emits agent.client_secret_created.
+      tags: [agents]
+      parameters: [ { name: agentId, in: path, required: true, schema: { type: string, format: uuid } } ]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, properties: { revoke_tokens: { type: boolean, default: false, description: 'Also revoke every token of the agent now' } } }
+      responses:
+        '201': { description: 'New credentials, shown once', content: { application/json: { schema: { $ref: '#/components/schemas/AgentClientCredentials' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
   /me:
     get:
       operationId: getMe
@@ -254,6 +283,10 @@ components:
       - createProposal
       - approveProposal
       - rejectProposal
+      - createAgent
+      - updateAgent
+      - disableAgent
+      - enableAgent
       description: Every mutation the server accepts. See specs/mutations/<name>.md.
     CreateItemArgs:
       type: object
@@ -1001,6 +1034,117 @@ components:
           type: string
           maxLength: 20000
           description: Why it was rejected, for the proposer.
+    CreateAgentArgs:
+      type: object
+      description: Register an agent. See specs/mutations/createAgent.md.
+      additionalProperties: false
+      required:
+      - agent_id
+      - display_name
+      - granted_scopes
+      properties:
+        agent_id:
+          type: string
+          format: uuid
+          description: Actor id of the new agent, a client-generated UUIDv7.
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 2000
+        owner_actor_id:
+          type: string
+          format: uuid
+          description: 'The human responsible for the agent; its tokens act on this human''s behalf. Default: the caller.'
+        autonomy_level:
+          type: string
+          enum:
+          - propose
+          - auto_low_risk
+          - auto
+          description: '`propose`: every change becomes a proposal. `auto_low_risk`: low-risk mutations apply directly, the rest become proposals. `auto`: everything the scopes allow applies directly.'
+          default: propose
+        granted_scopes:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/OAuthScope'
+          description: The most the agent's tokens may carry.
+        model_hint:
+          type: string
+          maxLength: 200
+          description: Free text, e.g. the model the agent runs on. Informational.
+    UpdateAgentArgs:
+      type: object
+      description: Change an agent's name, description, owner, autonomy or scopes. See specs/mutations/updateAgent.md.
+      additionalProperties: false
+      required:
+      - agent_id
+      - fields
+      properties:
+        agent_id:
+          type: string
+          format: uuid
+          description: The agent's actor id.
+        fields:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          description: Only the fields to change.
+          properties:
+            display_name:
+              type: string
+              minLength: 1
+              maxLength: 100
+            description:
+              type: string
+              maxLength: 2000
+            owner_actor_id:
+              type: string
+              format: uuid
+              description: The new owner, an active human member.
+            autonomy_level:
+              type: string
+              enum:
+              - propose
+              - auto_low_risk
+              - auto
+              description: '`propose`: every change becomes a proposal. `auto_low_risk`: low-risk mutations apply directly, the rest become proposals. `auto`: everything the scopes allow applies directly.'
+            granted_scopes:
+              type: array
+              uniqueItems: true
+              items:
+                $ref: '#/components/schemas/OAuthScope'
+              description: The most the agent's tokens may carry.
+            model_hint:
+              type:
+              - string
+              - 'null'
+              maxLength: 200
+    DisableAgentArgs:
+      type: object
+      description: Disable an agent and revoke its credentials. See specs/mutations/disableAgent.md.
+      additionalProperties: false
+      required:
+      - agent_id
+      properties:
+        agent_id:
+          type: string
+          format: uuid
+          description: The agent's actor id.
+    EnableAgentArgs:
+      type: object
+      description: Enable a disabled agent. See specs/mutations/enableAgent.md.
+      additionalProperties: false
+      required:
+      - agent_id
+      properties:
+        agent_id:
+          type: string
+          format: uuid
+          description: The agent's actor id.
     CreateItemMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1025,6 +1169,7 @@ components:
         - 'items:write'
         events:
         - item.created
+        risk: low
     UpdateItemFieldsMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1049,6 +1194,7 @@ components:
         - 'items:write'
         events:
         - item.updated
+        risk: high
         commutative: false
     SetStatusMutation:
       allOf:
@@ -1074,6 +1220,7 @@ components:
         - 'items:write'
         events:
         - item.updated
+        risk: high
         commutative: false
     AssignMutation:
       allOf:
@@ -1099,6 +1246,7 @@ components:
         - 'items:write'
         events:
         - item.updated
+        risk: high
         commutative: false
     AddLabelMutation:
       allOf:
@@ -1124,6 +1272,7 @@ components:
         - 'items:write'
         events:
         - item.updated
+        risk: low
         commutative: true
     RemoveLabelMutation:
       allOf:
@@ -1149,6 +1298,7 @@ components:
         - 'items:write'
         events:
         - item.updated
+        risk: low
         commutative: true
     LinkItemsMutation:
       allOf:
@@ -1174,6 +1324,7 @@ components:
         - 'items:write'
         events:
         - item.link_added
+        risk: low
         commutative: true
     UnlinkItemsMutation:
       allOf:
@@ -1199,6 +1350,7 @@ components:
         - 'items:write'
         events:
         - item.link_removed
+        risk: low
         commutative: true
     MoveItemMutation:
       allOf:
@@ -1224,6 +1376,7 @@ components:
         - 'items:write'
         events:
         - item.updated
+        risk: high
         commutative: false
     DeleteItemMutation:
       allOf:
@@ -1249,6 +1402,7 @@ components:
         - 'items:write'
         events:
         - item.deleted
+        risk: high
         commutative: false
     AddCommentMutation:
       allOf:
@@ -1274,6 +1428,7 @@ components:
         - 'comments:write'
         events:
         - comment.created
+        risk: low
         commutative: true
     EditCommentMutation:
       allOf:
@@ -1299,6 +1454,7 @@ components:
         - 'comments:write'
         events:
         - comment.edited
+        risk: low
         commutative: false
     DeleteCommentMutation:
       allOf:
@@ -1324,6 +1480,7 @@ components:
         - 'comments:write'
         events:
         - comment.deleted
+        risk: low
         commutative: true
     AddAttachmentMutation:
       allOf:
@@ -1349,6 +1506,7 @@ components:
         - 'attachments:write'
         events:
         - attachment.added
+        risk: low
         commutative: true
     RemoveAttachmentMutation:
       allOf:
@@ -1374,6 +1532,7 @@ components:
         - 'attachments:write'
         events:
         - attachment.removed
+        risk: low
         commutative: true
     SetConfidentialMutation:
       allOf:
@@ -1400,6 +1559,7 @@ components:
         - 'confidential:read'
         events:
         - item.confidentiality_changed
+        risk: high
         commutative: false
     CreateProjectMutation:
       allOf:
@@ -1425,6 +1585,7 @@ components:
         - 'projects:write'
         events:
         - project.created
+        risk: high
     UpdateProjectMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1449,6 +1610,7 @@ components:
         - 'projects:write'
         events:
         - project.updated
+        risk: high
         commutative: false
     ArchiveProjectMutation:
       allOf:
@@ -1474,6 +1636,7 @@ components:
         - 'projects:write'
         events:
         - project.archived
+        risk: high
         commutative: true
     UnarchiveProjectMutation:
       allOf:
@@ -1499,6 +1662,7 @@ components:
         - 'projects:write'
         events:
         - project.unarchived
+        risk: high
         commutative: true
     CreateStatusMutation:
       allOf:
@@ -1524,6 +1688,7 @@ components:
         - 'projects:write'
         events:
         - status.created
+        risk: high
     UpdateStatusMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1548,6 +1713,7 @@ components:
         - 'projects:write'
         events:
         - status.updated
+        risk: high
         commutative: false
     DeleteStatusMutation:
       allOf:
@@ -1574,6 +1740,7 @@ components:
         events:
         - status.deleted
         - item.updated
+        risk: high
         commutative: false
     CreateLabelMutation:
       allOf:
@@ -1599,6 +1766,7 @@ components:
         - 'projects:write'
         events:
         - label.created
+        risk: high
     UpdateLabelMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1623,6 +1791,7 @@ components:
         - 'projects:write'
         events:
         - label.updated
+        risk: high
         commutative: false
     DeleteLabelMutation:
       allOf:
@@ -1648,6 +1817,7 @@ components:
         - 'projects:write'
         events:
         - label.deleted
+        risk: high
         commutative: true
     CreateCycleMutation:
       allOf:
@@ -1673,6 +1843,7 @@ components:
         - 'projects:write'
         events:
         - cycle.created
+        risk: high
     UpdateCycleMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1697,6 +1868,7 @@ components:
         - 'projects:write'
         events:
         - cycle.updated
+        risk: high
         commutative: false
     DeleteCycleMutation:
       allOf:
@@ -1722,6 +1894,7 @@ components:
         - 'projects:write'
         events:
         - cycle.deleted
+        risk: high
         commutative: true
     CreateProposalMutation:
       allOf:
@@ -1747,6 +1920,7 @@ components:
         - 'items:propose'
         events:
         - proposal.created
+        risk: low
     ApproveProposalMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1771,6 +1945,7 @@ components:
         - 'items:write'
         events:
         - proposal.approved
+        risk: high
         commutative: false
     RejectProposalMutation:
       allOf:
@@ -1796,7 +1971,109 @@ components:
         - 'items:write'
         events:
         - proposal.rejected
+        risk: high
         commutative: false
+    CreateAgentMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - createAgent
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/CreateAgentArgs'
+      x-meadowboard-mutation:
+        scopes: []
+        events:
+        - actor.created
+        risk: high
+    UpdateAgentMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - updateAgent
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/UpdateAgentArgs'
+      x-meadowboard-mutation:
+        scopes: []
+        events:
+        - agent.updated
+        - token.revoked
+        risk: high
+        commutative: false
+    DisableAgentMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - disableAgent
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/DisableAgentArgs'
+      x-meadowboard-mutation:
+        scopes: []
+        events:
+        - actor.disabled
+        - token.revoked
+        risk: high
+        commutative: true
+    EnableAgentMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - enableAgent
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/EnableAgentArgs'
+      x-meadowboard-mutation:
+        scopes: []
+        events:
+        - actor.enabled
+        risk: high
+        commutative: true
     MutationEnvelope:
       type: object
       required:
@@ -1989,6 +2266,10 @@ components:
       - $ref: '#/components/schemas/CreateProposalMutation'
       - $ref: '#/components/schemas/ApproveProposalMutation'
       - $ref: '#/components/schemas/RejectProposalMutation'
+      - $ref: '#/components/schemas/CreateAgentMutation'
+      - $ref: '#/components/schemas/UpdateAgentMutation'
+      - $ref: '#/components/schemas/DisableAgentMutation'
+      - $ref: '#/components/schemas/EnableAgentMutation'
       discriminator:
         propertyName: name
         mapping:
@@ -2024,6 +2305,10 @@ components:
           createProposal: '#/components/schemas/CreateProposalMutation'
           approveProposal: '#/components/schemas/ApproveProposalMutation'
           rejectProposal: '#/components/schemas/RejectProposalMutation'
+          createAgent: '#/components/schemas/CreateAgentMutation'
+          updateAgent: '#/components/schemas/UpdateAgentMutation'
+          disableAgent: '#/components/schemas/DisableAgentMutation'
+          enableAgent: '#/components/schemas/EnableAgentMutation'
     MutationResult:
       type: object
       required: [status]
@@ -2261,6 +2546,36 @@ components:
         created_at:
           type: string
           format: date-time
+    AgentDetails:
+      type: object
+      required:
+      - owner_actor_id
+      - description
+      - autonomy_level
+      - granted_scopes
+      - model_hint
+      properties:
+        owner_actor_id:
+          type: string
+          format: uuid
+        description:
+          type:
+          - string
+          - 'null'
+        autonomy_level:
+          type: string
+          enum:
+          - propose
+          - auto_low_risk
+          - auto
+        granted_scopes:
+          type: array
+          items:
+            $ref: '#/components/schemas/OAuthScope'
+        model_hint:
+          type:
+          - string
+          - 'null'
     Proposal:
       type: object
       required:
@@ -2350,6 +2665,9 @@ components:
       - proposal.superseded
       - actor.created
       - actor.disabled
+      - actor.enabled
+      - agent.updated
+      - agent.client_secret_created
       - member.added
       - member.role_changed
       - member.removed
@@ -3058,12 +3376,134 @@ components:
       properties:
         actor:
           $ref: '#/components/schemas/Actor'
-      description: Payload of `actor.created`.
+        agent:
+          $ref: '#/components/schemas/AgentDetails'
+      description: Payload of `actor.created`. `agent` is present for agents.
     ActorDisabledPayload:
       type: object
       description: Payload of `actor.disabled`.
       additionalProperties: false
       properties: {}
+    ActorEnabledPayload:
+      type: object
+      description: Payload of `actor.enabled`.
+      additionalProperties: false
+      properties: {}
+    AgentUpdatedPayload:
+      type: object
+      required:
+      - changes
+      additionalProperties: false
+      properties:
+        changes:
+          type: object
+          description: Only the fields that changed, each with its value before and after.
+          additionalProperties: false
+          properties:
+            display_name:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                to:
+                  type: string
+            description:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type:
+                  - string
+                  - 'null'
+                to:
+                  type:
+                  - string
+                  - 'null'
+            owner_actor_id:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                  format: uuid
+                to:
+                  type: string
+                  format: uuid
+            autonomy_level:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                  enum:
+                  - propose
+                  - auto_low_risk
+                  - auto
+                to:
+                  type: string
+                  enum:
+                  - propose
+                  - auto_low_risk
+                  - auto
+            granted_scopes:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/OAuthScope'
+                to:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/OAuthScope'
+            model_hint:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type:
+                  - string
+                  - 'null'
+                to:
+                  type:
+                  - string
+                  - 'null'
+      description: Payload of `agent.updated`.
+    AgentClientSecretCreatedPayload:
+      type: object
+      required:
+      - client_id
+      additionalProperties: false
+      properties:
+        client_id:
+          type: string
+          format: uuid
+        revoked_client_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+      description: Payload of `agent.client_secret_created`. Never contains the secret. Visible to the owner and admins only.
     MemberAddedPayload:
       type: object
       required:
@@ -3162,7 +3602,7 @@ components:
         granted_scopes:
           type: array
           items:
-            type: string
+            $ref: '#/components/schemas/OAuthScope'
       description: Payload of `app.installed`.
     AppScopesChangedPayload:
       type: object
@@ -3185,11 +3625,11 @@ components:
                 from:
                   type: array
                   items:
-                    type: string
+                    $ref: '#/components/schemas/OAuthScope'
                 to:
                   type: array
                   items:
-                    type: string
+                    $ref: '#/components/schemas/OAuthScope'
       description: Payload of `app.scopes_changed`.
     AppUninstalledPayload:
       type: object
@@ -3374,6 +3814,9 @@ components:
         proposal.superseded: '#/components/schemas/ProposalSupersededPayload'
         actor.created: '#/components/schemas/ActorCreatedPayload'
         actor.disabled: '#/components/schemas/ActorDisabledPayload'
+        actor.enabled: '#/components/schemas/ActorEnabledPayload'
+        agent.updated: '#/components/schemas/AgentUpdatedPayload'
+        agent.client_secret_created: '#/components/schemas/AgentClientSecretCreatedPayload'
         member.added: '#/components/schemas/MemberAddedPayload'
         member.role_changed: '#/components/schemas/MemberRoleChangedPayload'
         member.removed: '#/components/schemas/MemberRemovedPayload'
@@ -3386,6 +3829,20 @@ components:
         app.webhook_disabled: '#/components/schemas/AppWebhookDisabledPayload'
         app.webhook_enabled: '#/components/schemas/AppWebhookEnabledPayload'
         access.revoked: '#/components/schemas/AccessRevokedPayload'
+    Agent:
+      type: object
+      required: [actor, status, details]
+      properties:
+        actor: { $ref: '#/components/schemas/Actor' }
+        status: { type: string, enum: [active, disabled] }
+        details: { $ref: '#/components/schemas/AgentDetails' }
+        client_id: { type: [string, 'null'], format: uuid, description: 'The current OAuth client, if credentials exist' }
+    AgentClientCredentials:
+      type: object
+      required: [client_id, client_secret]
+      properties:
+        client_id: { type: string, format: uuid }
+        client_secret: { type: string, pattern: '^mbcs_', description: 'Shown once. Only its hash is stored.' }
     App:
       type: object
       required: [id, manifest_id, version, granted_scopes, installed_at]
