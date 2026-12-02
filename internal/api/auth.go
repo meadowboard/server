@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/meadowboard/server/internal/store"
 )
@@ -15,11 +16,29 @@ import (
 type Principal struct {
 	Actor        store.Actor
 	OnBehalfOfID string // the actor this request acts for; Actor.ID when acting for itself
+	Role         string // the workspace role it acts with; see specs/permissions.md
 	Scopes       []string
+	AllScopes    bool // sessions have every scope
 }
 
 // Has reports whether the principal was granted scope.
-func (p Principal) Has(scope string) bool { return slices.Contains(p.Scopes, scope) }
+func (p Principal) Has(scope string) bool { return p.AllScopes || slices.Contains(p.Scopes, scope) }
+
+// Viewer returns the store viewer that reads for this principal use.
+func (p Principal) Viewer(now time.Time) store.Viewer {
+	return store.Viewer{ActorID: p.Actor.ID, PrincipalID: p.OnBehalfOfID, Role: p.Role, Scopes: p.Scopes, AllScopes: p.AllScopes, Now: now}
+}
+
+// requireScope writes a 403 problem and returns false when the request's
+// principal lacks scope.
+func (a *API) requireScope(w http.ResponseWriter, r *http.Request, scope string) (Principal, bool) {
+	p, _ := PrincipalFrom(r.Context())
+	if !p.Has(scope) {
+		writeProblem(w, r, a.opts.Messages, http.StatusForbidden, "permission.scope_missing")
+		return p, false
+	}
+	return p, true
+}
 
 type principalKey struct{}
 
@@ -77,9 +96,33 @@ func (a *API) principalFromBearer(r *http.Request) (Principal, error) {
 	if g.Revoked || !a.opts.Clock.Now().Before(g.ExpiresAt) || g.Actor.Status != "active" {
 		return Principal{}, errUnauthenticated
 	}
-	onBehalfOf := g.OnBehalfOfID
-	if onBehalfOf == "" {
-		onBehalfOf = g.Actor.ID
+	principal := g.Actor
+	if g.OnBehalfOfID != "" && g.OnBehalfOfID != g.Actor.ID {
+		principal, err = ws.DB.GetActor(r.Context(), g.OnBehalfOfID)
+		if err != nil {
+			return Principal{}, err
+		}
+		if principal.Status != "active" {
+			return Principal{}, errUnauthenticated
+		}
 	}
-	return Principal{Actor: g.Actor, OnBehalfOfID: onBehalfOf, Scopes: g.Scopes}, nil
+	role, err := a.roleOf(r.Context(), ws, principal)
+	if err != nil {
+		return Principal{}, err
+	}
+	return Principal{Actor: g.Actor, OnBehalfOfID: principal.ID, Role: role, Scopes: g.Scopes}, nil
+}
+
+// roleOf returns the workspace role a principal acts with. Humans have
+// their membership's role; agents and apps acting for themselves act as
+// members. A human who is no longer a member can't use the workspace.
+func (a *API) roleOf(ctx context.Context, ws Workspace, principal store.Actor) (string, error) {
+	if principal.Kind != "human" {
+		return "member", nil
+	}
+	role, err := a.opts.Directory.GetMemberRole(ctx, ws.ID, principal.AccountID)
+	if errors.Is(err, store.ErrNotFound) {
+		return "", errUnauthenticated
+	}
+	return role, err
 }

@@ -27,10 +27,11 @@ func WorkspaceFrom(ctx context.Context) (Workspace, bool) {
 	return w, ok
 }
 
-// WorkspaceDirectory finds workspaces in the control plane.
-// *store.DB implements it.
+// WorkspaceDirectory finds workspaces and members' roles in the control
+// plane. *store.DB implements it.
 type WorkspaceDirectory interface {
 	GetWorkspaceBySlug(ctx context.Context, slug string) (store.WorkspaceBySlug, error)
+	GetMemberRole(ctx context.Context, workspaceID, accountID string) (string, error)
 }
 
 // WorkspacePools opens workspace databases. *tenancy.Pools implements it.

@@ -22,6 +22,8 @@ func TestMain(m *testing.M) { storetest.Main(m) }
 const (
 	testHumanID = "0193a5e0-0000-7000-8000-00000000a001"
 	testAgentID = "0193a5e0-0000-7000-8000-00000000a002"
+
+	testHumanAccount = "0193a5e0-0000-7000-8000-00000000b001"
 )
 
 type dbPools struct{ db *store.DB }
@@ -50,7 +52,7 @@ func newTestEnv(t *testing.T) *testEnv {
 	}
 	clock := domaintest.NewFixedClock(time.Date(2027, 1, 4, 9, 0, 0, 0, time.UTC))
 	err = db.InTx(ctx, func(tx *store.Tx) error {
-		if err := tx.InsertActor(ctx, store.Actor{ID: testHumanID, Kind: "human", AccountID: "0193a5e0-0000-7000-8000-00000000b001", DisplayName: "Ada", Status: "active"}, clock.Now()); err != nil {
+		if err := tx.InsertActor(ctx, store.Actor{ID: testHumanID, Kind: "human", AccountID: testHumanAccount, DisplayName: "Ada", Status: "active"}, clock.Now()); err != nil {
 			return err
 		}
 		return tx.InsertActor(ctx, store.Actor{ID: testAgentID, Kind: "agent", DisplayName: "Triage bot", Status: "active"}, clock.Now())
@@ -60,13 +62,16 @@ func newTestEnv(t *testing.T) *testEnv {
 	}
 	env := &testEnv{db: db, clock: clock, ids: &domaintest.SequentialIDs{}}
 	env.api = New(Options{
-		Messages:  echoMessages{},
-		Routing:   WorkspaceRouting{DefaultSlug: "acme"},
-		Directory: fakeDirectory{"acme": {WorkspaceRoute: store.WorkspaceRoute{ID: "id-acme", Slug: "acme"}, Status: "active"}},
-		Pools:     dbPools{db: db},
-		Log:       slog.New(slog.NewTextHandler(io.Discard, nil)),
-		Clock:     clock,
-		IDs:       env.ids,
+		Messages: echoMessages{},
+		Routing:  WorkspaceRouting{DefaultSlug: "acme"},
+		Directory: fakeDirectory{
+			"acme":                     {WorkspaceRoute: store.WorkspaceRoute{ID: "id-acme", Slug: "acme"}, Status: "active"},
+			"role:" + testHumanAccount: {Status: "member"},
+		},
+		Pools: dbPools{db: db},
+		Log:   slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Clock: clock,
+		IDs:   env.ids,
 	})
 	return env
 }
