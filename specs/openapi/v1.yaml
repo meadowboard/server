@@ -20,9 +20,17 @@ security:
 
 paths:
   /projects:
-    get: { operationId: listProjects, summary: 'List projects', tags: [projects], responses: { '200': { $ref: '#/components/responses/ProjectList' } } }
+    get:
+      operationId: listProjects
+      summary: List the projects the caller can see
+      tags: [projects]
+      parameters:
+        - { name: archived, in: query, description: 'Include archived projects', schema: { type: boolean, default: false } }
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limit'
+      responses: { '200': { $ref: '#/components/responses/ProjectList' } }
   /projects/{projectId}:
-    get: { operationId: getProject, summary: 'Get a project', tags: [projects], parameters: [ { $ref: '#/components/parameters/projectId' } ], responses: { '200': { $ref: '#/components/responses/Project' }, '404': { $ref: '#/components/responses/Problem' } } }
+    get: { operationId: getProject, summary: 'Get a project with its statuses, labels and cycles', tags: [projects], parameters: [ { $ref: '#/components/parameters/projectId' } ], responses: { '200': { $ref: '#/components/responses/ProjectDetail' }, '404': { $ref: '#/components/responses/Problem' } } }
   /projects/{projectId}/items:
     get:
       operationId: listItems
@@ -30,17 +38,22 @@ paths:
       tags: [items]
       parameters:
         - $ref: '#/components/parameters/projectId'
-        - { name: status, in: query, schema: { type: string } }
+        - { name: status, in: query, description: 'Status id', schema: { type: string, format: uuid } }
+        - { name: status_category, in: query, schema: { type: string, enum: [backlog, todo, in_progress, done, cancelled] } }
         - { name: assignee, in: query, schema: { type: string, format: uuid } }
-        - { name: cursor, in: query, schema: { type: string } }
-        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
-      responses: { '200': { $ref: '#/components/responses/ItemList' } }
+        - { name: label, in: query, description: 'Label id', schema: { type: string, format: uuid } }
+        - { name: cycle, in: query, description: 'Cycle id', schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limit'
+      responses: { '200': { $ref: '#/components/responses/ItemList' }, '404': { $ref: '#/components/responses/Problem' } }
   /items/{itemId}:
-    get: { operationId: getItem, summary: 'Get an item', tags: [items], parameters: [ { $ref: '#/components/parameters/itemId' } ], responses: { '200': { $ref: '#/components/responses/Item' }, '404': { $ref: '#/components/responses/Problem' } } }
+    get: { operationId: getItem, summary: 'Get an item with its links and attachments', tags: [items], parameters: [ { $ref: '#/components/parameters/itemId' } ], responses: { '200': { $ref: '#/components/responses/ItemDetail' }, '404': { $ref: '#/components/responses/Problem' } } }
+  /items/{itemId}/comments:
+    get: { operationId: listComments, summary: 'List the comments of an item, oldest first', tags: [items], parameters: [ { $ref: '#/components/parameters/itemId' }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/CommentList' }, '404': { $ref: '#/components/responses/Problem' } } }
   /items/{itemId}/events:
-    get: { operationId: getItemTimeline, summary: 'Get the audit timeline of an item', tags: [audit], parameters: [ { $ref: '#/components/parameters/itemId' } ], responses: { '200': { $ref: '#/components/responses/EventList' } } }
+    get: { operationId: getItemTimeline, summary: 'Get the audit timeline of an item', tags: [audit], parameters: [ { $ref: '#/components/parameters/itemId' }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/Timeline' }, '404': { $ref: '#/components/responses/Problem' } } }
   /proposals:
-    get: { operationId: listProposals, summary: 'List proposals awaiting supervision', tags: [supervision], parameters: [ { name: status, in: query, schema: { type: string, enum: [open, approved, rejected, conflict, superseded] } } ], responses: { '200': { $ref: '#/components/responses/ProposalList' } } }
+    get: { operationId: listProposals, summary: 'List proposals, newest first', tags: [supervision], parameters: [ { name: status, in: query, schema: { type: string, enum: [open, approved, rejected, conflict, superseded] } }, { name: item, in: query, description: 'Item id', schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/ProposalList' } } }
 
   /mutations:
     post:
@@ -54,14 +67,14 @@ paths:
         '403': { $ref: '#/components/responses/Problem' }
 
   /sync/snapshot:
-    get: { operationId: syncSnapshot, summary: 'Get a sync snapshot for the given scopes', tags: [sync], parameters: [ { name: scope, in: query, required: true, schema: { type: array, items: { type: string, format: uuid } }, style: form, explode: false } ], responses: { '200': { description: 'Snapshot plus seq' } } }
+    get: { operationId: syncSnapshot, summary: 'Get a sync snapshot for the given scopes', tags: [sync], parameters: [ { name: scope, in: query, required: true, schema: { type: array, items: { type: string, format: uuid } }, style: form, explode: false } ], responses: { '200': { description: 'Snapshot plus seq', content: { application/json: { schema: { $ref: '#/components/schemas/Snapshot' } } } } } }
   /sync/events:
     get: { operationId: syncEvents, summary: 'Get events after a sequence number', tags: [sync], parameters: [ { name: after, in: query, required: true, schema: { type: integer, format: int64 } }, { name: limit, in: query, schema: { type: integer, maximum: 1000 } } ], responses: { '200': { $ref: '#/components/responses/EventList' }, '410': { description: 'Cursor too old; re-bootstrap from a snapshot' } } }
   /sync/stream:
     get: { operationId: syncStream, summary: 'Open the sync WebSocket stream', tags: [sync], description: 'WebSocket upgrade. Ordered events, presence, and mutation submission.', responses: { '101': { description: Switching protocols } } }
 
   /apps:
-    get: { operationId: listApps, summary: 'List installed apps', tags: [apps], responses: { '200': { description: Installed apps } } }
+    get: { operationId: listApps, summary: 'List installed apps', tags: [apps], responses: { '200': { description: Installed apps, content: { application/json: { schema: { type: object, required: [apps], properties: { apps: { type: array, items: { $ref: '#/components/schemas/App' } } } } } } } } }
     post: { operationId: installApp, summary: 'Install an app', tags: [apps], requestBody: { required: true, content: { application/json: { schema: { type: object, required: [manifest_url, granted_scopes], properties: { manifest_url: { type: string, format: uri }, granted_scopes: { type: array, items: { type: string } } } } } } }, responses: { '201': { description: 'Installed. The webhook secret is returned only here and on rotation.', content: { application/json: { schema: { $ref: '#/components/schemas/AppInstallation' } } } } } }
   /apps/{appId}:
     delete: { operationId: uninstallApp, summary: 'Uninstall an app', tags: [apps], parameters: [ { name: appId, in: path, required: true, schema: { type: string } } ], responses: { '204': { description: Uninstalled } } }
@@ -167,6 +180,8 @@ components:
     projectId: { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
     itemId: { name: itemId, in: path, required: true, schema: { type: string, format: uuid } }
     appId: { name: appId, in: path, required: true, schema: { type: string } }
+    cursor: { name: cursor, in: query, description: 'Opaque cursor from a previous next_cursor', schema: { type: string } }
+    limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
   schemas:
     Actor:
       type: object
@@ -184,22 +199,24 @@ components:
         scopes: { type: array, items: { type: string } }
     Item:
       type: object
-      required: [id, project_id, number, title, status_id, version]
+      required: [id, project_id, number, title, body_md, status_id, priority, assignee_actor_id, cycle_id, parent_item_id, label_ids, rank, confidential, embargo_until, version, created_by_actor_id, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
         project_id: { type: string, format: uuid }
-        number: { type: integer }
+        number: { type: integer, description: 'Per-project sequence; the item reference is <project key>-<number>' }
         title: { type: string, maxLength: 500 }
         body_md: { type: string }
         status_id: { type: string, format: uuid }
         priority: { type: integer, minimum: 0, maximum: 4, default: 0, description: '0 none, 1 urgent, 2 high, 3 medium, 4 low. Fixed scale; see specs/data-model.md.' }
-        assignee: { $ref: '#/components/schemas/Actor' }
-        labels: { type: array, items: { type: string } }
+        assignee_actor_id: { type: [string, 'null'], format: uuid }
+        cycle_id: { type: [string, 'null'], format: uuid }
+        parent_item_id: { type: [string, 'null'], format: uuid }
+        label_ids: { type: array, items: { type: string, format: uuid } }
+        rank: { type: string, description: 'Position within the project, compared as a byte string. Computed by the server; see moveItem.' }
         confidential: { type: boolean }
         embargo_until: { type: [string, 'null'], format: date-time }
-        rank: { type: string, description: 'Position within the project, compared as a byte string. Computed by the server; see moveItem.' }
         version: { type: integer }
-        created_by: { $ref: '#/components/schemas/Actor' }
+        created_by_actor_id: { type: string, format: uuid }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
     MutationName:
@@ -2016,21 +2033,1387 @@ components:
         proposal_id: { type: string, format: uuid }
         reason_key: { type: string, description: Localisable reason }
         current: { type: object, description: Current field values on conflict }
+    Project:
+      type: object
+      required:
+      - id
+      - key
+      - name
+      - visibility
+      - archived_at
+      - version
+      - created_at
+      - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        key:
+          type: string
+          pattern: '^[A-Z][A-Z0-9]{1,9}$'
+        name:
+          type: string
+        visibility:
+          type: string
+          enum:
+          - workspace
+          - private
+          - public
+        archived_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        version:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    Status:
+      type: object
+      required:
+      - id
+      - project_id
+      - name_key
+      - name
+      - category
+      - position
+      - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        project_id:
+          type: string
+          format: uuid
+        name_key:
+          type:
+          - string
+          - 'null'
+          description: Message key of a default status; null when the status has a custom name.
+        name:
+          type:
+          - string
+          - 'null'
+          description: Custom name; null for a default status shown through name_key.
+        category:
+          type: string
+          enum:
+          - backlog
+          - todo
+          - in_progress
+          - done
+          - cancelled
+        position:
+          type: integer
+        version:
+          type: integer
+    Label:
+      type: object
+      required:
+      - id
+      - project_id
+      - name
+      - color
+      - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        project_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        color:
+          type: string
+          enum:
+          - gray
+          - red
+          - orange
+          - yellow
+          - green
+          - teal
+          - blue
+          - purple
+          - pink
+        version:
+          type: integer
+    Cycle:
+      type: object
+      required:
+      - id
+      - project_id
+      - name
+      - starts_on
+      - ends_on
+      - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        project_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        starts_on:
+          type: string
+          format: date
+        ends_on:
+          type: string
+          format: date
+        version:
+          type: integer
+    ItemLink:
+      type: object
+      required:
+      - from_item_id
+      - to_item_id
+      - kind
+      properties:
+        from_item_id:
+          type: string
+          format: uuid
+        to_item_id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - blocks
+          - relates
+          - duplicates
+    Comment:
+      type: object
+      required:
+      - id
+      - item_id
+      - author_actor_id
+      - body_md
+      - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        item_id:
+          type: string
+          format: uuid
+        author_actor_id:
+          type: string
+          format: uuid
+        on_behalf_of_actor_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        body_md:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        edited_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    Attachment:
+      type: object
+      required:
+      - id
+      - item_id
+      - url
+      - name
+      - created_by_actor_id
+      - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        item_id:
+          type: string
+          format: uuid
+        url:
+          type: string
+          format: uri
+        name:
+          type: string
+        mime_type:
+          type:
+          - string
+          - 'null'
+        preview_url:
+          type:
+          - string
+          - 'null'
+          format: uri
+        source_app_actor_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        created_by_actor_id:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+    Proposal:
+      type: object
+      required:
+      - id
+      - proposer_actor_id
+      - mutation
+      - status
+      - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        item_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: Target item; null for a proposed createItem.
+        proposer_actor_id:
+          type: string
+          format: uuid
+        on_behalf_of_actor_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        mutation:
+          $ref: '#/components/schemas/ProposedMutation'
+        rationale_md:
+          type:
+          - string
+          - 'null'
+        evidence:
+          $ref: '#/components/schemas/Evidence'
+        status:
+          type: string
+          enum:
+          - open
+          - approved
+          - rejected
+          - superseded
+          - conflict
+        reviewed_by_actor_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        reviewed_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+    EventType:
+      type: string
+      enum:
+      - project.created
+      - project.updated
+      - project.archived
+      - project.unarchived
+      - status.created
+      - status.updated
+      - status.deleted
+      - label.created
+      - label.updated
+      - label.deleted
+      - cycle.created
+      - cycle.updated
+      - cycle.deleted
+      - item.created
+      - item.updated
+      - item.deleted
+      - item.confidentiality_changed
+      - item.link_added
+      - item.link_removed
+      - comment.created
+      - comment.edited
+      - comment.deleted
+      - attachment.added
+      - attachment.removed
+      - proposal.created
+      - proposal.approved
+      - proposal.rejected
+      - proposal.conflict
+      - proposal.superseded
+      - actor.created
+      - actor.disabled
+      - member.added
+      - member.role_changed
+      - member.removed
+      - token.issued
+      - token.revoked
+      - app.installed
+      - app.scopes_changed
+      - app.uninstalled
+      - app.webhook_secret_rotated
+      - app.webhook_disabled
+      - app.webhook_enabled
+      - access.revoked
+      description: Every stored event type. Consumers ignore types they do not know.
+    ProjectCreatedPayload:
+      type: object
+      required:
+      - project
+      - statuses
+      additionalProperties: false
+      properties:
+        project:
+          $ref: '#/components/schemas/Project'
+        statuses:
+          type: array
+          items:
+            $ref: '#/components/schemas/Status'
+      description: Payload of `project.created`. The project with its default statuses.
+    ProjectUpdatedPayload:
+      type: object
+      required:
+      - changes
+      additionalProperties: false
+      properties:
+        changes:
+          type: object
+          description: Only the fields that changed, each with its value before and after.
+          additionalProperties: false
+          properties:
+            name:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                to:
+                  type: string
+            visibility:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                  enum:
+                  - workspace
+                  - private
+                  - public
+                to:
+                  type: string
+                  enum:
+                  - workspace
+                  - private
+                  - public
+      description: Payload of `project.updated`.
+    ProjectArchivedPayload:
+      type: object
+      required:
+      - archived_at
+      additionalProperties: false
+      properties:
+        archived_at:
+          type: string
+          format: date-time
+      description: Payload of `project.archived`.
+    ProjectUnarchivedPayload:
+      type: object
+      description: Payload of `project.unarchived`.
+      additionalProperties: false
+      properties: {}
+    StatusCreatedPayload:
+      type: object
+      required:
+      - status
+      additionalProperties: false
+      properties:
+        status:
+          $ref: '#/components/schemas/Status'
+      description: Payload of `status.created`.
+    StatusUpdatedPayload:
+      type: object
+      required:
+      - changes
+      additionalProperties: false
+      properties:
+        changes:
+          type: object
+          description: Only the fields that changed, each with its value before and after.
+          additionalProperties: false
+          properties:
+            name_key:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type:
+                  - string
+                  - 'null'
+                to:
+                  type:
+                  - string
+                  - 'null'
+            name:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type:
+                  - string
+                  - 'null'
+                to:
+                  type:
+                  - string
+                  - 'null'
+            category:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                  enum:
+                  - backlog
+                  - todo
+                  - in_progress
+                  - done
+                  - cancelled
+                to:
+                  type: string
+                  enum:
+                  - backlog
+                  - todo
+                  - in_progress
+                  - done
+                  - cancelled
+            position:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: integer
+                to:
+                  type: integer
+      description: Payload of `status.updated`.
+    StatusDeletedPayload:
+      type: object
+      required:
+      - replacement_status_id
+      additionalProperties: false
+      properties:
+        replacement_status_id:
+          type: string
+          format: uuid
+      description: Payload of `status.deleted`. Items were moved to the replacement by earlier item.updated events.
+    LabelCreatedPayload:
+      type: object
+      required:
+      - label
+      additionalProperties: false
+      properties:
+        label:
+          $ref: '#/components/schemas/Label'
+      description: Payload of `label.created`.
+    LabelUpdatedPayload:
+      type: object
+      required:
+      - changes
+      additionalProperties: false
+      properties:
+        changes:
+          type: object
+          description: Only the fields that changed, each with its value before and after.
+          additionalProperties: false
+          properties:
+            name:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                to:
+                  type: string
+            color:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                  enum:
+                  - gray
+                  - red
+                  - orange
+                  - yellow
+                  - green
+                  - teal
+                  - blue
+                  - purple
+                  - pink
+                to:
+                  type: string
+                  enum:
+                  - gray
+                  - red
+                  - orange
+                  - yellow
+                  - green
+                  - teal
+                  - blue
+                  - purple
+                  - pink
+      description: Payload of `label.updated`.
+    LabelDeletedPayload:
+      type: object
+      description: Payload of `label.deleted`. Implies removal from every item.
+      additionalProperties: false
+      properties: {}
+    CycleCreatedPayload:
+      type: object
+      required:
+      - cycle
+      additionalProperties: false
+      properties:
+        cycle:
+          $ref: '#/components/schemas/Cycle'
+      description: Payload of `cycle.created`.
+    CycleUpdatedPayload:
+      type: object
+      required:
+      - changes
+      additionalProperties: false
+      properties:
+        changes:
+          type: object
+          description: Only the fields that changed, each with its value before and after.
+          additionalProperties: false
+          properties:
+            name:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                to:
+                  type: string
+            starts_on:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                  format: date
+                to:
+                  type: string
+                  format: date
+            ends_on:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                  format: date
+                to:
+                  type: string
+                  format: date
+      description: Payload of `cycle.updated`.
+    CycleDeletedPayload:
+      type: object
+      description: Payload of `cycle.deleted`. Implies clearing the cycle on every item.
+      additionalProperties: false
+      properties: {}
+    ItemCreatedPayload:
+      type: object
+      required:
+      - item
+      additionalProperties: false
+      properties:
+        item:
+          $ref: '#/components/schemas/Item'
+      description: Payload of `item.created`. Full snapshot.
+    ItemUpdatedPayload:
+      type: object
+      required:
+      - changes
+      - version
+      additionalProperties: false
+      properties:
+        changes:
+          type: object
+          description: Only the fields that changed. label_ids records the set change instead of before and after.
+          additionalProperties: false
+          properties:
+            title:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                to:
+                  type: string
+            body_md:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                to:
+                  type: string
+            priority:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: integer
+                  minimum: 0
+                  maximum: 4
+                to:
+                  type: integer
+                  minimum: 0
+                  maximum: 4
+            status_id:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                  format: uuid
+                to:
+                  type: string
+                  format: uuid
+            assignee_actor_id:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type:
+                  - string
+                  - 'null'
+                  format: uuid
+                to:
+                  type:
+                  - string
+                  - 'null'
+                  format: uuid
+            cycle_id:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type:
+                  - string
+                  - 'null'
+                  format: uuid
+                to:
+                  type:
+                  - string
+                  - 'null'
+                  format: uuid
+            parent_item_id:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type:
+                  - string
+                  - 'null'
+                  format: uuid
+                to:
+                  type:
+                  - string
+                  - 'null'
+                  format: uuid
+            project_id:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                  format: uuid
+                to:
+                  type: string
+                  format: uuid
+            number:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: integer
+                to:
+                  type: integer
+            rank:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                to:
+                  type: string
+            label_ids:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                added:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                removed:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+        version:
+          type: integer
+          description: The item version after this change.
+      description: Payload of `item.updated`.
+    ItemDeletedPayload:
+      type: object
+      description: Payload of `item.deleted`. Tombstone. Carries no content.
+      additionalProperties: false
+      properties: {}
+    ItemConfidentialityChangedPayload:
+      type: object
+      required:
+      - changes
+      - version
+      additionalProperties: false
+      properties:
+        changes:
+          type: object
+          description: Only the fields that changed, each with its value before and after.
+          additionalProperties: false
+          properties:
+            confidential:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: boolean
+                to:
+                  type: boolean
+            embargo_until:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type:
+                  - string
+                  - 'null'
+                  format: date-time
+                to:
+                  type:
+                  - string
+                  - 'null'
+                  format: date-time
+        version:
+          type: integer
+          description: The item version after this change.
+      description: Payload of `item.confidentiality_changed`.
+    ItemLinkAddedPayload:
+      type: object
+      required:
+      - to_item_id
+      - kind
+      - version
+      additionalProperties: false
+      properties:
+        to_item_id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - blocks
+          - relates
+          - duplicates
+        version:
+          type: integer
+          description: The from item's version after this change.
+      description: Payload of `item.link_added`. The subject is the from item.
+    ItemLinkRemovedPayload:
+      type: object
+      required:
+      - to_item_id
+      - kind
+      - version
+      additionalProperties: false
+      properties:
+        to_item_id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - blocks
+          - relates
+          - duplicates
+        version:
+          type: integer
+          description: The from item's version after this change.
+      description: Payload of `item.link_removed`. The subject is the from item.
+    CommentCreatedPayload:
+      type: object
+      required:
+      - comment
+      additionalProperties: false
+      properties:
+        comment:
+          $ref: '#/components/schemas/Comment'
+      description: Payload of `comment.created`.
+    CommentEditedPayload:
+      type: object
+      required:
+      - changes
+      - edited_at
+      additionalProperties: false
+      properties:
+        changes:
+          type: object
+          required:
+          - body_md
+          additionalProperties: false
+          properties:
+            body_md:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                to:
+                  type: string
+        edited_at:
+          type: string
+          format: date-time
+      description: Payload of `comment.edited`.
+    CommentDeletedPayload:
+      type: object
+      required:
+      - item_id
+      additionalProperties: false
+      properties:
+        item_id:
+          type: string
+          format: uuid
+      description: Payload of `comment.deleted`.
+    AttachmentAddedPayload:
+      type: object
+      required:
+      - attachment
+      additionalProperties: false
+      properties:
+        attachment:
+          $ref: '#/components/schemas/Attachment'
+      description: Payload of `attachment.added`.
+    AttachmentRemovedPayload:
+      type: object
+      required:
+      - item_id
+      additionalProperties: false
+      properties:
+        item_id:
+          type: string
+          format: uuid
+      description: Payload of `attachment.removed`.
+    ProposalCreatedPayload:
+      type: object
+      required:
+      - proposal
+      additionalProperties: false
+      properties:
+        proposal:
+          $ref: '#/components/schemas/Proposal'
+      description: Payload of `proposal.created`.
+    ProposalApprovedPayload:
+      type: object
+      required:
+      - reviewed_by_actor_id
+      additionalProperties: false
+      properties:
+        reviewed_by_actor_id:
+          type: string
+          format: uuid
+        note_md:
+          type:
+          - string
+          - 'null'
+      description: Payload of `proposal.approved`. Followed by the events of the applied mutation.
+    ProposalRejectedPayload:
+      type: object
+      required:
+      - reviewed_by_actor_id
+      additionalProperties: false
+      properties:
+        reviewed_by_actor_id:
+          type: string
+          format: uuid
+        reason_md:
+          type:
+          - string
+          - 'null'
+      description: Payload of `proposal.rejected`.
+    ProposalConflictPayload:
+      type: object
+      required:
+      - current
+      additionalProperties: false
+      properties:
+        current:
+          type: object
+          description: Current values of the conflicting fields.
+      description: Payload of `proposal.conflict`.
+    ProposalSupersededPayload:
+      type: object
+      additionalProperties: false
+      properties:
+        superseded_by_proposal_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+      description: Payload of `proposal.superseded`. A newer proposal from the same proposer replaced it.
+    ActorCreatedPayload:
+      type: object
+      required:
+      - actor
+      additionalProperties: false
+      properties:
+        actor:
+          $ref: '#/components/schemas/Actor'
+      description: Payload of `actor.created`.
+    ActorDisabledPayload:
+      type: object
+      description: Payload of `actor.disabled`.
+      additionalProperties: false
+      properties: {}
+    MemberAddedPayload:
+      type: object
+      required:
+      - role
+      additionalProperties: false
+      properties:
+        role:
+          type: string
+          enum:
+          - owner
+          - admin
+          - member
+          - guest
+      description: Payload of `member.added`.
+    MemberRoleChangedPayload:
+      type: object
+      required:
+      - changes
+      additionalProperties: false
+      properties:
+        changes:
+          type: object
+          description: Only the fields that changed, each with its value before and after.
+          additionalProperties: false
+          properties:
+            role:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                  enum:
+                  - owner
+                  - admin
+                  - member
+                  - guest
+                to:
+                  type: string
+                  enum:
+                  - owner
+                  - admin
+                  - member
+                  - guest
+      description: Payload of `member.role_changed`.
+    MemberRemovedPayload:
+      type: object
+      description: Payload of `member.removed`.
+      additionalProperties: false
+      properties: {}
+    TokenIssuedPayload:
+      type: object
+      required:
+      - token_id
+      - scopes
+      - expires_at
+      additionalProperties: false
+      properties:
+        token_id:
+          type: string
+          format: uuid
+        scopes:
+          type: array
+          items:
+            type: string
+        expires_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      description: Payload of `token.issued`. Never contains the token. Visible to admins only.
+    TokenRevokedPayload:
+      type: object
+      required:
+      - token_id
+      additionalProperties: false
+      properties:
+        token_id:
+          type: string
+          format: uuid
+      description: Payload of `token.revoked`. Visible to admins only.
+    AppInstalledPayload:
+      type: object
+      required:
+      - manifest_id
+      - version
+      - granted_scopes
+      additionalProperties: false
+      properties:
+        manifest_id:
+          type: string
+        version:
+          type: string
+        granted_scopes:
+          type: array
+          items:
+            type: string
+      description: Payload of `app.installed`.
+    AppScopesChangedPayload:
+      type: object
+      required:
+      - changes
+      additionalProperties: false
+      properties:
+        changes:
+          type: object
+          description: Only the fields that changed, each with its value before and after.
+          additionalProperties: false
+          properties:
+            granted_scopes:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: array
+                  items:
+                    type: string
+                to:
+                  type: array
+                  items:
+                    type: string
+      description: Payload of `app.scopes_changed`.
+    AppUninstalledPayload:
+      type: object
+      description: Payload of `app.uninstalled`.
+      additionalProperties: false
+      properties: {}
+    AppWebhookSecretRotatedPayload:
+      type: object
+      required:
+      - previous_secret_expires_at
+      additionalProperties: false
+      properties:
+        previous_secret_expires_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      description: Payload of `app.webhook_secret_rotated`. Never contains a secret.
+    AppWebhookDisabledPayload:
+      type: object
+      required:
+      - reason
+      additionalProperties: false
+      properties:
+        reason:
+          type: string
+          enum:
+          - gone
+          - failing
+          - manual
+      description: Payload of `app.webhook_disabled`.
+    AppWebhookEnabledPayload:
+      type: object
+      description: Payload of `app.webhook_enabled`.
+      additionalProperties: false
+      properties: {}
+    AccessRevokedPayload:
+      type: object
+      required:
+      - reason
+      additionalProperties: false
+      properties:
+        reason:
+          type: string
+          enum:
+          - confidential
+          - embargo
+          - visibility
+          - membership
+          - scope
+          - deleted
+      description: Payload of `access.revoked`. Per recipient. The recipient deletes the subject and everything under it from local state.
+    ActorRef:
+      type: object
+      required:
+      - id
+      - kind
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - human
+          - agent
+          - app
+    EventSubject:
+      type: object
+      required:
+      - kind
+      - id
+      properties:
+        kind:
+          type: string
+          enum:
+          - project
+          - status
+          - label
+          - cycle
+          - item
+          - comment
+          - attachment
+          - proposal
+          - actor
+          - app
+        id:
+          type: string
+          format: uuid
+        project_id:
+          type: string
+          format: uuid
+          description: Present when the subject belongs to a project.
+        item_id:
+          type: string
+          format: uuid
+          description: Present for comments and attachments.
     Event:
       type: object
-      description: Envelope defined in specs/events.md
-      required: [seq, id, type, schema_version, occurred_at, actor, subject, payload]
+      description: One event. `type` selects the payload schema, listed in x-meadowboard-event-payloads; see specs/events.md. Consumers skip types they do not know.
+      required:
+      - seq
+      - id
+      - type
+      - schema_version
+      - workspace_id
+      - occurred_at
+      - actor
+      - subject
+      - payload
+      properties:
+        seq:
+          type: integer
+          format: int64
+          description: Strictly increasing per workspace; the only cursor.
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          description: One of EventType. Kept open so that consumers built against an older release accept new types.
+        schema_version:
+          type: integer
+          minimum: 1
+        workspace_id:
+          type: string
+          format: uuid
+        occurred_at:
+          type: string
+          format: date-time
+        actor:
+          $ref: '#/components/schemas/ActorRef'
+        on_behalf_of:
+          $ref: '#/components/schemas/ActorRef'
+        subject:
+          $ref: '#/components/schemas/EventSubject'
+        mutation:
+          type: object
+          description: Present when the event came from a named mutation, so a client can confirm its optimistic change.
+          required:
+          - name
+          - client_mutation_id
+          properties:
+            name:
+              $ref: '#/components/schemas/MutationName'
+            client_mutation_id:
+              type: string
+              format: uuid
+        payload:
+          type: object
+          additionalProperties: true
+          description: The <Type>Payload schema for this type.
+      x-meadowboard-event-payloads:
+        project.created: '#/components/schemas/ProjectCreatedPayload'
+        project.updated: '#/components/schemas/ProjectUpdatedPayload'
+        project.archived: '#/components/schemas/ProjectArchivedPayload'
+        project.unarchived: '#/components/schemas/ProjectUnarchivedPayload'
+        status.created: '#/components/schemas/StatusCreatedPayload'
+        status.updated: '#/components/schemas/StatusUpdatedPayload'
+        status.deleted: '#/components/schemas/StatusDeletedPayload'
+        label.created: '#/components/schemas/LabelCreatedPayload'
+        label.updated: '#/components/schemas/LabelUpdatedPayload'
+        label.deleted: '#/components/schemas/LabelDeletedPayload'
+        cycle.created: '#/components/schemas/CycleCreatedPayload'
+        cycle.updated: '#/components/schemas/CycleUpdatedPayload'
+        cycle.deleted: '#/components/schemas/CycleDeletedPayload'
+        item.created: '#/components/schemas/ItemCreatedPayload'
+        item.updated: '#/components/schemas/ItemUpdatedPayload'
+        item.deleted: '#/components/schemas/ItemDeletedPayload'
+        item.confidentiality_changed: '#/components/schemas/ItemConfidentialityChangedPayload'
+        item.link_added: '#/components/schemas/ItemLinkAddedPayload'
+        item.link_removed: '#/components/schemas/ItemLinkRemovedPayload'
+        comment.created: '#/components/schemas/CommentCreatedPayload'
+        comment.edited: '#/components/schemas/CommentEditedPayload'
+        comment.deleted: '#/components/schemas/CommentDeletedPayload'
+        attachment.added: '#/components/schemas/AttachmentAddedPayload'
+        attachment.removed: '#/components/schemas/AttachmentRemovedPayload'
+        proposal.created: '#/components/schemas/ProposalCreatedPayload'
+        proposal.approved: '#/components/schemas/ProposalApprovedPayload'
+        proposal.rejected: '#/components/schemas/ProposalRejectedPayload'
+        proposal.conflict: '#/components/schemas/ProposalConflictPayload'
+        proposal.superseded: '#/components/schemas/ProposalSupersededPayload'
+        actor.created: '#/components/schemas/ActorCreatedPayload'
+        actor.disabled: '#/components/schemas/ActorDisabledPayload'
+        member.added: '#/components/schemas/MemberAddedPayload'
+        member.role_changed: '#/components/schemas/MemberRoleChangedPayload'
+        member.removed: '#/components/schemas/MemberRemovedPayload'
+        token.issued: '#/components/schemas/TokenIssuedPayload'
+        token.revoked: '#/components/schemas/TokenRevokedPayload'
+        app.installed: '#/components/schemas/AppInstalledPayload'
+        app.scopes_changed: '#/components/schemas/AppScopesChangedPayload'
+        app.uninstalled: '#/components/schemas/AppUninstalledPayload'
+        app.webhook_secret_rotated: '#/components/schemas/AppWebhookSecretRotatedPayload'
+        app.webhook_disabled: '#/components/schemas/AppWebhookDisabledPayload'
+        app.webhook_enabled: '#/components/schemas/AppWebhookEnabledPayload'
+        access.revoked: '#/components/schemas/AccessRevokedPayload'
+    App:
+      type: object
+      required: [id, manifest_id, version, granted_scopes, installed_at]
+      properties:
+        id: { type: string, format: uuid, description: 'The app actor id' }
+        manifest_id: { type: string, description: 'Reverse-DNS id from the manifest' }
+        version: { type: string }
+        granted_scopes: { type: array, items: { type: string } }
+        installed_at: { type: string, format: date-time }
+        webhook: { type: [object, 'null'], required: [url, enabled], properties: { url: { type: string, format: uri }, enabled: { type: boolean } } }
+    Snapshot:
+      type: object
+      description: |
+        Everything the caller may see in the requested projects at `seq`.
+        Apply events with a greater seq on top. Comments are included only
+        for items in the snapshot.
+      required: [seq, projects, statuses, labels, cycles, items, item_links, comments, attachments, actors]
       properties:
         seq: { type: integer, format: int64 }
-        id: { type: string, format: uuid }
-        type: { type: string }
-        schema_version: { type: integer }
-        occurred_at: { type: string, format: date-time }
-        actor: { $ref: '#/components/schemas/Actor' }
-        on_behalf_of: { $ref: '#/components/schemas/Actor' }
-        subject: { type: object }
-        mutation: { type: object }
-        payload: { type: object }
+        projects: { type: array, items: { $ref: '#/components/schemas/Project' } }
+        statuses: { type: array, items: { $ref: '#/components/schemas/Status' } }
+        labels: { type: array, items: { $ref: '#/components/schemas/Label' } }
+        cycles: { type: array, items: { $ref: '#/components/schemas/Cycle' } }
+        items: { type: array, items: { $ref: '#/components/schemas/Item' } }
+        item_links: { type: array, items: { $ref: '#/components/schemas/ItemLink' } }
+        comments: { type: array, items: { $ref: '#/components/schemas/Comment' } }
+        attachments: { type: array, items: { $ref: '#/components/schemas/Attachment' } }
+        actors: { type: array, items: { $ref: '#/components/schemas/Actor' }, description: 'Every actor referenced by the rest of the snapshot' }
     WebhookSecret:
       type: object
       required: [secret]
@@ -2054,9 +3437,32 @@ components:
         reason_key: { type: string }
   responses:
     Problem: { description: Error, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
-    Project: { description: Project }
-    ProjectList: { description: Projects }
-    Item: { description: Item, content: { application/json: { schema: { $ref: '#/components/schemas/Item' } } } }
-    ItemList: { description: Items, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/Item' } }, next_cursor: { type: [string, 'null'] } } } } } }
-    EventList: { description: Events, content: { application/json: { schema: { type: object, properties: { events: { type: array, items: { $ref: '#/components/schemas/Event' } }, next_after: { type: integer } } } } } }
-    ProposalList: { description: Proposals }
+    ProjectDetail:
+      description: A project with its workflow
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [project, statuses, labels, cycles]
+            properties:
+              project: { $ref: '#/components/schemas/Project' }
+              statuses: { type: array, items: { $ref: '#/components/schemas/Status' }, description: 'Ordered by position' }
+              labels: { type: array, items: { $ref: '#/components/schemas/Label' } }
+              cycles: { type: array, items: { $ref: '#/components/schemas/Cycle' } }
+    ProjectList: { description: Projects, content: { application/json: { schema: { type: object, required: [projects, next_cursor], properties: { projects: { type: array, items: { $ref: '#/components/schemas/Project' } }, next_cursor: { type: [string, 'null'] } } } } } }
+    ItemDetail:
+      description: An item with its links and attachments
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [item, links, attachments]
+            properties:
+              item: { $ref: '#/components/schemas/Item' }
+              links: { type: array, items: { $ref: '#/components/schemas/ItemLink' }, description: 'Links from and to the item that the caller may see' }
+              attachments: { type: array, items: { $ref: '#/components/schemas/Attachment' } }
+    ItemList: { description: 'Items, ordered by rank', content: { application/json: { schema: { type: object, required: [items, next_cursor], properties: { items: { type: array, items: { $ref: '#/components/schemas/Item' } }, next_cursor: { type: [string, 'null'] } } } } } }
+    CommentList: { description: Comments, content: { application/json: { schema: { type: object, required: [comments, next_cursor], properties: { comments: { type: array, items: { $ref: '#/components/schemas/Comment' } }, next_cursor: { type: [string, 'null'] } } } } } }
+    EventList: { description: Events in seq order, content: { application/json: { schema: { type: object, required: [events, next_after], properties: { events: { type: array, items: { $ref: '#/components/schemas/Event' } }, next_after: { type: integer, format: int64, description: 'Pass as after to continue' } } } } } }
+    Timeline: { description: 'Events about the item, newest first', content: { application/json: { schema: { type: object, required: [events, next_cursor], properties: { events: { type: array, items: { $ref: '#/components/schemas/Event' } }, next_cursor: { type: [string, 'null'] } } } } } }
+    ProposalList: { description: Proposals, content: { application/json: { schema: { type: object, required: [proposals, next_cursor], properties: { proposals: { type: array, items: { $ref: '#/components/schemas/Proposal' } }, next_cursor: { type: [string, 'null'] } } } } } }

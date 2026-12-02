@@ -54,7 +54,7 @@ The control-plane and workspace schemas are applied by forward-only migrations i
 
 | Table | Purpose | Key columns |
 |---|---|---|
-| `events` | Append-only audit log and sync stream | seq (bigserial, the global cursor), id, type, actor_id, on_behalf_of_actor_id, subject_kind, subject_id, payload (JSONB, validated against specs/events), visibility_scope, occurred_at |
+| `events` | Append-only audit log and sync stream | seq (bigserial, the global cursor), id, type, actor_id, on_behalf_of_actor_id, subject_kind, subject_id, payload (JSONB, validated against the event schemas in specs/openapi/v1.yaml), visibility_scope, occurred_at |
 | `outbox` | Delivery queue | event_seq, target (`webhook:<app>` \| …), attempts, next_attempt_at, delivered_at |
 | `webhook_subscriptions` | App subscriptions | app_actor_id, event_types, url, secret_ref |
 | `sync_links` | Issue sync mapping | item_id, provider (`forgejo` \| `github`), remote_repo, remote_number, last_synced_snapshot (JSONB), last_synced_at |

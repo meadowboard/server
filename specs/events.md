@@ -1,6 +1,6 @@
 # Events (draft)
 
-Status: draft for maintainer review. Each event type gets a JSON Schema in `specs/events/<type>.json`. This file defines the envelope and the initial catalogue.
+Status: draft for maintainer review. This file defines the envelope and the catalogue. The schemas live in `specs/openapi/v1.yaml`, like the mutation args (see `docs/adr/0002-mutation-args-in-openapi.md`): `Event` is the envelope, `EventType` lists every type, and each type has a `<Type>Payload` schema (for example `ItemUpdatedPayload`). The `x-meadowboard-event-payloads` extension on `Event` maps each type to its payload schema.
 
 ## Envelope
 
@@ -22,33 +22,60 @@ Status: draft for maintainer review. Each event type gets a JSON Schema in `spec
 
 Rules:
 - `seq` is strictly increasing per workspace and is the only cursor. Consumers resume from their last `seq`.
-- `payload.changes` holds field-level before/after values. That serves the audit timeline, three-way merge and client sync.
+- `payload.changes` holds field-level before/after values (`{ "from": …, "to": … }`); a set such as `label_ids` records `{ "added": […], "removed": […] }` instead. That serves the audit timeline, three-way merge and client sync.
+- Every `item.*` event except `item.created` and `item.deleted` carries `payload.version`, the item's version after the change, so clients can track the version they send as `base.item_version`.
 - `mutation` is present when the event came from a named client mutation, so a client can confirm its own optimistic change.
 - Events are immutable. Corrections are new events.
 - Visibility: an event is delivered only to recipients allowed to see its subject *at delivery time*. Losing access produces a `access.revoked` event for that recipient, and its client purges the subject.
 - Additive payload changes don't bump `schema_version`. Breaking changes do, and both versions are served during a deprecation window.
 
-## Initial catalogue
+## Catalogue
 
-| Type | Subject | Notes |
-|---|---|---|
-| `project.created` / `.updated` / `.archived` / `.unarchived` | project | `project.created` includes the default statuses |
-| `status.created` / `.updated` / `.deleted` | status | subject carries `project_id` |
-| `label.created` / `.updated` / `.deleted` | label | `label.deleted` implies removal from every item |
-| `cycle.created` / `.updated` / `.deleted` | cycle | `cycle.deleted` implies clearing it on every item |
-| `item.created` | item | full snapshot in payload |
-| `item.updated` | item | field-level changes |
-| `item.deleted` | item | tombstone, no content |
-| `item.confidentiality_changed` | item | triggers access recalculation |
-| `item.link_added` / `.link_removed` | item | |
-| `comment.created` / `.edited` / `.deleted` | comment | |
-| `attachment.added` / `.removed` | attachment | link only |
-| `proposal.created` / `.approved` / `.rejected` / `.conflict` | proposal | carries evidence and mutation |
-| `actor.created` / `.disabled` | actor | humans, agents, apps |
-| `token.issued` / `.revoked` | actor | the token's actor; payload has `token_id`, `scopes` and `expires_at`, never the token. Visible to admins only |
-| `app.installed` / `.scopes_changed` / `.uninstalled` | app | |
-| `app.webhook_secret_rotated` | app | never contains a secret, see `specs/webhooks.md` |
-| `app.webhook_disabled` / `.webhook_enabled` | app | `payload.reason`: `gone` \| `failing` \| `manual` |
-| `member.added` / `.role_changed` / `.removed` | actor | |
-| `access.revoked` | any | per-recipient, drives purge |
-| `presence.updated` | item | ephemeral: sent over the socket, never stored in `events` |
+Consumers skip event types they do not know: new types are added in minor specs releases.
+
+| Type | Subject | Payload | Notes |
+|---|---|---|---|
+| `project.created` | project | `ProjectCreatedPayload` | The project with its default statuses. |
+| `project.updated` | project | `ProjectUpdatedPayload` |  |
+| `project.archived` | project | `ProjectArchivedPayload` |  |
+| `project.unarchived` | project | `ProjectUnarchivedPayload` |  |
+| `status.created` | status | `StatusCreatedPayload` |  |
+| `status.updated` | status | `StatusUpdatedPayload` |  |
+| `status.deleted` | status | `StatusDeletedPayload` | Items were moved to the replacement by earlier item.updated events. |
+| `label.created` | label | `LabelCreatedPayload` |  |
+| `label.updated` | label | `LabelUpdatedPayload` |  |
+| `label.deleted` | label | `LabelDeletedPayload` | Implies removal from every item. |
+| `cycle.created` | cycle | `CycleCreatedPayload` |  |
+| `cycle.updated` | cycle | `CycleUpdatedPayload` |  |
+| `cycle.deleted` | cycle | `CycleDeletedPayload` | Implies clearing the cycle on every item. |
+| `item.created` | item | `ItemCreatedPayload` | Full snapshot. |
+| `item.updated` | item | `ItemUpdatedPayload` |  |
+| `item.deleted` | item | `ItemDeletedPayload` | Tombstone. Carries no content. |
+| `item.confidentiality_changed` | item | `ItemConfidentialityChangedPayload` |  |
+| `item.link_added` | item | `ItemLinkAddedPayload` | The subject is the from item. |
+| `item.link_removed` | item | `ItemLinkRemovedPayload` | The subject is the from item. |
+| `comment.created` | comment | `CommentCreatedPayload` |  |
+| `comment.edited` | comment | `CommentEditedPayload` |  |
+| `comment.deleted` | comment | `CommentDeletedPayload` |  |
+| `attachment.added` | attachment | `AttachmentAddedPayload` |  |
+| `attachment.removed` | attachment | `AttachmentRemovedPayload` |  |
+| `proposal.created` | proposal | `ProposalCreatedPayload` |  |
+| `proposal.approved` | proposal | `ProposalApprovedPayload` | Followed by the events of the applied mutation. |
+| `proposal.rejected` | proposal | `ProposalRejectedPayload` |  |
+| `proposal.conflict` | proposal | `ProposalConflictPayload` |  |
+| `proposal.superseded` | proposal | `ProposalSupersededPayload` | A newer proposal from the same proposer replaced it. |
+| `actor.created` | actor | `ActorCreatedPayload` |  |
+| `actor.disabled` | actor | `ActorDisabledPayload` |  |
+| `member.added` | actor | `MemberAddedPayload` |  |
+| `member.role_changed` | actor | `MemberRoleChangedPayload` |  |
+| `member.removed` | actor | `MemberRemovedPayload` |  |
+| `token.issued` | actor | `TokenIssuedPayload` | Never contains the token. Visible to admins only. |
+| `token.revoked` | actor | `TokenRevokedPayload` | Visible to admins only. |
+| `app.installed` | app | `AppInstalledPayload` |  |
+| `app.scopes_changed` | app | `AppScopesChangedPayload` |  |
+| `app.uninstalled` | app | `AppUninstalledPayload` |  |
+| `app.webhook_secret_rotated` | app | `AppWebhookSecretRotatedPayload` | Never contains a secret. |
+| `app.webhook_disabled` | app | `AppWebhookDisabledPayload` |  |
+| `app.webhook_enabled` | app | `AppWebhookEnabledPayload` |  |
+| `access.revoked` | any | `AccessRevokedPayload` | Per recipient. The recipient deletes the subject and everything under it from local state. |
+| `presence.updated` | item | not stored | ephemeral: sent over the socket only, never stored in `events` or delivered by webhook |
