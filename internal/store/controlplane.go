@@ -78,3 +78,17 @@ func (db *DB) GetWorkspaceBySlug(ctx context.Context, slug string) (WorkspaceByS
 	}
 	return w, nil
 }
+
+// GetMemberRole returns an account's role in a workspace (owner, admin,
+// member or guest), or ErrNotFound when the account is not a member.
+func (db *DB) GetMemberRole(ctx context.Context, workspaceID, accountID string) (string, error) {
+	var role string
+	err := db.pool.QueryRow(ctx, `SELECT role FROM workspace_members WHERE workspace_id = $1 AND account_id = $2`, workspaceID, accountID).Scan(&role)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", ErrNotFound
+	}
+	if err != nil {
+		return "", fmt.Errorf("store: get member role: %w", err)
+	}
+	return role, nil
+}

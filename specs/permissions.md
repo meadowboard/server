@@ -12,7 +12,7 @@ Every request resolves to a **viewer**:
 |---|---|---|---|
 | actor | the human | the agent | the app |
 | principal | the human | the human the token acts for (the agent's owner) | the human the token acts for, or the app itself |
-| role | the human's workspace role | the principal's workspace role | the principal's role; `member` when the app acts for itself |
+| role | the human's workspace role | the principal's workspace role; `member` when the agent acts for itself | the principal's role; `member` when the app acts for itself |
 | scopes | all scopes | the token's scopes | the token's scopes |
 
 Workspace roles (`owner`, `admin`, `member`, `guest`) live in the control plane's `workspace_members`, because they belong to the account's membership of the workspace. The API resolves the role once per request and passes the viewer to `store/`. A human without a `workspace_members` row, or whose actor is disabled, can't use the workspace. If the principal is disabled, a token acting for that principal is rejected too.

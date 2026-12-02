@@ -43,11 +43,12 @@ func (db *DB) GetProject(ctx context.Context, v Viewer, id string) (Project, err
 }
 
 // ListProjects returns up to limit projects the viewer can see, ordered by
-// key, starting after afterKey.
-func (db *DB) ListProjects(ctx context.Context, v Viewer, afterKey string, limit int) ([]Project, error) {
-	q := newVisibility(v, afterKey, limit)
+// key, starting after afterKey. Archived projects are left out unless
+// archived is true.
+func (db *DB) ListProjects(ctx context.Context, v Viewer, afterKey string, archived bool, limit int) ([]Project, error) {
+	q := newVisibility(v, afterKey, limit, archived)
 	rows, err := db.pool.Query(ctx, `SELECT `+projectColumns+` FROM projects p
-		WHERE p.key > $1 AND `+q.project("p")+` ORDER BY p.key LIMIT $2`, q.args...)
+		WHERE p.key > $1 AND ($3 OR p.archived_at IS NULL) AND `+q.project("p")+` ORDER BY p.key LIMIT $2`, q.args...)
 	if err != nil {
 		return nil, fmt.Errorf("store: list projects: %w", err)
 	}
@@ -132,4 +133,88 @@ func (db *DB) ListItems(ctx context.Context, v Viewer, projectID string, after *
 		return nil, fmt.Errorf("store: list items: %w", err)
 	}
 	return out, nil
+}
+
+// Status is a workflow status of a project.
+type Status struct {
+	ID        string
+	ProjectID string
+	NameKey   *string // set for default statuses
+	Name      *string // set for custom names
+	Category  string
+	Position  int
+	Version   int64
+}
+
+// Label is a label of a project.
+type Label struct {
+	ID         string
+	ProjectID  string
+	Name       string
+	ColorToken string
+	Version    int64
+}
+
+// Cycle is a time box of a project. Dates are calendar dates.
+type Cycle struct {
+	ID        string
+	ProjectID string
+	Name      string
+	StartsOn  time.Time
+	EndsOn    time.Time
+	Version   int64
+}
+
+// ProjectWorkflow is a project's statuses (by position), labels (by name)
+// and cycles (by start date).
+type ProjectWorkflow struct {
+	Statuses []Status
+	Labels   []Label
+	Cycles   []Cycle
+}
+
+// GetProjectWorkflow returns the statuses, labels and cycles of a project
+// the viewer can see, or ErrNotFound.
+func (db *DB) GetProjectWorkflow(ctx context.Context, v Viewer, projectID string) (ProjectWorkflow, error) {
+	if _, err := db.GetProject(ctx, v, projectID); err != nil {
+		return ProjectWorkflow{}, err
+	}
+	var wf ProjectWorkflow
+	rows, err := db.pool.Query(ctx, `SELECT id::text, project_id::text, name_key, name, category, position, version
+		FROM statuses WHERE project_id = $1 ORDER BY position, id`, projectID)
+	if err == nil {
+		wf.Statuses, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (Status, error) {
+			var s Status
+			err := r.Scan(&s.ID, &s.ProjectID, &s.NameKey, &s.Name, &s.Category, &s.Position, &s.Version)
+			return s, err
+		})
+	}
+	if err != nil {
+		return ProjectWorkflow{}, fmt.Errorf("store: list statuses: %w", err)
+	}
+	rows, err = db.pool.Query(ctx, `SELECT id::text, project_id::text, name, color_token, version
+		FROM labels WHERE project_id = $1 ORDER BY lower(name), id`, projectID)
+	if err == nil {
+		wf.Labels, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (Label, error) {
+			var l Label
+			err := r.Scan(&l.ID, &l.ProjectID, &l.Name, &l.ColorToken, &l.Version)
+			return l, err
+		})
+	}
+	if err != nil {
+		return ProjectWorkflow{}, fmt.Errorf("store: list labels: %w", err)
+	}
+	rows, err = db.pool.Query(ctx, `SELECT id::text, project_id::text, name, starts_on, ends_on, version
+		FROM cycles WHERE project_id = $1 ORDER BY starts_on, id`, projectID)
+	if err == nil {
+		wf.Cycles, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (Cycle, error) {
+			var c Cycle
+			err := r.Scan(&c.ID, &c.ProjectID, &c.Name, &c.StartsOn, &c.EndsOn, &c.Version)
+			return c, err
+		})
+	}
+	if err != nil {
+		return ProjectWorkflow{}, fmt.Errorf("store: list cycles: %w", err)
+	}
+	return wf, nil
 }

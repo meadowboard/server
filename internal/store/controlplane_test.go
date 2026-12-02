@@ -119,3 +119,21 @@ func TestGetWorkspaceBySlug(t *testing.T) {
 		t.Fatalf("unknown slug: err = %v, want ErrNotFound", err)
 	}
 }
+
+func TestGetMemberRole(t *testing.T) {
+	ctx := context.Background()
+	db := migratedControlPlane(t)
+	const ws, member, outsider = "0193a5e0-0000-7000-8000-0000000c0001", "0193a5e0-0000-7000-8000-0000000c0101", "0193a5e0-0000-7000-8000-0000000c0102"
+	insertWorkspace(t, db, ws, "acme", "active")
+	insertAccount(t, db, member, "member@example.com")
+	insertAccount(t, db, outsider, "outsider@example.com")
+	if _, err := db.pool.Exec(ctx, `INSERT INTO workspace_members (workspace_id, account_id, role, created_at, updated_at) VALUES ($1, $2, 'guest', $3, $3)`, ws, member, testTime); err != nil {
+		t.Fatal(err)
+	}
+	if role, err := db.GetMemberRole(ctx, ws, member); err != nil || role != "guest" {
+		t.Fatalf("GetMemberRole(member) = %q, %v", role, err)
+	}
+	if _, err := db.GetMemberRole(ctx, ws, outsider); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("GetMemberRole(outsider) error = %v, want ErrNotFound", err)
+	}
+}

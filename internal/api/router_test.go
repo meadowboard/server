@@ -17,7 +17,17 @@ type echoMessages struct{}
 
 func (echoMessages) Message(_, key string) string { return "msg:" + key }
 
+// fakeDirectory maps slugs to workspaces. A key "role:<account id>" holds
+// that account's role in every workspace in Status.
 type fakeDirectory map[string]store.WorkspaceBySlug
+
+func (f fakeDirectory) GetMemberRole(_ context.Context, _, accountID string) (string, error) {
+	m, ok := f["role:"+accountID]
+	if !ok {
+		return "", store.ErrNotFound
+	}
+	return m.Status, nil
+}
 
 func (f fakeDirectory) GetWorkspaceBySlug(_ context.Context, slug string) (store.WorkspaceBySlug, error) {
 	if slug == "broken" {

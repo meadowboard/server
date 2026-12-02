@@ -5,5 +5,8 @@
   "problem.not_found": "Not found.",
   "problem.workspace_unknown": "This workspace doesn't exist.",
   "problem.workspace_unavailable": "This workspace is unavailable right now.",
-  "problem.internal": "Something went wrong on our side."
+  "problem.internal": "Something went wrong on our side.",
+  "permission.scope_missing": "This app or agent wasn't granted access to this.",
+  "project.not_found": "This project doesn't exist or you can't see it.",
+  "item.not_found": "This item doesn't exist or you can't see it."
 }

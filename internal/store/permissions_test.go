@@ -146,7 +146,7 @@ func TestPermissions_Projects(t *testing.T) {
 	db := permissionsDB(t)
 	for _, tt := range permViewers {
 		t.Run(tt.name, func(t *testing.T) {
-			list, err := db.ListProjects(ctx, tt.viewer, "", 100)
+			list, err := db.ListProjects(ctx, tt.viewer, "", true, 100)
 			if err != nil {
 				t.Fatal(err)
 			}
