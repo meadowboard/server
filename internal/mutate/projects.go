@@ -19,6 +19,8 @@ func Handlers() map[string]Handler {
 		"updateItemFields": updateItemFields,
 		"addLabel":         addLabel,
 		"removeLabel":      removeLabel,
+		"moveItem":         moveItem,
+		"deleteItem":       deleteItem,
 		"createProposal":   createProposal,
 		"approveProposal":  approveProposal,
 		"rejectProposal":   rejectProposal,
