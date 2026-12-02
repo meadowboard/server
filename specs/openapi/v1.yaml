@@ -62,12 +62,70 @@ paths:
 
   /apps:
     get: { operationId: listApps, summary: 'List installed apps', tags: [apps], responses: { '200': { description: Installed apps } } }
-    post: { operationId: installApp, summary: 'Install an app', tags: [apps], requestBody: { required: true, content: { application/json: { schema: { type: object, required: [manifest_url, granted_scopes], properties: { manifest_url: { type: string, format: uri }, granted_scopes: { type: array, items: { type: string } } } } } } }, responses: { '201': { description: Installed } } }
+    post: { operationId: installApp, summary: 'Install an app', tags: [apps], requestBody: { required: true, content: { application/json: { schema: { type: object, required: [manifest_url, granted_scopes], properties: { manifest_url: { type: string, format: uri }, granted_scopes: { type: array, items: { type: string } } } } } } }, responses: { '201': { description: 'Installed. The webhook secret is returned only here and on rotation.', content: { application/json: { schema: { $ref: '#/components/schemas/AppInstallation' } } } } } }
   /apps/{appId}:
     delete: { operationId: uninstallApp, summary: 'Uninstall an app', tags: [apps], parameters: [ { name: appId, in: path, required: true, schema: { type: string } } ], responses: { '204': { description: Uninstalled } } }
+  /apps/{appId}/webhook/secret:
+    post:
+      operationId: rotateWebhookSecret
+      summary: Rotate the app's webhook signing secret
+      description: |
+        Creates a new signing secret and returns it once. The previous secret
+        stays valid for the grace period, during which deliveries carry both
+        signatures. See specs/webhooks.md. Allowed for workspace admins and for
+        the app itself.
+      tags: [apps]
+      parameters: [ { $ref: '#/components/parameters/appId' } ]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                previous_secret_ttl_seconds: { type: integer, minimum: 0, maximum: 604800, default: 86400, description: 'How long the previous secret stays valid. 0 revokes it at once.' }
+      responses:
+        '200': { description: New secret, content: { application/json: { schema: { $ref: '#/components/schemas/WebhookSecret' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /apps/{appId}/webhook/enable:
+    post:
+      operationId: enableWebhook
+      summary: Re-enable a disabled webhook subscription
+      description: Events that occurred while the subscription was disabled are not delivered; read them from the pull feed. See specs/webhooks.md.
+      tags: [apps]
+      parameters: [ { $ref: '#/components/parameters/appId' } ]
+      responses:
+        '204': { description: Enabled }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
 
   /me:
     get: { operationId: getMe, summary: 'Get the current actor', tags: [auth], responses: { '200': { description: 'Current actor, locale and time zone' } } }
+
+webhooks:
+  event:
+    post:
+      operationId: receiveEvent
+      summary: An event delivered to an app's webhook URL
+      description: |
+        One event per request, signed with HMAC-SHA256. Verify the signature
+        over the raw body before parsing it. See specs/webhooks.md for the
+        signing scheme, replay window, retries and key rotation.
+      tags: [webhooks]
+      security: []
+      parameters:
+        - { name: webhook-id, in: header, required: true, description: 'The event id; the same on every attempt', schema: { type: string, format: uuid } }
+        - { name: webhook-timestamp, in: header, required: true, description: 'Unix seconds when this attempt was signed', schema: { type: string, pattern: '^[0-9]+$' } }
+        - { name: webhook-signature, in: header, required: true, description: 'Space-separated v1,<base64> signatures', schema: { type: string } }
+        - { name: meadowboard-event-type, in: header, required: true, schema: { type: string } }
+        - { name: meadowboard-event-seq, in: header, required: true, schema: { type: string, pattern: '^[0-9]+$' } }
+        - { name: meadowboard-workspace-id, in: header, required: true, schema: { type: string, format: uuid } }
+        - { name: meadowboard-delivery-attempt, in: header, required: true, schema: { type: string, pattern: '^[1-9][0-9]*$' } }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Event' } } } }
+      responses:
+        '2XX': { description: Delivered }
+        '410': { description: Disables the subscription }
 
 components:
   securitySchemes:
@@ -95,6 +153,7 @@ components:
   parameters:
     projectId: { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
     itemId: { name: itemId, in: path, required: true, schema: { type: string, format: uuid } }
+    appId: { name: appId, in: path, required: true, schema: { type: string } }
   schemas:
     Actor:
       type: object
@@ -156,6 +215,18 @@ components:
         subject: { type: object }
         mutation: { type: object }
         payload: { type: object }
+    WebhookSecret:
+      type: object
+      required: [secret]
+      properties:
+        secret: { type: string, pattern: '^whsec_[A-Za-z0-9+/]{43}=$', description: 'whsec_ followed by 32 random bytes in standard base64. Shown once.' }
+        previous_secret_expires_at: { type: [string, 'null'], format: date-time, description: 'When the previous secret stops being valid; null if there was none' }
+    AppInstallation:
+      type: object
+      required: [app_id]
+      properties:
+        app_id: { type: string }
+        webhook_secret: { $ref: '#/components/schemas/WebhookSecret', description: 'Present when the manifest declares a webhook' }
     Problem:
       type: object
       description: RFC 9457 problem details, with a localisable key
