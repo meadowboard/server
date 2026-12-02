@@ -1,0 +1,240 @@
+package mutate
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"time"
+
+	"github.com/meadowboard/server/internal/domain"
+	"github.com/meadowboard/server/internal/store"
+)
+
+// lockManagedProject locks a project the caller can see and may manage:
+// no guests, and on a private project only its members, owners and
+// admins.
+func lockManagedProject(ctx context.Context, m *Mutation, id string) (store.Project, error) {
+	p, err := m.Tx.LockProject(ctx, m.Caller.Viewer, id)
+	if errors.Is(err, store.ErrNotFound) {
+		return p, NotFound("project")
+	}
+	if err != nil {
+		return p, err
+	}
+	switch m.Caller.Viewer.Role {
+	case "owner", "admin":
+		return p, nil
+	case "guest":
+		return p, Reject(http.StatusForbidden, "permission.denied")
+	}
+	if p.Visibility == "private" {
+		if member, err := m.Tx.IsProjectMember(ctx, m.Caller.Viewer, p.ID); err != nil {
+			return p, err
+		} else if !member {
+			return p, Reject(http.StatusForbidden, "permission.denied")
+		}
+	}
+	return p, nil
+}
+
+type updateProjectArgs struct {
+	ProjectID string `json:"project_id"`
+	Fields    struct {
+		Name       *string `json:"name"`
+		Visibility *string `json:"visibility"`
+	} `json:"fields"`
+}
+
+// updateProject implements specs/mutations/updateProject.md.
+func updateProject(ctx context.Context, m *Mutation) error {
+	var a updateProjectArgs
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	if a.Fields.Name != nil {
+		name := domain.NormalizeText(*a.Fields.Name)
+		if !domain.TextLengthBetween(name, 1, 200) {
+			return InvalidArg("/fields/name")
+		}
+		a.Fields.Name = &name
+	}
+	p, err := lockManagedProject(ctx, m, a.ProjectID)
+	if err != nil {
+		return err
+	}
+	if p.ArchivedAt != nil {
+		return Reject(http.StatusBadRequest, "project.archived")
+	}
+	changes := map[string]fieldChange{}
+	if n := a.Fields.Name; n != nil && *n != p.Name {
+		changes["name"] = fieldChange{From: p.Name, To: *n}
+	} else {
+		a.Fields.Name = nil
+	}
+	if v := a.Fields.Visibility; v != nil && *v != p.Visibility {
+		changes["visibility"] = fieldChange{From: p.Visibility, To: *v}
+	} else {
+		a.Fields.Visibility = nil
+	}
+	if len(changes) == 0 {
+		return nil
+	}
+	if err := m.Tx.UpdateProject(ctx, p.ID, a.Fields.Name, a.Fields.Visibility, m.Now); err != nil {
+		return err
+	}
+	if v := a.Fields.Visibility; v != nil && *v == "private" {
+		if err := keepAccess(ctx, m, p.ID); err != nil {
+			return err
+		}
+	}
+	// Viewers that lose access through a new visibility get access.revoked
+	// from the event stream, which checks visibility at delivery time.
+	return m.Emit(ctx, "project.updated", projectSubject(p.ID), struct {
+		Changes map[string]fieldChange `json:"changes"`
+	}{changes})
+}
+
+func projectSubject(id string) store.Subject {
+	return store.Subject{Kind: "project", ID: id, ProjectID: id}
+}
+
+type projectArgs struct {
+	ProjectID string `json:"project_id"`
+}
+
+// archiveProject implements specs/mutations/archiveProject.md.
+func archiveProject(ctx context.Context, m *Mutation) error {
+	return setArchived(ctx, m, true)
+}
+
+// unarchiveProject implements specs/mutations/unarchiveProject.md.
+func unarchiveProject(ctx context.Context, m *Mutation) error {
+	return setArchived(ctx, m, false)
+}
+
+func setArchived(ctx context.Context, m *Mutation, archive bool) error {
+	var a projectArgs
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	p, err := lockManagedProject(ctx, m, a.ProjectID)
+	if err != nil {
+		return err
+	}
+	if (p.ArchivedAt != nil) == archive {
+		return nil
+	}
+	var at *time.Time
+	if archive {
+		at = &m.Now
+	}
+	if err := m.Tx.SetProjectArchived(ctx, p.ID, at, m.Now); err != nil {
+		return err
+	}
+	if archive {
+		return m.Emit(ctx, "project.archived", projectSubject(p.ID), struct {
+			ArchivedAt time.Time `json:"archived_at"`
+		}{m.Now})
+	}
+	return m.Emit(ctx, "project.unarchived", projectSubject(p.ID), struct{}{})
+}
+
+type projectMemberArgs struct {
+	ProjectID string `json:"project_id"`
+	ActorID   string `json:"actor_id"`
+}
+
+type projectMemberPayload struct {
+	ActorID string `json:"actor_id"`
+}
+
+// addProjectMember implements specs/mutations/addProjectMember.md.
+func addProjectMember(ctx context.Context, m *Mutation) error {
+	return changeProjectMember(ctx, m, true)
+}
+
+// removeProjectMember implements specs/mutations/removeProjectMember.md.
+func removeProjectMember(ctx context.Context, m *Mutation) error {
+	return changeProjectMember(ctx, m, false)
+}
+
+func changeProjectMember(ctx context.Context, m *Mutation, add bool) error {
+	var a projectMemberArgs
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	p, err := m.Tx.LockProject(ctx, m.Caller.Viewer, a.ProjectID)
+	if errors.Is(err, store.ErrNotFound) {
+		return NotFound("project")
+	} else if err != nil {
+		return err
+	}
+	// Owners, admins and members of the project manage its members.
+	switch m.Caller.Viewer.Role {
+	case "owner", "admin":
+	case "guest":
+		return Reject(http.StatusForbidden, "permission.denied")
+	default:
+		if member, err := m.Tx.IsProjectMember(ctx, m.Caller.Viewer, p.ID); err != nil {
+			return err
+		} else if !member {
+			return Reject(http.StatusForbidden, "permission.denied")
+		}
+	}
+	if p.ArchivedAt != nil {
+		return Reject(http.StatusBadRequest, "project.archived")
+	}
+	var changed bool
+	event := "project.member_added"
+	if add {
+		actor, err := m.DB.GetActor(ctx, a.ActorID)
+		if errors.Is(err, store.ErrNotFound) || (err == nil && actor.Status != "active") {
+			return m.Reject("actor.not_found")
+		} else if err != nil {
+			return err
+		}
+		if changed, err = m.Tx.AddProjectMemberIfMissing(ctx, p.ID, a.ActorID, m.Caller.Actor.ID, m.Now); err != nil {
+			return err
+		}
+	} else {
+		event = "project.member_removed"
+		if changed, err = m.Tx.RemoveProjectMember(ctx, p.ID, a.ActorID); err != nil {
+			return err
+		}
+		if changed && p.Visibility == "private" {
+			if n, err := m.Tx.ProjectMemberCount(ctx, p.ID); err != nil {
+				return err
+			} else if n == 0 {
+				return m.Reject("project.last_member")
+			}
+		}
+	}
+	if !changed {
+		return nil
+	}
+	return m.Emit(ctx, event, projectSubject(p.ID), projectMemberPayload{ActorID: a.ActorID})
+}
+
+// keepAccess makes the caller's principal and actor members of a project
+// that becomes private, as createProject does for a new private project,
+// so that the caller does not lock itself out.
+func keepAccess(ctx context.Context, m *Mutation, projectID string) error {
+	members := []string{m.Caller.Viewer.PrincipalID, m.Caller.Actor.ID}
+	if members[0] == "" || members[0] == members[1] {
+		members = members[1:]
+	}
+	for _, id := range members {
+		added, err := m.Tx.AddProjectMemberIfMissing(ctx, projectID, id, m.Caller.Actor.ID, m.Now)
+		if err != nil {
+			return err
+		}
+		if !added {
+			continue
+		}
+		// updateProject's page does not declare this event yet.
+		if err := m.emit(ctx, "project.member_added", projectSubject(projectID), projectMemberPayload{ActorID: id}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
