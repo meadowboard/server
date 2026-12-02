@@ -237,3 +237,36 @@ func TestSubmitMutation_NotImplemented(t *testing.T) {
 		t.Fatalf("result = %+v", res)
 	}
 }
+
+func TestSubmitMutation_BodyChecks(t *testing.T) {
+	env := newTestEnv(t)
+	human := env.issue(t, testHumanID, "", "projects:write")
+	send := func(contentType string, body []byte) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodPost, "/v1/mutations", bytes.NewReader(body))
+		req.Header.Set("Content-Type", contentType)
+		req.Header.Set("Authorization", "Bearer "+human)
+		rec := httptest.NewRecorder()
+		env.api.ServeHTTP(rec, req)
+		return rec
+	}
+	tooLarge, err := json.Marshal(map[string]any{"padding": string(bytes.Repeat([]byte("a"), maxMutationBytes))})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests := []struct {
+		name        string
+		contentType string
+		body        []byte
+		status      int
+		reason      string
+	}{
+		{"not json", "text/plain", []byte(`{}`), http.StatusUnsupportedMediaType, "problem.unsupported_media_type"},
+		{"too large", "application/json", tooLarge, http.StatusRequestEntityTooLarge, "problem.too_large"},
+		{"malformed", "application/json", []byte(`{"name":`), http.StatusBadRequest, "problem.bad_request"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assertProblem(t, send(tt.contentType, tt.body), tt.status, tt.reason)
+		})
+	}
+}
