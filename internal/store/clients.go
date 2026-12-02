@@ -79,3 +79,15 @@ func (tx *Tx) InsertOAuthClient(ctx context.Context, c OAuthClient, at time.Time
 	}
 	return nil
 }
+
+// SetAgentAutonomy sets an agent's autonomy level.
+func (tx *Tx) SetAgentAutonomy(ctx context.Context, actorID, level string) error {
+	tag, err := tx.tx.Exec(ctx, `UPDATE agents SET autonomy_level = $2, version = version + 1 WHERE actor_id = $1`, actorID, level)
+	if err != nil {
+		return fmt.Errorf("store: set agent autonomy: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}

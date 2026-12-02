@@ -3,63 +3,21 @@ package api
 import (
 	"errors"
 	"net/http"
-	"time"
 
 	"github.com/meadowboard/server/internal/store"
+	"github.com/meadowboard/server/internal/wire"
 )
 
-type projectJSON struct {
-	ID         string     `json:"id"`
-	Key        string     `json:"key"`
-	Name       string     `json:"name"`
-	Visibility string     `json:"visibility"`
-	ArchivedAt *time.Time `json:"archived_at"`
-	Version    int64      `json:"version"`
-	CreatedAt  time.Time  `json:"created_at"`
-	UpdatedAt  time.Time  `json:"updated_at"`
-}
-
-func toProjectJSON(p store.Project) projectJSON {
-	return projectJSON{ID: p.ID, Key: p.Key, Name: p.Name, Visibility: p.Visibility, ArchivedAt: p.ArchivedAt, Version: p.Version, CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt}
-}
-
-type statusJSON struct {
-	ID        string  `json:"id"`
-	ProjectID string  `json:"project_id"`
-	NameKey   *string `json:"name_key"`
-	Name      *string `json:"name"`
-	Category  string  `json:"category"`
-	Position  int     `json:"position"`
-	Version   int64   `json:"version"`
-}
-
-type labelJSON struct {
-	ID        string `json:"id"`
-	ProjectID string `json:"project_id"`
-	Name      string `json:"name"`
-	Color     string `json:"color"`
-	Version   int64  `json:"version"`
-}
-
-type cycleJSON struct {
-	ID        string `json:"id"`
-	ProjectID string `json:"project_id"`
-	Name      string `json:"name"`
-	StartsOn  string `json:"starts_on"`
-	EndsOn    string `json:"ends_on"`
-	Version   int64  `json:"version"`
-}
-
 type projectListJSON struct {
-	Projects   []projectJSON `json:"projects"`
-	NextCursor *string       `json:"next_cursor"`
+	Projects   []wire.Project `json:"projects"`
+	NextCursor *string        `json:"next_cursor"`
 }
 
 type projectDetailJSON struct {
-	Project  projectJSON  `json:"project"`
-	Statuses []statusJSON `json:"statuses"`
-	Labels   []labelJSON  `json:"labels"`
-	Cycles   []cycleJSON  `json:"cycles"`
+	Project  wire.Project  `json:"project"`
+	Statuses []wire.Status `json:"statuses"`
+	Labels   []wire.Label  `json:"labels"`
+	Cycles   []wire.Cycle  `json:"cycles"`
 }
 
 type projectCursor struct {
@@ -92,13 +50,13 @@ func (a *API) listProjects(w http.ResponseWriter, r *http.Request) {
 		a.internalError(w, r, "list projects", err)
 		return
 	}
-	out := projectListJSON{Projects: []projectJSON{}}
+	out := projectListJSON{Projects: []wire.Project{}}
 	if len(projects) > limit {
 		projects = projects[:limit]
 		out.NextCursor = encodeCursor(projectCursor{Key: projects[limit-1].Key})
 	}
 	for _, pr := range projects {
-		out.Projects = append(out.Projects, toProjectJSON(pr))
+		out.Projects = append(out.Projects, wire.FromProject(pr))
 	}
 	writeJSON(w, http.StatusOK, out)
 }
@@ -129,15 +87,15 @@ func (a *API) getProject(w http.ResponseWriter, r *http.Request) {
 		a.internalError(w, r, "get project workflow", err)
 		return
 	}
-	out := projectDetailJSON{Project: toProjectJSON(project), Statuses: []statusJSON{}, Labels: []labelJSON{}, Cycles: []cycleJSON{}}
+	out := projectDetailJSON{Project: wire.FromProject(project), Statuses: []wire.Status{}, Labels: []wire.Label{}, Cycles: []wire.Cycle{}}
 	for _, s := range wf.Statuses {
-		out.Statuses = append(out.Statuses, statusJSON{ID: s.ID, ProjectID: s.ProjectID, NameKey: s.NameKey, Name: s.Name, Category: s.Category, Position: s.Position, Version: s.Version})
+		out.Statuses = append(out.Statuses, wire.FromStatus(s))
 	}
 	for _, l := range wf.Labels {
-		out.Labels = append(out.Labels, labelJSON{ID: l.ID, ProjectID: l.ProjectID, Name: l.Name, Color: l.ColorToken, Version: l.Version})
+		out.Labels = append(out.Labels, wire.FromLabel(l))
 	}
 	for _, c := range wf.Cycles {
-		out.Cycles = append(out.Cycles, cycleJSON{ID: c.ID, ProjectID: c.ProjectID, Name: c.Name, StartsOn: c.StartsOn.Format(time.DateOnly), EndsOn: c.EndsOn.Format(time.DateOnly), Version: c.Version})
+		out.Cycles = append(out.Cycles, wire.FromCycle(c))
 	}
 	writeJSON(w, http.StatusOK, out)
 }

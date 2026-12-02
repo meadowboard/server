@@ -28,10 +28,17 @@ const problemTypeBase = "https://meadowboard.com/problems/"
 // writeProblem writes a problem document whose title is the localised
 // message for reasonKey.
 func writeProblem(w http.ResponseWriter, r *http.Request, msgs Messages, status int, reasonKey string) {
+	writeProblemDetail(w, r, msgs, status, reasonKey, "")
+}
+
+// writeProblemDetail writes a problem document with a detail, such as the
+// JSON pointer of an invalid mutation argument.
+func writeProblemDetail(w http.ResponseWriter, r *http.Request, msgs Messages, status int, reasonKey, detail string) {
 	p := Problem{
 		Type:      problemTypeBase + reasonKey,
 		Title:     msgs.Message(r.Header.Get("Accept-Language"), reasonKey),
 		Status:    status,
+		Detail:    detail,
 		ReasonKey: reasonKey,
 	}
 	w.Header().Set("Content-Type", "application/problem+json")

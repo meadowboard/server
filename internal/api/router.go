@@ -38,6 +38,7 @@ func New(opts Options) *API {
 	a.HandleAuthenticated("GET /v1/projects/{projectId}", http.HandlerFunc(a.getProject))
 	a.HandleAuthenticated("GET /v1/projects/{projectId}/items", http.HandlerFunc(a.listItems))
 	a.HandleAuthenticated("GET /v1/items/{itemId}", http.HandlerFunc(a.getItem))
+	a.HandleAuthenticated("POST /v1/mutations", http.HandlerFunc(a.submitMutation))
 	return a
 }
 

@@ -35,7 +35,8 @@ type NewEvent struct {
 	Subject       Subject
 	Mutation      *MutationRef // nil when no client mutation caused the event
 	Payload       json.RawMessage
-	Visibility    string // optional visibility scope
+	Visibility    string          // optional visibility scope
+	Evidence      json.RawMessage // optional evidence from the causing mutation
 	OccurredAt    time.Time
 	// Outbox lists the delivery targets (for example "webhook:<app>") that
 	// get an outbox row for this event.
@@ -87,12 +88,12 @@ func (tx *Tx) AppendEvent(ctx context.Context, e NewEvent) (int64, error) {
 	err := tx.tx.QueryRow(ctx, `INSERT INTO events (
 			id, type, schema_version, actor_id, on_behalf_of_actor_id,
 			subject_kind, subject_id, subject_project_id,
-			mutation_name, client_mutation_id, payload, visibility_scope, occurred_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+			mutation_name, client_mutation_id, payload, visibility_scope, occurred_at, evidence)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
 		RETURNING seq`,
 		e.ID, e.Type, e.SchemaVersion, e.ActorID, e.OnBehalfOfID,
 		e.Subject.Kind, e.Subject.ID, nullIfEmpty(e.Subject.ProjectID),
-		mutationName, clientMutationID, []byte(e.Payload), nullIfEmpty(e.Visibility), e.OccurredAt,
+		mutationName, clientMutationID, []byte(e.Payload), nullIfEmpty(e.Visibility), e.OccurredAt, nullJSON(e.Evidence),
 	).Scan(&seq)
 	if err != nil {
 		return 0, fmt.Errorf("store: append %s event: %w", e.Type, err)
@@ -172,4 +173,12 @@ func nullIfEmpty(s string) *string {
 		return nil
 	}
 	return &s
+}
+
+// nullJSON returns nil for an empty JSON value, so it is stored as NULL.
+func nullJSON(b json.RawMessage) any {
+	if len(b) == 0 {
+		return nil
+	}
+	return []byte(b)
 }

@@ -87,6 +87,7 @@ Every mutation can be rejected with these `reason_key`s, in addition to the ones
 |---|---|
 | `mutation.unknown` | `name` is not a known mutation. |
 | `mutation.version_unsupported` | The server does not accept this `version` of the mutation. |
+| `mutation.not_implemented` | The mutation is in the spec but this server does not implement it yet. Answered with `501` and not stored, so the client may retry after an upgrade. |
 | `mutation.args_invalid` | The args do not match the mutation's args schema. The Problem's `detail` names the first failing field. |
 | `mutation.id_conflict` | A client-generated id is already used by another entity. |
 | `permission.scope_missing` | The token lacks a required scope. |
