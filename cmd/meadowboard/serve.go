@@ -50,6 +50,7 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 		Log:       log,
 		Clock:     system.Clock{},
 		IDs:       system.UUIDv7{},
+		Limits:    cfg.RateLimits,
 	})
 	mux.Handle("/v1/", publicAPI)
 	mux.Handle("/oauth/", publicAPI)

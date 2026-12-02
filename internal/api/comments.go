@@ -34,10 +34,10 @@ func (a *API) listComments(w http.ResponseWriter, r *http.Request) {
 	var after commentCursor
 	limit, hasCursor, err := paging(r, &after)
 	if err == nil && hasCursor && !isUUID(after.ID) {
-		err = errBadPaging
+		err = errBadCursor
 	}
 	if err != nil {
-		writeProblem(w, r, a.opts.Messages, http.StatusBadRequest, "problem.bad_request")
+		a.pagingProblem(w, r, err)
 		return
 	}
 	var cursor *store.CommentCursor
@@ -58,7 +58,7 @@ func (a *API) listComments(w http.ResponseWriter, r *http.Request) {
 	if len(comments) > limit {
 		comments = comments[:limit]
 		last := comments[limit-1]
-		out.NextCursor = encodeCursor(commentCursor{CreatedAt: last.CreatedAt, ID: last.ID})
+		out.NextCursor = encodeCursor(r, commentCursor{CreatedAt: last.CreatedAt, ID: last.ID})
 	}
 	for _, c := range comments {
 		out.Comments = append(out.Comments, wire.FromComment(c))

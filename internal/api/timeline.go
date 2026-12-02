@@ -33,10 +33,10 @@ func (a *API) getItemTimeline(w http.ResponseWriter, r *http.Request) {
 	var before timelineCursor
 	limit, hasCursor, err := paging(r, &before)
 	if err == nil && hasCursor && before.Seq < 1 {
-		err = errBadPaging
+		err = errBadCursor
 	}
 	if err != nil {
-		writeProblem(w, r, a.opts.Messages, http.StatusBadRequest, "problem.bad_request")
+		a.pagingProblem(w, r, err)
 		return
 	}
 	ws, _ := WorkspaceFrom(r.Context())
@@ -52,7 +52,7 @@ func (a *API) getItemTimeline(w http.ResponseWriter, r *http.Request) {
 	out := timelineJSON{Events: []wire.Event{}}
 	if len(events) > limit {
 		events = events[:limit]
-		out.NextCursor = encodeCursor(timelineCursor{Seq: events[limit-1].Seq})
+		out.NextCursor = encodeCursor(r, timelineCursor{Seq: events[limit-1].Seq})
 	}
 	for _, e := range events {
 		out.Events = append(out.Events, wire.FromEvent(ws.ID, e))
@@ -82,11 +82,14 @@ func (a *API) listProposals(w http.ResponseWriter, r *http.Request) {
 	f := store.ProposalFilter{Status: r.URL.Query().Get("status"), ItemID: r.URL.Query().Get("item")}
 	var after proposalCursor
 	limit, hasCursor, err := paging(r, &after)
-	if err == nil && (hasCursor && !isUUID(after.ID) || !proposalStatuses[f.Status] || f.ItemID != "" && !isUUID(f.ItemID)) {
+	if err == nil && hasCursor && !isUUID(after.ID) {
+		err = errBadCursor
+	}
+	if !proposalStatuses[f.Status] || f.ItemID != "" && !isUUID(f.ItemID) {
 		err = errBadPaging
 	}
 	if err != nil {
-		writeProblem(w, r, a.opts.Messages, http.StatusBadRequest, "problem.bad_request")
+		a.pagingProblem(w, r, err)
 		return
 	}
 	var cursor *store.ProposalCursor
@@ -103,7 +106,7 @@ func (a *API) listProposals(w http.ResponseWriter, r *http.Request) {
 	if len(proposals) > limit {
 		proposals = proposals[:limit]
 		last := proposals[limit-1]
-		out.NextCursor = encodeCursor(proposalCursor{CreatedAt: last.CreatedAt, ID: last.ID})
+		out.NextCursor = encodeCursor(r, proposalCursor{CreatedAt: last.CreatedAt, ID: last.ID})
 	}
 	for _, pr := range proposals {
 		out.Proposals = append(out.Proposals, wire.FromProposal(pr))

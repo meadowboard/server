@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+
+	"github.com/meadowboard/server/internal/api"
 )
 
 // config holds the server settings described in specs/operations.md.
@@ -13,6 +15,7 @@ type config struct {
 	MigrateOnStart   bool
 	BaseDomain       string
 	DefaultWorkspace string
+	RateLimits       api.RateLimits
 }
 
 func loadConfig(getenv func(string) string) (config, error) {
@@ -22,6 +25,7 @@ func loadConfig(getenv func(string) string) (config, error) {
 		MigrateOnStart:   true,
 		BaseDomain:       getenv("MB_BASE_DOMAIN"),
 		DefaultWorkspace: getenv("MB_DEFAULT_WORKSPACE"),
+		RateLimits:       api.RateLimits{Requests: 1200, Mutations: 300},
 	}
 	if cfg.ListenAddr == "" {
 		cfg.ListenAddr = ":8080"
@@ -35,6 +39,18 @@ func loadConfig(getenv func(string) string) (config, error) {
 			return config{}, fmt.Errorf("MB_MIGRATE_ON_START: %q is not a boolean", v)
 		}
 		cfg.MigrateOnStart = b
+	}
+	for _, l := range []struct {
+		env string
+		to  *int
+	}{{"MB_RATE_LIMIT_REQUESTS", &cfg.RateLimits.Requests}, {"MB_RATE_LIMIT_MUTATIONS", &cfg.RateLimits.Mutations}} {
+		if v := getenv(l.env); v != "" {
+			n, err := strconv.Atoi(v)
+			if err != nil || n < 0 {
+				return config{}, fmt.Errorf("%s: %q is not a whole number of zero or more", l.env, v)
+			}
+			*l.to = n
+		}
 	}
 	return cfg, nil
 }

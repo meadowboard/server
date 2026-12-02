@@ -43,11 +43,14 @@ func (a *API) listAgents(w http.ResponseWriter, r *http.Request) {
 	status := r.URL.Query().Get("status")
 	var after agentCursor
 	limit, hasCursor, err := paging(r, &after)
-	if err == nil && (hasCursor && !isUUID(after.ID) || status != "" && status != "active" && status != "disabled") {
+	if err == nil && hasCursor && !isUUID(after.ID) {
+		err = errBadCursor
+	}
+	if status != "" && status != "active" && status != "disabled" {
 		err = errBadPaging
 	}
 	if err != nil {
-		writeProblem(w, r, a.opts.Messages, http.StatusBadRequest, "problem.bad_request")
+		a.pagingProblem(w, r, err)
 		return
 	}
 	var cursor *store.AgentCursor
@@ -64,7 +67,7 @@ func (a *API) listAgents(w http.ResponseWriter, r *http.Request) {
 	if len(agents) > limit {
 		agents = agents[:limit]
 		last := agents[limit-1]
-		out.NextCursor = encodeCursor(agentCursor{CreatedAt: last.CreatedAt, ID: last.ActorID})
+		out.NextCursor = encodeCursor(r, agentCursor{CreatedAt: last.CreatedAt, ID: last.ActorID})
 	}
 	for _, ag := range agents {
 		out.Agents = append(out.Agents, fromAgentListing(ag))
