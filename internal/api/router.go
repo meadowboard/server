@@ -16,9 +16,10 @@ type Options struct {
 	Pools     WorkspacePools
 	Log       *slog.Logger
 	Clock     domain.Clock
+	IDs       domain.IDGenerator
 }
 
-// API is the public /v1 HTTP API.
+// API is the public HTTP API: /v1 and the OAuth endpoints under /oauth.
 type API struct {
 	opts Options
 	mux  *http.ServeMux
@@ -32,6 +33,7 @@ func New(opts Options) *API {
 		writeProblem(w, r, opts.Messages, http.StatusNotFound, "problem.not_found")
 	})
 	a.HandleAuthenticated("GET /v1/me", http.HandlerFunc(a.getMe))
+	a.Handle("POST /oauth/token", http.HandlerFunc(a.postToken))
 	return a
 }
 
