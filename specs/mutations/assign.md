@@ -37,4 +37,4 @@ Conflicts if `assignee_actor_id` changed after `base.item_version`.
 
 ## Optimistic client effect
 
-Set `assignee_actor_id` and increment `version`.
+Set `assignee_actor_id`.

@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meadowboard.com/specs/sync/conformance/vector.schema.json",
+  "title": "Sync conformance vector",
+  "description": "One test vector for Meadowboard sync clients. See README.md. Mutation, MutationResult, Event and Snapshot are the schemas of the same name in specs/openapi/v1.yaml.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "description", "actor_id", "snapshot", "steps"],
+  "properties": {
+    "name": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "description": { "type": "string" },
+    "actor_id": { "type": "string", "format": "uuid" },
+    "snapshot": { "type": "object", "description": "Snapshot" },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "minProperties": 1,
+        "maxProperties": 1,
+        "additionalProperties": false,
+        "properties": {
+          "local": { "type": "object", "description": "Mutation", "required": ["client_mutation_id", "name", "version", "args"] },
+          "result": { "type": "object", "description": "MutationResult plus client_mutation_id", "required": ["client_mutation_id", "status"] },
+          "event": { "type": "object", "description": "Event", "required": ["seq", "type", "subject", "payload"] },
+          "disconnect": { "type": "object", "maxProperties": 0 },
+          "reconnect": { "type": "object", "maxProperties": 0 },
+          "snapshot": { "type": "object", "description": "Snapshot" },
+          "expect": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["cursor", "state", "pending", "sent", "outcomes"],
+            "properties": {
+              "cursor": { "type": "integer" },
+              "state": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["projects", "statuses", "labels", "cycles", "items", "item_links", "comments", "attachments"],
+                "properties": {
+                  "projects": { "type": "array", "items": { "type": "object" } },
+                  "statuses": { "type": "array", "items": { "type": "object" } },
+                  "labels": { "type": "array", "items": { "type": "object" } },
+                  "cycles": { "type": "array", "items": { "type": "object" } },
+                  "items": { "type": "array", "items": { "type": "object" } },
+                  "item_links": { "type": "array", "items": { "type": "object" } },
+                  "comments": { "type": "array", "items": { "type": "object" } },
+                  "attachments": { "type": "array", "items": { "type": "object" } }
+                }
+              },
+              "pending": { "type": "array", "items": { "type": "string", "format": "uuid" } },
+              "sent": { "type": "array", "items": { "type": "string", "format": "uuid" } },
+              "outcomes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["client_mutation_id", "status"],
+                  "properties": {
+                    "client_mutation_id": { "type": "string", "format": "uuid" },
+                    "status": { "enum": ["rejected", "conflict", "proposed", "discarded"] },
+                    "reason_key": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

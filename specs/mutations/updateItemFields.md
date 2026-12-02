@@ -43,4 +43,4 @@ Per field: a conflict is returned only if one of the given fields changed after 
 
 ## Optimistic client effect
 
-Set each given field on the local item and increment `version`.
+Set each given field on the local item.

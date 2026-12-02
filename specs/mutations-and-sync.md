@@ -32,12 +32,17 @@ Mutations are idempotent by `client_mutation_id`. Resending one returns the orig
 
 ## Client sync
 
-- **Bootstrap:** `GET /v1/sync/snapshot?scope=<project ids>` returns the current state and `seq`.
+- **Bootstrap:** `GET /v1/sync/snapshot?scope=<project ids>` returns the current state and `seq`. The client stores it as **confirmed state** and sets its cursor to `seq`.
 - **Stream:** a WebSocket at `/v1/sync/stream?after=<seq>` pushes events in order and presence updates. The HTTP fallback is `GET /v1/sync/events?after=<seq>&limit=`.
-- **Send:** mutations go over the socket (or `POST /v1/sync/mutations`) in order. The client keeps a persistent queue and replays it after reconnecting.
-- **Reconcile:** when an event carrying the client's own `client_mutation_id` arrives, the optimistic entry is confirmed. When the result is `rejected` or `conflict`, the client rolls the change back and shows the user why (a localised `reason_key`).
-- **Purge:** on `access.revoked`, the client deletes the subject and everything under it from the local store.
-- **Gaps:** if the server reports that a cursor is too old (log compacted), the client re-bootstraps.
+- **Send:** mutations go over the socket (or `POST /v1/mutations`) in order. The client keeps a persistent queue. After reconnecting it resends, in order, every queued mutation that has no result yet; resending is safe because mutations are idempotent by `client_mutation_id`.
+- **Local view:** what the user sees is the confirmed state with the optimistic effect of every queued mutation re-applied on top, in queue order. An effect whose target is missing does nothing. Optimistic effects never change `version`; clients send the confirmed `version` as `base.item_version`. Fields only the server can compute (an item's `number`, its final `rank`) stay provisional until confirmed.
+- **Events:** an event with `seq` at or below the cursor is ignored. Otherwise it is applied to confirmed state and the cursor moves to its `seq`. Item events carry the item's new `version` (see `specs/events.md`).
+- **Confirm:** a queued mutation leaves the queue when an event carrying its `client_mutation_id` is applied, or when its result is `applied` and the cursor has reached the result's `seq` (a mutation that changed nothing emits no event).
+- **Roll back:** when the result is `rejected`, `conflict` or `proposed`, the mutation leaves the queue, so its optimistic effect disappears from the local view. The client shows the user why, using the localised `reason_key`; for `conflict` the current server values arrive as events.
+- **Purge:** on `access.revoked`, the client deletes the subject and everything under it from confirmed state, and discards queued mutations whose args refer to anything it deleted.
+- **Gaps:** if the server reports that a cursor is too old (`410` from the events endpoint, or a close code on the socket), the client loads a new snapshot as confirmed state. The queue is kept and re-applied on top.
+
+The conformance vectors in `specs/sync/conformance/` test each of these rules.
 
 ## Local store (web)
 
@@ -45,4 +50,4 @@ SQLite (WASM) in OPFS, falling back to IndexedDB. Tables mirror the subset of th
 
 ## Conformance suite
 
-The suite lives in `specs/sync/conformance/`. Each JSON vector holds an initial state, a sequence of local mutations and incoming events (including conflicts, rejections, revocations and reconnect replays), and the expected local state and pending queue. Every client runs all vectors in CI.
+The suite lives in `specs/sync/conformance/`. Each JSON vector holds an initial snapshot, a sequence of local mutations, results and incoming events (including conflicts, rejections, revocations, gaps and reconnect replays), and the expected local state, queue and outcomes. Every client runs all vectors in CI. See `specs/sync/conformance/README.md` for the format.

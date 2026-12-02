@@ -38,4 +38,4 @@ Commutative: applied regardless of `base`, never returns `conflict`.
 
 ## Optimistic client effect
 
-Remove `label_id` from the item's labels and increment `version`.
+Remove `label_id` from the item's labels.
