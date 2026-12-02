@@ -9,7 +9,7 @@ The args of every mutation are a JSON Schema in `specs/openapi/v1.yaml` (OpenAPI
 | Component | Contents |
 |---|---|
 | `Mutation` | A `oneOf` over every mutation, discriminated by `name`. This is the request body of `submitMutation`. |
-| `<Name>Mutation` | One mutation: `MutationEnvelope` plus a fixed `name`, the supported `version`s and its `args`. Carries `x-meadowboard-mutation` with its `scopes`, `events` and whether it is `commutative`. |
+| `<Name>Mutation` | One mutation: `MutationEnvelope` plus a fixed `name`, the supported `version`s and its `args`. Carries `x-meadowboard-mutation` with its `scopes`, `events`, `risk` and whether it is `commutative` (always present; `false` for mutations that create). |
 | `<Name>Args` | The args of one mutation, e.g. `SetStatusArgs`. Unknown fields are rejected. |
 | `MutationEnvelope`, `MutationBase`, `Evidence`, `MutationName` | The shared envelope fields. |
 

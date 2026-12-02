@@ -22,6 +22,7 @@ paths:
   /projects:
     get:
       operationId: listProjects
+      x-meadowboard-mcp-tool: list_projects
       summary: List the projects the caller can see
       tags: [projects]
       parameters:
@@ -30,10 +31,11 @@ paths:
         - $ref: '#/components/parameters/limit'
       responses: { '200': { $ref: '#/components/responses/ProjectList' } }
   /projects/{projectId}:
-    get: { operationId: getProject, summary: 'Get a project with its statuses, labels and cycles', tags: [projects], parameters: [ { $ref: '#/components/parameters/projectId' } ], responses: { '200': { $ref: '#/components/responses/ProjectDetail' }, '404': { $ref: '#/components/responses/Problem' } } }
+    get: { operationId: getProject, x-meadowboard-mcp-tool: get_project, summary: 'Get a project with its statuses, labels and cycles', tags: [projects], parameters: [ { $ref: '#/components/parameters/projectId' } ], responses: { '200': { $ref: '#/components/responses/ProjectDetail' }, '404': { $ref: '#/components/responses/Problem' } } }
   /projects/{projectId}/items:
     get:
       operationId: listItems
+      x-meadowboard-mcp-tool: list_items
       summary: List items in a project
       tags: [items]
       parameters:
@@ -47,13 +49,13 @@ paths:
         - $ref: '#/components/parameters/limit'
       responses: { '200': { $ref: '#/components/responses/ItemList' }, '404': { $ref: '#/components/responses/Problem' } }
   /items/{itemId}:
-    get: { operationId: getItem, summary: 'Get an item with its links and attachments', tags: [items], parameters: [ { $ref: '#/components/parameters/itemId' } ], responses: { '200': { $ref: '#/components/responses/ItemDetail' }, '404': { $ref: '#/components/responses/Problem' } } }
+    get: { operationId: getItem, x-meadowboard-mcp-tool: get_item, summary: 'Get an item with its links and attachments', tags: [items], parameters: [ { $ref: '#/components/parameters/itemId' } ], responses: { '200': { $ref: '#/components/responses/ItemDetail' }, '404': { $ref: '#/components/responses/Problem' } } }
   /items/{itemId}/comments:
-    get: { operationId: listComments, summary: 'List the comments of an item, oldest first', tags: [items], parameters: [ { $ref: '#/components/parameters/itemId' }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/CommentList' }, '404': { $ref: '#/components/responses/Problem' } } }
+    get: { operationId: listComments, x-meadowboard-mcp-tool: list_comments, summary: 'List the comments of an item, oldest first', tags: [items], parameters: [ { $ref: '#/components/parameters/itemId' }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/CommentList' }, '404': { $ref: '#/components/responses/Problem' } } }
   /items/{itemId}/events:
-    get: { operationId: getItemTimeline, summary: 'Get the audit timeline of an item', tags: [audit], parameters: [ { $ref: '#/components/parameters/itemId' }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/Timeline' }, '404': { $ref: '#/components/responses/Problem' } } }
+    get: { operationId: getItemTimeline, x-meadowboard-mcp-tool: get_item_timeline, summary: 'Get the audit timeline of an item', tags: [audit], parameters: [ { $ref: '#/components/parameters/itemId' }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/Timeline' }, '404': { $ref: '#/components/responses/Problem' } } }
   /proposals:
-    get: { operationId: listProposals, summary: 'List proposals, newest first', tags: [supervision], parameters: [ { name: status, in: query, schema: { type: string, enum: [open, approved, rejected, conflict, superseded] } }, { name: item, in: query, description: 'Item id', schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/ProposalList' } } }
+    get: { operationId: listProposals, x-meadowboard-mcp-tool: list_proposals, summary: 'List proposals, newest first', tags: [supervision], parameters: [ { name: status, in: query, schema: { type: string, enum: [open, approved, rejected, conflict, superseded] } }, { name: item, in: query, description: 'Item id', schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/ProposalList' } } }
 
   /mutations:
     post:
@@ -69,7 +71,7 @@ paths:
   /sync/snapshot:
     get: { operationId: syncSnapshot, summary: 'Get a sync snapshot for the given scopes', tags: [sync], parameters: [ { name: scope, in: query, required: true, schema: { type: array, items: { type: string, format: uuid } }, style: form, explode: false } ], responses: { '200': { description: 'Snapshot plus seq', content: { application/json: { schema: { $ref: '#/components/schemas/Snapshot' } } } } } }
   /sync/events:
-    get: { operationId: syncEvents, summary: 'Get events after a sequence number', tags: [sync], parameters: [ { name: after, in: query, required: true, schema: { type: integer, format: int64 } }, { name: limit, in: query, schema: { type: integer, maximum: 1000 } } ], responses: { '200': { $ref: '#/components/responses/EventList' }, '410': { description: 'Cursor too old; re-bootstrap from a snapshot' } } }
+    get: { operationId: syncEvents, x-meadowboard-mcp-tool: list_events, summary: 'Get events after a sequence number', tags: [sync], parameters: [ { name: after, in: query, required: true, schema: { type: integer, format: int64 } }, { name: limit, in: query, schema: { type: integer, maximum: 1000 } } ], responses: { '200': { $ref: '#/components/responses/EventList' }, '410': { description: 'Cursor too old; re-bootstrap from a snapshot' } } }
   /sync/stream:
     get:
       operationId: syncStream
@@ -131,6 +133,7 @@ paths:
   /agents:
     get:
       operationId: listAgents
+      x-meadowboard-mcp-tool: list_agents
       summary: List the workspace's agents
       tags: [agents]
       parameters: [ { name: status, in: query, schema: { type: string, enum: [active, disabled] } }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ]
@@ -160,6 +163,7 @@ paths:
   /me:
     get:
       operationId: getMe
+      x-meadowboard-mcp-tool: whoami
       summary: Get the current actor
       description: |
         The actor the request's credentials belong to, the actor it acts on
@@ -1253,6 +1257,7 @@ components:
         events:
         - item.created
         risk: low
+        commutative: false
     UpdateItemFieldsMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1724,6 +1729,7 @@ components:
         events:
         - project.created
         risk: high
+        commutative: false
     UpdateProjectMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1880,6 +1886,7 @@ components:
         events:
         - status.created
         risk: high
+        commutative: false
     UpdateStatusMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1958,6 +1965,7 @@ components:
         events:
         - label.created
         risk: high
+        commutative: false
     UpdateLabelMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -2035,6 +2043,7 @@ components:
         events:
         - cycle.created
         risk: high
+        commutative: false
     UpdateCycleMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -2112,6 +2121,7 @@ components:
         events:
         - proposal.created
         risk: low
+        commutative: false
     ApproveProposalMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -2188,6 +2198,7 @@ components:
         events:
         - actor.created
         risk: high
+        commutative: false
     UpdateAgentMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
