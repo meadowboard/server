@@ -46,7 +46,7 @@ func TestOpen_ConnectsToSupportedServer(t *testing.T) {
 
 func TestOpen_FailsWhenDatabaseIsUnreachable(t *testing.T) {
 	ctx := context.Background()
-	db, err := Open(ctx, "postgres://nobody:nothing@127.0.0.1:1/none?sslmode=disable&connect_timeout=2")
+	db, err := Open(ctx, "postgres://nobody@127.0.0.1:1/none?sslmode=disable&connect_timeout=2")
 	if err == nil {
 		db.Close()
 		t.Fatal("Open succeeded, want an error")
