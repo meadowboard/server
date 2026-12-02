@@ -14,6 +14,9 @@ Requires Go 1.27 or newer and [golangci-lint](https://golangci-lint.run/) v2.
 
 ```sh
 go build ./cmd/meadowboard   # build the server binary
-go test ./...                # run the tests
+go test -short ./...         # unit tests
+go test ./...                # unit and integration tests (needs Docker)
 golangci-lint run            # lint, including the package boundary rules
 ```
+
+Integration tests start PostgreSQL with [Testcontainers](https://golang.testcontainers.org/). They use the newest supported release by default; set `MB_TEST_PG_IMAGE=postgres:16` (or 17, 18) to test another one.
