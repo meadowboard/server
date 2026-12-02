@@ -37,7 +37,7 @@ Status: draft for maintainer review. The schema is `AppManifest` in `specs/opena
 - **Iframe UI** runs with `sandbox="allow-scripts allow-forms allow-popups"` and talks only through the postMessage bridge (`@meadowboard/app-bridge`). The bridge enforces origin and scopes and exposes theme tokens and locale.
 - **Attachment source:** the picker returns `{ url, name, mime_type, preview_url? }`. The core stores the link only.
 - **MCP tools** are proxied by the core MCP server under `<app-id>.<tool>`. Calls are attributed to the agent, then the app.
-- **Custom fields** are namespaced by app id. Uninstalling an app keeps the values read-only.
+- **Custom fields** are namespaced by app id. Values appear on `Item.custom_fields` by app id and key and are changed with [`setCustomFieldValue`](mutations/setCustomFieldValue.md). An app may change only its own fields. Uninstalling an app keeps the values read-only. A manifest update that removes a field or changes its type keeps old values readable, and they can only be cleared.
 - **Localisation:** every user-visible key resolves through the app's own catalogue, served at `base_url/locales/<locale>.json`.
 - Manifests are versioned. A newer `manifest_version` that the host doesn't know is rejected with a clear error.
 - **Iframe sandbox:** `allow-same-origin` is added only for a slot whose manifest sets `allow_same_origin: true`, and the admin sees it as an extra permission at install time.

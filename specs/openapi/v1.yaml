@@ -260,7 +260,7 @@ components:
         scopes: { type: array, items: { type: string } }
     Item:
       type: object
-      required: [id, project_id, number, title, body_md, status_id, priority, assignee_actor_id, cycle_id, parent_item_id, label_ids, rank, confidential, embargo_until, version, created_by_actor_id, created_at, updated_at]
+      required: [id, project_id, number, title, body_md, status_id, priority, assignee_actor_id, cycle_id, parent_item_id, label_ids, custom_fields, rank, confidential, embargo_until, version, created_by_actor_id, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
         project_id: { type: string, format: uuid }
@@ -273,6 +273,7 @@ components:
         cycle_id: { type: [string, 'null'], format: uuid }
         parent_item_id: { type: [string, 'null'], format: uuid }
         label_ids: { type: array, items: { type: string, format: uuid } }
+        custom_fields: { type: object, additionalProperties: { type: object, additionalProperties: { $ref: '#/components/schemas/CustomFieldValue' } }, description: 'Values of app-defined custom fields, by app id, then field key. Empty when there are none. Set with setCustomFieldValue.' }
         rank: { type: string, description: 'Position within the project, compared as a byte string. Computed by the server; see moveItem.' }
         confidential: { type: boolean }
         embargo_until: { type: [string, 'null'], format: date-time }
@@ -280,6 +281,9 @@ components:
         created_by_actor_id: { type: string, format: uuid }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+    CustomFieldValue:
+      type: [string, number, boolean, 'null']
+      description: 'A custom field value. Its type follows the field in the app manifest: string, url, date (YYYY-MM-DD) and enum are strings, number is a number and boolean is a boolean.'
     MutationName:
       type: string
       enum:
@@ -289,6 +293,7 @@ components:
       - assign
       - addLabel
       - removeLabel
+      - setCustomFieldValue
       - linkItems
       - unlinkItems
       - moveItem
@@ -505,6 +510,35 @@ components:
           type: string
           format: uuid
           description: A label of the item's project.
+    SetCustomFieldValueArgs:
+      type: object
+      description: Set or clear the value of an app-defined custom field on an item. See specs/mutations/setCustomFieldValue.md.
+      additionalProperties: false
+      required:
+      - item_id
+      - app
+      - key
+      - value
+      properties:
+        item_id:
+          type: string
+          format: uuid
+          description: The item.
+        app:
+          type: string
+          maxLength: 200
+          description: The manifest id of the app that defines the field, e.g. `com.example.files`.
+        key:
+          type: string
+          pattern: ^[a-z][a-z0-9_]{0,63}$
+          description: The field key from the app's manifest.
+        value:
+          type:
+          - string
+          - number
+          - boolean
+          - 'null'
+          description: 'The new value, matching the field''s type in the app manifest, or null to clear it. string: at most 2000 characters. number: a finite number. boolean. date: `YYYY-MM-DD`. url: an `https` URL of at most 2048 characters. enum: one of the field''s option values.'
     LinkItemsArgs:
       type: object
       description: Link two items. See specs/mutations/linkItems.md.
@@ -1454,6 +1488,43 @@ components:
         reasons:
           item.not_found: 404
           label.not_in_project: 422
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
+    SetCustomFieldValueMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - setCustomFieldValue
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/SetCustomFieldValueArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'items:write'
+        events:
+        - item.updated
+        risk: low
+        commutative: false
+        reasons:
+          item.not_found: 404
+          custom_field.not_found: 404
+          custom_field.read_only: 422
+          custom_field.value_invalid: 422
+          custom_field.namespace_not_allowed: 403
         proposable: true
         actors:
         - human
@@ -2753,6 +2824,7 @@ components:
           - assign
           - addLabel
           - removeLabel
+          - setCustomFieldValue
           - linkItems
           - unlinkItems
           - moveItem
@@ -2779,6 +2851,7 @@ components:
       - $ref: '#/components/schemas/AssignMutation'
       - $ref: '#/components/schemas/AddLabelMutation'
       - $ref: '#/components/schemas/RemoveLabelMutation'
+      - $ref: '#/components/schemas/SetCustomFieldValueMutation'
       - $ref: '#/components/schemas/LinkItemsMutation'
       - $ref: '#/components/schemas/UnlinkItemsMutation'
       - $ref: '#/components/schemas/MoveItemMutation'
@@ -2822,6 +2895,7 @@ components:
           assign: '#/components/schemas/AssignMutation'
           addLabel: '#/components/schemas/AddLabelMutation'
           removeLabel: '#/components/schemas/RemoveLabelMutation'
+          setCustomFieldValue: '#/components/schemas/SetCustomFieldValueMutation'
           linkItems: '#/components/schemas/LinkItemsMutation'
           unlinkItems: '#/components/schemas/UnlinkItemsMutation'
           moveItem: '#/components/schemas/MoveItemMutation'
@@ -3567,7 +3641,7 @@ components:
       properties:
         changes:
           type: object
-          description: Only the fields that changed. label_ids records the set change instead of before and after.
+          description: Only the fields that changed. label_ids records the set change instead of before and after; custom_fields is nested by app and key.
           additionalProperties: false
           properties:
             title:
@@ -3721,6 +3795,22 @@ components:
                   items:
                     type: string
                     format: uuid
+            custom_fields:
+              type: object
+              description: 'Changed custom field values by app id, then field key. A missing value is null.'
+              additionalProperties:
+                type: object
+                additionalProperties:
+                  type: object
+                  required:
+                  - from
+                  - to
+                  additionalProperties: false
+                  properties:
+                    from:
+                      $ref: '#/components/schemas/CustomFieldValue'
+                    to:
+                      $ref: '#/components/schemas/CustomFieldValue'
         version:
           type: integer
           description: The item version after this change.
