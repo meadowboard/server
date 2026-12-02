@@ -96,7 +96,7 @@ func IssueToken(ctx context.Context, db *store.DB, clock domain.Clock, ids domai
 			OnBehalfOfID:  onBehalfOf,
 			Subject:       store.Subject{Kind: "actor", ID: req.ActorID},
 			Payload:       payload,
-			Visibility:    "admins",
+			Visibility:    store.VisibilityAdmins,
 			OccurredAt:    now,
 		})
 		return err

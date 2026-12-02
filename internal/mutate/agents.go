@@ -333,8 +333,7 @@ func disableAgent(ctx context.Context, m *Mutation) error {
 		return err
 	}
 	for _, s := range superseded {
-		// Not declared by disableAgent yet; see specs/events.md.
-		if err := m.emit(ctx, "proposal.superseded", s, proposalSupersededPayload{}); err != nil {
+		if err := m.Emit(ctx, "proposal.superseded", s, proposalSupersededPayload{}); err != nil {
 			return err
 		}
 	}
