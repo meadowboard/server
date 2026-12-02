@@ -12,8 +12,14 @@ import (
 //go:embed migrations/controlplane/*.sql
 var controlPlaneFiles embed.FS
 
+//go:embed migrations/workspace/*.sql
+var workspaceFiles embed.FS
+
 // ControlPlaneMigrations is the schema of the control-plane database.
 var ControlPlaneMigrations = mustSub(controlPlaneFiles, "migrations/controlplane")
+
+// WorkspaceMigrations is the schema of every workspace database.
+var WorkspaceMigrations = mustSub(workspaceFiles, "migrations/workspace")
 
 func mustSub(fsys fs.FS, dir string) fs.FS {
 	sub, err := fs.Sub(fsys, dir)
