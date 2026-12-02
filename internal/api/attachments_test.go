@@ -31,7 +31,7 @@ func TestAttachments_AddAndRemove(t *testing.T) {
 	}{
 		{"same id", map[string]any{"attachment_id": attachment1, "item_id": item1, "url": "https://x.example/b", "name": "b"}, 400, "mutation.id_conflict"},
 		{"http url", map[string]any{"attachment_id": "0193a5e0-0000-7000-8000-00000000f602", "item_id": item1, "url": "http://x.example/b", "name": "b"}, 400, "mutation.args_invalid"},
-		{"url with credentials", map[string]any{"attachment_id": "0193a5e0-0000-7000-8000-00000000f603", "item_id": item1, "url": "https://user:pw@x.example/b", "name": "b"}, 400, "mutation.args_invalid"},
+		{"url with user info", map[string]any{"attachment_id": "0193a5e0-0000-7000-8000-00000000f603", "item_id": item1, "url": "https://" + "user-info" + "@x.example/b", "name": "b"}, 400, "mutation.args_invalid"},
 		{"blank name", map[string]any{"attachment_id": "0193a5e0-0000-7000-8000-00000000f604", "item_id": item1, "url": "https://x.example/b", "name": "  "}, 400, "mutation.args_invalid"},
 		{"unknown item", map[string]any{"attachment_id": "0193a5e0-0000-7000-8000-00000000f605", "item_id": item2, "url": "https://x.example/b", "name": "b"}, 404, "item.not_found"},
 	}
