@@ -32,7 +32,7 @@ The control-plane and workspace schemas are applied by forward-only migrations i
 
 | Table | Purpose | Key columns |
 |---|---|---|
-| `projects` | Containers of items | id, key (e.g. `MDW`), name, visibility (`workspace` \| `private` \| `public`), archived_at |
+| `projects` | Containers of items | id, key (e.g. `MDW`; 2–10 upper-case letters or digits, starting with a letter), name, visibility (`workspace` \| `private` \| `public`), next_item_number (taken under the project row lock), archived_at |
 | `items` | Tasks, bugs, etc. | id, project_id, number (per-project sequence), title, body_md, status_id, priority (0–4, see Rules), assignee_actor_id, cycle_id, parent_item_id, confidential (bool), embargo_until, created_by, version |
 | `statuses` | Workflow states, owned by one project | id, project_id, name_key, category (`backlog` \| `todo` \| `in_progress` \| `done` \| `cancelled`), position |
 | `labels`, `item_labels` | Labels | id, project_id, name, color_token |
