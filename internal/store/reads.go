@@ -76,23 +76,30 @@ type Item struct {
 	Confidential    bool
 	EmbargoUntil    *time.Time
 	LabelIDs        []string // sorted
-	CreatedBy       string
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
-	Version         int64
+	// CustomFields holds custom field values by app id, then key.
+	CustomFields map[string]map[string]any
+	CreatedBy    string
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+	Version      int64
 }
 
 const itemColumns = `i.id::text, i.project_id::text, i.number, i.title, i.body_md, i.status_id::text, i.priority,
 	coalesce(i.assignee_actor_id::text, ''), coalesce(i.cycle_id::text, ''), coalesce(i.parent_item_id::text, ''),
 	i.rank, i.confidential, i.embargo_until,
 	(SELECT coalesce(array_agg(il.label_id::text ORDER BY il.label_id::text), '{}') FROM item_labels il WHERE il.item_id = i.id),
-	i.created_by::text, i.created_at, i.updated_at, i.version`
+	i.created_by::text, i.created_at, i.updated_at, i.version, ` + customFieldsColumn
+
+// customFieldsColumn is an item's custom field values as one JSON object
+// by app id, then key.
+const customFieldsColumn = `(SELECT coalesce(jsonb_object_agg(cf.namespace, cf.fields), '{}'::jsonb)
+	FROM (SELECT namespace, jsonb_object_agg(key, value) AS fields FROM custom_field_values WHERE item_id = i.id GROUP BY namespace) cf)`
 
 func scanItem(row pgx.Row) (Item, error) {
 	var it Item
 	err := row.Scan(&it.ID, &it.ProjectID, &it.Number, &it.Title, &it.BodyMD, &it.StatusID, &it.Priority,
 		&it.AssigneeActorID, &it.CycleID, &it.ParentItemID, &it.Rank, &it.Confidential, &it.EmbargoUntil,
-		&it.LabelIDs, &it.CreatedBy, &it.CreatedAt, &it.UpdatedAt, &it.Version)
+		&it.LabelIDs, &it.CreatedBy, &it.CreatedAt, &it.UpdatedAt, &it.Version, &it.CustomFields)
 	return it, err
 }
 
