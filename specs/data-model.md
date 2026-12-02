@@ -24,7 +24,7 @@ The control-plane and workspace schemas are applied by forward-only migrations i
 | Table | Purpose | Key columns |
 |---|---|---|
 | `actors` | Everything that can act | id, kind (`human` \| `agent` \| `app`), account_id (humans), display_name, status (`active` \| `disabled`) |
-| `agents` | Agent details | actor_id, owner_actor_id (the human responsible), description, autonomy_level (`propose` \| `auto_low_risk` \| `auto`), model_hint |
+| `agents` | Agent details | actor_id, owner_actor_id (the human responsible), description, autonomy_level (`propose` \| `auto_low_risk` \| `auto`), model_hint, granted_scopes (text[], the most its tokens may carry) |
 | `apps` | Installed apps | actor_id, app_key (the manifest `id`, unique), manifest (JSONB, validated against specs/manifest), manifest_version, installed_by, granted_scopes (text[]) |
 | `oauth_clients` | Credentials agents and apps use to get tokens | id (the client_id), actor_id, secret_hash (the secret itself is never stored), revoked_at |
 | `tokens` | OAuth 2.1 tokens for agents and apps | id, actor_id, on_behalf_of_actor_id, client_id, token_hash (the token itself is never stored), scopes, expires_at, revoked_at |
@@ -69,4 +69,4 @@ The control-plane and workspace schemas are applied by forward-only migrations i
 - Soft deletes are used only where the audit trail needs them. GDPR erasure is a hard delete with a tombstone event that holds no personal data.
 - Statuses belong to a project. A new project gets a copy of the default set, one status per category, which it can rename, reorder and extend. An item's status must belong to the item's project, so `moveItem` to another project maps the status to the target project's first status in the same category. Anything that works across projects (filters, reports, agents, apps, issue sync) relies on `category`, never on a status id or name.
 - `priority` is a fixed scale, the same in every workspace: `0` none (the default), `1` urgent, `2` high, `3` medium, `4` low. It is not configurable. Clients show it through translated message keys. When sorting by priority, `0` sorts last. Workspaces that need other dimensions use labels or app-namespaced custom fields.
-- `items.rank` orders items within a project. It is a string compared byte by byte (a fractional index), so moving one item writes one row. Only the server computes ranks; clients may compute a provisional one for their optimistic effect, which the server's value replaces.
+- `items.rank` orders items within a project. It is a string compared byte by byte (a fractional index of base-62 digits `0-9A-Za-z` that never ends in `0`; ties are ordered by `number`), so moving one item writes one row. Only the server computes ranks; clients may compute a provisional one for their optimistic effect, which the server's value replaces.

@@ -53,9 +53,9 @@ func TestWorkSchema_RejectsInvalidValues(t *testing.T) {
 		{"lower-case project key", `INSERT INTO projects (id, key, name, visibility, created_at, updated_at) VALUES ('0193a5e0-0000-7000-8000-0000000f0003', 'mdw', 'x', 'workspace', $1, $1)`, []any{testTime}},
 		{"unknown visibility", `INSERT INTO projects (id, key, name, visibility, created_at, updated_at) VALUES ('0193a5e0-0000-7000-8000-0000000f0003', 'MDW', 'x', 'secret', $1, $1)`, []any{testTime}},
 		{"unknown status category", `INSERT INTO statuses (id, project_id, name_key, category, position, created_at, updated_at) VALUES ('0193a5e0-0000-7000-8000-0000000f0103', $2, 'x', 'blocked', 9, $1, $1)`, []any{testTime, projectA}},
-		{"priority above 4", `INSERT INTO items (id, project_id, number, title, status_id, priority, created_by, created_at, updated_at) VALUES ('0193a5e0-0000-7000-8000-0000000f0221', $2, 5, 'x', $3, 5, $4, $1, $1)`, []any{testTime, projectA, statusA, humanID}},
-		{"empty title", `INSERT INTO items (id, project_id, number, title, status_id, created_by, created_at, updated_at) VALUES ('0193a5e0-0000-7000-8000-0000000f0222', $2, 6, '', $3, $4, $1, $1)`, []any{testTime, projectA, statusA, humanID}},
-		{"title over 500 characters", `INSERT INTO items (id, project_id, number, title, status_id, created_by, created_at, updated_at) VALUES ('0193a5e0-0000-7000-8000-0000000f0223', $2, 7, repeat('é', 501), $3, $4, $1, $1)`, []any{testTime, projectA, statusA, humanID}},
+		{"priority above 4", `INSERT INTO items (id, project_id, number, title, status_id, priority, rank, created_by, created_at, updated_at) VALUES ('0193a5e0-0000-7000-8000-0000000f0221', $2, 5, 'x', $3, 5, 'U', $4, $1, $1)`, []any{testTime, projectA, statusA, humanID}},
+		{"empty title", `INSERT INTO items (id, project_id, number, title, status_id, rank, created_by, created_at, updated_at) VALUES ('0193a5e0-0000-7000-8000-0000000f0222', $2, 6, '', $3, 'U', $4, $1, $1)`, []any{testTime, projectA, statusA, humanID}},
+		{"title over 500 characters", `INSERT INTO items (id, project_id, number, title, status_id, rank, created_by, created_at, updated_at) VALUES ('0193a5e0-0000-7000-8000-0000000f0223', $2, 7, repeat('é', 501), $3, 'U', $4, $1, $1)`, []any{testTime, projectA, statusA, humanID}},
 		{"cycle ending before it starts", `INSERT INTO cycles (id, project_id, name, starts_on, ends_on, created_at, updated_at) VALUES ('0193a5e0-0000-7000-8000-0000000f0301', $2, 'x', '2027-02-01', '2027-01-01', $1, $1)`, []any{testTime, projectA}},
 	}
 	for _, tt := range tests {
@@ -99,8 +99,8 @@ func workSchemaDB(t *testing.T) *DB {
 }
 
 func insertItem(db *DB, id, project string, number int, status, title string) error {
-	_, err := db.pool.Exec(context.Background(), `INSERT INTO items (id, project_id, number, title, status_id, created_by, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $7)`, id, project, number, title, status, humanID, testTime)
+	_, err := db.pool.Exec(context.Background(), `INSERT INTO items (id, project_id, number, title, status_id, rank, created_by, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, 'U', $6, $7, $7)`, id, project, number, title, status, humanID, testTime)
 	return err
 }
 
