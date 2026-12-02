@@ -38,7 +38,7 @@ Each mutation also has a page here (`<name>.md`) with its permissions, validatio
 | [`updateProject`](updateProject.md) | `projects:write` | `project.updated`, `project.member_added` | last writer wins |
 | [`archiveProject`](archiveProject.md) / [`unarchiveProject`](unarchiveProject.md) | `projects:write` | `project.archived` / `project.unarchived` | yes |
 | [`addProjectMember`](addProjectMember.md) / [`removeProjectMember`](removeProjectMember.md) | `projects:write` | `project.member_added` / `project.member_removed` | yes |
-| [`createStatus`](createStatus.md) | `projects:write` | `status.created` | (creates) |
+| [`createStatus`](createStatus.md) | `projects:write` | `status.created`, `status.updated` | (creates) |
 | [`updateStatus`](updateStatus.md) | `projects:write` | `status.updated` | last writer wins |
 | [`deleteStatus`](deleteStatus.md) | `projects:write` | `item.updated`, `status.deleted` | last writer wins |
 | [`createLabel`](createLabel.md) | `projects:write` | `label.created` | (creates) |
