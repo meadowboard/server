@@ -272,7 +272,7 @@ func (tx *Tx) LastRank(ctx context.Context, projectID string) (string, error) {
 func (tx *Tx) ItemFieldChangedSince(ctx context.Context, itemID string, base int64, field string) (bool, error) {
 	var changed bool
 	err := tx.tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM events
-		WHERE subject_kind = 'item' AND subject_id = $1 AND type = 'item.updated'
+		WHERE subject_kind = 'item' AND subject_id = $1 AND type IN ('item.updated', 'item.confidentiality_changed')
 		AND (payload->>'version')::bigint > $2 AND payload->'changes' ? $3)`, itemID, base, field).Scan(&changed)
 	if err != nil {
 		return false, fmt.Errorf("store: item field changed: %w", err)
