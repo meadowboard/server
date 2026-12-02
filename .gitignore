@@ -1,0 +1,6 @@
+/meadowboard
+/bin/
+/dist/
+*.test
+*.out
+coverage.*
