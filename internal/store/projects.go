@@ -1,0 +1,59 @@
+package store
+
+import (
+	"context"
+	"fmt"
+	"time"
+)
+
+// UpdateProject changes a project's name and visibility (nil keeps one)
+// and bumps its version.
+func (tx *Tx) UpdateProject(ctx context.Context, id string, name, visibility *string, at time.Time) error {
+	_, err := tx.tx.Exec(ctx, `UPDATE projects SET name = coalesce($2, name), visibility = coalesce($3, visibility),
+		updated_at = $4, version = version + 1 WHERE id = $1`, id, name, visibility, at)
+	if err != nil {
+		return fmt.Errorf("store: update project: %w", err)
+	}
+	return nil
+}
+
+// IsProjectMember reports whether the viewer's actor or principal is a
+// member of a project.
+func (tx *Tx) IsProjectMember(ctx context.Context, v Viewer, projectID string) (bool, error) {
+	var ok bool
+	err := tx.tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM project_members WHERE project_id = $1 AND actor_id IN ($2, $3))`,
+		projectID, v.ActorID, v.principal()).Scan(&ok)
+	if err != nil {
+		return false, fmt.Errorf("store: is project member: %w", err)
+	}
+	return ok, nil
+}
+
+// AddProjectMemberIfMissing adds a member and reports whether the actor
+// was not a member yet.
+func (tx *Tx) AddProjectMemberIfMissing(ctx context.Context, projectID, actorID, addedBy string, at time.Time) (bool, error) {
+	tag, err := tx.tx.Exec(ctx, `INSERT INTO project_members (project_id, actor_id, added_by, created_at) VALUES ($1, $2, $3, $4)
+		ON CONFLICT DO NOTHING`, projectID, actorID, addedBy, at)
+	if err != nil {
+		return false, fmt.Errorf("store: add project member: %w", err)
+	}
+	return tag.RowsAffected() == 1, nil
+}
+
+// RemoveProjectMember removes a member and reports whether it was one.
+func (tx *Tx) RemoveProjectMember(ctx context.Context, projectID, actorID string) (bool, error) {
+	tag, err := tx.tx.Exec(ctx, `DELETE FROM project_members WHERE project_id = $1 AND actor_id = $2`, projectID, actorID)
+	if err != nil {
+		return false, fmt.Errorf("store: remove project member: %w", err)
+	}
+	return tag.RowsAffected() == 1, nil
+}
+
+// ProjectMemberCount returns how many members a project has.
+func (tx *Tx) ProjectMemberCount(ctx context.Context, projectID string) (int, error) {
+	var n int
+	if err := tx.tx.QueryRow(ctx, `SELECT count(*) FROM project_members WHERE project_id = $1`, projectID).Scan(&n); err != nil {
+		return 0, fmt.Errorf("store: count project members: %w", err)
+	}
+	return n, nil
+}
