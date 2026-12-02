@@ -1,0 +1,199 @@
+package mutate
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+
+	"github.com/meadowboard/server/internal/domain"
+	"github.com/meadowboard/server/internal/store"
+	"github.com/meadowboard/server/internal/wire"
+)
+
+type updateItemFieldsArgs struct {
+	ItemID string `json:"item_id"`
+	Fields struct {
+		Title        *string         `json:"title"`
+		BodyMD       *string         `json:"body_md"`
+		Priority     *int            `json:"priority"`
+		CycleID      json.RawMessage `json:"cycle_id"`
+		ParentItemID json.RawMessage `json:"parent_item_id"`
+	} `json:"fields"`
+}
+
+// nullableID decodes a field that is absent (nil), null (pointer to nil)
+// or an id.
+func nullableID(raw json.RawMessage) (**string, error) {
+	if raw == nil {
+		return nil, nil
+	}
+	var id *string
+	if err := json.Unmarshal(raw, &id); err != nil {
+		return nil, err
+	}
+	return &id, nil
+}
+
+// updateItemFields implements specs/mutations/updateItemFields.md.
+func updateItemFields(ctx context.Context, m *Mutation) error {
+	var a updateItemFieldsArgs
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	cycleID, err := nullableID(a.Fields.CycleID)
+	if err != nil {
+		return InvalidArg("/fields/cycle_id")
+	}
+	parentID, err := nullableID(a.Fields.ParentItemID)
+	if err != nil {
+		return InvalidArg("/fields/parent_item_id")
+	}
+	it, err := lockItem(ctx, m, a.ItemID)
+	if err != nil {
+		return err
+	}
+
+	var c store.ItemChanges
+	changes := map[string]fieldChange{}
+	current := map[string]any{}
+	if t := a.Fields.Title; t != nil {
+		title := domain.NormalizeText(*t)
+		if !domain.TextLengthBetween(title, 1, 500) {
+			return InvalidArg("/fields/title")
+		}
+		current["title"] = it.Title
+		if title != it.Title {
+			c.Title, changes["title"] = &title, fieldChange{From: it.Title, To: title}
+		}
+	}
+	if b := a.Fields.BodyMD; b != nil {
+		body := domain.NormalizeMarkdown(*b)
+		current["body_md"] = it.BodyMD
+		if body != it.BodyMD {
+			c.BodyMD, changes["body_md"] = &body, fieldChange{From: it.BodyMD, To: body}
+		}
+	}
+	if p := a.Fields.Priority; p != nil {
+		current["priority"] = it.Priority
+		if *p != it.Priority {
+			c.Priority, changes["priority"] = p, fieldChange{From: it.Priority, To: *p}
+		}
+	}
+	if cycleID != nil {
+		if id := *cycleID; id != nil {
+			if p, ok, err := m.Tx.ProjectOfEntity(ctx, "cycles", *id); err != nil {
+				return err
+			} else if !ok || p != it.ProjectID {
+				return m.Reject("cycle.not_in_project")
+			}
+		}
+		current["cycle_id"] = wire.Nullable(it.CycleID)
+		if deref(*cycleID) != it.CycleID {
+			c.CycleID, changes["cycle_id"] = cycleID, fieldChange{From: wire.Nullable(it.CycleID), To: *cycleID}
+		}
+	}
+	if parentID != nil {
+		if id := *parentID; id != nil {
+			if err := parentCheck(ctx, m, it, *id); err != nil {
+				return err
+			}
+		}
+		current["parent_item_id"] = wire.Nullable(it.ParentItemID)
+		if deref(*parentID) != it.ParentItemID {
+			c.ParentItemID, changes["parent_item_id"] = parentID, fieldChange{From: wire.Nullable(it.ParentItemID), To: *parentID}
+		}
+	}
+	if err := checkConflicts(ctx, m, it, current); err != nil {
+		return err
+	}
+	if len(changes) == 0 {
+		return nil
+	}
+	version, err := m.Tx.UpdateItem(ctx, it.ID, c, m.Now)
+	if err != nil {
+		return err
+	}
+	return m.Emit(ctx, "item.updated", itemSubject(it), itemUpdatedPayload{Changes: changes, Version: version})
+}
+
+// parentCheck verifies that parentID can become the parent of it: a
+// visible item of the same project that is not it or one of its
+// descendants.
+func parentCheck(ctx context.Context, m *Mutation, it store.Item, parentID string) error {
+	parent, err := m.DB.GetItem(ctx, m.Caller.Viewer, parentID)
+	if errors.Is(err, store.ErrNotFound) || (err == nil && parent.ProjectID != it.ProjectID) {
+		return m.Reject("item.parent_not_found")
+	} else if err != nil {
+		return err
+	}
+	cycle, err := m.Tx.IsAncestorOrSelf(ctx, it.ID, parentID)
+	if err != nil {
+		return err
+	}
+	if cycle {
+		return m.Reject("item.parent_cycle")
+	}
+	return nil
+}
+
+type labelArgs struct {
+	ItemID  string `json:"item_id"`
+	LabelID string `json:"label_id"`
+}
+
+type labelSetChange struct {
+	Added   []string `json:"added,omitempty"`
+	Removed []string `json:"removed,omitempty"`
+}
+
+type labelUpdatedPayload struct {
+	Changes map[string]labelSetChange `json:"changes"`
+	Version int64                     `json:"version"`
+}
+
+// addLabel implements specs/mutations/addLabel.md.
+func addLabel(ctx context.Context, m *Mutation) error {
+	return changeLabel(ctx, m, true)
+}
+
+// removeLabel implements specs/mutations/removeLabel.md.
+func removeLabel(ctx context.Context, m *Mutation) error {
+	return changeLabel(ctx, m, false)
+}
+
+func changeLabel(ctx context.Context, m *Mutation, add bool) error {
+	var a labelArgs
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	it, err := lockItem(ctx, m, a.ItemID)
+	if err != nil {
+		return err
+	}
+	p, ok, err := m.Tx.ProjectOfEntity(ctx, "labels", a.LabelID)
+	switch {
+	case err != nil:
+		return err
+	case !ok && add:
+		return m.Reject("label.not_found")
+	case !ok || p != it.ProjectID:
+		return m.Reject("label.not_in_project")
+	}
+	var changed bool
+	var change labelSetChange
+	if add {
+		changed, err = m.Tx.AddItemLabel(ctx, it.ID, a.LabelID, m.Now)
+		change.Added = []string{a.LabelID}
+	} else {
+		changed, err = m.Tx.RemoveItemLabel(ctx, it.ID, a.LabelID)
+		change.Removed = []string{a.LabelID}
+	}
+	if err != nil || !changed {
+		return err
+	}
+	version, err := m.Tx.UpdateItem(ctx, it.ID, store.ItemChanges{}, m.Now)
+	if err != nil {
+		return err
+	}
+	return m.Emit(ctx, "item.updated", itemSubject(it), labelUpdatedPayload{Changes: map[string]labelSetChange{"label_ids": change}, Version: version})
+}

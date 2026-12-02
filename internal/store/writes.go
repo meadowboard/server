@@ -159,8 +159,13 @@ func (tx *Tx) LockProject(ctx context.Context, v Viewer, id string) (Project, er
 
 // ItemChanges are the fields of an item to change. Nil fields stay.
 type ItemChanges struct {
+	Title           *string
+	BodyMD          *string
+	Priority        *int
 	StatusID        *string
 	AssigneeActorID **string // a nil inner pointer clears the assignee
+	CycleID         **string // a nil inner pointer clears the cycle
+	ParentItemID    **string // a nil inner pointer clears the parent
 }
 
 // UpdateItem applies changes to an item, bumps its version and returns
@@ -168,13 +173,30 @@ type ItemChanges struct {
 func (tx *Tx) UpdateItem(ctx context.Context, id string, c ItemChanges, at time.Time) (int64, error) {
 	sets := []string{"updated_at = $2", "version = version + 1"}
 	args := []any{id, at}
+	set := func(column string, v any) {
+		args = append(args, v)
+		sets = append(sets, fmt.Sprintf("%s = $%d", column, len(args)))
+	}
+	if c.Title != nil {
+		set("title", *c.Title)
+	}
+	if c.BodyMD != nil {
+		set("body_md", *c.BodyMD)
+	}
+	if c.Priority != nil {
+		set("priority", *c.Priority)
+	}
 	if c.StatusID != nil {
-		args = append(args, *c.StatusID)
-		sets = append(sets, fmt.Sprintf("status_id = $%d", len(args)))
+		set("status_id", *c.StatusID)
 	}
 	if c.AssigneeActorID != nil {
-		args = append(args, *c.AssigneeActorID)
-		sets = append(sets, fmt.Sprintf("assignee_actor_id = $%d", len(args)))
+		set("assignee_actor_id", *c.AssigneeActorID)
+	}
+	if c.CycleID != nil {
+		set("cycle_id", *c.CycleID)
+	}
+	if c.ParentItemID != nil {
+		set("parent_item_id", *c.ParentItemID)
 	}
 	var version int64
 	err := tx.tx.QueryRow(ctx, `UPDATE items SET `+strings.Join(sets, ", ")+` WHERE id = $1 RETURNING version`, args...).Scan(&version)
@@ -252,4 +274,39 @@ func (tx *Tx) ItemFieldChangedSince(ctx context.Context, itemID string, base int
 		return false, fmt.Errorf("store: item field changed: %w", err)
 	}
 	return changed, nil
+}
+
+// AddItemLabel adds a label to an item and reports whether the item did
+// not have it yet.
+func (tx *Tx) AddItemLabel(ctx context.Context, itemID, labelID string, at time.Time) (bool, error) {
+	tag, err := tx.tx.Exec(ctx, `INSERT INTO item_labels (item_id, label_id, created_at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, itemID, labelID, at)
+	if err != nil {
+		return false, fmt.Errorf("store: add item label: %w", err)
+	}
+	return tag.RowsAffected() == 1, nil
+}
+
+// RemoveItemLabel removes a label from an item and reports whether the
+// item had it.
+func (tx *Tx) RemoveItemLabel(ctx context.Context, itemID, labelID string) (bool, error) {
+	tag, err := tx.tx.Exec(ctx, `DELETE FROM item_labels WHERE item_id = $1 AND label_id = $2`, itemID, labelID)
+	if err != nil {
+		return false, fmt.Errorf("store: remove item label: %w", err)
+	}
+	return tag.RowsAffected() == 1, nil
+}
+
+// IsAncestorOrSelf reports whether ancestorID is itemID or one of its
+// ancestors along parent_item_id.
+func (tx *Tx) IsAncestorOrSelf(ctx context.Context, ancestorID, itemID string) (bool, error) {
+	var found bool
+	err := tx.tx.QueryRow(ctx, `WITH RECURSIVE up (id, parent_item_id) AS (
+			SELECT id, parent_item_id FROM items WHERE id = $2
+			UNION SELECT i.id, i.parent_item_id FROM items i JOIN up ON i.id = up.parent_item_id
+		)
+		SELECT EXISTS (SELECT 1 FROM up WHERE id = $1)`, ancestorID, itemID).Scan(&found)
+	if err != nil {
+		return false, fmt.Errorf("store: is ancestor: %w", err)
+	}
+	return found, nil
 }

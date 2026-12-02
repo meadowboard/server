@@ -67,18 +67,31 @@ func lockItem(ctx context.Context, m *Mutation, itemID string) (store.Item, erro
 // checkConflict returns a Conflict when field changed after the client's
 // base version of the item.
 func checkConflict(ctx context.Context, m *Mutation, it store.Item, field string, current any) error {
+	return checkConflicts(ctx, m, it, map[string]any{field: current})
+}
+
+// checkConflicts returns a Conflict carrying the current values of the
+// fields (keys of current) that changed after the client's base version.
+func checkConflicts(ctx context.Context, m *Mutation, it store.Item, current map[string]any) error {
 	base := m.Request.Base
 	if base == nil || base.ItemVersion == nil || *base.ItemVersion >= it.Version {
 		return nil
 	}
-	changed, err := m.Tx.ItemFieldChangedSince(ctx, it.ID, *base.ItemVersion, field)
-	if err != nil {
-		return err
+	conflict := &Conflict{Current: map[string]any{}}
+	for field, value := range current {
+		changed, err := m.Tx.ItemFieldChangedSince(ctx, it.ID, *base.ItemVersion, field)
+		if err != nil {
+			return err
+		}
+		if changed {
+			conflict.Current[field] = value
+		}
 	}
-	if changed {
-		return &Conflict{Current: map[string]any{field: current, "version": it.Version}}
+	if len(conflict.Current) == 0 {
+		return nil
 	}
-	return nil
+	conflict.Current["version"] = it.Version
+	return conflict
 }
 
 // assigneeCheck verifies that actorID may be assigned to an item: an
