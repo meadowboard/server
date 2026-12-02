@@ -227,3 +227,21 @@ type itemUpdatedJSON struct {
 	} `json:"changes"`
 	Version int64 `json:"version"`
 }
+
+func TestItemMutations_GuestsCanOnlyComment(t *testing.T) {
+	env := newItemsEnv(t)
+	// A private project its creator stays a member of, also as a guest.
+	const private = "0193a5e0-0000-7000-8000-00000000f003"
+	body := createProjectBody(2, private, "PRV")
+	body["args"].(map[string]any)["visibility"] = "private"
+	decodeResult(t, env.mutate(t, env.token, body))
+	decodeResult(t, env.send(t, "createItem", map[string]any{"item_id": item1, "project_id": private, "title": "x"}))
+	env.api.opts.Directory.(fakeDirectory)["role:"+testHumanAccount] = store.WorkspaceBySlug{Status: "guest"}
+
+	env.item(t, item1) // still visible
+	assertProblem(t, env.send(t, "createItem", map[string]any{"item_id": item2, "project_id": private, "title": "y"}), 403, "permission.denied")
+	assertProblem(t, env.send(t, "setStatus", map[string]any{"item_id": item1, "status_id": env.statuses["done"]}), 403, "permission.denied")
+	assertProblem(t, env.send(t, "assign", map[string]any{"item_id": item1, "assignee_actor_id": nil}), 403, "permission.denied")
+	// A project the guest can't see is still not found.
+	assertProblem(t, env.send(t, "createItem", map[string]any{"item_id": item2, "project_id": newProject, "title": "y"}), 404, "project.not_found")
+}
