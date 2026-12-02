@@ -78,6 +78,7 @@ func TestMigrator_KeepsGoingWhenOneWorkspaceFails(t *testing.T) {
 		{ID: "ws-before", DSN: storetest.NewDatabase(t)},
 		{ID: "ws-broken", DSN: brokenDSN},
 		{ID: "ws-unreachable", DSN: "postgres://nobody@127.0.0.1:1/none?sslmode=disable&connect_timeout=2"},
+		{ID: "ws-unresolved", Err: errors.New("no such secret")},
 		{ID: "ws-after", DSN: storetest.NewDatabase(t)},
 	})
 
@@ -87,8 +88,8 @@ func TestMigrator_KeepsGoingWhenOneWorkspaceFails(t *testing.T) {
 	if !errors.As(err, &failed) {
 		t.Fatalf("Run error = %v, want *WorkspacesFailedError", err)
 	}
-	if got := strings.Join(failed.IDs, ","); got != "ws-broken,ws-unreachable" {
-		t.Fatalf("failed workspaces = %s, want ws-broken,ws-unreachable", got)
+	if got := strings.Join(failed.IDs, ","); got != "ws-broken,ws-unreachable,ws-unresolved" {
+		t.Fatalf("failed workspaces = %s, want ws-broken,ws-unreachable,ws-unresolved", got)
 	}
 	for _, w := range report.Workspaces {
 		switch w.ID {

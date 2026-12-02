@@ -9,10 +9,13 @@ import (
 	"github.com/meadowboard/server/internal/store"
 )
 
-// Workspace identifies one workspace database.
+// Workspace identifies one workspace database. Err is set when the
+// workspace is known but its database cannot be reached, for example
+// because its connection string could not be resolved.
 type Workspace struct {
 	ID  string
 	DSN string
+	Err error
 }
 
 // WorkspaceLister returns every workspace whose database must be migrated.
@@ -91,6 +94,9 @@ func (m *Migrator) Run(ctx context.Context) (Report, error) {
 }
 
 func (m *Migrator) migrateWorkspace(ctx context.Context, ws Workspace) ([]int, error) {
+	if ws.Err != nil {
+		return nil, ws.Err
+	}
 	db, err := store.Open(ctx, ws.DSN)
 	if err != nil {
 		return nil, err

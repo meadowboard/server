@@ -7,13 +7,15 @@ Status: draft for maintainer review. All IDs are UUIDv7. All timestamps are UTC 
 | Table | Purpose | Key columns |
 |---|---|---|
 | `accounts` | Human identities across workspaces | id, email (unique, citext), display_name, locale, time_zone, created_at |
-| `account_credentials` | Login methods | id, account_id, kind (`email_code` \| `passkey` \| `oidc`), passkey public key / OIDC issuer+subject, last_used_at |
-| `oidc_providers` | Configured OIDC IdPs | id, issuer, client_id, client_secret_ref, workspace_id (null = deployment-wide) |
-| `workspaces` | Tenants | id, slug (unique), name, region, db_dsn_ref, status (`active` \| `suspended` \| `deleting`), plan |
+| `account_credentials` | Login methods | id, account_id, kind (`email_code` \| `passkey` \| `oidc`), passkey_credential_id (unique), passkey_public_key, passkey_sign_count, oidc_provider_id + oidc_subject (unique together), last_used_at |
+| `oidc_providers` | Configured OIDC IdPs | id, issuer, client_id, client_secret_ref, workspace_id (null = deployment-wide); issuer is unique per workspace_id |
+| `workspaces` | Tenants | id, slug (unique), name, region, db_dsn_ref, status (`active` \| `suspended` \| `deleting`), plan (nullable) |
 | `workspace_members` | Account ↔ workspace | workspace_id, account_id, role (`owner` \| `admin` \| `member` \| `guest`) |
-| `sessions` | Web sessions | id, account_id, created_at, expires_at, user_agent |
+| `sessions` | Web sessions | id, account_id, token_hash (unique; the token itself is never stored), created_at, expires_at, user_agent |
 
-The control plane never stores workspace content.
+The control plane never stores workspace content. IDs and timestamps are supplied by the server; no column defaults to a generated ID or the database clock.
+
+The control-plane and workspace schemas are applied by forward-only migrations in `internal/store/migrations/` (see `docs/adr/0001-schema-migrations.md`). Every database also has a `schema_migrations` table that records the applied migrations.
 
 ## Workspace database (one per workspace)
 
