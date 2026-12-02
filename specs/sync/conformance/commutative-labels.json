@@ -20,7 +20,7 @@
       {
         "id": "0193c9e2-0000-7000-8000-000000000301",
         "project_id": "0193c9e2-0000-7000-8000-000000000201",
-        "name_key": "status.default.backlog",
+        "name_key": "status.backlog",
         "name": null,
         "category": "backlog",
         "position": 0,
@@ -29,7 +29,7 @@
       {
         "id": "0193c9e2-0000-7000-8000-000000000302",
         "project_id": "0193c9e2-0000-7000-8000-000000000201",
-        "name_key": "status.default.todo",
+        "name_key": "status.todo",
         "name": null,
         "category": "todo",
         "position": 1,
@@ -38,7 +38,7 @@
       {
         "id": "0193c9e2-0000-7000-8000-000000000303",
         "project_id": "0193c9e2-0000-7000-8000-000000000201",
-        "name_key": "status.default.in_progress",
+        "name_key": "status.in_progress",
         "name": null,
         "category": "in_progress",
         "position": 2,
@@ -47,7 +47,7 @@
       {
         "id": "0193c9e2-0000-7000-8000-000000000304",
         "project_id": "0193c9e2-0000-7000-8000-000000000201",
-        "name_key": "status.default.done",
+        "name_key": "status.done",
         "name": null,
         "category": "done",
         "position": 3,
@@ -56,7 +56,7 @@
       {
         "id": "0193c9e2-0000-7000-8000-000000000305",
         "project_id": "0193c9e2-0000-7000-8000-000000000201",
-        "name_key": "status.default.cancelled",
+        "name_key": "status.cancelled",
         "name": null,
         "category": "cancelled",
         "position": 4,
@@ -204,7 +204,7 @@
             {
               "id": "0193c9e2-0000-7000-8000-000000000301",
               "project_id": "0193c9e2-0000-7000-8000-000000000201",
-              "name_key": "status.default.backlog",
+              "name_key": "status.backlog",
               "name": null,
               "category": "backlog",
               "position": 0,
@@ -213,7 +213,7 @@
             {
               "id": "0193c9e2-0000-7000-8000-000000000302",
               "project_id": "0193c9e2-0000-7000-8000-000000000201",
-              "name_key": "status.default.todo",
+              "name_key": "status.todo",
               "name": null,
               "category": "todo",
               "position": 1,
@@ -222,7 +222,7 @@
             {
               "id": "0193c9e2-0000-7000-8000-000000000303",
               "project_id": "0193c9e2-0000-7000-8000-000000000201",
-              "name_key": "status.default.in_progress",
+              "name_key": "status.in_progress",
               "name": null,
               "category": "in_progress",
               "position": 2,
@@ -231,7 +231,7 @@
             {
               "id": "0193c9e2-0000-7000-8000-000000000304",
               "project_id": "0193c9e2-0000-7000-8000-000000000201",
-              "name_key": "status.default.done",
+              "name_key": "status.done",
               "name": null,
               "category": "done",
               "position": 3,
@@ -240,7 +240,7 @@
             {
               "id": "0193c9e2-0000-7000-8000-000000000305",
               "project_id": "0193c9e2-0000-7000-8000-000000000201",
-              "name_key": "status.default.cancelled",
+              "name_key": "status.cancelled",
               "name": null,
               "category": "cancelled",
               "position": 4,
@@ -377,7 +377,7 @@
             {
               "id": "0193c9e2-0000-7000-8000-000000000301",
               "project_id": "0193c9e2-0000-7000-8000-000000000201",
-              "name_key": "status.default.backlog",
+              "name_key": "status.backlog",
               "name": null,
               "category": "backlog",
               "position": 0,
@@ -386,7 +386,7 @@
             {
               "id": "0193c9e2-0000-7000-8000-000000000302",
               "project_id": "0193c9e2-0000-7000-8000-000000000201",
-              "name_key": "status.default.todo",
+              "name_key": "status.todo",
               "name": null,
               "category": "todo",
               "position": 1,
@@ -395,7 +395,7 @@
             {
               "id": "0193c9e2-0000-7000-8000-000000000303",
               "project_id": "0193c9e2-0000-7000-8000-000000000201",
-              "name_key": "status.default.in_progress",
+              "name_key": "status.in_progress",
               "name": null,
               "category": "in_progress",
               "position": 2,
@@ -404,7 +404,7 @@
             {
               "id": "0193c9e2-0000-7000-8000-000000000304",
               "project_id": "0193c9e2-0000-7000-8000-000000000201",
-              "name_key": "status.default.done",
+              "name_key": "status.done",
               "name": null,
               "category": "done",
               "position": 3,
@@ -413,7 +413,7 @@
             {
               "id": "0193c9e2-0000-7000-8000-000000000305",
               "project_id": "0193c9e2-0000-7000-8000-000000000201",
-              "name_key": "status.default.cancelled",
+              "name_key": "status.cancelled",
               "name": null,
               "category": "cancelled",
               "position": 4,

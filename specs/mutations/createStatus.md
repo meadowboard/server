@@ -33,7 +33,9 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 
 ## Effects
 
-Events: `status.created`.
+Events: `status.created`, `status.updated`.
+
+Only the order of `position`s matters, and they may have gaps. Placing the status anywhere but last moves every status after it down by one, and each of them gets a `status.updated` event with `changes.position`.
 
 ## Concurrency
 

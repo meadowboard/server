@@ -35,7 +35,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 
 Events: `status.updated`.
 
-Every project keeps at least one status in each category, because moving items between projects maps statuses by category.
+Every project keeps at least one status in each category, because moving items between projects maps statuses by category. Moving a status with `after_status_id` can change the positions of other statuses; each of them gets its own `status.updated` event with `changes.position`.
 
 ## Concurrency
 
