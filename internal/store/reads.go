@@ -1,0 +1,135 @@
+package store
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+)
+
+// Project is a project row.
+type Project struct {
+	ID         string
+	Key        string
+	Name       string
+	Visibility string // workspace, private or public
+	ArchivedAt *time.Time
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+	Version    int64
+}
+
+const projectColumns = `p.id::text, p.key, p.name, p.visibility, p.archived_at, p.created_at, p.updated_at, p.version`
+
+func scanProject(row pgx.Row) (Project, error) {
+	var p Project
+	err := row.Scan(&p.ID, &p.Key, &p.Name, &p.Visibility, &p.ArchivedAt, &p.CreatedAt, &p.UpdatedAt, &p.Version)
+	return p, err
+}
+
+// GetProject returns a project the viewer can see, or ErrNotFound.
+func (db *DB) GetProject(ctx context.Context, v Viewer, id string) (Project, error) {
+	q := newVisibility(v, id)
+	p, err := scanProject(db.pool.QueryRow(ctx, `SELECT `+projectColumns+` FROM projects p WHERE p.id = $1 AND `+q.project("p"), q.args...))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Project{}, ErrNotFound
+	}
+	if err != nil {
+		return Project{}, fmt.Errorf("store: get project: %w", err)
+	}
+	return p, nil
+}
+
+// ListProjects returns up to limit projects the viewer can see, ordered by
+// key, starting after afterKey.
+func (db *DB) ListProjects(ctx context.Context, v Viewer, afterKey string, limit int) ([]Project, error) {
+	q := newVisibility(v, afterKey, limit)
+	rows, err := db.pool.Query(ctx, `SELECT `+projectColumns+` FROM projects p
+		WHERE p.key > $1 AND `+q.project("p")+` ORDER BY p.key LIMIT $2`, q.args...)
+	if err != nil {
+		return nil, fmt.Errorf("store: list projects: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (Project, error) { return scanProject(r) })
+	if err != nil {
+		return nil, fmt.Errorf("store: list projects: %w", err)
+	}
+	return out, nil
+}
+
+// Item is an item row with its label ids.
+type Item struct {
+	ID              string
+	ProjectID       string
+	Number          int
+	Title           string
+	BodyMD          string
+	StatusID        string
+	Priority        int
+	AssigneeActorID string // empty when unassigned
+	CycleID         string // empty when not in a cycle
+	ParentItemID    string // empty for top-level items
+	Rank            string
+	Confidential    bool
+	EmbargoUntil    *time.Time
+	LabelIDs        []string // sorted
+	CreatedBy       string
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	Version         int64
+}
+
+const itemColumns = `i.id::text, i.project_id::text, i.number, i.title, i.body_md, i.status_id::text, i.priority,
+	coalesce(i.assignee_actor_id::text, ''), coalesce(i.cycle_id::text, ''), coalesce(i.parent_item_id::text, ''),
+	i.rank, i.confidential, i.embargo_until,
+	(SELECT coalesce(array_agg(il.label_id::text ORDER BY il.label_id::text), '{}') FROM item_labels il WHERE il.item_id = i.id),
+	i.created_by::text, i.created_at, i.updated_at, i.version`
+
+func scanItem(row pgx.Row) (Item, error) {
+	var it Item
+	err := row.Scan(&it.ID, &it.ProjectID, &it.Number, &it.Title, &it.BodyMD, &it.StatusID, &it.Priority,
+		&it.AssigneeActorID, &it.CycleID, &it.ParentItemID, &it.Rank, &it.Confidential, &it.EmbargoUntil,
+		&it.LabelIDs, &it.CreatedBy, &it.CreatedAt, &it.UpdatedAt, &it.Version)
+	return it, err
+}
+
+// GetItem returns an item the viewer can see, or ErrNotFound.
+func (db *DB) GetItem(ctx context.Context, v Viewer, id string) (Item, error) {
+	q := newVisibility(v, id)
+	it, err := scanItem(db.pool.QueryRow(ctx, `SELECT `+itemColumns+` FROM items i JOIN projects p ON p.id = i.project_id
+		WHERE i.id = $1 AND `+q.item("i", "p"), q.args...))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Item{}, ErrNotFound
+	}
+	if err != nil {
+		return Item{}, fmt.Errorf("store: get item: %w", err)
+	}
+	return it, nil
+}
+
+// ItemCursor is the position after which ListItems continues.
+type ItemCursor struct {
+	Rank   string
+	Number int
+}
+
+// ListItems returns up to limit items of a project that the viewer can
+// see, in rank order, starting after the cursor (nil for the start).
+func (db *DB) ListItems(ctx context.Context, v Viewer, projectID string, after *ItemCursor, limit int) ([]Item, error) {
+	if after == nil {
+		after = &ItemCursor{}
+	}
+	q := newVisibility(v, projectID, after.Rank, after.Number, limit)
+	rows, err := db.pool.Query(ctx, `SELECT `+itemColumns+` FROM items i JOIN projects p ON p.id = i.project_id
+		WHERE i.project_id = $1 AND (i.rank, i.number) > ($2::text COLLATE "C", $3) AND `+q.item("i", "p")+`
+		ORDER BY i.rank, i.number LIMIT $4`, q.args...)
+	if err != nil {
+		return nil, fmt.Errorf("store: list items: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (Item, error) { return scanItem(r) })
+	if err != nil {
+		return nil, fmt.Errorf("store: list items: %w", err)
+	}
+	return out, nil
+}
