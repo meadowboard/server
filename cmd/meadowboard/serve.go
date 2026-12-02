@@ -11,6 +11,7 @@ import (
 
 	"github.com/meadowboard/server/internal/api"
 	"github.com/meadowboard/server/internal/store"
+	"github.com/meadowboard/server/internal/system"
 	"github.com/meadowboard/server/internal/tenancy"
 	"github.com/meadowboard/server/locales"
 )
@@ -47,6 +48,7 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 		Directory: controlPlane,
 		Pools:     pools,
 		Log:       log,
+		Clock:     system.Clock{},
 	}))
 
 	srv := &http.Server{
