@@ -1271,6 +1271,15 @@ components:
         - item.created
         risk: low
         commutative: false
+        reasons:
+          project.not_found: 404
+          project.archived: 400
+          status.not_in_project: 422
+          label.not_in_project: 422
+          cycle.not_in_project: 422
+          item.parent_not_found: 422
+          assignee.not_member: 422
+          item.confidential_not_allowed: 403
         proposable: true
         actors:
         - human
@@ -1302,6 +1311,11 @@ components:
         - item.updated
         risk: high
         commutative: false
+        reasons:
+          item.not_found: 404
+          cycle.not_in_project: 422
+          item.parent_not_found: 422
+          item.parent_cycle: 422
         proposable: true
         actors:
         - human
@@ -1333,6 +1347,9 @@ components:
         - item.updated
         risk: high
         commutative: false
+        reasons:
+          item.not_found: 404
+          status.not_in_project: 422
         proposable: true
         actors:
         - human
@@ -1364,6 +1381,10 @@ components:
         - item.updated
         risk: high
         commutative: false
+        reasons:
+          item.not_found: 404
+          assignee.not_member: 422
+          assignee.cannot_see_item: 422
         proposable: true
         actors:
         - human
@@ -1395,6 +1416,10 @@ components:
         - item.updated
         risk: low
         commutative: true
+        reasons:
+          item.not_found: 404
+          label.not_in_project: 422
+          label.not_found: 404
         proposable: true
         actors:
         - human
@@ -1426,6 +1451,9 @@ components:
         - item.updated
         risk: low
         commutative: true
+        reasons:
+          item.not_found: 404
+          label.not_in_project: 422
         proposable: true
         actors:
         - human
@@ -1457,6 +1485,9 @@ components:
         - item.link_added
         risk: low
         commutative: true
+        reasons:
+          item.not_found: 404
+          link.self: 422
         proposable: true
         actors:
         - human
@@ -1488,6 +1519,8 @@ components:
         - item.link_removed
         risk: low
         commutative: true
+        reasons:
+          item.not_found: 404
         proposable: true
         actors:
         - human
@@ -1519,6 +1552,12 @@ components:
         - item.updated
         risk: high
         commutative: false
+        reasons:
+          item.not_found: 404
+          project.not_found: 404
+          project.archived: 400
+          item.anchor_not_found: 422
+          mutation.args_invalid: 400
         proposable: true
         actors:
         - human
@@ -1550,6 +1589,8 @@ components:
         - item.deleted
         risk: high
         commutative: false
+        reasons:
+          item.not_found: 404
         proposable: true
         actors:
         - human
@@ -1581,6 +1622,8 @@ components:
         - comment.created
         risk: low
         commutative: true
+        reasons:
+          item.not_found: 404
         proposable: true
         actors:
         - human
@@ -1612,6 +1655,9 @@ components:
         - comment.edited
         risk: low
         commutative: false
+        reasons:
+          comment.not_found: 404
+          comment.not_author: 403
         proposable: true
         actors:
         - human
@@ -1643,6 +1689,9 @@ components:
         - comment.deleted
         risk: low
         commutative: true
+        reasons:
+          comment.not_found: 404
+          comment.not_allowed: 403
         proposable: true
         actors:
         - human
@@ -1674,6 +1723,8 @@ components:
         - attachment.added
         risk: low
         commutative: true
+        reasons:
+          item.not_found: 404
         proposable: true
         actors:
         - human
@@ -1705,6 +1756,8 @@ components:
         - attachment.removed
         risk: low
         commutative: true
+        reasons:
+          attachment.not_found: 404
         proposable: true
         actors:
         - human
@@ -1737,6 +1790,9 @@ components:
         - item.confidentiality_changed
         risk: high
         commutative: false
+        reasons:
+          item.not_found: 404
+          item.confidential_not_allowed: 403
         proposable: true
         actors:
         - human
@@ -1769,6 +1825,10 @@ components:
         - item.access_granted
         risk: high
         commutative: true
+        reasons:
+          item.not_found: 404
+          actor.not_found: 404
+          item.confidential_not_allowed: 403
         proposable: false
         actors:
         - human
@@ -1802,6 +1862,9 @@ components:
         - access.revoked
         risk: high
         commutative: true
+        reasons:
+          item.not_found: 404
+          item.confidential_not_allowed: 403
         proposable: false
         actors:
         - human
@@ -1833,6 +1896,8 @@ components:
         - project.created
         risk: high
         commutative: false
+        reasons:
+          project.key_taken: 422
         proposable: false
         actors:
         - human
@@ -1864,6 +1929,8 @@ components:
         - project.updated
         risk: high
         commutative: false
+        reasons:
+          project.not_found: 404
         proposable: false
         actors:
         - human
@@ -1895,6 +1962,8 @@ components:
         - project.archived
         risk: high
         commutative: true
+        reasons:
+          project.not_found: 404
         proposable: false
         actors:
         - human
@@ -1926,6 +1995,8 @@ components:
         - project.unarchived
         risk: high
         commutative: true
+        reasons:
+          project.not_found: 404
         proposable: false
         actors:
         - human
@@ -1957,6 +2028,9 @@ components:
         - project.member_added
         risk: high
         commutative: true
+        reasons:
+          project.not_found: 404
+          actor.not_found: 404
         proposable: false
         actors:
         - human
@@ -1989,6 +2063,9 @@ components:
         - access.revoked
         risk: high
         commutative: true
+        reasons:
+          project.not_found: 404
+          project.last_member: 422
         proposable: false
         actors:
         - human
@@ -2020,6 +2097,11 @@ components:
         - status.created
         risk: high
         commutative: false
+        reasons:
+          project.not_found: 404
+          project.archived: 400
+          status.name_taken: 422
+          status.anchor_not_found: 422
         proposable: false
         actors:
         - human
@@ -2051,6 +2133,11 @@ components:
         - status.updated
         risk: high
         commutative: false
+        reasons:
+          status.not_found: 404
+          status.name_taken: 422
+          status.last_in_category: 422
+          status.anchor_not_found: 422
         proposable: false
         actors:
         - human
@@ -2083,6 +2170,10 @@ components:
         - item.updated
         risk: high
         commutative: false
+        reasons:
+          status.not_found: 404
+          status.last_in_category: 422
+          status.not_in_project: 422
         proposable: false
         actors:
         - human
@@ -2114,6 +2205,10 @@ components:
         - label.created
         risk: high
         commutative: false
+        reasons:
+          project.not_found: 404
+          project.archived: 400
+          label.name_taken: 422
         proposable: false
         actors:
         - human
@@ -2145,6 +2240,9 @@ components:
         - label.updated
         risk: high
         commutative: false
+        reasons:
+          label.not_found: 404
+          label.name_taken: 422
         proposable: false
         actors:
         - human
@@ -2176,6 +2274,8 @@ components:
         - label.deleted
         risk: high
         commutative: true
+        reasons:
+          label.not_found: 404
         proposable: false
         actors:
         - human
@@ -2207,6 +2307,10 @@ components:
         - cycle.created
         risk: high
         commutative: false
+        reasons:
+          project.not_found: 404
+          project.archived: 400
+          cycle.dates_invalid: 422
         proposable: false
         actors:
         - human
@@ -2238,6 +2342,9 @@ components:
         - cycle.updated
         risk: high
         commutative: false
+        reasons:
+          cycle.not_found: 404
+          cycle.dates_invalid: 422
         proposable: false
         actors:
         - human
@@ -2269,6 +2376,8 @@ components:
         - cycle.deleted
         risk: high
         commutative: true
+        reasons:
+          cycle.not_found: 404
         proposable: false
         actors:
         - human
@@ -2300,6 +2409,10 @@ components:
         - proposal.created
         risk: low
         commutative: false
+        reasons:
+          mutation.unknown: 400
+          mutation.args_invalid: 400
+          item.not_found: 404
         proposable: false
         actors:
         - human
@@ -2331,6 +2444,11 @@ components:
         - proposal.approved
         risk: high
         commutative: false
+        reasons:
+          proposal.not_found: 404
+          proposal.not_open: 422
+          proposal.self_review: 403
+          proposal.reviewer_not_human: 403
         proposable: false
         actors:
         - human
@@ -2360,6 +2478,10 @@ components:
         - proposal.rejected
         risk: high
         commutative: false
+        reasons:
+          proposal.not_found: 404
+          proposal.not_open: 422
+          proposal.reviewer_not_human: 403
         proposable: false
         actors:
         - human
@@ -2388,6 +2510,9 @@ components:
         - actor.created
         risk: high
         commutative: false
+        reasons:
+          agent.owner_not_human: 422
+          agent.grant_not_allowed: 403
         proposable: false
         actors:
         - human
@@ -2417,6 +2542,11 @@ components:
         - token.revoked
         risk: high
         commutative: false
+        reasons:
+          agent.not_found: 404
+          agent.not_allowed: 403
+          agent.owner_not_human: 422
+          agent.grant_not_allowed: 403
         proposable: false
         actors:
         - human
@@ -2446,6 +2576,9 @@ components:
         - token.revoked
         risk: high
         commutative: true
+        reasons:
+          agent.not_found: 404
+          agent.not_allowed: 403
         proposable: false
         actors:
         - human
@@ -2474,6 +2607,9 @@ components:
         - actor.enabled
         risk: high
         commutative: true
+        reasons:
+          agent.not_found: 404
+          agent.not_allowed: 403
         proposable: false
         actors:
         - human
