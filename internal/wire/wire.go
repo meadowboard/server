@@ -218,3 +218,29 @@ func FromComment(c store.Comment) Comment {
 	}
 	return w
 }
+
+// Actor is the Actor schema.
+type Actor struct {
+	ID          string `json:"id"`
+	Kind        string `json:"kind"`
+	DisplayName string `json:"display_name"`
+}
+
+// AgentDetails is the AgentDetails schema.
+type AgentDetails struct {
+	OwnerActorID  string   `json:"owner_actor_id"`
+	Description   *string  `json:"description"`
+	AutonomyLevel string   `json:"autonomy_level"`
+	GrantedScopes []string `json:"granted_scopes"`
+	ModelHint     *string  `json:"model_hint"`
+}
+
+// FromAgent converts a store agent record.
+func FromAgent(a store.AgentRecord) (Actor, AgentDetails) {
+	scopes := a.GrantedScopes
+	if scopes == nil {
+		scopes = []string{}
+	}
+	return Actor{ID: a.ActorID, Kind: "agent", DisplayName: a.DisplayName},
+		AgentDetails{OwnerActorID: a.OwnerActorID, Description: Nullable(a.Description), AutonomyLevel: a.AutonomyLevel, GrantedScopes: scopes, ModelHint: a.ModelHint}
+}

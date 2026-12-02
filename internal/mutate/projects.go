@@ -49,6 +49,10 @@ func Handlers() map[string]Handler {
 		"createProposal":      createProposal,
 		"approveProposal":     approveProposal,
 		"rejectProposal":      rejectProposal,
+		"createAgent":         createAgent,
+		"updateAgent":         updateAgent,
+		"disableAgent":        disableAgent,
+		"enableAgent":         enableAgent,
 	}
 }
 
