@@ -140,12 +140,12 @@ components:
   securitySchemes:
     oauth2:
       type: oauth2
-      description: OAuth 2.1 (authorization code + PKCE for apps, client credentials for agents)
+      description: OAuth 2.1 (authorization code + PKCE for apps, client credentials for agents). See specs/auth.md.
       flows:
         authorizationCode:
           authorizationUrl: /oauth/authorize
           tokenUrl: /oauth/token
-          scopes:
+          scopes: &scopes
             items:read: Read items
             items:write: Apply item mutations
             items:propose: Create proposals only
@@ -156,6 +156,9 @@ components:
             projects:write: Create and change projects, statuses, labels and cycles
             members:read: Read members
             confidential:read: Read confidential items (explicit admin grant)
+        clientCredentials:
+          tokenUrl: /oauth/token
+          scopes: *scopes
     session:
       type: apiKey
       in: cookie

@@ -101,3 +101,16 @@ func (tx *Tx) InsertToken(ctx context.Context, t NewToken) error {
 	}
 	return nil
 }
+
+// SetActorStatus sets an actor's status to active or disabled. The caller
+// appends the matching actor event in the same transaction.
+func (tx *Tx) SetActorStatus(ctx context.Context, id, status string, at time.Time) error {
+	tag, err := tx.tx.Exec(ctx, `UPDATE actors SET status = $2, updated_at = $3 WHERE id = $1`, id, status, at)
+	if err != nil {
+		return fmt.Errorf("store: set actor status: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}

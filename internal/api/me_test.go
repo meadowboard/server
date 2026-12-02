@@ -66,6 +66,7 @@ func newTestEnv(t *testing.T) *testEnv {
 		Pools:     dbPools{db: db},
 		Log:       slog.New(slog.NewTextHandler(io.Discard, nil)),
 		Clock:     clock,
+		IDs:       env.ids,
 	})
 	return env
 }
