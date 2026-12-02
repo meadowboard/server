@@ -49,7 +49,7 @@ func (a *API) listItems(w http.ResponseWriter, r *http.Request) {
 		err = errBadPaging
 	}
 	if err != nil {
-		writeProblem(w, r, a.opts.Messages, http.StatusBadRequest, "problem.bad_request")
+		a.pagingProblem(w, r, err)
 		return
 	}
 	ws, _ := WorkspaceFrom(r.Context())
@@ -74,7 +74,7 @@ func (a *API) listItems(w http.ResponseWriter, r *http.Request) {
 	if len(items) > limit {
 		items = items[:limit]
 		last := items[limit-1]
-		out.NextCursor = encodeCursor(itemCursor{Rank: last.Rank, Number: last.Number})
+		out.NextCursor = encodeCursor(r, itemCursor{Rank: last.Rank, Number: last.Number})
 	}
 	for _, it := range items {
 		out.Items = append(out.Items, wire.FromItem(it))

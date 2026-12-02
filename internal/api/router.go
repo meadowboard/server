@@ -17,23 +17,29 @@ type Options struct {
 	Log       *slog.Logger
 	Clock     domain.Clock
 	IDs       domain.IDGenerator
+	Limits    RateLimits
 }
 
 // API is the public HTTP API: /v1 and the OAuth endpoints under /oauth.
 type API struct {
-	opts Options
-	mux  *http.ServeMux
+	opts   Options
+	mux    *http.ServeMux
+	limits *rateLimiter
 }
 
 // New returns the API with no endpoints registered yet. Endpoints are
 // registered with Handle; every one runs inside a resolved workspace.
 func New(opts Options) *API {
-	a := &API{opts: opts, mux: http.NewServeMux()}
+	a := &API{opts: opts, mux: http.NewServeMux(), limits: newRateLimiter(opts.Clock, opts.Limits)}
 	a.mux.HandleFunc("/v1/", func(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, r, opts.Messages, http.StatusNotFound, "problem.not_found")
 	})
 	a.HandleAuthenticated("GET /v1/me", http.HandlerFunc(a.getMe))
-	a.Handle("POST /oauth/token", http.HandlerFunc(a.postToken))
+	a.Handle("POST /oauth/token", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if a.limits.allow(w, r, a.opts.Messages, "ip:"+clientIP(r), a.limits.requests) {
+			a.postToken(w, r)
+		}
+	}))
 	a.HandleAuthenticated("GET /v1/projects", http.HandlerFunc(a.listProjects))
 	a.HandleAuthenticated("GET /v1/projects/{projectId}", http.HandlerFunc(a.getProject))
 	a.HandleAuthenticated("GET /v1/projects/{projectId}/items", http.HandlerFunc(a.listItems))

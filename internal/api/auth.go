@@ -63,8 +63,22 @@ func (a *API) authenticate(next http.Handler) http.Handler {
 				writeProblem(w, r, a.opts.Messages, http.StatusInternalServerError, "problem.internal")
 				return
 			}
+			if !a.limits.allow(w, r, a.opts.Messages, "ip:"+clientIP(r), a.limits.requests) {
+				return
+			}
 			w.Header().Set("WWW-Authenticate", `Bearer realm="meadowboard"`)
 			writeProblem(w, r, a.opts.Messages, http.StatusUnauthorized, "problem.unauthorized")
+			return
+		}
+		// What an authenticated response holds depends on the caller's
+		// permissions, so no cache may keep it.
+		w.Header().Set("Cache-Control", "no-store")
+		ws, _ := WorkspaceFrom(r.Context())
+		limits := []*limit{a.limits.requests}
+		if r.Method == http.MethodPost && r.URL.Path == "/v1/mutations" {
+			limits = append(limits, a.limits.mutations)
+		}
+		if !a.limits.allow(w, r, a.opts.Messages, ws.ID+"/"+p.Actor.ID, limits...) {
 			return
 		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), principalKey{}, p)))

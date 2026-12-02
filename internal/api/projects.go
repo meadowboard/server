@@ -32,7 +32,7 @@ func (a *API) listProjects(w http.ResponseWriter, r *http.Request) {
 	var after projectCursor
 	limit, _, err := paging(r, &after)
 	if err != nil {
-		writeProblem(w, r, a.opts.Messages, http.StatusBadRequest, "problem.bad_request")
+		a.pagingProblem(w, r, err)
 		return
 	}
 	archived := false
@@ -53,7 +53,7 @@ func (a *API) listProjects(w http.ResponseWriter, r *http.Request) {
 	out := projectListJSON{Projects: []wire.Project{}}
 	if len(projects) > limit {
 		projects = projects[:limit]
-		out.NextCursor = encodeCursor(projectCursor{Key: projects[limit-1].Key})
+		out.NextCursor = encodeCursor(r, projectCursor{Key: projects[limit-1].Key})
 	}
 	for _, pr := range projects {
 		out.Projects = append(out.Projects, wire.FromProject(pr))
