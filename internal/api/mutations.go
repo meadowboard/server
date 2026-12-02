@@ -26,12 +26,17 @@ type mutationResultJSON struct {
 // problem whose reason_key says why (specs/mutations/README.md).
 func (a *API) submitMutation(w http.ResponseWriter, r *http.Request) {
 	if !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
-		writeProblem(w, r, a.opts.Messages, http.StatusUnsupportedMediaType, "problem.bad_request")
+		writeProblem(w, r, a.opts.Messages, http.StatusUnsupportedMediaType, "problem.unsupported_media_type")
 		return
 	}
 	var req mutate.Request
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxMutationBytes))
 	if err := dec.Decode(&req); err != nil {
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			writeProblem(w, r, a.opts.Messages, http.StatusRequestEntityTooLarge, "problem.too_large")
+			return
+		}
 		writeProblem(w, r, a.opts.Messages, http.StatusBadRequest, "problem.bad_request")
 		return
 	}
