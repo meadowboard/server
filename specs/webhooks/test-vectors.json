@@ -1,0 +1,149 @@
+{
+  "description": "Test vectors for webhook signature verification. See specs/webhooks.md. 'now' is the verifier's clock in Unix seconds; the tolerance is 300 seconds. Secrets are given as the base64 part only; the delivered secret carries the whsec_ prefix, which verifiers strip before decoding.",
+  "secrets": {
+    "current": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "previous": "ICEiIyQlJicoKSorLC0uLzAxMjM0NTY3ODk6Ozw9Pj8="
+  },
+  "body": "{\"seq\":18234,\"id\":\"0193c9e2-7f3a-7c11-9a3e-2b1f0c4d5e6f\",\"type\":\"item.updated\",\"schema_version\":1,\"workspace_id\":\"0193c9e2-0000-7000-8000-000000000001\",\"occurred_at\":\"2026-12-02T17:50:00Z\",\"actor\":{\"id\":\"0193c9e2-0000-7000-8000-000000000002\",\"kind\":\"agent\"},\"on_behalf_of\":{\"id\":\"0193c9e2-0000-7000-8000-000000000003\",\"kind\":\"human\"},\"subject\":{\"kind\":\"item\",\"id\":\"0193c9e2-0000-7000-8000-000000000004\",\"project_id\":\"0193c9e2-0000-7000-8000-000000000005\"},\"mutation\":{\"name\":\"setStatus\",\"client_mutation_id\":\"0193c9e2-0000-7000-8000-000000000006\"},\"payload\":{\"changes\":{\"status_id\":{\"from\":\"0193c9e2-0000-7000-8000-000000000007\",\"to\":\"0193c9e2-0000-7000-8000-000000000008\"}}}}",
+  "cases": [
+    {
+      "name": "valid",
+      "secret": "current",
+      "headers": {
+        "webhook-id": "0193c9e2-7f3a-7c11-9a3e-2b1f0c4d5e6f",
+        "webhook-timestamp": "1796233800",
+        "webhook-signature": "v1,iD6YHadkc7MZmaA1NsE7yzOkHgAbzU9w6DXO4ZD2Cwc="
+      },
+      "now": 1796233800,
+      "valid": true
+    },
+    {
+      "name": "valid within tolerance",
+      "secret": "current",
+      "headers": {
+        "webhook-id": "0193c9e2-7f3a-7c11-9a3e-2b1f0c4d5e6f",
+        "webhook-timestamp": "1796233800",
+        "webhook-signature": "v1,iD6YHadkc7MZmaA1NsE7yzOkHgAbzU9w6DXO4ZD2Cwc="
+      },
+      "now": 1796234100,
+      "valid": true
+    },
+    {
+      "name": "timestamp too old",
+      "secret": "current",
+      "headers": {
+        "webhook-id": "0193c9e2-7f3a-7c11-9a3e-2b1f0c4d5e6f",
+        "webhook-timestamp": "1796233800",
+        "webhook-signature": "v1,iD6YHadkc7MZmaA1NsE7yzOkHgAbzU9w6DXO4ZD2Cwc="
+      },
+      "now": 1796234101,
+      "valid": false,
+      "error": "timestamp_out_of_range"
+    },
+    {
+      "name": "timestamp too new",
+      "secret": "current",
+      "headers": {
+        "webhook-id": "0193c9e2-7f3a-7c11-9a3e-2b1f0c4d5e6f",
+        "webhook-timestamp": "1796233800",
+        "webhook-signature": "v1,iD6YHadkc7MZmaA1NsE7yzOkHgAbzU9w6DXO4ZD2Cwc="
+      },
+      "now": 1796233499,
+      "valid": false,
+      "error": "timestamp_out_of_range"
+    },
+    {
+      "name": "rotation: both signatures, verifier knows current",
+      "secret": "current",
+      "headers": {
+        "webhook-id": "0193c9e2-7f3a-7c11-9a3e-2b1f0c4d5e6f",
+        "webhook-timestamp": "1796233800",
+        "webhook-signature": "v1,tuv/JAWvgNks/wwXfc1K3jwQ+JRwqGyaWWFJxm/8N5U= v1,iD6YHadkc7MZmaA1NsE7yzOkHgAbzU9w6DXO4ZD2Cwc="
+      },
+      "now": 1796233800,
+      "valid": true
+    },
+    {
+      "name": "rotation: both signatures, verifier knows previous",
+      "secret": "previous",
+      "headers": {
+        "webhook-id": "0193c9e2-7f3a-7c11-9a3e-2b1f0c4d5e6f",
+        "webhook-timestamp": "1796233800",
+        "webhook-signature": "v1,tuv/JAWvgNks/wwXfc1K3jwQ+JRwqGyaWWFJxm/8N5U= v1,iD6YHadkc7MZmaA1NsE7yzOkHgAbzU9w6DXO4ZD2Cwc="
+      },
+      "now": 1796233800,
+      "valid": true
+    },
+    {
+      "name": "unknown signature versions are ignored",
+      "secret": "current",
+      "headers": {
+        "webhook-id": "0193c9e2-7f3a-7c11-9a3e-2b1f0c4d5e6f",
+        "webhook-timestamp": "1796233800",
+        "webhook-signature": "v2,AAAA v1,iD6YHadkc7MZmaA1NsE7yzOkHgAbzU9w6DXO4ZD2Cwc="
+      },
+      "now": 1796233800,
+      "valid": true
+    },
+    {
+      "name": "wrong secret",
+      "secret": "previous",
+      "headers": {
+        "webhook-id": "0193c9e2-7f3a-7c11-9a3e-2b1f0c4d5e6f",
+        "webhook-timestamp": "1796233800",
+        "webhook-signature": "v1,iD6YHadkc7MZmaA1NsE7yzOkHgAbzU9w6DXO4ZD2Cwc="
+      },
+      "now": 1796233800,
+      "valid": false,
+      "error": "no_matching_signature"
+    },
+    {
+      "name": "tampered id",
+      "secret": "current",
+      "headers": {
+        "webhook-id": "0193c9e2-7f3a-7c11-9a3e-2b1f0c4d5e70",
+        "webhook-timestamp": "1796233800",
+        "webhook-signature": "v1,iD6YHadkc7MZmaA1NsE7yzOkHgAbzU9w6DXO4ZD2Cwc="
+      },
+      "now": 1796233800,
+      "valid": false,
+      "error": "no_matching_signature"
+    },
+    {
+      "name": "tampered body",
+      "secret": "current",
+      "body": "{\"seq\":18235,\"id\":\"0193c9e2-7f3a-7c11-9a3e-2b1f0c4d5e6f\",\"type\":\"item.updated\",\"schema_version\":1,\"workspace_id\":\"0193c9e2-0000-7000-8000-000000000001\",\"occurred_at\":\"2026-12-02T17:50:00Z\",\"actor\":{\"id\":\"0193c9e2-0000-7000-8000-000000000002\",\"kind\":\"agent\"},\"on_behalf_of\":{\"id\":\"0193c9e2-0000-7000-8000-000000000003\",\"kind\":\"human\"},\"subject\":{\"kind\":\"item\",\"id\":\"0193c9e2-0000-7000-8000-000000000004\",\"project_id\":\"0193c9e2-0000-7000-8000-000000000005\"},\"mutation\":{\"name\":\"setStatus\",\"client_mutation_id\":\"0193c9e2-0000-7000-8000-000000000006\"},\"payload\":{\"changes\":{\"status_id\":{\"from\":\"0193c9e2-0000-7000-8000-000000000007\",\"to\":\"0193c9e2-0000-7000-8000-000000000008\"}}}}",
+      "headers": {
+        "webhook-id": "0193c9e2-7f3a-7c11-9a3e-2b1f0c4d5e6f",
+        "webhook-timestamp": "1796233800",
+        "webhook-signature": "v1,iD6YHadkc7MZmaA1NsE7yzOkHgAbzU9w6DXO4ZD2Cwc="
+      },
+      "now": 1796233800,
+      "valid": false,
+      "error": "no_matching_signature"
+    },
+    {
+      "name": "missing signature header",
+      "secret": "current",
+      "headers": {
+        "webhook-id": "0193c9e2-7f3a-7c11-9a3e-2b1f0c4d5e6f",
+        "webhook-timestamp": "1796233800"
+      },
+      "now": 1796233800,
+      "valid": false,
+      "error": "missing_header"
+    },
+    {
+      "name": "non-numeric timestamp",
+      "secret": "current",
+      "headers": {
+        "webhook-id": "0193c9e2-7f3a-7c11-9a3e-2b1f0c4d5e6f",
+        "webhook-timestamp": "2026-12-02T17:50:00Z",
+        "webhook-signature": "v1,iD6YHadkc7MZmaA1NsE7yzOkHgAbzU9w6DXO4ZD2Cwc="
+      },
+      "now": 1796233800,
+      "valid": false,
+      "error": "invalid_timestamp"
+    }
+  ]
+}
