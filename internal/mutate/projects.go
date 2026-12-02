@@ -12,13 +12,16 @@ import (
 // Handlers returns the handlers of every mutation the server implements.
 func Handlers() map[string]Handler {
 	return map[string]Handler{
-		"createProject":   createProject,
-		"createItem":      createItem,
-		"setStatus":       setStatus,
-		"assign":          assign,
-		"createProposal":  createProposal,
-		"approveProposal": approveProposal,
-		"rejectProposal":  rejectProposal,
+		"createProject":    createProject,
+		"createItem":       createItem,
+		"setStatus":        setStatus,
+		"assign":           assign,
+		"updateItemFields": updateItemFields,
+		"addLabel":         addLabel,
+		"removeLabel":      removeLabel,
+		"createProposal":   createProposal,
+		"approveProposal":  approveProposal,
+		"rejectProposal":   rejectProposal,
 	}
 }
 
