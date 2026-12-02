@@ -4,6 +4,7 @@
 package wire
 
 import (
+	"encoding/json"
 	"time"
 
 	"github.com/meadowboard/server/internal/store"
@@ -139,4 +140,55 @@ type Attachment struct {
 func FromAttachment(a store.Attachment) Attachment {
 	return Attachment{ID: a.ID, ItemID: a.ItemID, URL: a.URL, Name: a.Name, MIMEType: a.MIMEType, PreviewURL: a.PreviewURL,
 		SourceAppActorID: a.SourceAppActorID, CreatedByActorID: a.CreatedBy, CreatedAt: a.CreatedAt}
+}
+
+// ProposedMutation is the ProposedMutation schema.
+type ProposedMutation struct {
+	Name    string          `json:"name"`
+	Version int             `json:"version"`
+	Args    json.RawMessage `json:"args"`
+	Base    *MutationBase   `json:"base,omitempty"`
+}
+
+// MutationBase is the MutationBase schema.
+type MutationBase struct {
+	ItemVersion *int64 `json:"item_version,omitempty"`
+}
+
+// Proposal is the Proposal schema.
+type Proposal struct {
+	ID                string           `json:"id"`
+	ItemID            *string          `json:"item_id"`
+	ProposerActorID   string           `json:"proposer_actor_id"`
+	OnBehalfOfActorID *string          `json:"on_behalf_of_actor_id"`
+	Mutation          ProposedMutation `json:"mutation"`
+	RationaleMD       *string          `json:"rationale_md"`
+	Evidence          json.RawMessage  `json:"evidence,omitempty"`
+	Status            string           `json:"status"`
+	ReviewedByActorID *string          `json:"reviewed_by_actor_id"`
+	ReviewedAt        *time.Time       `json:"reviewed_at"`
+	CreatedAt         time.Time        `json:"created_at"`
+}
+
+// FromProposal converts a store proposal. on_behalf_of_actor_id is null
+// when the proposer acted for itself.
+func FromProposal(p store.Proposal) Proposal {
+	w := Proposal{
+		ID: p.ID, ProposerActorID: p.ProposerID, RationaleMD: p.RationaleMD, Evidence: p.Evidence,
+		Status: p.Status, ReviewedAt: p.ReviewedAt, CreatedAt: p.CreatedAt,
+		Mutation: ProposedMutation{Name: p.MutationName, Version: p.MutationVersion, Args: p.MutationArgs},
+	}
+	if p.ItemID != "" {
+		w.ItemID = &p.ItemID
+	}
+	if p.OnBehalfOfID != "" && p.OnBehalfOfID != p.ProposerID {
+		w.OnBehalfOfActorID = &p.OnBehalfOfID
+	}
+	if p.ReviewedBy != "" {
+		w.ReviewedByActorID = &p.ReviewedBy
+	}
+	if p.BaseItemVersion != nil {
+		w.Mutation.Base = &MutationBase{ItemVersion: p.BaseItemVersion}
+	}
+	return w
 }
