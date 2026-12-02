@@ -242,6 +242,11 @@ func TestItemMutations_GuestsCanOnlyComment(t *testing.T) {
 	assertProblem(t, env.send(t, "createItem", map[string]any{"item_id": item2, "project_id": private, "title": "y"}), 403, "permission.denied")
 	assertProblem(t, env.send(t, "setStatus", map[string]any{"item_id": item1, "status_id": env.statuses["done"]}), 403, "permission.denied")
 	assertProblem(t, env.send(t, "assign", map[string]any{"item_id": item1, "assignee_actor_id": nil}), 403, "permission.denied")
+	// Commenting is allowed.
+	writer := env.token
+	env.token = env.issue(t, testHumanID, "", "comments:write")
+	decodeResult(t, env.send(t, "addComment", map[string]any{"comment_id": "0193a5e0-0000-7000-8000-00000000f501", "item_id": item1, "body_md": "hi"}))
+	env.token = writer
 	// A project the guest can't see is still not found.
 	assertProblem(t, env.send(t, "createItem", map[string]any{"item_id": item2, "project_id": newProject, "title": "y"}), 404, "project.not_found")
 }

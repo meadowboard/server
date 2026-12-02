@@ -370,10 +370,12 @@ func (tx *Tx) DeleteItem(ctx context.Context, id string) error {
 	return nil
 }
 
-// WasDeleted reports whether an item.deleted event exists for id.
-func (tx *Tx) WasDeleted(ctx context.Context, itemID string) (bool, error) {
+// WasDeleted reports whether a deletion event (item.deleted,
+// comment.deleted, ...) exists for the subject.
+func (tx *Tx) WasDeleted(ctx context.Context, kind, id string) (bool, error) {
 	var deleted bool
-	err := tx.tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM events WHERE subject_kind = 'item' AND subject_id = $1 AND type = 'item.deleted')`, itemID).Scan(&deleted)
+	err := tx.tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM events WHERE subject_kind = $1 AND subject_id = $2 AND type = $3)`,
+		kind, id, kind+".deleted").Scan(&deleted)
 	if err != nil {
 		return false, fmt.Errorf("store: was deleted: %w", err)
 	}

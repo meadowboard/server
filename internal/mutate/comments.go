@@ -1,0 +1,211 @@
+package mutate
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"time"
+
+	"github.com/meadowboard/server/internal/domain"
+	"github.com/meadowboard/server/internal/store"
+	"github.com/meadowboard/server/internal/wire"
+)
+
+type linkArgs struct {
+	FromItemID string `json:"from_item_id"`
+	ToItemID   string `json:"to_item_id"`
+	Kind       string `json:"kind"`
+}
+
+type linkPayload struct {
+	ToItemID string `json:"to_item_id"`
+	Kind     string `json:"kind"`
+	Version  int64  `json:"version"`
+}
+
+// linkItems implements specs/mutations/linkItems.md.
+func linkItems(ctx context.Context, m *Mutation) error {
+	return changeLink(ctx, m, true)
+}
+
+// unlinkItems implements specs/mutations/unlinkItems.md.
+func unlinkItems(ctx context.Context, m *Mutation) error {
+	return changeLink(ctx, m, false)
+}
+
+func changeLink(ctx context.Context, m *Mutation, add bool) error {
+	var a linkArgs
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	if add && a.FromItemID == a.ToItemID {
+		return m.Reject("link.self")
+	}
+	from, err := lockItem(ctx, m, a.FromItemID)
+	if err != nil {
+		return err
+	}
+	if _, err := m.DB.GetItem(ctx, m.Caller.Viewer, a.ToItemID); errors.Is(err, store.ErrNotFound) {
+		return NotFound("item")
+	} else if err != nil {
+		return err
+	}
+	link := store.ItemLink{FromItemID: from.ID, ToItemID: a.ToItemID, Kind: a.Kind}
+	var changed bool
+	event := "item.link_added"
+	if add {
+		changed, err = m.Tx.AddItemLink(ctx, link, m.Now)
+	} else {
+		changed, err = m.Tx.RemoveItemLink(ctx, link)
+		event = "item.link_removed"
+	}
+	if err != nil || !changed {
+		return err
+	}
+	version, err := m.Tx.UpdateItem(ctx, from.ID, store.ItemChanges{}, m.Now)
+	if err != nil {
+		return err
+	}
+	return m.Emit(ctx, event, itemSubject(from), linkPayload{ToItemID: a.ToItemID, Kind: a.Kind, Version: version})
+}
+
+func commentSubject(c store.Comment) store.Subject {
+	return store.Subject{Kind: "comment", ID: c.ID, ProjectID: c.ProjectID}
+}
+
+// commentBody normalizes a comment body and checks its length.
+func commentBody(body string) (string, error) {
+	body = domain.NormalizeMarkdown(body)
+	if !domain.TextLengthBetween(body, 1, 65536) {
+		return "", InvalidArg("/body_md")
+	}
+	return body, nil
+}
+
+type addCommentArgs struct {
+	CommentID string `json:"comment_id"`
+	ItemID    string `json:"item_id"`
+	BodyMD    string `json:"body_md"`
+}
+
+// addComment implements specs/mutations/addComment.md.
+func addComment(ctx context.Context, m *Mutation) error {
+	var a addCommentArgs
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	body, err := commentBody(a.BodyMD)
+	if err != nil {
+		return err
+	}
+	it, err := lockItem(ctx, m, a.ItemID)
+	if err != nil {
+		return err
+	}
+	if taken, err := m.Tx.EntityIDTaken(ctx, "comments", a.CommentID); err != nil {
+		return err
+	} else if taken {
+		return &Rejection{HTTPStatus: http.StatusBadRequest, ReasonKey: "mutation.id_conflict", Detail: "/comment_id"}
+	}
+	principal := m.Caller.Viewer.PrincipalID
+	if principal == "" {
+		principal = m.Caller.Actor.ID
+	}
+	c := store.Comment{
+		ID: a.CommentID, ItemID: it.ID, ProjectID: it.ProjectID, AuthorID: m.Caller.Actor.ID, OnBehalfOfID: principal,
+		BodyMD: body, CreatedAt: m.Now, Version: 1,
+	}
+	if err := m.Tx.InsertComment(ctx, c); err != nil {
+		return err
+	}
+	return m.Emit(ctx, "comment.created", commentSubject(c), struct {
+		Comment wire.Comment `json:"comment"`
+	}{wire.FromComment(c)})
+}
+
+// lockComment locks a comment the caller can see, on an item of a project
+// that is not archived.
+func lockComment(ctx context.Context, m *Mutation, id string) (store.Comment, error) {
+	c, err := m.Tx.LockComment(ctx, m.Caller.Viewer, id)
+	if errors.Is(err, store.ErrNotFound) {
+		return c, m.Reject("comment.not_found")
+	}
+	if err != nil {
+		return c, err
+	}
+	if _, err := lockOpenProject(ctx, m, c.ProjectID); err != nil {
+		return c, err
+	}
+	return c, nil
+}
+
+type editCommentArgs struct {
+	CommentID string `json:"comment_id"`
+	BodyMD    string `json:"body_md"`
+}
+
+type commentEditedPayload struct {
+	Changes  map[string]fieldChange `json:"changes"`
+	EditedAt time.Time              `json:"edited_at"`
+}
+
+// editComment implements specs/mutations/editComment.md.
+func editComment(ctx context.Context, m *Mutation) error {
+	var a editCommentArgs
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	body, err := commentBody(a.BodyMD)
+	if err != nil {
+		return err
+	}
+	c, err := lockComment(ctx, m, a.CommentID)
+	if err != nil {
+		return err
+	}
+	if c.AuthorID != m.Caller.Actor.ID {
+		return m.Reject("comment.not_author")
+	}
+	if body == c.BodyMD {
+		return nil
+	}
+	if err := m.Tx.EditComment(ctx, c.ID, body, m.Now); err != nil {
+		return err
+	}
+	return m.Emit(ctx, "comment.edited", commentSubject(c), commentEditedPayload{
+		Changes: map[string]fieldChange{"body_md": {From: c.BodyMD, To: body}}, EditedAt: m.Now,
+	})
+}
+
+type deleteCommentArgs struct {
+	CommentID string `json:"comment_id"`
+}
+
+// deleteComment implements specs/mutations/deleteComment.md.
+func deleteComment(ctx context.Context, m *Mutation) error {
+	var a deleteCommentArgs
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	c, err := lockComment(ctx, m, a.CommentID)
+	var r *Rejection
+	if errors.As(err, &r) && r.ReasonKey == "comment.not_found" {
+		// Deleting again is applied without an event.
+		if deleted, err := m.Tx.WasDeleted(ctx, "comment", a.CommentID); err != nil || deleted {
+			return err
+		}
+	}
+	if err != nil {
+		return err
+	}
+	role := m.Caller.Viewer.Role
+	if c.AuthorID != m.Caller.Actor.ID && role != "owner" && role != "admin" {
+		return m.Reject("comment.not_allowed")
+	}
+	if err := m.Tx.DeleteComment(ctx, c.ID); err != nil {
+		return err
+	}
+	return m.Emit(ctx, "comment.deleted", commentSubject(c), struct {
+		ItemID string `json:"item_id"`
+	}{c.ItemID})
+}

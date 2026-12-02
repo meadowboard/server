@@ -200,7 +200,7 @@ func deleteItem(ctx context.Context, m *Mutation) error {
 	if errors.As(err, &r) && r.HTTPStatus == http.StatusNotFound && r.ReasonKey == "item.not_found" {
 		// Deleting again is applied without an event, so offline queues
 		// that both delete an item agree.
-		if deleted, err := m.Tx.WasDeleted(ctx, a.ItemID); err != nil || deleted {
+		if deleted, err := m.Tx.WasDeleted(ctx, "item", a.ItemID); err != nil || deleted {
 			return err
 		}
 	}
