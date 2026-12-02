@@ -43,6 +43,8 @@ Rules:
 | `proposal.created` / `.approved` / `.rejected` / `.conflict` | proposal | carries evidence and mutation |
 | `actor.created` / `.disabled` | actor | humans, agents, apps |
 | `app.installed` / `.scopes_changed` / `.uninstalled` | app | |
+| `app.webhook_secret_rotated` | app | never contains a secret, see `specs/webhooks.md` |
+| `app.webhook_disabled` / `.webhook_enabled` | app | `payload.reason`: `gone` \| `failing` \| `manual` |
 | `member.added` / `.role_changed` / `.removed` | actor | |
 | `access.revoked` | any | per-recipient, drives purge |
 | `presence.updated` | item | ephemeral: sent over the socket, never stored in `events` |
