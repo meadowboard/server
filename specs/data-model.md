@@ -59,13 +59,13 @@ The control-plane and workspace schemas are applied by forward-only migrations i
 | `events` | Append-only audit log and sync stream | seq (bigserial, the global cursor), id, type, actor_id, on_behalf_of_actor_id, subject_kind, subject_id, payload (JSONB, validated against the event schemas in specs/openapi/v1.yaml), visibility_scope, occurred_at |
 | `outbox` | Delivery queue | event_seq, target (`webhook:<app>` \| …), attempts, next_attempt_at, delivered_at |
 | `webhook_subscriptions` | App subscriptions | app_actor_id, event_types, url, secret_ref |
-| `sync_links` | Issue sync mapping | item_id, provider (`forgejo` \| `github`), remote_repo, remote_number, last_synced_snapshot (JSONB), last_synced_at |
 | `embeddings` | Duplicate detection | item_id, model_id, dims, vector (pgvector), created_at |
 | `model_providers` | BYO LLM config | id, role (`chat` \| `embeddings`), kind (`openai_compatible` \| `anthropic`), base_url, model, api_key_ref |
 
 ## Rules
 
 - `events.seq` is the only ordering clients and apps rely on. No consumer orders by timestamps.
+- Issue sync with forges (GitHub, Forgejo) is an app, not part of the server. It keeps its mapping between items and remote issues in its own storage, works only through the public API, and shows the remote issue on an item through its own app-namespaced custom fields. Changes made on the forge come back as proposals (`createProposal`). The server has no table or endpoint for it.
 - `items.body_md` and `comments.body_md` are CommonMark plus GFM tables and task lists. Raw HTML is stripped on write.
 - `confidential = true` or `embargo_until > now()` hides an item from every actor without explicit access, as defined in `specs/permissions.md`. This is enforced in `store/` and covered by tests.
 - Soft deletes are used only where the audit trail needs them. GDPR erasure is a hard delete with a tombstone event that holds no personal data.
