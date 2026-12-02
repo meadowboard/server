@@ -2670,6 +2670,7 @@ components:
       type: object
       required:
       - changes
+      - version
       additionalProperties: false
       properties:
         changes:
@@ -2828,6 +2829,9 @@ components:
                   items:
                     type: string
                     format: uuid
+        version:
+          type: integer
+          description: The item version after this change.
       description: Payload of `item.updated`.
     ItemDeletedPayload:
       type: object
@@ -2838,6 +2842,7 @@ components:
       type: object
       required:
       - changes
+      - version
       additionalProperties: false
       properties:
         changes:
@@ -2873,12 +2878,16 @@ components:
                   - string
                   - 'null'
                   format: date-time
+        version:
+          type: integer
+          description: The item version after this change.
       description: Payload of `item.confidentiality_changed`.
     ItemLinkAddedPayload:
       type: object
       required:
       - to_item_id
       - kind
+      - version
       additionalProperties: false
       properties:
         to_item_id:
@@ -2890,12 +2899,16 @@ components:
           - blocks
           - relates
           - duplicates
+        version:
+          type: integer
+          description: The from item's version after this change.
       description: Payload of `item.link_added`. The subject is the from item.
     ItemLinkRemovedPayload:
       type: object
       required:
       - to_item_id
       - kind
+      - version
       additionalProperties: false
       properties:
         to_item_id:
@@ -2907,6 +2920,9 @@ components:
           - blocks
           - relates
           - duplicates
+        version:
+          type: integer
+          description: The from item's version after this change.
       description: Payload of `item.link_removed`. The subject is the from item.
     CommentCreatedPayload:
       type: object

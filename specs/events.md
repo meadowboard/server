@@ -23,6 +23,7 @@ Status: draft for maintainer review. This file defines the envelope and the cata
 Rules:
 - `seq` is strictly increasing per workspace and is the only cursor. Consumers resume from their last `seq`.
 - `payload.changes` holds field-level before/after values (`{ "from": …, "to": … }`); a set such as `label_ids` records `{ "added": […], "removed": […] }` instead. That serves the audit timeline, three-way merge and client sync.
+- Every `item.*` event except `item.created` and `item.deleted` carries `payload.version`, the item's version after the change, so clients can track the version they send as `base.item_version`.
 - `mutation` is present when the event came from a named client mutation, so a client can confirm its own optimistic change.
 - Events are immutable. Corrections are new events.
 - Visibility: an event is delivered only to recipients allowed to see its subject *at delivery time*. Losing access produces a `access.revoked` event for that recipient, and its client purges the subject.
