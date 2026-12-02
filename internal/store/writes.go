@@ -370,16 +370,22 @@ func (tx *Tx) DeleteItem(ctx context.Context, id string) error {
 	return nil
 }
 
-// WasDeleted reports whether a deletion event (item.deleted,
-// comment.deleted, ...) exists for the subject.
+// WasDeleted reports whether a <kind>.deleted event exists for the
+// subject.
 func (tx *Tx) WasDeleted(ctx context.Context, kind, id string) (bool, error) {
-	var deleted bool
+	return tx.WasRemoved(ctx, kind, id, kind+".deleted")
+}
+
+// WasRemoved reports whether an event of eventType exists for the
+// subject.
+func (tx *Tx) WasRemoved(ctx context.Context, kind, id, eventType string) (bool, error) {
+	var removed bool
 	err := tx.tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM events WHERE subject_kind = $1 AND subject_id = $2 AND type = $3)`,
-		kind, id, kind+".deleted").Scan(&deleted)
+		kind, id, eventType).Scan(&removed)
 	if err != nil {
-		return false, fmt.Errorf("store: was deleted: %w", err)
+		return false, fmt.Errorf("store: was removed: %w", err)
 	}
-	return deleted, nil
+	return removed, nil
 }
 
 // StatusCategory returns the category of a status.
