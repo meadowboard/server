@@ -155,7 +155,7 @@ func TestItems_NotFoundForbiddenAndBadRequests(t *testing.T) {
 		{"scope missing on list", "/v1/projects/" + testProjectWS + "/items", noScope, 403, "permission.scope_missing"},
 		{"unknown status category", "/v1/projects/" + testProjectWS + "/items?status_category=open", token, 400, "problem.bad_request"},
 		{"assignee not a uuid", "/v1/projects/" + testProjectWS + "/items?assignee=me", token, 400, "problem.bad_request"},
-		{"cursor that is not base64", "/v1/projects/" + testProjectWS + "/items?cursor=!!!", token, 400, "problem.bad_request"},
+		{"cursor that is not base64", "/v1/projects/" + testProjectWS + "/items?cursor=!!!", token, 400, "problem.cursor_invalid"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

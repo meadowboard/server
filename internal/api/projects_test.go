@@ -131,7 +131,7 @@ func TestGetProject_NotFoundAndForbidden(t *testing.T) {
 		{"not a uuid", "/v1/projects/WEB", withScope, 404, "project.not_found"},
 		{"scope missing on get", "/v1/projects/" + testProjectWS, withoutScope, 403, "permission.scope_missing"},
 		{"scope missing on list", "/v1/projects", withoutScope, 403, "permission.scope_missing"},
-		{"bad cursor", "/v1/projects?cursor=***", withScope, 400, "problem.bad_request"},
+		{"bad cursor", "/v1/projects?cursor=***", withScope, 400, "problem.cursor_invalid"},
 		{"limit too high", "/v1/projects?limit=201", withScope, 400, "problem.bad_request"},
 		{"bad archived flag", "/v1/projects?archived=yes", withScope, 400, "problem.bad_request"},
 	}
