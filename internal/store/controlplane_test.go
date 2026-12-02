@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"testing"
 	"time"
@@ -98,5 +99,23 @@ func insertWorkspace(t *testing.T, db *DB, id, slug, status string) {
 		VALUES ($1, $2, $2, 'eu', 'ref:' || $2, $3, $4, $4)`, id, slug, status, testTime)
 	if err != nil {
 		t.Fatalf("insert workspace: %v", err)
+	}
+}
+
+func TestGetWorkspaceBySlug(t *testing.T) {
+	ctx := context.Background()
+	db := migratedControlPlane(t)
+	insertWorkspace(t, db, "0193a5e0-0000-7000-8000-0000000000c1", "acme", "suspended")
+
+	got, err := db.GetWorkspaceBySlug(ctx, "acme")
+	if err != nil {
+		t.Fatalf("GetWorkspaceBySlug: %v", err)
+	}
+	want := WorkspaceBySlug{WorkspaceRoute: WorkspaceRoute{ID: "0193a5e0-0000-7000-8000-0000000000c1", Slug: "acme", DSNRef: "ref:acme"}, Status: "suspended"}
+	if got != want {
+		t.Fatalf("workspace = %+v, want %+v", got, want)
+	}
+	if _, err := db.GetWorkspaceBySlug(ctx, "nope"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("unknown slug: err = %v, want ErrNotFound", err)
 	}
 }
