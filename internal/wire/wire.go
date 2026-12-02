@@ -195,3 +195,24 @@ func FromProposal(p store.Proposal) Proposal {
 	}
 	return w
 }
+
+// Comment is the Comment schema. on_behalf_of_actor_id is null when the
+// author acted for itself.
+type Comment struct {
+	ID                string     `json:"id"`
+	ItemID            string     `json:"item_id"`
+	AuthorActorID     string     `json:"author_actor_id"`
+	OnBehalfOfActorID *string    `json:"on_behalf_of_actor_id"`
+	BodyMD            string     `json:"body_md"`
+	CreatedAt         time.Time  `json:"created_at"`
+	EditedAt          *time.Time `json:"edited_at"`
+}
+
+// FromComment converts a store comment.
+func FromComment(c store.Comment) Comment {
+	w := Comment{ID: c.ID, ItemID: c.ItemID, AuthorActorID: c.AuthorID, BodyMD: c.BodyMD, CreatedAt: c.CreatedAt, EditedAt: c.EditedAt}
+	if c.OnBehalfOfID != c.AuthorID {
+		w.OnBehalfOfActorID = &c.OnBehalfOfID
+	}
+	return w
+}
