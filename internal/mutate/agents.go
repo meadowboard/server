@@ -277,7 +277,7 @@ func revokeTokens(ctx context.Context, m *Mutation, agentID string, keep []strin
 		return err
 	}
 	for _, id := range ids {
-		if err := m.Emit(ctx, "token.revoked", agentSubject(agentID), tokenRevokedPayload{TokenID: id}); err != nil {
+		if err := m.EmitToAdmins(ctx, "token.revoked", agentSubject(agentID), tokenRevokedPayload{TokenID: id}); err != nil {
 			return err
 		}
 	}

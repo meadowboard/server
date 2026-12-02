@@ -130,7 +130,9 @@ func TestAgents_UpdateRevokesTokensThatLostAScope(t *testing.T) {
 	if rec := env.get("/v1/me", "Bearer "+readOnly); rec.Code != http.StatusOK {
 		t.Fatalf("token within the new scopes = %d", rec.Code)
 	}
-	env.lastEvent(t, "token.revoked")
+	if ev := env.lastEvent(t, "token.revoked"); ev.Visibility != "admins" {
+		t.Fatalf("token.revoked visibility = %q", ev.Visibility)
+	}
 
 	// A new owner invalidates every token, since tokens act on the owner's behalf.
 	wantApplied(t, env.asSession(t, testHumanID, "admin", "updateAgent", map[string]any{"agent_id": testAgentID, "fields": map[string]any{"owner_actor_id": reviewerID}}))

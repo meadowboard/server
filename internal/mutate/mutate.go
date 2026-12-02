@@ -149,6 +149,19 @@ func (m *Mutation) Emit(ctx context.Context, eventType string, subject store.Sub
 // emit appends an event without checking it against the mutation's
 // declared events, for the proposal events the executor itself adds.
 func (m *Mutation) emit(ctx context.Context, eventType string, subject store.Subject, payload any) error {
+	return m.emitScoped(ctx, eventType, subject, payload, "")
+}
+
+// EmitToAdmins is Emit for events only workspace owners and admins may
+// see, such as token.revoked.
+func (m *Mutation) EmitToAdmins(ctx context.Context, eventType string, subject store.Subject, payload any) error {
+	if !slices.Contains(m.Spec.Events, eventType) {
+		return fmt.Errorf("mutate: %s may not emit %s", m.Request.Name, eventType)
+	}
+	return m.emitScoped(ctx, eventType, subject, payload, "admins")
+}
+
+func (m *Mutation) emitScoped(ctx context.Context, eventType string, subject store.Subject, payload any, visibility string) error {
 	ref := m.ref
 	if ref == nil {
 		ref = &store.MutationRef{Name: m.Request.Name, ClientMutationID: m.Request.ClientMutationID}
@@ -166,6 +179,7 @@ func (m *Mutation) emit(ctx context.Context, eventType string, subject store.Sub
 		Subject:       subject,
 		Mutation:      ref,
 		Payload:       raw,
+		Visibility:    visibility,
 		Evidence:      m.evidence,
 		OccurredAt:    m.Now,
 	})
