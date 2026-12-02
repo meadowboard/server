@@ -30,8 +30,16 @@ type Mutation struct {
 	Events      []string
 	Risk        string // low or high
 	Commutative bool
-	args        *jsonschema.Schema
+	Proposable  bool     // agents below the needed autonomy get a proposal instead
+	Actors      []string // the actor kinds that may submit it: human, agent, app
+	// Reasons maps the mutation's own rejection reasons to the HTTP status
+	// they are answered with.
+	Reasons map[string]int
+	args    *jsonschema.Schema
 }
+
+// AllowsActor reports whether an actor of the given kind may submit it.
+func (m *Mutation) AllowsActor(kind string) bool { return slices.Contains(m.Actors, kind) }
 
 // SupportsVersion reports whether the server accepts version v.
 func (m *Mutation) SupportsVersion(v int) bool { return slices.Contains(m.Versions, v) }
@@ -48,11 +56,15 @@ func (e *ArgsError) Error() string {
 // ValidateArgs checks args (JSON) against the mutation's args schema. On
 // failure it returns an *ArgsError naming the first failing field.
 func (m *Mutation) ValidateArgs(args []byte) error {
-	inst, err := jsonschema.UnmarshalJSON(bytes.NewReader(args))
+	return validate(m.args, args)
+}
+
+func validate(s *jsonschema.Schema, doc []byte) error {
+	inst, err := jsonschema.UnmarshalJSON(bytes.NewReader(doc))
 	if err != nil {
 		return &ArgsError{}
 	}
-	err = m.args.Validate(inst)
+	err = s.Validate(inst)
 	var verr *jsonschema.ValidationError
 	if errors.As(err, &verr) {
 		return &ArgsError{Field: firstField(verr)}
@@ -79,9 +91,29 @@ func firstField(e *jsonschema.ValidationError) string {
 	return "/" + strings.Join(loc, "/")
 }
 
-// Catalog is the set of mutations the server accepts.
+// Catalog is the set of mutations the server accepts, with the other
+// schemas the server validates against.
 type Catalog struct {
-	byName map[string]*Mutation
+	byName   map[string]*Mutation
+	evidence *jsonschema.Schema
+	payloads map[string]*jsonschema.Schema
+}
+
+// ValidateEvidence checks a mutation's evidence (JSON) against the
+// Evidence schema. On failure it returns an *ArgsError whose Field is a
+// pointer into the evidence.
+func (c *Catalog) ValidateEvidence(evidence []byte) error {
+	return validate(c.evidence, evidence)
+}
+
+// ValidateEventPayload checks an event payload (JSON) against the payload
+// schema of its type, from x-meadowboard-event-payloads.
+func (c *Catalog) ValidateEventPayload(eventType string, payload []byte) error {
+	s, ok := c.payloads[eventType]
+	if !ok {
+		return fmt.Errorf("spec: no payload schema for event type %q", eventType)
+	}
+	return validate(s, payload)
 }
 
 // Lookup returns a mutation by name.
@@ -106,10 +138,13 @@ var loadOnce = sync.OnceValues(load)
 func Mutations() (*Catalog, error) { return loadOnce() }
 
 type mutationExt struct {
-	Scopes      []string `json:"scopes"`
-	Events      []string `json:"events"`
-	Risk        string   `json:"risk"`
-	Commutative bool     `json:"commutative"`
+	Scopes      []string       `json:"scopes"`
+	Events      []string       `json:"events"`
+	Risk        string         `json:"risk"`
+	Commutative bool           `json:"commutative"`
+	Proposable  *bool          `json:"proposable"`
+	Actors      []string       `json:"actors"`
+	Reasons     map[string]int `json:"reasons"`
 }
 
 type mutationSchema struct {
@@ -152,7 +187,21 @@ func load() (*Catalog, error) {
 	if err := c.AddResource(docURL, inst); err != nil {
 		return nil, fmt.Errorf("spec: add openapi document: %w", err)
 	}
-	cat := &Catalog{byName: map[string]*Mutation{}}
+	cat := &Catalog{byName: map[string]*Mutation{}, payloads: map[string]*jsonschema.Schema{}}
+	if cat.evidence, err = c.Compile(docURL + "#/components/schemas/Evidence"); err != nil {
+		return nil, fmt.Errorf("spec: compile Evidence: %w", err)
+	}
+	var event struct {
+		Payloads map[string]string `json:"x-meadowboard-event-payloads"`
+	}
+	if err := json.Unmarshal(doc.Components.Schemas["Event"], &event); err != nil {
+		return nil, fmt.Errorf("spec: Event: %w", err)
+	}
+	for typ, ref := range event.Payloads {
+		if cat.payloads[typ], err = c.Compile(docURL + ref); err != nil {
+			return nil, fmt.Errorf("spec: compile %s: %w", ref, err)
+		}
+	}
 	for key, s := range doc.Components.Schemas {
 		if !strings.HasSuffix(key, "Mutation") {
 			continue
@@ -164,7 +213,11 @@ func load() (*Catalog, error) {
 		if ms.Ext == nil {
 			continue
 		}
-		m := &Mutation{Scopes: ms.Ext.Scopes, Events: ms.Ext.Events, Risk: ms.Ext.Risk, Commutative: ms.Ext.Commutative}
+		if ms.Ext.Proposable == nil || len(ms.Ext.Actors) == 0 {
+			return nil, fmt.Errorf("spec: %s: x-meadowboard-mutation needs proposable and actors", key)
+		}
+		m := &Mutation{Scopes: ms.Ext.Scopes, Events: ms.Ext.Events, Risk: ms.Ext.Risk, Commutative: ms.Ext.Commutative,
+			Proposable: *ms.Ext.Proposable, Actors: ms.Ext.Actors, Reasons: ms.Ext.Reasons}
 		var argsRef string
 		for _, part := range ms.AllOf {
 			if n := part.Properties.Name.Enum; len(n) == 1 {

@@ -48,6 +48,25 @@ paths:
         - $ref: '#/components/parameters/cursor'
         - $ref: '#/components/parameters/limit'
       responses: { '200': { $ref: '#/components/responses/ItemList' }, '404': { $ref: '#/components/responses/Problem' } }
+  /search/items:
+    get:
+      operationId: searchItems
+      x-meadowboard-mcp-tool: search_items
+      summary: Search items by text across the projects the caller can see
+      description: |
+        Matches every word of q as a word prefix in the item's title or body,
+        ignoring case and accents. No stemming is applied, so results are the
+        same in every language. A q that is an item reference (<project key>-<number>)
+        returns that item first. Results are ordered by relevance, then by
+        updated_at, newest first. Only items the caller may see are searched.
+      tags: [items]
+      parameters:
+        - { name: q, in: query, required: true, description: 'Search text', schema: { type: string, minLength: 1, maxLength: 200 } }
+        - { name: project, in: query, description: 'Project id; omit to search every project the caller can see', schema: { type: string, format: uuid } }
+        - { name: status_category, in: query, schema: { type: string, enum: [backlog, todo, in_progress, done, cancelled] } }
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limit'
+      responses: { '200': { $ref: '#/components/responses/ItemSearchResults' }, '400': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } }
   /items/{itemId}:
     get: { operationId: getItem, x-meadowboard-mcp-tool: get_item, summary: 'Get an item with its links and attachments', tags: [items], parameters: [ { $ref: '#/components/parameters/itemId' } ], responses: { '200': { $ref: '#/components/responses/ItemDetail' }, '404': { $ref: '#/components/responses/Problem' } } }
   /items/{itemId}/comments:
@@ -4755,6 +4774,7 @@ components:
               links: { type: array, items: { $ref: '#/components/schemas/ItemLink' }, description: 'Links from and to the item that the caller may see' }
               attachments: { type: array, items: { $ref: '#/components/schemas/Attachment' } }
     ItemList: { description: 'Items, ordered by rank', content: { application/json: { schema: { type: object, required: [items, next_cursor], properties: { items: { type: array, items: { $ref: '#/components/schemas/Item' } }, next_cursor: { type: [string, 'null'] } } } } } }
+    ItemSearchResults: { description: 'Items ordered by relevance', content: { application/json: { schema: { type: object, required: [items, next_cursor], properties: { items: { type: array, items: { $ref: '#/components/schemas/Item' } }, next_cursor: { type: [string, 'null'] } } } } } }
     CommentList: { description: Comments, content: { application/json: { schema: { type: object, required: [comments, next_cursor], properties: { comments: { type: array, items: { $ref: '#/components/schemas/Comment' } }, next_cursor: { type: [string, 'null'] } } } } } }
     EventList: { description: Events in seq order, content: { application/json: { schema: { type: object, required: [events, next_after], properties: { events: { type: array, items: { $ref: '#/components/schemas/Event' } }, next_after: { type: integer, format: int64, description: 'Pass as after to continue' } } } } } }
     Timeline: { description: 'Events about the item, newest first', content: { application/json: { schema: { type: object, required: [events, next_cursor], properties: { events: { type: array, items: { $ref: '#/components/schemas/Event' } }, next_cursor: { type: [string, 'null'] } } } } } }
