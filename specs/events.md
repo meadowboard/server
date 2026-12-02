@@ -39,6 +39,8 @@ Consumers skip event types they do not know: new types are added in minor specs 
 | `project.updated` | project | `ProjectUpdatedPayload` |  |
 | `project.archived` | project | `ProjectArchivedPayload` |  |
 | `project.unarchived` | project | `ProjectUnarchivedPayload` |  |
+| `project.member_added` | project | `ProjectMemberAddedPayload` |  |
+| `project.member_removed` | project | `ProjectMemberRemovedPayload` |  |
 | `status.created` | status | `StatusCreatedPayload` |  |
 | `status.updated` | status | `StatusUpdatedPayload` |  |
 | `status.deleted` | status | `StatusDeletedPayload` | Items were moved to the replacement by earlier item.updated events. |
@@ -52,6 +54,8 @@ Consumers skip event types they do not know: new types are added in minor specs 
 | `item.updated` | item | `ItemUpdatedPayload` |  |
 | `item.deleted` | item | `ItemDeletedPayload` | Tombstone. Carries no content. |
 | `item.confidentiality_changed` | item | `ItemConfidentialityChangedPayload` |  |
+| `item.access_granted` | item | `ItemAccessGrantedPayload` | Visible to viewers with explicit access to the item. |
+| `item.access_revoked` | item | `ItemAccessRevokedPayload` | Visible to viewers with explicit access to the item. |
 | `item.link_added` | item | `ItemLinkAddedPayload` | The subject is the from item. |
 | `item.link_removed` | item | `ItemLinkRemovedPayload` | The subject is the from item. |
 | `comment.created` | comment | `CommentCreatedPayload` |  |
