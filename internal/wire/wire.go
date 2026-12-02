@@ -1,0 +1,142 @@
+// Package wire holds the JSON shapes of the public contract
+// (components.schemas in specs/openapi/v1.yaml) that the API responses and
+// event payloads share. Field names and nullability follow the spec.
+package wire
+
+import (
+	"time"
+
+	"github.com/meadowboard/server/internal/store"
+)
+
+// Project is the Project schema.
+type Project struct {
+	ID         string     `json:"id"`
+	Key        string     `json:"key"`
+	Name       string     `json:"name"`
+	Visibility string     `json:"visibility"`
+	ArchivedAt *time.Time `json:"archived_at"`
+	Version    int64      `json:"version"`
+	CreatedAt  time.Time  `json:"created_at"`
+	UpdatedAt  time.Time  `json:"updated_at"`
+}
+
+// FromProject converts a store project.
+func FromProject(p store.Project) Project {
+	return Project{ID: p.ID, Key: p.Key, Name: p.Name, Visibility: p.Visibility, ArchivedAt: p.ArchivedAt, Version: p.Version, CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt}
+}
+
+// Status is the Status schema.
+type Status struct {
+	ID        string  `json:"id"`
+	ProjectID string  `json:"project_id"`
+	NameKey   *string `json:"name_key"`
+	Name      *string `json:"name"`
+	Category  string  `json:"category"`
+	Position  int     `json:"position"`
+	Version   int64   `json:"version"`
+}
+
+// FromStatus converts a store status.
+func FromStatus(s store.Status) Status {
+	return Status{ID: s.ID, ProjectID: s.ProjectID, NameKey: s.NameKey, Name: s.Name, Category: s.Category, Position: s.Position, Version: s.Version}
+}
+
+// Label is the Label schema.
+type Label struct {
+	ID        string `json:"id"`
+	ProjectID string `json:"project_id"`
+	Name      string `json:"name"`
+	Color     string `json:"color"`
+	Version   int64  `json:"version"`
+}
+
+// FromLabel converts a store label.
+func FromLabel(l store.Label) Label {
+	return Label{ID: l.ID, ProjectID: l.ProjectID, Name: l.Name, Color: l.ColorToken, Version: l.Version}
+}
+
+// Cycle is the Cycle schema.
+type Cycle struct {
+	ID        string `json:"id"`
+	ProjectID string `json:"project_id"`
+	Name      string `json:"name"`
+	StartsOn  string `json:"starts_on"`
+	EndsOn    string `json:"ends_on"`
+	Version   int64  `json:"version"`
+}
+
+// FromCycle converts a store cycle.
+func FromCycle(c store.Cycle) Cycle {
+	return Cycle{ID: c.ID, ProjectID: c.ProjectID, Name: c.Name, StartsOn: c.StartsOn.Format(time.DateOnly), EndsOn: c.EndsOn.Format(time.DateOnly), Version: c.Version}
+}
+
+// Item is the Item schema. Optional references are null, not omitted.
+type Item struct {
+	ID               string     `json:"id"`
+	ProjectID        string     `json:"project_id"`
+	Number           int        `json:"number"`
+	Title            string     `json:"title"`
+	BodyMD           string     `json:"body_md"`
+	StatusID         string     `json:"status_id"`
+	Priority         int        `json:"priority"`
+	AssigneeActorID  *string    `json:"assignee_actor_id"`
+	CycleID          *string    `json:"cycle_id"`
+	ParentItemID     *string    `json:"parent_item_id"`
+	LabelIDs         []string   `json:"label_ids"`
+	Rank             string     `json:"rank"`
+	Confidential     bool       `json:"confidential"`
+	EmbargoUntil     *time.Time `json:"embargo_until"`
+	Version          int64      `json:"version"`
+	CreatedByActorID string     `json:"created_by_actor_id"`
+	CreatedAt        time.Time  `json:"created_at"`
+	UpdatedAt        time.Time  `json:"updated_at"`
+}
+
+// Nullable returns nil for an empty string.
+func Nullable(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
+}
+
+// FromItem converts a store item.
+func FromItem(it store.Item) Item {
+	labels := it.LabelIDs
+	if labels == nil {
+		labels = []string{}
+	}
+	return Item{
+		ID: it.ID, ProjectID: it.ProjectID, Number: it.Number, Title: it.Title, BodyMD: it.BodyMD, StatusID: it.StatusID,
+		Priority: it.Priority, AssigneeActorID: Nullable(it.AssigneeActorID), CycleID: Nullable(it.CycleID),
+		ParentItemID: Nullable(it.ParentItemID), LabelIDs: labels, Rank: it.Rank, Confidential: it.Confidential,
+		EmbargoUntil: it.EmbargoUntil, Version: it.Version, CreatedByActorID: it.CreatedBy, CreatedAt: it.CreatedAt, UpdatedAt: it.UpdatedAt,
+	}
+}
+
+// ItemLink is the ItemLink schema.
+type ItemLink struct {
+	FromItemID string `json:"from_item_id"`
+	ToItemID   string `json:"to_item_id"`
+	Kind       string `json:"kind"`
+}
+
+// Attachment is the Attachment schema.
+type Attachment struct {
+	ID               string    `json:"id"`
+	ItemID           string    `json:"item_id"`
+	URL              string    `json:"url"`
+	Name             string    `json:"name"`
+	MIMEType         *string   `json:"mime_type"`
+	PreviewURL       *string   `json:"preview_url"`
+	SourceAppActorID *string   `json:"source_app_actor_id"`
+	CreatedByActorID string    `json:"created_by_actor_id"`
+	CreatedAt        time.Time `json:"created_at"`
+}
+
+// FromAttachment converts a store attachment.
+func FromAttachment(a store.Attachment) Attachment {
+	return Attachment{ID: a.ID, ItemID: a.ItemID, URL: a.URL, Name: a.Name, MIMEType: a.MIMEType, PreviewURL: a.PreviewURL,
+		SourceAppActorID: a.SourceAppActorID, CreatedByActorID: a.CreatedBy, CreatedAt: a.CreatedAt}
+}

@@ -137,6 +137,7 @@ func assertProblem(t *testing.T, rec *httptest.ResponseRecorder, status int, rea
 		t.Fatalf("body is not JSON: %v", err)
 	}
 	want := Problem{Type: problemTypeBase + reason, Title: "msg:" + reason, Status: status, ReasonKey: reason}
+	p.Detail = "" // callers that care check it themselves
 	if p != want {
 		t.Fatalf("problem = %+v, want %+v", p, want)
 	}

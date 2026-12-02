@@ -1,0 +1,64 @@
+package api
+
+import (
+	"encoding/json"
+	"net/http"
+	"strings"
+
+	"github.com/meadowboard/server/internal/mutate"
+	"github.com/meadowboard/server/internal/spec"
+)
+
+const maxMutationBytes = 1 << 20
+
+type mutationResultJSON struct {
+	Status     string          `json:"status"`
+	Seq        int64           `json:"seq,omitempty"`
+	ProposalID string          `json:"proposal_id,omitempty"`
+	Current    json.RawMessage `json:"current,omitempty"`
+}
+
+// submitMutation is POST /v1/mutations. Applied, proposed and conflicting
+// mutations answer 200 with a MutationResult; rejections answer with a
+// problem whose reason_key says why (specs/mutations/README.md).
+func (a *API) submitMutation(w http.ResponseWriter, r *http.Request) {
+	if !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
+		writeProblem(w, r, a.opts.Messages, http.StatusUnsupportedMediaType, "problem.bad_request")
+		return
+	}
+	var req mutate.Request
+	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxMutationBytes))
+	if err := dec.Decode(&req); err != nil {
+		writeProblem(w, r, a.opts.Messages, http.StatusBadRequest, "problem.bad_request")
+		return
+	}
+	if !isUUID(req.ClientMutationID) {
+		writeProblemDetail(w, r, a.opts.Messages, http.StatusBadRequest, "mutation.args_invalid", "/client_mutation_id")
+		return
+	}
+	if len(req.Args) == 0 {
+		writeProblemDetail(w, r, a.opts.Messages, http.StatusBadRequest, "mutation.args_invalid", "/args")
+		return
+	}
+	catalog, err := spec.Mutations()
+	if err != nil {
+		a.internalError(w, r, "load mutation catalogue", err)
+		return
+	}
+	p, _ := PrincipalFrom(r.Context())
+	ws, _ := WorkspaceFrom(r.Context())
+	ex := mutate.Executor{DB: ws.DB, Clock: a.opts.Clock, IDs: a.opts.IDs, Catalog: catalog, Handlers: mutate.Handlers()}
+	res, err := ex.Submit(r.Context(), mutate.Caller{Actor: p.Actor, Viewer: p.Viewer(a.opts.Clock.Now())}, req)
+	if err != nil && r.Context().Err() != nil {
+		return // the client went away
+	}
+	if err != nil {
+		a.internalError(w, r, "submit mutation", err)
+		return
+	}
+	if res.Status == "rejected" {
+		writeProblemDetail(w, r, a.opts.Messages, res.HTTPStatus, res.ReasonKey, res.Detail)
+		return
+	}
+	writeJSON(w, http.StatusOK, mutationResultJSON{Status: res.Status, Seq: res.Seq, ProposalID: res.ProposalID, Current: res.Current})
+}

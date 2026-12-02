@@ -1,0 +1,215 @@
+package api
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"github.com/meadowboard/server/internal/spec"
+	"github.com/meadowboard/server/internal/store"
+)
+
+func (e *testEnv) mutate(t *testing.T, token string, body any) *httptest.ResponseRecorder {
+	t.Helper()
+	raw, err := json.Marshal(body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest(http.MethodPost, "/v1/mutations", bytes.NewReader(raw))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Authorization", "Bearer "+token)
+	rec := httptest.NewRecorder()
+	e.api.ServeHTTP(rec, req)
+	return rec
+}
+
+// mutationID returns a distinct valid client_mutation_id for n.
+func mutationID(n int) string { return fmt.Sprintf("0193a5e0-0000-7000-8000-%012x", 0xf00000+n) }
+
+func createProjectBody(id int, projectID, key string) map[string]any {
+	return map[string]any{
+		"client_mutation_id": mutationID(id), "name": "createProject", "version": 1,
+		"args": map[string]any{"project_id": projectID, "key": key, "name": "  Website  "},
+	}
+}
+
+const newProject = "0193a5e0-0000-7000-8000-00000000f001"
+
+func decodeResult(t *testing.T, rec *httptest.ResponseRecorder) mutationResultJSON {
+	t.Helper()
+	var res mutationResultJSON
+	if rec.Code != http.StatusOK || json.Unmarshal(rec.Body.Bytes(), &res) != nil {
+		t.Fatalf("status %d, body %s", rec.Code, rec.Body)
+	}
+	return res
+}
+
+func TestCreateProject_AppliesOnceAndRecordsAnEvent(t *testing.T) {
+	env := newTestEnv(t)
+	token := env.issue(t, testHumanID, "", "projects:write", "projects:read")
+	body := createProjectBody(1, newProject, "WEB")
+	body["evidence"] = map[string]any{"links": []any{map[string]any{"url": "https://example.com/plan"}}}
+
+	res := decodeResult(t, env.mutate(t, token, body))
+	if res.Status != "applied" || res.Seq == 0 {
+		t.Fatalf("result = %+v", res)
+	}
+	// Resending returns the original result and changes nothing.
+	if again := decodeResult(t, env.mutate(t, token, body)); again.Status != res.Status || again.Seq != res.Seq {
+		t.Fatalf("resend = %+v, want %+v", again, res)
+	}
+
+	rec := env.get("/v1/projects/"+newProject, "Bearer "+token)
+	var detail projectDetailJSON
+	if err := json.Unmarshal(rec.Body.Bytes(), &detail); err != nil || rec.Code != http.StatusOK {
+		t.Fatalf("get project = %d %s", rec.Code, rec.Body)
+	}
+	if detail.Project.Name != "Website" || detail.Project.Visibility != "workspace" || len(detail.Statuses) != 5 || *detail.Statuses[0].NameKey != "status.backlog" {
+		t.Fatalf("project = %+v", detail)
+	}
+
+	events, err := env.db.EventsAfter(context.Background(), 0, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var created []store.Event
+	for _, e := range events {
+		if e.Type == "project.created" {
+			created = append(created, e)
+		}
+	}
+	if len(created) != 1 || created[0].Seq != res.Seq || created[0].Mutation == nil || created[0].Mutation.ClientMutationID != mutationID(1) || created[0].OnBehalfOfID != testHumanID {
+		t.Fatalf("project.created events = %+v", created)
+	}
+	catalog, _ := spec.Mutations()
+	if err := catalog.ValidateEventPayload("project.created", created[0].Payload); err != nil {
+		t.Fatalf("payload %s does not match the spec: %v", created[0].Payload, err)
+	}
+}
+
+func TestCreateProject_PrivateProjectStartsWithItsCreators(t *testing.T) {
+	env := newTestEnv(t)
+	env.withAgentClient(t)
+	env.setAutonomy(t, "auto")
+	token := env.issue(t, testAgentID, testHumanID, "projects:write", "projects:read")
+	body := createProjectBody(1, newProject, "SEC")
+	body["args"].(map[string]any)["visibility"] = "private"
+	decodeResult(t, env.mutate(t, token, body))
+
+	// The owner sees it through membership, even as a guest.
+	env.api.opts.Directory.(fakeDirectory)["role:"+testHumanAccount] = store.WorkspaceBySlug{Status: "guest"}
+	if rec := env.get("/v1/projects/"+newProject, "Bearer "+token); rec.Code != http.StatusOK {
+		t.Fatalf("get private project = %d %s", rec.Code, rec.Body)
+	}
+}
+
+func (e *testEnv) setAutonomy(t *testing.T, level string) {
+	t.Helper()
+	if err := e.db.InTx(context.Background(), func(tx *store.Tx) error {
+		return tx.SetAgentAutonomy(context.Background(), testAgentID, level)
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestSubmitMutation_Rejections(t *testing.T) {
+	env := newTestEnv(t)
+	env.withAgentClient(t)
+	human := env.issue(t, testHumanID, "", "projects:write")
+	itemWriter := env.issue(t, testHumanID, "", "items:write")
+	noScope := env.issue(t, testHumanID, "", "projects:read")
+	agent := env.issue(t, testAgentID, testHumanID, "projects:write")
+	decodeResult(t, env.mutate(t, human, createProjectBody(1, newProject, "WEB")))
+
+	with := func(id int, change func(map[string]any)) map[string]any {
+		b := createProjectBody(id, "0193a5e0-0000-7000-8000-00000000f002", "APP")
+		change(b)
+		return b
+	}
+	args := func(b map[string]any) map[string]any { return b["args"].(map[string]any) }
+	tests := []struct {
+		name   string
+		token  string
+		body   map[string]any
+		status int
+		reason string
+		detail string
+	}{
+		{"key taken", human, createProjectBody(10, "0193a5e0-0000-7000-8000-00000000f003", "WEB"), 422, "project.key_taken", ""},
+		{"project id taken", human, createProjectBody(11, newProject, "NEW"), 400, "mutation.id_conflict", "/project_id"},
+		{"client mutation id of another actor", agent, createProjectBody(1, newProject, "WEB"), 400, "mutation.id_conflict", ""},
+		{"missing arg", human, with(12, func(b map[string]any) { delete(args(b), "key") }), 400, "mutation.args_invalid", "/key"},
+		{"blank name", human, with(13, func(b map[string]any) { args(b)["name"] = " \t " }), 400, "mutation.args_invalid", "/name"},
+		{"unknown arg", human, with(14, func(b map[string]any) { args(b)["owner"] = "me" }), 400, "mutation.args_invalid", "/owner"},
+		{"invalid evidence", human, with(15, func(b map[string]any) {
+			b["evidence"] = map[string]any{"commits": []any{map[string]any{"sha": "nope"}}}
+		}), 400, "mutation.args_invalid", "/evidence/commits/0/sha"},
+		{"unknown mutation", human, with(16, func(b map[string]any) { b["name"] = "dropProject" }), 400, "mutation.unknown", ""},
+		{"unsupported version", human, with(17, func(b map[string]any) { b["version"] = 99 }), 400, "mutation.version_unsupported", ""},
+		{"scope missing", noScope, with(18, func(map[string]any) {}), 403, "permission.scope_missing", ""},
+		{"agent below auto", agent, with(19, func(map[string]any) {}), 403, "permission.denied", ""},
+		{"human-only mutation from an agent", agent, map[string]any{"client_mutation_id": mutationID(20), "name": "createAgent", "version": 1, "args": map[string]any{}}, 403, "permission.denied", ""},
+		{"not implemented yet", itemWriter, map[string]any{"client_mutation_id": mutationID(21), "name": "setStatus", "version": 1, "args": map[string]any{}}, 501, "mutation.not_implemented", ""},
+		{"no client mutation id", human, with(0, func(b map[string]any) { delete(b, "client_mutation_id") }), 400, "mutation.args_invalid", "/client_mutation_id"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			for attempt := range 2 { // a resend gets the same answer
+				rec := env.mutate(t, tt.token, tt.body)
+				assertProblem(t, rec, tt.status, tt.reason)
+				var p Problem
+				_ = json.Unmarshal(rec.Body.Bytes(), &p)
+				if p.Detail != tt.detail {
+					t.Fatalf("attempt %d: detail = %q, want %q", attempt, p.Detail, tt.detail)
+				}
+			}
+		})
+	}
+}
+
+func TestCreateProject_GuestsAreDenied(t *testing.T) {
+	env := newTestEnv(t)
+	env.api.opts.Directory.(fakeDirectory)["role:"+testHumanAccount] = store.WorkspaceBySlug{Status: "guest"}
+	token := env.issue(t, testHumanID, "", "projects:write")
+	assertProblem(t, env.mutate(t, token, createProjectBody(1, newProject, "WEB")), 403, "permission.denied")
+}
+
+func TestSubmitMutation_ConcurrentResendsApplyOnce(t *testing.T) {
+	env := newTestEnv(t)
+	token := env.issue(t, testHumanID, "", "projects:write")
+	body := createProjectBody(1, newProject, "WEB")
+
+	results := make(chan *httptest.ResponseRecorder, 5)
+	for range 5 {
+		go func() { results <- env.mutate(t, token, body) }()
+	}
+	var seqs []int64
+	for range 5 {
+		rec := <-results
+		var res mutationResultJSON
+		_ = json.Unmarshal(rec.Body.Bytes(), &res)
+		if rec.Code != http.StatusOK || res.Status != "applied" {
+			t.Fatalf("status %d, body %s", rec.Code, rec.Body)
+		}
+		seqs = append(seqs, res.Seq)
+	}
+	for _, s := range seqs {
+		if s != seqs[0] {
+			t.Fatalf("seqs = %v, want all equal", seqs)
+		}
+	}
+	events, _ := env.db.EventsAfter(context.Background(), 0, 100)
+	n := 0
+	for _, e := range events {
+		if e.Type == "project.created" {
+			n++
+		}
+	}
+	if n != 1 {
+		t.Fatalf("%d project.created events, want 1", n)
+	}
+}
