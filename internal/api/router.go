@@ -4,6 +4,8 @@ import (
 	"log/slog"
 	"net/http"
 	"runtime/debug"
+
+	"github.com/meadowboard/server/internal/domain"
 )
 
 // Options are the dependencies of the public API.
@@ -13,6 +15,7 @@ type Options struct {
 	Directory WorkspaceDirectory
 	Pools     WorkspacePools
 	Log       *slog.Logger
+	Clock     domain.Clock
 }
 
 // API is the public /v1 HTTP API.
@@ -28,6 +31,7 @@ func New(opts Options) *API {
 	a.mux.HandleFunc("/v1/", func(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, r, opts.Messages, http.StatusNotFound, "problem.not_found")
 	})
+	a.HandleAuthenticated("GET /v1/me", http.HandlerFunc(a.getMe))
 	return a
 }
 

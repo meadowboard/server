@@ -101,7 +101,16 @@ paths:
         '404': { $ref: '#/components/responses/Problem' }
 
   /me:
-    get: { operationId: getMe, summary: 'Get the current actor', tags: [auth], responses: { '200': { description: 'Current actor, locale and time zone' } } }
+    get:
+      operationId: getMe
+      summary: Get the current actor
+      description: |
+        The actor the request's credentials belong to, the actor it acts on
+        behalf of (omitted when it acts for itself) and the scopes it was granted.
+      tags: [auth]
+      responses:
+        '200': { description: Current actor, content: { application/json: { schema: { $ref: '#/components/schemas/Me' } } } }
+        '401': { $ref: '#/components/responses/Problem' }
 
 webhooks:
   event:
@@ -162,6 +171,13 @@ components:
         id: { type: string, format: uuid }
         kind: { type: string, enum: [human, agent, app] }
         display_name: { type: string }
+    Me:
+      type: object
+      required: [actor, scopes]
+      properties:
+        actor: { $ref: '#/components/schemas/Actor' }
+        on_behalf_of: { $ref: '#/components/schemas/Actor' }
+        scopes: { type: array, items: { type: string } }
     Item:
       type: object
       required: [id, project_id, number, title, status_id, version]
