@@ -1,0 +1,69 @@
+version: "2"
+
+linters:
+  enable:
+    - depguard
+    - forbidigo
+    - errorlint
+    - gosec
+    - misspell
+    - nolintlint
+    - unconvert
+  settings:
+    depguard:
+      rules:
+        # The MCP server may reach the system only through the public API
+        # client. The most specific match wins, so internal/apiclient stays
+        # allowed while every other internal package is denied.
+        mcp-public-api-only:
+          list-mode: lax
+          files:
+            - "**/internal/mcp/**"
+          allow:
+            - github.com/meadowboard/server/internal/apiclient
+          deny:
+            - pkg: github.com/meadowboard/server/internal
+              desc: internal/mcp may only use internal/apiclient (the public API client)
+        # Domain logic stays pure: no database, network or randomness.
+        domain-pure:
+          files:
+            - "**/internal/domain/**"
+          deny:
+            - pkg: database/sql
+              desc: internal/domain must not touch the database
+            - pkg: github.com/jackc/pgx
+              desc: internal/domain must not touch the database
+            - pkg: net/http
+              desc: internal/domain must not do HTTP
+            - pkg: math/rand
+              desc: inject randomness into internal/domain
+            - pkg: crypto/rand
+              desc: inject randomness into internal/domain
+            - pkg: github.com/meadowboard/server/internal/store
+              desc: internal/domain must not depend on storage
+        # All database access goes through internal/store.
+        sql-in-store-only:
+          files:
+            - "$all"
+            - "!**/internal/store/**"
+          deny:
+            - pkg: database/sql
+              desc: database access belongs in internal/store
+            - pkg: github.com/jackc/pgx
+              desc: database access belongs in internal/store
+    forbidigo:
+      forbid:
+        - pattern: ^time\.Now$
+          msg: inject a clock into internal/domain instead of calling time.Now
+      analyze-types: true
+  exclusions:
+    rules:
+      # forbidigo only guards the domain package.
+      - path-except: internal/domain/
+        linters:
+          - forbidigo
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
