@@ -32,7 +32,7 @@ Status: draft for maintainer review. The JSON Schema will live in `specs/manifes
 
 ## Rules
 
-- **Scopes** are least-privilege and shown to the admin at install time. Initial scopes: `items:read`, `items:write`, `items:propose`, `comments:read`, `comments:write`, `attachments:write`, `projects:read`, `members:read`, `confidential:read` (needs an explicit admin grant).
+- **Scopes** are least-privilege and shown to the admin at install time. Initial scopes: `items:read`, `items:write`, `items:propose`, `comments:read`, `comments:write`, `attachments:write`, `projects:read`, `projects:write`, `members:read`, `confidential:read` (needs an explicit admin grant).
 - **Declarative UI** endpoints return a JSON tree from the Meadowboard component set (card, field, text, list, button, link, badge, divider). The host renders it, validates it against the schema, and drops anything unknown.
 - **Iframe UI** runs with `sandbox="allow-scripts allow-forms allow-popups"` and talks only through the postMessage bridge (`@meadowboard/app-bridge`). The bridge enforces origin and scopes and exposes theme tokens and locale.
 - **Attachment source:** the picker returns `{ url, name, mime_type, preview_url? }`. The core stores the link only.

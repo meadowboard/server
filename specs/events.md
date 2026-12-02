@@ -32,7 +32,10 @@ Rules:
 
 | Type | Subject | Notes |
 |---|---|---|
-| `project.created` / `.updated` / `.archived` | project | |
+| `project.created` / `.updated` / `.archived` / `.unarchived` | project | `project.created` includes the default statuses |
+| `status.created` / `.updated` / `.deleted` | status | subject carries `project_id` |
+| `label.created` / `.updated` / `.deleted` | label | `label.deleted` implies removal from every item |
+| `cycle.created` / `.updated` / `.deleted` | cycle | `cycle.deleted` implies clearing it on every item |
 | `item.created` | item | full snapshot in payload |
 | `item.updated` | item | field-level changes |
 | `item.deleted` | item | tombstone, no content |

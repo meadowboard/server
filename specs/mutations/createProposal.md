@@ -14,7 +14,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 
 ## Permissions
 
-Scopes: `items:propose`. The actor must also be allowed to see every item the args name; an item it may not see is reported as not found.
+Scopes: `items:propose`. The actor must also be allowed to see every entity the args name; one it may not see is reported as not found.
 
 ## Validation
 

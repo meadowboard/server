@@ -153,6 +153,7 @@ components:
             comments:write: Write comments
             attachments:write: Add attachment links
             projects:read: Read projects
+            projects:write: Create and change projects, statuses, labels and cycles
             members:read: Read members
             confidential:read: Read confidential items (explicit admin grant)
     session:
@@ -210,12 +211,26 @@ components:
       - linkItems
       - unlinkItems
       - moveItem
+      - deleteItem
       - addComment
       - editComment
       - deleteComment
       - addAttachment
       - removeAttachment
       - setConfidential
+      - createProject
+      - updateProject
+      - archiveProject
+      - unarchiveProject
+      - createStatus
+      - updateStatus
+      - deleteStatus
+      - createLabel
+      - updateLabel
+      - deleteLabel
+      - createCycle
+      - updateCycle
+      - deleteCycle
       - createProposal
       - approveProposal
       - rejectProposal
@@ -471,6 +486,17 @@ components:
           format: uuid
           description: Place the item directly after this item of the target project, or null to place it first. Omit to keep the position (within a project) or to place it last (when moving to another project).
       minProperties: 2
+    DeleteItemArgs:
+      type: object
+      description: Delete an item. See specs/mutations/deleteItem.md.
+      additionalProperties: false
+      required:
+      - item_id
+      properties:
+        item_id:
+          type: string
+          format: uuid
+          description: The item.
     AddCommentArgs:
       type: object
       description: Add a comment to an item. See specs/mutations/addComment.md.
@@ -590,6 +616,323 @@ components:
           - 'null'
           format: date-time
           description: Hide the item until this time, or null for no embargo.
+    CreateProjectArgs:
+      type: object
+      description: Create a project with the default statuses. See specs/mutations/createProject.md.
+      additionalProperties: false
+      required:
+      - project_id
+      - key
+      - name
+      properties:
+        project_id:
+          type: string
+          format: uuid
+          description: Id of the new project, a client-generated UUIDv7.
+        key:
+          type: string
+          pattern: ^[A-Z][A-Z0-9]{1,9}$
+          description: 'Short project key used in item references such as `MDW-12`: 2–10 upper-case letters or digits, starting with a letter. Unique in the workspace.'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        visibility:
+          type: string
+          enum:
+          - workspace
+          - private
+          - public
+          description: '`workspace`: every member. `private`: members added to the project. `public`: also readable without signing in.'
+          default: workspace
+    UpdateProjectArgs:
+      type: object
+      description: Rename a project or change its visibility. See specs/mutations/updateProject.md.
+      additionalProperties: false
+      required:
+      - project_id
+      - fields
+      properties:
+        project_id:
+          type: string
+          format: uuid
+          description: The project.
+        fields:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          description: Only the fields to change.
+          properties:
+            name:
+              type: string
+              minLength: 1
+              maxLength: 200
+            visibility:
+              type: string
+              enum:
+              - workspace
+              - private
+              - public
+              description: '`workspace`: every member. `private`: members added to the project. `public`: also readable without signing in.'
+    ArchiveProjectArgs:
+      type: object
+      description: Archive a project. See specs/mutations/archiveProject.md.
+      additionalProperties: false
+      required:
+      - project_id
+      properties:
+        project_id:
+          type: string
+          format: uuid
+          description: The project.
+    UnarchiveProjectArgs:
+      type: object
+      description: Restore an archived project. See specs/mutations/unarchiveProject.md.
+      additionalProperties: false
+      required:
+      - project_id
+      properties:
+        project_id:
+          type: string
+          format: uuid
+          description: The project.
+    CreateStatusArgs:
+      type: object
+      description: Add a status to a project's workflow. See specs/mutations/createStatus.md.
+      additionalProperties: false
+      required:
+      - status_id
+      - project_id
+      - name
+      - category
+      properties:
+        status_id:
+          type: string
+          format: uuid
+          description: Id of the new status, a client-generated UUIDv7.
+        project_id:
+          type: string
+          format: uuid
+          description: The project.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        category:
+          type: string
+          enum:
+          - backlog
+          - todo
+          - in_progress
+          - done
+          - cancelled
+        after_status_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: 'Place it after this status of the project, or null to place it first. Default: last.'
+    UpdateStatusArgs:
+      type: object
+      description: Rename, recategorise or reorder a status. See specs/mutations/updateStatus.md.
+      additionalProperties: false
+      required:
+      - status_id
+      - fields
+      properties:
+        status_id:
+          type: string
+          format: uuid
+          description: The status.
+        fields:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          description: Only the fields to change.
+          properties:
+            name:
+              type: string
+              minLength: 1
+              maxLength: 100
+              description: A custom name. It replaces the translated default name for every locale.
+            category:
+              type: string
+              enum:
+              - backlog
+              - todo
+              - in_progress
+              - done
+              - cancelled
+            after_status_id:
+              type:
+              - string
+              - 'null'
+              format: uuid
+              description: Move it after this status of the project, or null to move it first.
+    DeleteStatusArgs:
+      type: object
+      description: Delete a status and move its items to another one. See specs/mutations/deleteStatus.md.
+      additionalProperties: false
+      required:
+      - status_id
+      properties:
+        status_id:
+          type: string
+          format: uuid
+          description: The status to delete.
+        replacement_status_id:
+          type: string
+          format: uuid
+          description: 'Status of the same project that its items move to. Default: the first other status of the same category.'
+    CreateLabelArgs:
+      type: object
+      description: Create a label in a project. See specs/mutations/createLabel.md.
+      additionalProperties: false
+      required:
+      - label_id
+      - project_id
+      - name
+      - color
+      properties:
+        label_id:
+          type: string
+          format: uuid
+          description: Id of the new label, a client-generated UUIDv7.
+        project_id:
+          type: string
+          format: uuid
+          description: The project.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+        color:
+          type: string
+          enum:
+          - gray
+          - red
+          - orange
+          - yellow
+          - green
+          - teal
+          - blue
+          - purple
+          - pink
+          description: Colour token. Clients map it to theme colours that meet the contrast rules.
+    UpdateLabelArgs:
+      type: object
+      description: Rename or recolour a label. See specs/mutations/updateLabel.md.
+      additionalProperties: false
+      required:
+      - label_id
+      - fields
+      properties:
+        label_id:
+          type: string
+          format: uuid
+          description: The label.
+        fields:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          description: Only the fields to change.
+          properties:
+            name:
+              type: string
+              minLength: 1
+              maxLength: 50
+            color:
+              type: string
+              enum:
+              - gray
+              - red
+              - orange
+              - yellow
+              - green
+              - teal
+              - blue
+              - purple
+              - pink
+              description: Colour token. Clients map it to theme colours that meet the contrast rules.
+    DeleteLabelArgs:
+      type: object
+      description: Delete a label and remove it from every item. See specs/mutations/deleteLabel.md.
+      additionalProperties: false
+      required:
+      - label_id
+      properties:
+        label_id:
+          type: string
+          format: uuid
+          description: The label.
+    CreateCycleArgs:
+      type: object
+      description: Create a cycle (time box) in a project. See specs/mutations/createCycle.md.
+      additionalProperties: false
+      required:
+      - cycle_id
+      - project_id
+      - name
+      - starts_on
+      - ends_on
+      properties:
+        cycle_id:
+          type: string
+          format: uuid
+          description: Id of the new cycle, a client-generated UUIDv7.
+        project_id:
+          type: string
+          format: uuid
+          description: The project.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        starts_on:
+          type: string
+          format: date
+        ends_on:
+          type: string
+          format: date
+    UpdateCycleArgs:
+      type: object
+      description: Rename a cycle or change its dates. See specs/mutations/updateCycle.md.
+      additionalProperties: false
+      required:
+      - cycle_id
+      - fields
+      properties:
+        cycle_id:
+          type: string
+          format: uuid
+          description: The cycle.
+        fields:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          description: Only the fields to change.
+          properties:
+            name:
+              type: string
+              minLength: 1
+              maxLength: 100
+            starts_on:
+              type: string
+              format: date
+            ends_on:
+              type: string
+              format: date
+    DeleteCycleArgs:
+      type: object
+      description: Delete a cycle and take its items out of it. See specs/mutations/deleteCycle.md.
+      additionalProperties: false
+      required:
+      - cycle_id
+      properties:
+        cycle_id:
+          type: string
+          format: uuid
+          description: The cycle.
     CreateProposalArgs:
       type: object
       description: Propose a mutation for human review instead of applying it. See specs/mutations/createProposal.md.
@@ -862,6 +1205,31 @@ components:
         events:
         - item.updated
         commutative: false
+    DeleteItemMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - deleteItem
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/DeleteItemArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'items:write'
+        events:
+        - item.deleted
+        commutative: false
     AddCommentMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1013,6 +1381,328 @@ components:
         events:
         - item.confidentiality_changed
         commutative: false
+    CreateProjectMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - createProject
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/CreateProjectArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - project.created
+    UpdateProjectMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - updateProject
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/UpdateProjectArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - project.updated
+        commutative: false
+    ArchiveProjectMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - archiveProject
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/ArchiveProjectArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - project.archived
+        commutative: true
+    UnarchiveProjectMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - unarchiveProject
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/UnarchiveProjectArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - project.unarchived
+        commutative: true
+    CreateStatusMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - createStatus
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/CreateStatusArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - status.created
+    UpdateStatusMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - updateStatus
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/UpdateStatusArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - status.updated
+        commutative: false
+    DeleteStatusMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - deleteStatus
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/DeleteStatusArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - status.deleted
+        - item.updated
+        commutative: false
+    CreateLabelMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - createLabel
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/CreateLabelArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - label.created
+    UpdateLabelMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - updateLabel
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/UpdateLabelArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - label.updated
+        commutative: false
+    DeleteLabelMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - deleteLabel
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/DeleteLabelArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - label.deleted
+        commutative: true
+    CreateCycleMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - createCycle
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/CreateCycleArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - cycle.created
+    UpdateCycleMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - updateCycle
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/UpdateCycleArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - cycle.updated
+        commutative: false
+    DeleteCycleMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - deleteCycle
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/DeleteCycleArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - cycle.deleted
+        commutative: true
     CreateProposalMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1230,6 +1920,7 @@ components:
           - linkItems
           - unlinkItems
           - moveItem
+          - deleteItem
           - addComment
           - editComment
           - deleteComment
@@ -1255,12 +1946,26 @@ components:
       - $ref: '#/components/schemas/LinkItemsMutation'
       - $ref: '#/components/schemas/UnlinkItemsMutation'
       - $ref: '#/components/schemas/MoveItemMutation'
+      - $ref: '#/components/schemas/DeleteItemMutation'
       - $ref: '#/components/schemas/AddCommentMutation'
       - $ref: '#/components/schemas/EditCommentMutation'
       - $ref: '#/components/schemas/DeleteCommentMutation'
       - $ref: '#/components/schemas/AddAttachmentMutation'
       - $ref: '#/components/schemas/RemoveAttachmentMutation'
       - $ref: '#/components/schemas/SetConfidentialMutation'
+      - $ref: '#/components/schemas/CreateProjectMutation'
+      - $ref: '#/components/schemas/UpdateProjectMutation'
+      - $ref: '#/components/schemas/ArchiveProjectMutation'
+      - $ref: '#/components/schemas/UnarchiveProjectMutation'
+      - $ref: '#/components/schemas/CreateStatusMutation'
+      - $ref: '#/components/schemas/UpdateStatusMutation'
+      - $ref: '#/components/schemas/DeleteStatusMutation'
+      - $ref: '#/components/schemas/CreateLabelMutation'
+      - $ref: '#/components/schemas/UpdateLabelMutation'
+      - $ref: '#/components/schemas/DeleteLabelMutation'
+      - $ref: '#/components/schemas/CreateCycleMutation'
+      - $ref: '#/components/schemas/UpdateCycleMutation'
+      - $ref: '#/components/schemas/DeleteCycleMutation'
       - $ref: '#/components/schemas/CreateProposalMutation'
       - $ref: '#/components/schemas/ApproveProposalMutation'
       - $ref: '#/components/schemas/RejectProposalMutation'
@@ -1276,12 +1981,26 @@ components:
           linkItems: '#/components/schemas/LinkItemsMutation'
           unlinkItems: '#/components/schemas/UnlinkItemsMutation'
           moveItem: '#/components/schemas/MoveItemMutation'
+          deleteItem: '#/components/schemas/DeleteItemMutation'
           addComment: '#/components/schemas/AddCommentMutation'
           editComment: '#/components/schemas/EditCommentMutation'
           deleteComment: '#/components/schemas/DeleteCommentMutation'
           addAttachment: '#/components/schemas/AddAttachmentMutation'
           removeAttachment: '#/components/schemas/RemoveAttachmentMutation'
           setConfidential: '#/components/schemas/SetConfidentialMutation'
+          createProject: '#/components/schemas/CreateProjectMutation'
+          updateProject: '#/components/schemas/UpdateProjectMutation'
+          archiveProject: '#/components/schemas/ArchiveProjectMutation'
+          unarchiveProject: '#/components/schemas/UnarchiveProjectMutation'
+          createStatus: '#/components/schemas/CreateStatusMutation'
+          updateStatus: '#/components/schemas/UpdateStatusMutation'
+          deleteStatus: '#/components/schemas/DeleteStatusMutation'
+          createLabel: '#/components/schemas/CreateLabelMutation'
+          updateLabel: '#/components/schemas/UpdateLabelMutation'
+          deleteLabel: '#/components/schemas/DeleteLabelMutation'
+          createCycle: '#/components/schemas/CreateCycleMutation'
+          updateCycle: '#/components/schemas/UpdateCycleMutation'
+          deleteCycle: '#/components/schemas/DeleteCycleMutation'
           createProposal: '#/components/schemas/CreateProposalMutation'
           approveProposal: '#/components/schemas/ApproveProposalMutation'
           rejectProposal: '#/components/schemas/RejectProposalMutation'
