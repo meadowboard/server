@@ -23,6 +23,7 @@ The server reads its settings from environment variables.
 | `MB_BASE_DOMAIN` | (none) | Requests to `<slug>.<MB_BASE_DOMAIN>` go to the workspace with that slug. |
 | `MB_RATE_LIMIT_REQUESTS` | `1200` | Requests per minute per actor (`specs/api-conventions.md`). `0` disables the limit. |
 | `MB_RATE_LIMIT_MUTATIONS` | `300` | Mutations per minute per actor. `0` disables the limit. |
+| `MB_SYNC_REPLAY_DAYS` | `30` | How many days of events the sync feed replays before a client must load a new snapshot (`specs/events.md`). At least 1. |
 | `MB_DEFAULT_WORKSPACE` | (none) | Slug of the workspace for requests whose host is not under `MB_BASE_DOMAIN`, for example a self-hosted install with one workspace. |
 
 A workspace's `db_dsn_ref` names where its connection string comes from. The only form so far is `env:<VARIABLE>`, which reads the connection string from that environment variable.

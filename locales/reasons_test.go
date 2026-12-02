@@ -18,6 +18,7 @@ var commonReasons = []string{
 	"mutation.version_unsupported",
 	"mutation.args_invalid",
 	"mutation.id_conflict",
+	"mutation.too_old",
 	"permission.scope_missing",
 	"permission.denied",
 	"project.archived",

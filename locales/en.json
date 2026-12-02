@@ -17,6 +17,7 @@
   "mutation.version_unsupported": "This app is too old for the server. Update it and try again.",
   "mutation.args_invalid": "Some of the values aren't valid.",
   "mutation.id_conflict": "This change conflicts with something that already exists. Try again.",
+  "mutation.too_old": "This change was made too long ago to be applied. Make it again.",
   "permission.denied": "You don't have permission to do this.",
   "actor.not_found": "This person, agent or app doesn't exist or is disabled.",
   "agent.grant_not_allowed": "Only workspace owners and admins can give an agent full autonomy, access to confidential items, or another owner.",
