@@ -1,0 +1,42 @@
+# setConfidential (version 1)
+
+Make an item confidential or embargoed, or lift it.
+
+Status: draft for maintainer review. Shared rules are in [`README.md`](README.md). The args schema is `SetConfidentialArgs` in `specs/openapi/v1.yaml`.
+
+## Args
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `item_id` | string (uuid) | yes | The item. |
+| `confidential` | boolean | yes |  |
+| `embargo_until` | string \| null (date-time) | yes | Hide the item until this time, or null for no embargo. |
+
+## Permissions
+
+Scopes: `items:write`, `confidential:read`. The actor must also be allowed to see every item the args name; an item it may not see is reported as not found.
+
+Actors with `items:propose` only, and agents or apps below the autonomy level for this mutation, get a proposal (`proposed`) instead.
+
+## Validation
+
+Besides the [common reasons](README.md#rejections), the server rejects with:
+
+| `reason_key` | When |
+|---|---|
+| `item.not_found` | The item does not exist or the actor cannot see it. |
+| `item.confidential_not_allowed` | Human actors need the member role or higher. |
+
+## Effects
+
+Events: `item.confidentiality_changed`.
+
+Recipients that lose access get `access.revoked` and purge the item (see `specs/mutations-and-sync.md`). Recipients that gain access receive the item through `item.confidentiality_changed`.
+
+## Concurrency
+
+Conflicts if `confidential` or `embargo_until` changed after `base.item_version`.
+
+## Optimistic client effect
+
+Set `confidential` and `embargo_until`. The item stays in the local store: the actor has `confidential:read`.
