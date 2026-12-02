@@ -42,6 +42,7 @@ Rules:
 | `attachment.added` / `.removed` | attachment | link only |
 | `proposal.created` / `.approved` / `.rejected` / `.conflict` | proposal | carries evidence and mutation |
 | `actor.created` / `.disabled` | actor | humans, agents, apps |
+| `token.issued` / `.revoked` | actor | the token's actor; payload has `token_id`, `scopes` and `expires_at`, never the token. Visible to admins only |
 | `app.installed` / `.scopes_changed` / `.uninstalled` | app | |
 | `app.webhook_secret_rotated` | app | never contains a secret, see `specs/webhooks.md` |
 | `app.webhook_disabled` / `.webhook_enabled` | app | `payload.reason`: `gone` \| `failing` \| `manual` |
