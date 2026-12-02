@@ -8,7 +8,7 @@ patterns=(
   '\bM[0-9]{1,2}\b'                          # milestone codes
   '\bMVP\b'
   '(scope|concept|planning|pricing) (doc|document)'
-  'claude\.ai/(artifact|code|project|chat)'   # internal links
+  'claude\.ai/(artifact|code/session|project|chat)'   # internal links (the generic claude.ai/code product link is fine)
   'Claude-Session:'
   '\bcmsg_[A-Za-z0-9]+'
   '\bsession_[A-Za-z0-9]{10,}'
