@@ -67,7 +67,7 @@ Consumers skip event types they do not know: new types are added in minor specs 
 | `proposal.approved` | proposal | `ProposalApprovedPayload` | Followed by the events of the applied mutation. |
 | `proposal.rejected` | proposal | `ProposalRejectedPayload` |  |
 | `proposal.conflict` | proposal | `ProposalConflictPayload` |  |
-| `proposal.superseded` | proposal | `ProposalSupersededPayload` | A newer proposal from the same proposer replaced it. |
+| `proposal.superseded` | proposal | `ProposalSupersededPayload` | A newer proposal from the same proposer replaced it, or the proposer was disabled, in which case `superseded_by_proposal_id` is null. |
 | `actor.created` | actor | `ActorCreatedPayload` | `agent` is present for agents. |
 | `actor.disabled` | actor | `ActorDisabledPayload` |  |
 | `actor.enabled` | actor | `ActorEnabledPayload` |  |

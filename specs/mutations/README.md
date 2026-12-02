@@ -49,7 +49,7 @@ Each mutation also has a page here (`<name>.md`) with its permissions, validatio
 | [`deleteCycle`](deleteCycle.md) | `projects:write` | `cycle.deleted` | yes |
 | [`createAgent`](createAgent.md) | humans only | `actor.created` | (creates) |
 | [`updateAgent`](updateAgent.md) | humans only | `agent.updated`, `token.revoked` | last writer wins |
-| [`disableAgent`](disableAgent.md) / [`enableAgent`](enableAgent.md) | humans only | `actor.disabled` / `actor.enabled` | yes |
+| [`disableAgent`](disableAgent.md) / [`enableAgent`](enableAgent.md) | humans only | `actor.disabled`, `token.revoked`, `proposal.superseded` / `actor.enabled` | yes |
 | [`createProposal`](createProposal.md) | `items:propose` | `proposal.created` | (creates) |
 | [`approveProposal`](approveProposal.md) / [`rejectProposal`](rejectProposal.md) | `items:write`, humans only | `proposal.approved` / `proposal.rejected` | no |
 

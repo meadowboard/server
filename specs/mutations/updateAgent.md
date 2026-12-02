@@ -19,7 +19,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 
 ## Permissions
 
-Scopes: none; only humans signed in with a session may use it. The actor must also be allowed to see every entity the args name; one it may not see is reported as not found.
+Scopes: none; only humans signed in with a session may use it. A human's access token is rejected with `permission.denied`. The actor must also be allowed to see every entity the args name; one it may not see is reported as not found.
 
 This mutation cannot be proposed. Only humans may manage agents: agents and apps are rejected with `permission.denied`.
 
@@ -38,7 +38,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 
 Events: `agent.updated`, `token.revoked`.
 
-The agent's owner or an admin may update it, with the same limits as `createAgent`. Removing a scope revokes every token of the agent that carries it (`token.revoked` for each); the agent gets a new token from the token endpoint.
+The agent's owner or an admin may update it, with the same limits as `createAgent`. Removing a scope revokes every token of the agent that carries it, and changing the owner revokes every token of the agent, because tokens act on the owner's behalf (`token.revoked` for each). The agent gets a new token from the token endpoint.
 
 ## Concurrency
 
