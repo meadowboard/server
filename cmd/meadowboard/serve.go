@@ -12,6 +12,7 @@ import (
 	"github.com/meadowboard/server/internal/api"
 	"github.com/meadowboard/server/internal/store"
 	"github.com/meadowboard/server/internal/tenancy"
+	"github.com/meadowboard/server/locales"
 )
 
 const shutdownTimeout = 20 * time.Second
@@ -31,8 +32,22 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 		}
 	}
 
+	catalog, err := locales.Load()
+	if err != nil {
+		return err
+	}
+	pools := &tenancy.Pools{ResolveDSN: tenancy.EnvDSNResolver{Getenv: getenv}.Resolve}
+	defer pools.Close()
+
 	mux := http.NewServeMux()
 	api.HealthHandlers(mux, controlPlane)
+	mux.Handle("/v1/", api.New(api.Options{
+		Messages:  catalog,
+		Routing:   api.WorkspaceRouting{BaseDomain: cfg.BaseDomain, DefaultSlug: cfg.DefaultWorkspace},
+		Directory: controlPlane,
+		Pools:     pools,
+		Log:       log,
+	}))
 
 	srv := &http.Server{
 		Handler:           mux,

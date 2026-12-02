@@ -20,5 +20,11 @@ The server reads its settings from environment variables.
 | `MB_LISTEN_ADDR` | `:8080` | Address the HTTP server listens on. |
 | `MB_CONTROL_PLANE_URL` | (required) | PostgreSQL connection string of the control-plane database. |
 | `MB_MIGRATE_ON_START` | `true` | Migrate the control-plane and every workspace database before serving. |
+| `MB_BASE_DOMAIN` | (none) | Requests to `<slug>.<MB_BASE_DOMAIN>` go to the workspace with that slug. |
+| `MB_DEFAULT_WORKSPACE` | (none) | Slug of the workspace for requests whose host is not under `MB_BASE_DOMAIN`, for example a self-hosted install with one workspace. |
 
 A workspace's `db_dsn_ref` names where its connection string comes from. The only form so far is `env:<VARIABLE>`, which reads the connection string from that environment variable.
+
+## Workspace routing
+
+Every `/v1` request is addressed to one workspace, chosen from the request's host as described above. An unknown workspace gets `404` with `reason_key` `problem.workspace_unknown`. A suspended or deleting workspace, or one whose database can't be reached, gets `503` with `problem.workspace_unavailable`. Errors are RFC 9457 problem documents (`application/problem+json`) whose `title` is localised from the request's `Accept-Language`.

@@ -1,0 +1,59 @@
+package api
+
+import (
+	"log/slog"
+	"net/http"
+	"runtime/debug"
+)
+
+// Options are the dependencies of the public API.
+type Options struct {
+	Messages  Messages
+	Routing   WorkspaceRouting
+	Directory WorkspaceDirectory
+	Pools     WorkspacePools
+	Log       *slog.Logger
+}
+
+// API is the public /v1 HTTP API.
+type API struct {
+	opts Options
+	mux  *http.ServeMux
+}
+
+// New returns the API with no endpoints registered yet. Endpoints are
+// registered with Handle; every one runs inside a resolved workspace.
+func New(opts Options) *API {
+	a := &API{opts: opts, mux: http.NewServeMux()}
+	a.mux.HandleFunc("/v1/", func(w http.ResponseWriter, r *http.Request) {
+		writeProblem(w, r, opts.Messages, http.StatusNotFound, "problem.not_found")
+	})
+	return a
+}
+
+// Handle registers an endpoint. pattern uses net/http patterns and must
+// start with a method and /v1/, for example "GET /v1/me".
+func (a *API) Handle(pattern string, h http.Handler) {
+	a.mux.Handle(pattern, h)
+}
+
+// ServeHTTP serves the API.
+func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	h := withWorkspace(a.mux, a.opts.Routing, a.opts.Directory, a.opts.Pools, a.opts.Messages, a.opts.Log)
+	recoverAsProblem(h, a.opts.Messages, a.opts.Log).ServeHTTP(w, r)
+}
+
+func recoverAsProblem(next http.Handler, msgs Messages, log *slog.Logger) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer func() {
+			if v := recover(); v != nil {
+				if v == http.ErrAbortHandler { //nolint:errorlint // sentinel compared as net/http does
+					panic(v)
+				}
+				log.ErrorContext(r.Context(), "panic serving request", "panic", v, "stack", string(debug.Stack()))
+				writeProblem(w, r, msgs, http.StatusInternalServerError, "problem.internal")
+			}
+		}()
+		next.ServeHTTP(w, r)
+	})
+}

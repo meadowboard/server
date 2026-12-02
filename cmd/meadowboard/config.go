@@ -8,16 +8,20 @@ import (
 
 // config holds the server settings described in specs/operations.md.
 type config struct {
-	ListenAddr      string
-	ControlPlaneURL string
-	MigrateOnStart  bool
+	ListenAddr       string
+	ControlPlaneURL  string
+	MigrateOnStart   bool
+	BaseDomain       string
+	DefaultWorkspace string
 }
 
 func loadConfig(getenv func(string) string) (config, error) {
 	cfg := config{
-		ListenAddr:      getenv("MB_LISTEN_ADDR"),
-		ControlPlaneURL: getenv("MB_CONTROL_PLANE_URL"),
-		MigrateOnStart:  true,
+		ListenAddr:       getenv("MB_LISTEN_ADDR"),
+		ControlPlaneURL:  getenv("MB_CONTROL_PLANE_URL"),
+		MigrateOnStart:   true,
+		BaseDomain:       getenv("MB_BASE_DOMAIN"),
+		DefaultWorkspace: getenv("MB_DEFAULT_WORKSPACE"),
 	}
 	if cfg.ListenAddr == "" {
 		cfg.ListenAddr = ":8080"
