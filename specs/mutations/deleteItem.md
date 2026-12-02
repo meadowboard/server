@@ -26,7 +26,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 
 ## Effects
 
-Events: `item.deleted`.
+Events: `item.deleted`, `item.updated`.
 
 The delete is permanent. The item's comments, attachments, label assignments and links are deleted with it. Its children stay and lose their parent (each gets an `item.updated` event). `item.deleted` is a tombstone that carries no content. Deleting an item that is already deleted is applied without an event.
 
