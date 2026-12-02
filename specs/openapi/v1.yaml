@@ -2741,6 +2741,7 @@ components:
         events:
         - actor.disabled
         - token.revoked
+        - proposal.superseded
         risk: high
         commutative: true
         reasons:
@@ -3097,7 +3098,7 @@ components:
           type:
           - string
           - 'null'
-          description: 'Message key of a default status (status.backlog, status.todo, status.in_progress, status.done or status.cancelled; see specs/data-model.md); null when the status has a custom name. Clients that do not know a key show it through their fallback catalogue.'
+          description: Message key of a default status (status.backlog, status.todo, status.in_progress, status.done or status.cancelled; see specs/data-model.md); null when the status has a custom name. Clients that do not know a key show it through their fallback catalogue.
         name:
           type:
           - string
@@ -3895,7 +3896,7 @@ components:
                     format: uuid
             custom_fields:
               type: object
-              description: 'Changed custom field values by app id, then field key. A missing value is null.'
+              description: Changed custom field values by app id, then field key. A missing value is null.
               additionalProperties:
                 type: object
                 additionalProperties:
@@ -4147,7 +4148,7 @@ components:
           - string
           - 'null'
           format: uuid
-      description: Payload of `proposal.superseded`. A newer proposal from the same proposer replaced it.
+      description: Payload of `proposal.superseded`. A newer proposal from the same proposer replaced it, or the proposer was disabled, in which case `superseded_by_proposal_id` is null.
     ActorCreatedPayload:
       type: object
       required:
