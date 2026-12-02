@@ -28,9 +28,9 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 
 ## Effects
 
-Events: `proposal.approved`, plus the events of the proposed mutation.
+Events: `proposal.approved`, `proposal.conflict`, plus the events of the proposed mutation.
 
-Only humans may approve, and never their own proposal. The proposed mutation is applied with the proposer as `actor`, the proposer's `on_behalf_of`, and the approver recorded as `reviewed_by`. Permissions are checked again for the proposer at this moment.
+Only humans may approve, and never their own proposal. The proposed mutation is applied with the proposer as `actor`, the proposer's `on_behalf_of`, and the approver recorded as `reviewed_by`. Permissions are checked again for the proposer at this moment. The events of the proposed mutation follow `proposal.approved` in the same transaction, and their `mutation` field names `approveProposal` with the approval's `client_mutation_id`, so the approver's client confirms its optimistic entry from them.
 
 ## Concurrency
 

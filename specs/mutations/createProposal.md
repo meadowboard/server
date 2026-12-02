@@ -25,6 +25,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 | `mutation.unknown` | The proposed mutation name is unknown, or is itself a proposal mutation. |
 | `mutation.args_invalid` | The proposed args do not match the named mutation's args schema. |
 | `item.not_found` | The target item does not exist or the actor cannot see it. |
+| `project.not_found` | The project of a proposed `createItem` does not exist or the actor cannot see it. |
 
 ## Effects
 
