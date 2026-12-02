@@ -120,3 +120,34 @@ func (tx *Tx) RemoveItemLink(ctx context.Context, l ItemLink) (bool, error) {
 	}
 	return tag.RowsAffected() == 1, nil
 }
+
+// AttachmentRef is where an attachment belongs.
+type AttachmentRef struct {
+	ID        string
+	ItemID    string
+	ProjectID string
+}
+
+// LockAttachment returns an attachment on an item the viewer can see and
+// locks it until the transaction ends, or ErrNotFound.
+func (tx *Tx) LockAttachment(ctx context.Context, v Viewer, id string) (AttachmentRef, error) {
+	q := newVisibility(v, id)
+	var a AttachmentRef
+	err := tx.tx.QueryRow(ctx, `SELECT a.id::text, a.item_id::text, i.project_id::text FROM attachments a JOIN items i ON i.id = a.item_id
+		JOIN projects p ON p.id = i.project_id WHERE a.id = $1 AND `+q.item("i", "p")+` FOR UPDATE OF a`, q.args...).Scan(&a.ID, &a.ItemID, &a.ProjectID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return AttachmentRef{}, ErrNotFound
+	}
+	if err != nil {
+		return AttachmentRef{}, fmt.Errorf("store: lock attachment: %w", err)
+	}
+	return a, nil
+}
+
+// DeleteAttachment deletes an attachment link.
+func (tx *Tx) DeleteAttachment(ctx context.Context, id string) error {
+	if _, err := tx.tx.Exec(ctx, `DELETE FROM attachments WHERE id = $1`, id); err != nil {
+		return fmt.Errorf("store: delete attachment: %w", err)
+	}
+	return nil
+}
