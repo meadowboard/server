@@ -90,6 +90,8 @@ type Handler func(ctx context.Context, m *Mutation) error
 // Mutation is a mutation being applied.
 type Mutation struct {
 	Tx       *store.Tx
+	DB       *store.DB
+	RoleOf   func(ctx context.Context, a store.Actor) (string, error)
 	Caller   Caller
 	Request  Request
 	Spec     *spec.Mutation
@@ -108,6 +110,14 @@ func (m *Mutation) Reject(reasonKey string) error {
 	}
 	return Reject(status, reasonKey)
 }
+
+// Conflict ends the mutation with a conflict result carrying the current
+// values of the conflicting fields. Nothing is changed.
+type Conflict struct {
+	Current map[string]any
+}
+
+func (c *Conflict) Error() string { return "mutate: conflict" }
 
 // NewID returns a new server-generated UUIDv7.
 func (m *Mutation) NewID() string { return m.ids.NewID().String() }
@@ -154,6 +164,9 @@ type Executor struct {
 	IDs      domain.IDGenerator
 	Catalog  *spec.Catalog
 	Handlers map[string]Handler
+	// RoleOf returns the workspace role an actor acts with on its own
+	// behalf, or store.ErrNotFound when it is not a member.
+	RoleOf func(ctx context.Context, a store.Actor) (string, error)
 }
 
 // Submit runs a mutation and returns its result. Errors are internal
@@ -202,9 +215,12 @@ func (e *Executor) Submit(ctx context.Context, c Caller, req Request) (Result, e
 		return tx.InsertMutationResult(ctx, toStored(c, req, res, m.Now))
 	})
 	var r *Rejection
+	var conflict *Conflict
 	switch {
 	case errors.As(err, &r):
 		return e.storeRejection(ctx, c, req, r)
+	case errors.As(err, &conflict):
+		return e.storeConflict(ctx, c, req, conflict)
 	case errors.Is(err, store.ErrDuplicateMutation):
 		// The same mutation was submitted concurrently and won.
 		return e.Submit(ctx, c, req)
@@ -247,7 +263,7 @@ func (e *Executor) check(c Caller, req Request) (*Mutation, *Rejection) {
 			return nil, InvalidArg("/evidence")
 		}
 	}
-	return &Mutation{Caller: c, Request: req, Spec: s, Now: e.Clock.Now(), ids: e.IDs, evidence: req.Evidence}, nil
+	return &Mutation{DB: e.DB, RoleOf: e.RoleOf, Caller: c, Request: req, Spec: s, Now: e.Clock.Now(), ids: e.IDs, evidence: req.Evidence}, nil
 }
 
 // decideAutonomy applies the autonomy table in specs/mutations/README.md.
@@ -279,6 +295,29 @@ func (e *Executor) storeRejection(ctx context.Context, c Caller, req Request, r 
 		if err := tx.LockMutation(ctx, req.ClientMutationID); err != nil {
 			return err
 		}
+		return tx.InsertMutationResult(ctx, toStored(c, req, res, e.Clock.Now()))
+	})
+	if errors.Is(err, store.ErrDuplicateMutation) {
+		return e.Submit(ctx, c, req)
+	}
+	return res, err
+}
+
+func (e *Executor) storeConflict(ctx context.Context, c Caller, req Request, conflict *Conflict) (Result, error) {
+	current, err := json.Marshal(conflict.Current)
+	if err != nil {
+		return Result{}, err
+	}
+	var res Result
+	err = e.DB.InTx(ctx, func(tx *store.Tx) error {
+		if err := tx.LockMutation(ctx, req.ClientMutationID); err != nil {
+			return err
+		}
+		seq, err := tx.LastSeq(ctx)
+		if err != nil {
+			return err
+		}
+		res = Result{Status: "conflict", Seq: seq, HTTPStatus: http.StatusOK, Current: current}
 		return tx.InsertMutationResult(ctx, toStored(c, req, res, e.Clock.Now()))
 	})
 	if errors.Is(err, store.ErrDuplicateMutation) {

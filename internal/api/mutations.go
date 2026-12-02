@@ -1,12 +1,15 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"strings"
 
 	"github.com/meadowboard/server/internal/mutate"
 	"github.com/meadowboard/server/internal/spec"
+	"github.com/meadowboard/server/internal/store"
 )
 
 const maxMutationBytes = 1 << 20
@@ -47,7 +50,15 @@ func (a *API) submitMutation(w http.ResponseWriter, r *http.Request) {
 	}
 	p, _ := PrincipalFrom(r.Context())
 	ws, _ := WorkspaceFrom(r.Context())
-	ex := mutate.Executor{DB: ws.DB, Clock: a.opts.Clock, IDs: a.opts.IDs, Catalog: catalog, Handlers: mutate.Handlers()}
+	ex := mutate.Executor{DB: ws.DB, Clock: a.opts.Clock, IDs: a.opts.IDs, Catalog: catalog, Handlers: mutate.Handlers(),
+		RoleOf: func(ctx context.Context, actor store.Actor) (string, error) {
+			role, err := a.roleOf(ctx, ws, actor)
+			if errors.Is(err, errUnauthenticated) {
+				return "", store.ErrNotFound
+			}
+			return role, err
+		},
+	}
 	res, err := ex.Submit(r.Context(), mutate.Caller{Actor: p.Actor, Viewer: p.Viewer(a.opts.Clock.Now())}, req)
 	if err != nil && r.Context().Err() != nil {
 		return // the client went away

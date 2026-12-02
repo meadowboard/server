@@ -153,7 +153,7 @@ func TestSubmitMutation_Rejections(t *testing.T) {
 		{"scope missing", noScope, with(18, func(map[string]any) {}), 403, "permission.scope_missing", ""},
 		{"agent below auto", agent, with(19, func(map[string]any) {}), 403, "permission.denied", ""},
 		{"human-only mutation from an agent", agent, map[string]any{"client_mutation_id": mutationID(20), "name": "createAgent", "version": 1, "args": map[string]any{}}, 403, "permission.denied", ""},
-		{"not implemented yet", itemWriter, map[string]any{"client_mutation_id": mutationID(21), "name": "setStatus", "version": 1, "args": map[string]any{}}, 501, "mutation.not_implemented", ""},
+		{"not implemented yet", itemWriter, map[string]any{"client_mutation_id": mutationID(21), "name": "linkItems", "version": 1, "args": map[string]any{}}, 501, "mutation.not_implemented", ""},
 		{"no client mutation id", human, with(0, func(b map[string]any) { delete(b, "client_mutation_id") }), 400, "mutation.args_invalid", "/client_mutation_id"},
 	}
 	for _, tt := range tests {
