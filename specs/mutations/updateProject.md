@@ -15,7 +15,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 
 ## Permissions
 
-Scopes: `projects:write`. The actor must also be allowed to see every entity the args name; one it may not see is reported as not found. Guests cannot use it. On a `private` project the actor must be a member of the project.
+Scopes: `projects:write`. The actor must also be allowed to see every entity the args name; one it may not see is reported as not found. Guests cannot use it. On a `private` project the actor must be a member of the project, unless its role is `owner` or `admin` (they can see every project).
 
 This mutation cannot be proposed. Agents and apps need autonomy level `auto` to use it; below that they are rejected with `permission.denied`.
 
@@ -29,9 +29,9 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 
 ## Effects
 
-Events: `project.updated`.
+Events: `project.updated`, `project.member_added`.
 
-The key cannot be changed in this version, so item references stay stable. Making a project `private` removes access for actors who are not project members: they get `access.revoked` for the project and purge it.
+The key cannot be changed in this version, so item references stay stable. Making a project `private` adds the actor's principal and the actor itself as project members when they are not members yet, the same way `createProject` does, with one `project.member_added` event for each, so the caller keeps access. It removes access for everyone else who is not a project member, an owner or an admin: they get `access.revoked` for the project and purge it.
 
 ## Concurrency
 
