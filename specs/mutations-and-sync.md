@@ -41,6 +41,7 @@ Mutations are idempotent by `client_mutation_id`. Resending one returns the orig
 - **Roll back:** when the result is `rejected`, `conflict` or `proposed`, the mutation leaves the queue, so its optimistic effect disappears from the local view. The client shows the user why, using the localised `reason_key`; for `conflict` the current server values arrive as events.
 - **Purge:** on `access.revoked`, the client deletes the subject and everything under it from confirmed state, and discards queued mutations whose args refer to anything it deleted.
 - **Gaps:** if the server reports that a cursor is too old (`410` from the events endpoint, or a close code on the socket), the client loads a new snapshot as confirmed state. The queue is kept and re-applied on top.
+- **What is synced:** confirmed state holds exactly the tables in `Snapshot`: projects with their statuses, labels and cycles, items, item links, comments, attachments and the actors they refer to. Everything else is read through the API when it is needed: proposals (`GET /v1/proposals`), agents and apps, and audit timelines. Events about those (for example `proposal.created` or `agent.updated`) still arrive on the stream and move the cursor. A client uses them only as a hint to refresh what it shows, never to build local state, because the stream doesn't replay their history after a snapshot.
 
 The conformance vectors in `specs/sync/conformance/` test each of these rules.
 
