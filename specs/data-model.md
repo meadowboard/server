@@ -25,8 +25,9 @@ The control-plane and workspace schemas are applied by forward-only migrations i
 |---|---|---|
 | `actors` | Everything that can act | id, kind (`human` \| `agent` \| `app`), account_id (humans), display_name, status (`active` \| `disabled`) |
 | `agents` | Agent details | actor_id, owner_actor_id (the human responsible), description, autonomy_level (`propose` \| `auto_low_risk` \| `auto`), model_hint |
-| `apps` | Installed apps | actor_id, manifest (JSONB, validated against specs/manifest), manifest_version, installed_by, granted_scopes (text[]) |
-| `tokens` | OAuth 2.1 tokens for agents and apps | id, actor_id, scopes, expires_at, revoked_at |
+| `apps` | Installed apps | actor_id, app_key (the manifest `id`, unique), manifest (JSONB, validated against specs/manifest), manifest_version, installed_by, granted_scopes (text[]) |
+| `oauth_clients` | Credentials agents and apps use to get tokens | id (the client_id), actor_id, secret_hash (the secret itself is never stored), revoked_at |
+| `tokens` | OAuth 2.1 tokens for agents and apps | id, actor_id, on_behalf_of_actor_id, client_id, token_hash (the token itself is never stored), scopes, expires_at, revoked_at |
 
 ### Work
 
@@ -46,7 +47,7 @@ The control-plane and workspace schemas are applied by forward-only migrations i
 
 | Table | Purpose | Key columns |
 |---|---|---|
-| `proposals` | Changes awaiting review | id, item_id (nullable for new items), proposer_actor_id, on_behalf_of_actor_id, mutation_name, mutation_args (JSONB), evidence (JSONB: commits, PRs, test results, links), status (`open` \| `approved` \| `rejected` \| `superseded` \| `conflict`), reviewed_by, reviewed_at |
+| `proposals` | Changes awaiting review | id, item_id (nullable for new items), proposer_actor_id, on_behalf_of_actor_id, mutation_name, mutation_version, mutation_args (JSONB), evidence (JSONB: commits, PRs, test results, links), status (`open` \| `approved` \| `rejected` \| `superseded` \| `conflict`), reviewed_by, reviewed_at |
 | `agent_stats` | Approval rate per agent (materialised) | agent_actor_id, window, proposed, approved, rejected |
 
 ### Events and integration
