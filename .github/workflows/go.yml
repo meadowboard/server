@@ -32,4 +32,24 @@ jobs:
           go-version: stable
       - run: go build ./...
       - run: go vet ./...
-      - run: go test -race -count=1 ./...
+      - name: Unit tests
+        run: go test -short -race -count=1 ./...
+
+  integration:
+    name: integration (postgres ${{ matrix.postgres }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every supported PostgreSQL major version. Keep this list in sync
+        # with store.MinPostgresMajor and AGENTS.md.
+        postgres: ["16", "17", "18", "19"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+      - name: Integration tests
+        env:
+          MB_TEST_PG_IMAGE: postgres:${{ matrix.postgres }}
+        run: go test -race -count=1 ./...
