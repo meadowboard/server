@@ -21,7 +21,7 @@ git commit -s
 
 This adds `Signed-off-by: Your Name <you@example.com>` and certifies that you have the right to submit the change under the project's license.
 
-Much of Meadowboard is written by coding agents under a maintainer's direction. Agents never sign off on a person's behalf. A maintainer reviews every agent pull request and squash-merges it on GitHub, which adds the maintainer's `Signed-off-by:`.
+Much of Meadowboard is written by coding agents under a maintainer's direction. That maintainer certifies the agent's work: agent commits are authored as the maintainer, carry the maintainer's `Signed-off-by:`, and credit the agent with a `Co-Authored-By:` trailer. Agents never sign off as anyone who has not agreed to this. A maintainer reviews every agent pull request and squash-merges it on GitHub.
 
 ## Reporting security issues
 
