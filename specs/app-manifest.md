@@ -1,0 +1,42 @@
+# App manifest (draft)
+
+Status: draft for maintainer review. The JSON Schema will live in `specs/manifest/v1.json`.
+
+```json
+{
+  "manifest_version": 1,
+  "id": "com.example.owncloud-attach",
+  "name_key": "app.name",
+  "publisher": { "name": "Example GmbH", "url": "https://example.com", "contact": "apps@example.com" },
+  "version": "1.2.0",
+  "license": "Apache-2.0",
+  "base_url": "https://owncloud-attach.example.com",
+  "locales": ["en", "cs", "de"],
+  "scopes": ["items:read", "attachments:write"],
+  "events": ["item.created", "item.updated"],
+  "webhook": { "url": "/hooks/meadowboard" },
+  "mcp_tools": [
+    { "name": "search_files", "description_key": "tools.search.desc", "input_schema": { "type": "object" } }
+  ],
+  "ui": {
+    "item_side_panel": { "mode": "declarative", "endpoint": "/ui/panel" },
+    "item_actions": [ { "id": "attach", "label_key": "actions.attach", "mode": "iframe", "url": "/ui/picker", "size": "large" } ],
+    "settings_page": { "mode": "iframe", "url": "/ui/settings" },
+    "attachment_source": { "label_key": "source.label", "picker_url": "/ui/picker" }
+  },
+  "custom_fields": [
+    { "key": "storage_path", "type": "string", "label_key": "fields.path" }
+  ]
+}
+```
+
+## Rules
+
+- **Scopes** are least-privilege and shown to the admin at install time. Initial scopes: `items:read`, `items:write`, `items:propose`, `comments:read`, `comments:write`, `attachments:write`, `projects:read`, `members:read`, `confidential:read` (needs an explicit admin grant).
+- **Declarative UI** endpoints return a JSON tree from the Meadowboard component set (card, field, text, list, button, link, badge, divider). The host renders it, validates it against the schema, and drops anything unknown.
+- **Iframe UI** runs with `sandbox="allow-scripts allow-forms allow-popups"` and talks only through the postMessage bridge (`@meadowboard/app-bridge`). The bridge enforces origin and scopes and exposes theme tokens and locale.
+- **Attachment source:** the picker returns `{ url, name, mime_type, preview_url? }`. The core stores the link only.
+- **MCP tools** are proxied by the core MCP server under `<app-id>.<tool>`. Calls are attributed to the agent, then the app.
+- **Custom fields** are namespaced by app id. Uninstalling an app keeps the values read-only.
+- **Localisation:** every user-visible key resolves through the app's own catalogue, served at `base_url/locales/<locale>.json`.
+- Manifests are versioned. A newer `manifest_version` that the host doesn't know is rejected with a clear error.
