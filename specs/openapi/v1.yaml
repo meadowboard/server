@@ -171,6 +171,36 @@ paths:
       parameters: [ { name: status, in: query, schema: { type: string, enum: [active, disabled] } }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ]
       responses:
         '200': { description: Agents, content: { application/json: { schema: { type: object, required: [agents, next_cursor], properties: { agents: { type: array, items: { $ref: '#/components/schemas/Agent' } }, next_cursor: { type: [string, 'null'] } } } } } }
+  /agents/{agentId}:
+    get:
+      operationId: getAgent
+      x-meadowboard-mcp-tool: get_agent
+      summary: Get one agent
+      tags: [agents]
+      parameters: [ { name: agentId, in: path, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: The agent, content: { application/json: { schema: { $ref: '#/components/schemas/Agent' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+  /agents/{agentId}/stats:
+    get:
+      operationId: getAgentStats
+      x-meadowboard-mcp-tool: get_agent_stats
+      summary: Get an agent's proposal and approval statistics
+      description: |
+        Counts for the supervision console over a time window (by created_at
+        of proposals and occurred_at of events). Only proposals and events the
+        caller may see are counted, so two callers can get different numbers.
+        approval_rate is approved / (approved + rejected), or null when
+        nothing in the window was reviewed.
+      tags: [agents]
+      parameters:
+        - { name: agentId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: since, in: query, description: 'Start of the window, inclusive. Default: 30 days before until.', schema: { type: string, format: date-time } }
+        - { name: until, in: query, description: 'End of the window, exclusive. Default: now.', schema: { type: string, format: date-time } }
+      responses:
+        '200': { description: Statistics, content: { application/json: { schema: { $ref: '#/components/schemas/AgentStats' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
   /agents/{agentId}/client-secret:
     post:
       operationId: createAgentClientSecret
@@ -4543,6 +4573,26 @@ components:
         status: { type: string, enum: [active, disabled] }
         details: { $ref: '#/components/schemas/AgentDetails' }
         client_id: { type: [string, 'null'], format: uuid, description: 'The current OAuth client, if credentials exist' }
+    AgentStats:
+      type: object
+      required: [agent_id, since, until, proposals, approval_rate, mutations_applied, median_review_seconds]
+      properties:
+        agent_id: { type: string, format: uuid }
+        since: { type: string, format: date-time }
+        until: { type: string, format: date-time }
+        proposals:
+          type: object
+          description: Proposals the agent created in the window, by their current status
+          required: [open, approved, rejected, conflict, superseded]
+          properties:
+            open: { type: integer, minimum: 0 }
+            approved: { type: integer, minimum: 0 }
+            rejected: { type: integer, minimum: 0 }
+            conflict: { type: integer, minimum: 0 }
+            superseded: { type: integer, minimum: 0 }
+        approval_rate: { type: [number, 'null'], minimum: 0, maximum: 1 }
+        mutations_applied: { type: integer, minimum: 0, description: 'Mutations the agent applied directly, without a proposal' }
+        median_review_seconds: { type: [number, 'null'], minimum: 0, description: 'Median time from creation to approval or rejection; null when nothing was reviewed' }
     AgentClientCredentials:
       type: object
       required: [client_id, client_secret]
