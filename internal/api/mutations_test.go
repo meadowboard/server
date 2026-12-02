@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/meadowboard/server/internal/mutate"
 	"github.com/meadowboard/server/internal/spec"
 	"github.com/meadowboard/server/internal/store"
 )
@@ -152,7 +153,6 @@ func TestSubmitMutation_Rejections(t *testing.T) {
 		{"scope missing", noScope, with(18, func(map[string]any) {}), 403, "permission.scope_missing", ""},
 		{"agent below auto", agent, with(19, func(map[string]any) {}), 403, "permission.denied", ""},
 		{"human-only mutation from an agent", agent, map[string]any{"client_mutation_id": mutationID(20), "name": "createAgent", "version": 1, "args": map[string]any{}}, 403, "permission.denied", ""},
-		{"not implemented yet", human, map[string]any{"client_mutation_id": mutationID(21), "name": "createAgent", "version": 1, "args": map[string]any{}}, 501, "mutation.not_implemented", ""},
 		{"no client mutation id", human, with(0, func(b map[string]any) { delete(b, "client_mutation_id") }), 400, "mutation.args_invalid", "/client_mutation_id"},
 	}
 	for _, tt := range tests {
@@ -210,5 +210,30 @@ func TestSubmitMutation_ConcurrentResendsApplyOnce(t *testing.T) {
 	}
 	if n != 1 {
 		t.Fatalf("%d project.created events, want 1", n)
+	}
+}
+
+// Every mutation in the catalogue is implemented now, so the answer for
+// one that isn't is checked against an executor that lacks a handler.
+func TestSubmitMutation_NotImplemented(t *testing.T) {
+	env := newTestEnv(t)
+	catalog, err := spec.Mutations()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ex := env.api.executor(Workspace{DB: env.db}, catalog)
+	delete(ex.Handlers, "createProject")
+	actor, err := env.db.GetActor(context.Background(), testHumanID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	viewer := store.Viewer{ActorID: testHumanID, PrincipalID: testHumanID, Role: "member", AllScopes: true, Now: env.clock.Now()}
+	res, err := ex.Submit(context.Background(), mutate.Caller{Actor: actor, Viewer: viewer},
+		mutate.Request{ClientMutationID: mutationID(1), Name: "createProject", Version: 1, Args: json.RawMessage(`{}`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Status != "rejected" || res.HTTPStatus != http.StatusNotImplemented || res.ReasonKey != "mutation.not_implemented" {
+		t.Fatalf("result = %+v", res)
 	}
 }

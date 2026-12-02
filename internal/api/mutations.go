@@ -50,15 +50,7 @@ func (a *API) submitMutation(w http.ResponseWriter, r *http.Request) {
 	}
 	p, _ := PrincipalFrom(r.Context())
 	ws, _ := WorkspaceFrom(r.Context())
-	ex := mutate.Executor{DB: ws.DB, Clock: a.opts.Clock, IDs: a.opts.IDs, Catalog: catalog, Handlers: mutate.Handlers(),
-		RoleOf: func(ctx context.Context, actor store.Actor) (string, error) {
-			role, err := a.roleOf(ctx, ws, actor)
-			if errors.Is(err, errUnauthenticated) {
-				return "", store.ErrNotFound
-			}
-			return role, err
-		},
-	}
+	ex := a.executor(ws, catalog)
 	res, err := ex.Submit(r.Context(), mutate.Caller{Actor: p.Actor, Viewer: p.Viewer(a.opts.Clock.Now())}, req)
 	if err != nil && r.Context().Err() != nil {
 		return // the client went away
@@ -72,4 +64,17 @@ func (a *API) submitMutation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, mutationResultJSON{Status: res.Status, Seq: res.Seq, ProposalID: res.ProposalID, Current: res.Current})
+}
+
+// executor returns the mutation executor for a workspace.
+func (a *API) executor(ws Workspace, catalog *spec.Catalog) mutate.Executor {
+	return mutate.Executor{DB: ws.DB, Clock: a.opts.Clock, IDs: a.opts.IDs, Catalog: catalog, Handlers: mutate.Handlers(),
+		RoleOf: func(ctx context.Context, actor store.Actor) (string, error) {
+			role, err := a.roleOf(ctx, ws, actor)
+			if errors.Is(err, errUnauthenticated) {
+				return "", store.ErrNotFound
+			}
+			return role, err
+		},
+	}
 }
