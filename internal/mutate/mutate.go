@@ -99,6 +99,12 @@ type Mutation struct {
 	ids      domain.IDGenerator
 	lastSeq  int64
 	evidence json.RawMessage
+	exec     *Executor
+	// ref is the client mutation the events refer to; nil for this one.
+	// A mutation applied by approving a proposal refers to the approval.
+	ref *store.MutationRef
+	// proposalID is set when the mutation was turned into a proposal.
+	proposalID string
 }
 
 // Reject rejects the mutation with one of its own reasons, answered with
@@ -115,6 +121,9 @@ func (m *Mutation) Reject(reasonKey string) error {
 // values of the conflicting fields. Nothing is changed.
 type Conflict struct {
 	Current map[string]any
+	// then runs in the transaction that stores the conflict result, to
+	// record the conflict elsewhere (a proposal that could not be applied).
+	then func(ctx context.Context, m *Mutation) error
 }
 
 func (c *Conflict) Error() string { return "mutate: conflict" }
@@ -134,6 +143,16 @@ func (m *Mutation) Emit(ctx context.Context, eventType string, subject store.Sub
 	if !slices.Contains(m.Spec.Events, eventType) {
 		return fmt.Errorf("mutate: %s may not emit %s", m.Request.Name, eventType)
 	}
+	return m.emit(ctx, eventType, subject, payload)
+}
+
+// emit appends an event without checking it against the mutation's
+// declared events, for the proposal events the executor itself adds.
+func (m *Mutation) emit(ctx context.Context, eventType string, subject store.Subject, payload any) error {
+	ref := m.ref
+	if ref == nil {
+		ref = &store.MutationRef{Name: m.Request.Name, ClientMutationID: m.Request.ClientMutationID}
+	}
 	raw, err := json.Marshal(payload)
 	if err != nil {
 		return err
@@ -145,7 +164,7 @@ func (m *Mutation) Emit(ctx context.Context, eventType string, subject store.Sub
 		ActorID:       m.Caller.Actor.ID,
 		OnBehalfOfID:  m.Caller.Viewer.PrincipalID,
 		Subject:       subject,
-		Mutation:      &store.MutationRef{Name: m.Request.Name, ClientMutationID: m.Request.ClientMutationID},
+		Mutation:      ref,
 		Payload:       raw,
 		Evidence:      m.evidence,
 		OccurredAt:    m.Now,
@@ -182,12 +201,18 @@ func (e *Executor) Submit(ctx context.Context, c Caller, req Request) (Result, e
 		return Result{}, err
 	}
 
-	m, rej := e.check(c, req)
+	m, propose, rej := e.check(c, req)
 	if rej != nil {
 		return e.storeRejection(ctx, c, req, rej)
 	}
-	if rej := e.decideAutonomy(ctx, c, m.Spec); rej != nil {
-		return e.storeRejection(ctx, c, req, rej)
+	if !propose {
+		if propose, rej = e.decideAutonomy(ctx, c, m.Spec); rej != nil {
+			return e.storeRejection(ctx, c, req, rej)
+		}
+	}
+	handler := e.Handlers[req.Name]
+	if propose {
+		handler = autoPropose
 	}
 
 	var res Result
@@ -201,7 +226,7 @@ func (e *Executor) Submit(ctx context.Context, c Caller, req Request) (Result, e
 			return err
 		}
 		m.Tx = tx
-		if err := e.Handlers[req.Name](ctx, m); err != nil {
+		if err := handler(ctx, m); err != nil {
 			return err
 		}
 		seq := m.lastSeq
@@ -212,6 +237,10 @@ func (e *Executor) Submit(ctx context.Context, c Caller, req Request) (Result, e
 			}
 		}
 		res = Result{Status: "applied", Seq: seq, HTTPStatus: http.StatusOK}
+		res.ProposalID = m.proposalID
+		if propose {
+			res.Status = "proposed"
+		}
 		return tx.InsertMutationResult(ctx, toStored(c, req, res, m.Now))
 	})
 	var r *Rejection
@@ -220,7 +249,7 @@ func (e *Executor) Submit(ctx context.Context, c Caller, req Request) (Result, e
 	case errors.As(err, &r):
 		return e.storeRejection(ctx, c, req, r)
 	case errors.As(err, &conflict):
-		return e.storeConflict(ctx, c, req, conflict)
+		return e.storeConflict(ctx, m, conflict)
 	case errors.Is(err, store.ErrDuplicateMutation):
 		// The same mutation was submitted concurrently and won.
 		return e.Submit(ctx, c, req)
@@ -231,59 +260,77 @@ func (e *Executor) Submit(ctx context.Context, c Caller, req Request) (Result, e
 }
 
 // check validates the request against the spec and the caller's scopes.
-func (e *Executor) check(c Caller, req Request) (*Mutation, *Rejection) {
+// It reports whether the mutation must be proposed: the caller lacks a
+// scope for it but may propose it.
+func (e *Executor) check(c Caller, req Request) (*Mutation, bool, *Rejection) {
 	s, ok := e.Catalog.Lookup(req.Name)
 	if !ok {
-		return nil, Reject(http.StatusBadRequest, "mutation.unknown")
+		return nil, false, Reject(http.StatusBadRequest, "mutation.unknown")
 	}
 	if !s.SupportsVersion(req.Version) {
-		return nil, Reject(http.StatusBadRequest, "mutation.version_unsupported")
+		return nil, false, Reject(http.StatusBadRequest, "mutation.version_unsupported")
 	}
 	if !s.AllowsActor(c.Actor.Kind) {
-		return nil, Reject(http.StatusForbidden, "permission.denied")
+		return nil, false, Reject(http.StatusForbidden, "permission.denied")
 	}
+	propose := false
 	for _, scope := range s.Scopes {
-		if !c.Has(scope) {
-			return nil, Reject(http.StatusForbidden, "permission.scope_missing")
+		switch {
+		case hasScope(c, scope):
+		case s.Proposable && c.Has("items:propose"):
+			propose = true
+		default:
+			return nil, false, Reject(http.StatusForbidden, "permission.scope_missing")
 		}
 	}
 	if _, ok := e.Handlers[req.Name]; !ok {
-		return nil, Reject(http.StatusNotImplemented, "mutation.not_implemented")
+		return nil, false, Reject(http.StatusNotImplemented, "mutation.not_implemented")
 	}
 	var argsErr *spec.ArgsError
 	if err := s.ValidateArgs(req.Args); errors.As(err, &argsErr) {
-		return nil, InvalidArg(argsErr.Field)
+		if req.Name == "createProposal" && argsErr.Field == "/mutation/name" {
+			return nil, false, Reject(http.StatusBadRequest, "mutation.unknown") // not a mutation that can be proposed
+		}
+		return nil, false, InvalidArg(argsErr.Field)
 	} else if err != nil {
-		return nil, InvalidArg("")
+		return nil, false, InvalidArg("")
 	}
 	if len(req.Evidence) > 0 {
 		if err := e.Catalog.ValidateEvidence(req.Evidence); errors.As(err, &argsErr) {
-			return nil, &Rejection{HTTPStatus: http.StatusBadRequest, ReasonKey: "mutation.args_invalid", Detail: "/evidence" + argsErr.Field}
+			return nil, false, &Rejection{HTTPStatus: http.StatusBadRequest, ReasonKey: "mutation.args_invalid", Detail: "/evidence" + argsErr.Field}
 		} else if err != nil {
-			return nil, InvalidArg("/evidence")
+			return nil, false, InvalidArg("/evidence")
 		}
 	}
-	return &Mutation{DB: e.DB, RoleOf: e.RoleOf, Caller: c, Request: req, Spec: s, Now: e.Clock.Now(), ids: e.IDs, evidence: req.Evidence}, nil
+	return &Mutation{DB: e.DB, RoleOf: e.RoleOf, Caller: c, Request: req, Spec: s, Now: e.Clock.Now(), ids: e.IDs, evidence: req.Evidence, exec: e}, propose, nil
 }
 
-// decideAutonomy applies the autonomy table in specs/mutations/README.md.
-// Mutations that would need a proposal are rejected until proposals are
-// supported; mutations that can't be proposed are denied.
-func (e *Executor) decideAutonomy(ctx context.Context, c Caller, s *spec.Mutation) *Rejection {
-	if c.Actor.Kind != "agent" {
-		return nil
+// hasScope reports whether the caller holds scope. items:write also
+// allows proposing.
+func hasScope(c Caller, scope string) bool {
+	return c.Has(scope) || (scope == "items:propose" && c.Has("items:write"))
+}
+
+// decideAutonomy applies the autonomy table in specs/mutations/README.md
+// and reports whether the mutation must be proposed. Mutations that can't
+// be proposed are denied. Proposing itself is never held back.
+func (e *Executor) decideAutonomy(ctx context.Context, c Caller, s *spec.Mutation) (bool, *Rejection) {
+	if c.Actor.Kind != "agent" || s.Name == "createProposal" {
+		return false, nil
 	}
 	agent, err := e.DB.GetAgent(ctx, c.Actor.ID)
 	if err != nil {
-		return Reject(http.StatusForbidden, "permission.denied")
+		return false, Reject(http.StatusForbidden, "permission.denied")
 	}
 	switch {
 	case agent.AutonomyLevel == "auto":
-		return nil
+		return false, nil
 	case agent.AutonomyLevel == "auto_low_risk" && s.Risk == "low":
-		return nil
+		return false, nil
+	case s.Proposable:
+		return true, nil
 	}
-	return Reject(http.StatusForbidden, "permission.denied")
+	return false, Reject(http.StatusForbidden, "permission.denied")
 }
 
 func (e *Executor) storeRejection(ctx context.Context, c Caller, req Request, r *Rejection) (Result, error) {
@@ -303,7 +350,8 @@ func (e *Executor) storeRejection(ctx context.Context, c Caller, req Request, r 
 	return res, err
 }
 
-func (e *Executor) storeConflict(ctx context.Context, c Caller, req Request, conflict *Conflict) (Result, error) {
+func (e *Executor) storeConflict(ctx context.Context, m *Mutation, conflict *Conflict) (Result, error) {
+	c, req := m.Caller, m.Request
 	current, err := json.Marshal(conflict.Current)
 	if err != nil {
 		return Result{}, err
@@ -313,9 +361,22 @@ func (e *Executor) storeConflict(ctx context.Context, c Caller, req Request, con
 		if err := tx.LockMutation(ctx, req.ClientMutationID); err != nil {
 			return err
 		}
-		seq, err := tx.LastSeq(ctx)
-		if err != nil {
+		if _, err := tx.GetMutationResult(ctx, req.ClientMutationID); err == nil {
+			return store.ErrDuplicateMutation
+		} else if !errors.Is(err, store.ErrNotFound) {
 			return err
+		}
+		m.Tx, m.lastSeq = tx, 0
+		if conflict.then != nil {
+			if err := conflict.then(ctx, m); err != nil {
+				return err
+			}
+		}
+		seq := m.lastSeq
+		if seq == 0 {
+			if seq, err = tx.LastSeq(ctx); err != nil {
+				return err
+			}
 		}
 		res = Result{Status: "conflict", Seq: seq, HTTPStatus: http.StatusOK, Current: current}
 		return tx.InsertMutationResult(ctx, toStored(c, req, res, e.Clock.Now()))

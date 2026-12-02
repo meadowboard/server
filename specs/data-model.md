@@ -49,7 +49,7 @@ The control-plane and workspace schemas are applied by forward-only migrations i
 
 | Table | Purpose | Key columns |
 |---|---|---|
-| `proposals` | Changes awaiting review | id, item_id (nullable for new items), proposer_actor_id, on_behalf_of_actor_id, mutation_name, mutation_version, mutation_args (JSONB), evidence (JSONB: commits, PRs, test results, links), status (`open` \| `approved` \| `rejected` \| `superseded` \| `conflict`), reviewed_by, reviewed_at |
+| `proposals` | Changes awaiting review | id, project_id, item_id (nullable for new items), proposer_actor_id, on_behalf_of_actor_id, mutation_name, mutation_version, mutation_args (JSONB), base_item_version, evidence (JSONB: commits, PRs, test results, links), rationale_md, status (`open` \| `approved` \| `rejected` \| `superseded` \| `conflict`), reviewed_by, reviewed_at, review_note_md |
 | `agent_stats` | Approval rate per agent (materialised) | agent_actor_id, window, proposed, approved, rejected |
 
 ### Events and integration
