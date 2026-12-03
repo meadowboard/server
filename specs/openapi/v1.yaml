@@ -2590,6 +2590,7 @@ components:
         - 'items:propose'
         events:
         - proposal.created
+        - proposal.superseded
         risk: low
         commutative: false
         reasons:
