@@ -1690,6 +1690,8 @@ const (
 	EventSubjectKindAttachment EventSubjectKind = "attachment"
 	EventSubjectKindComment    EventSubjectKind = "comment"
 	EventSubjectKindCycle      EventSubjectKind = "cycle"
+	EventSubjectKindExport     EventSubjectKind = "export"
+	EventSubjectKindImport     EventSubjectKind = "import"
 	EventSubjectKindInvitation EventSubjectKind = "invitation"
 	EventSubjectKindItem       EventSubjectKind = "item"
 	EventSubjectKindLabel      EventSubjectKind = "label"
@@ -1710,6 +1712,10 @@ func (e EventSubjectKind) Valid() bool {
 	case EventSubjectKindComment:
 		return true
 	case EventSubjectKindCycle:
+		return true
+	case EventSubjectKindExport:
+		return true
+	case EventSubjectKindImport:
 		return true
 	case EventSubjectKindInvitation:
 		return true
@@ -1750,6 +1756,9 @@ const (
 	CycleCreated               EventType = "cycle.created"
 	CycleDeleted               EventType = "cycle.deleted"
 	CycleUpdated               EventType = "cycle.updated"
+	ExportCreated              EventType = "export.created"
+	ExportReady                EventType = "export.ready"
+	ImportCompleted            EventType = "import.completed"
 	InvitationAccepted         EventType = "invitation.accepted"
 	InvitationCreated          EventType = "invitation.created"
 	InvitationRevoked          EventType = "invitation.revoked"
@@ -1827,6 +1836,12 @@ func (e EventType) Valid() bool {
 	case CycleDeleted:
 		return true
 	case CycleUpdated:
+		return true
+	case ExportCreated:
+		return true
+	case ExportReady:
+		return true
+	case ImportCompleted:
 		return true
 	case InvitationAccepted:
 		return true
@@ -1922,19 +1937,112 @@ func (e EvidencePullRequestsState) Valid() bool {
 
 // Defines values for EvidenceTestResultsStatus.
 const (
-	Failed  EvidenceTestResultsStatus = "failed"
-	Passed  EvidenceTestResultsStatus = "passed"
-	Skipped EvidenceTestResultsStatus = "skipped"
+	EvidenceTestResultsStatusFailed  EvidenceTestResultsStatus = "failed"
+	EvidenceTestResultsStatusPassed  EvidenceTestResultsStatus = "passed"
+	EvidenceTestResultsStatusSkipped EvidenceTestResultsStatus = "skipped"
 )
 
 // Valid indicates whether the value is a known member of the EvidenceTestResultsStatus enum.
 func (e EvidenceTestResultsStatus) Valid() bool {
 	switch e {
-	case Failed:
+	case EvidenceTestResultsStatusFailed:
 		return true
-	case Passed:
+	case EvidenceTestResultsStatusPassed:
 		return true
-	case Skipped:
+	case EvidenceTestResultsStatusSkipped:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExportDocumentActorsKind.
+const (
+	ExportDocumentActorsKindAgent ExportDocumentActorsKind = "agent"
+	ExportDocumentActorsKindApp   ExportDocumentActorsKind = "app"
+	ExportDocumentActorsKindHuman ExportDocumentActorsKind = "human"
+)
+
+// Valid indicates whether the value is a known member of the ExportDocumentActorsKind enum.
+func (e ExportDocumentActorsKind) Valid() bool {
+	switch e {
+	case ExportDocumentActorsKindAgent:
+		return true
+	case ExportDocumentActorsKindApp:
+		return true
+	case ExportDocumentActorsKindHuman:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExportDocumentActorsStatus.
+const (
+	ExportDocumentActorsStatusActive   ExportDocumentActorsStatus = "active"
+	ExportDocumentActorsStatusDisabled ExportDocumentActorsStatus = "disabled"
+)
+
+// Valid indicates whether the value is a known member of the ExportDocumentActorsStatus enum.
+func (e ExportDocumentActorsStatus) Valid() bool {
+	switch e {
+	case ExportDocumentActorsStatusActive:
+		return true
+	case ExportDocumentActorsStatusDisabled:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExportDocumentFormat.
+const (
+	MeadowboardExport ExportDocumentFormat = "meadowboard.export"
+)
+
+// Valid indicates whether the value is a known member of the ExportDocumentFormat enum.
+func (e ExportDocumentFormat) Valid() bool {
+	switch e {
+	case MeadowboardExport:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExportDocumentFormatVersion.
+const (
+	ExportDocumentFormatVersionN1 ExportDocumentFormatVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the ExportDocumentFormatVersion enum.
+func (e ExportDocumentFormatVersion) Valid() bool {
+	switch e {
+	case ExportDocumentFormatVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ExportJobStatus.
+const (
+	ExportJobStatusExpired ExportJobStatus = "expired"
+	ExportJobStatusFailed  ExportJobStatus = "failed"
+	ExportJobStatusReady   ExportJobStatus = "ready"
+	ExportJobStatusRunning ExportJobStatus = "running"
+)
+
+// Valid indicates whether the value is a known member of the ExportJobStatus enum.
+func (e ExportJobStatus) Valid() bool {
+	switch e {
+	case ExportJobStatusExpired:
+		return true
+	case ExportJobStatusFailed:
+		return true
+	case ExportJobStatusReady:
+		return true
+	case ExportJobStatusRunning:
 		return true
 	default:
 		return false
@@ -1965,6 +2073,48 @@ const (
 func (e GrantItemAccessMutationVersion) Valid() bool {
 	switch e {
 	case GrantItemAccessMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportCompletedPayloadIdConflict.
+const (
+	ImportCompletedPayloadIdConflictReject ImportCompletedPayloadIdConflict = "reject"
+	ImportCompletedPayloadIdConflictRemap  ImportCompletedPayloadIdConflict = "remap"
+)
+
+// Valid indicates whether the value is a known member of the ImportCompletedPayloadIdConflict enum.
+func (e ImportCompletedPayloadIdConflict) Valid() bool {
+	switch e {
+	case ImportCompletedPayloadIdConflictReject:
+		return true
+	case ImportCompletedPayloadIdConflictRemap:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ImportJobStatus.
+const (
+	ImportJobStatusApplying   ImportJobStatus = "applying"
+	ImportJobStatusDone       ImportJobStatus = "done"
+	ImportJobStatusFailed     ImportJobStatus = "failed"
+	ImportJobStatusValidating ImportJobStatus = "validating"
+)
+
+// Valid indicates whether the value is a known member of the ImportJobStatus enum.
+func (e ImportJobStatus) Valid() bool {
+	switch e {
+	case ImportJobStatusApplying:
+		return true
+	case ImportJobStatusDone:
+		return true
+	case ImportJobStatusFailed:
+		return true
+	case ImportJobStatusValidating:
 		return true
 	default:
 		return false
@@ -3843,6 +3993,24 @@ func (e ListAgentsParamsStatus) Valid() bool {
 	}
 }
 
+// Defines values for CreateImportParamsIdConflict.
+const (
+	CreateImportParamsIdConflictReject CreateImportParamsIdConflict = "reject"
+	CreateImportParamsIdConflictRemap  CreateImportParamsIdConflict = "remap"
+)
+
+// Valid indicates whether the value is a known member of the CreateImportParamsIdConflict enum.
+func (e CreateImportParamsIdConflict) Valid() bool {
+	switch e {
+	case CreateImportParamsIdConflictReject:
+		return true
+	case CreateImportParamsIdConflictRemap:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListMembersParamsRole.
 const (
 	ListMembersParamsRoleAdmin  ListMembersParamsRole = "admin"
@@ -5640,6 +5808,9 @@ type Event struct {
 	Actor ActorRef           `json:"actor"`
 	Id    openapi_types.UUID `json:"id"`
 
+	// ImportId Present when the event was written by an import (specs/export.md).
+	ImportId *openapi_types.UUID `json:"import_id,omitempty"`
+
 	// Mutation Present when the event came from a named mutation, so a client can confirm its optimistic change.
 	Mutation *struct {
 		ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
@@ -5710,6 +5881,94 @@ type EvidencePullRequestsState string
 // EvidenceTestResultsStatus defines model for Evidence.TestResults.Status.
 type EvidenceTestResultsStatus string
 
+// ExportCreatedPayload Payload of `export.created`. Visible to the exporting actor, owners and admins only.
+type ExportCreatedPayload struct {
+	IncludeEvents bool `json:"include_events"`
+
+	// Projects null for every project the caller could see
+	Projects nullable.Nullable[[]openapi_types.UUID] `json:"projects"`
+}
+
+// ExportDocument A lossless, versioned export of what one caller could see. See specs/export.md.
+type ExportDocument struct {
+	// Actors Every actor the document refers to. Never emails, credentials or secrets.
+	Actors []struct {
+		DisplayName string                     `json:"display_name"`
+		Id          openapi_types.UUID         `json:"id"`
+		Kind        ExportDocumentActorsKind   `json:"kind"`
+		Status      ExportDocumentActorsStatus `json:"status"`
+	} `json:"actors"`
+	Attachments []Attachment `json:"attachments"`
+	Comments    []Comment    `json:"comments"`
+	Cycles      []Cycle      `json:"cycles"`
+
+	// Events Present only with include_events
+	Events        *[]Event                    `json:"events,omitempty"`
+	ExportedAt    time.Time                   `json:"exported_at"`
+	Format        ExportDocumentFormat        `json:"format"`
+	FormatVersion ExportDocumentFormatVersion `json:"format_version"`
+	ItemAccess    []struct {
+		ActorId openapi_types.UUID `json:"actor_id"`
+		ItemId  openapi_types.UUID `json:"item_id"`
+	} `json:"item_access"`
+	ItemLinks      []ItemLink `json:"item_links"`
+	Items          []Item     `json:"items"`
+	Labels         []Label    `json:"labels"`
+	ProjectMembers []struct {
+		ActorId   openapi_types.UUID `json:"actor_id"`
+		ProjectId openapi_types.UUID `json:"project_id"`
+	} `json:"project_members"`
+	Projects  []Project  `json:"projects"`
+	Proposals []Proposal `json:"proposals"`
+
+	// Seq The seq the export reflects
+	Seq    int64 `json:"seq"`
+	Source struct {
+		ServerVersion *string            `json:"server_version,omitempty"`
+		WorkspaceId   openapi_types.UUID `json:"workspace_id"`
+	} `json:"source"`
+	Statuses []Status `json:"statuses"`
+}
+
+// ExportDocumentActorsKind defines model for ExportDocument.Actors.Kind.
+type ExportDocumentActorsKind string
+
+// ExportDocumentActorsStatus defines model for ExportDocument.Actors.Status.
+type ExportDocumentActorsStatus string
+
+// ExportDocumentFormat defines model for ExportDocument.Format.
+type ExportDocumentFormat string
+
+// ExportDocumentFormatVersion defines model for ExportDocument.FormatVersion.
+type ExportDocumentFormatVersion int
+
+// ExportJob defines model for ExportJob.
+type ExportJob struct {
+	Counts    *map[string]int `json:"counts,omitempty"`
+	CreatedAt time.Time       `json:"created_at"`
+
+	// DownloadUrl Signed, valid for 24 hours; present when ready
+	DownloadUrl nullable.Nullable[string] `json:"download_url,omitempty"`
+
+	// ExpiresAt When the file is deleted
+	ExpiresAt nullable.Nullable[time.Time] `json:"expires_at,omitempty"`
+	Id        openapi_types.UUID           `json:"id"`
+	Seq       nullable.Nullable[int64]     `json:"seq,omitempty"`
+	Status    ExportJobStatus              `json:"status"`
+}
+
+// ExportJobStatus defines model for ExportJob.Status.
+type ExportJobStatus string
+
+// ExportReadyPayload Payload of `export.ready`. Visible to the exporting actor, owners and admins only.
+type ExportReadyPayload struct {
+	// Counts Number of entities by kind, e.g. items, comments.
+	Counts map[string]int `json:"counts"`
+
+	// Seq The seq the export reflects.
+	Seq int64 `json:"seq"`
+}
+
 // GrantItemAccessArgs Give an actor explicit access to a restricted item. See specs/mutations/grantItemAccess.md.
 type GrantItemAccessArgs struct {
 	// ActorId A human, agent or app of the workspace.
@@ -5747,6 +6006,43 @@ type GrantItemAccessMutationName string
 
 // GrantItemAccessMutationVersion defines model for GrantItemAccessMutation.Version.
 type GrantItemAccessMutationVersion int
+
+// ImportCompletedPayload Payload of `import.completed`. After every creation event of the import. Visible to owners and admins only.
+type ImportCompletedPayload struct {
+	// Counts Number of entities by kind, e.g. items, comments.
+	Counts     map[string]int                   `json:"counts"`
+	IdConflict ImportCompletedPayloadIdConflict `json:"id_conflict"`
+}
+
+// ImportCompletedPayloadIdConflict defines model for ImportCompletedPayload.IdConflict.
+type ImportCompletedPayloadIdConflict string
+
+// ImportJob defines model for ImportJob.
+type ImportJob struct {
+	// Counts Entities written, or that would be written in a dry run, by kind
+	Counts     map[string]int               `json:"counts"`
+	CreatedAt  time.Time                    `json:"created_at"`
+	DryRun     bool                         `json:"dry_run"`
+	FinishedAt nullable.Nullable[time.Time] `json:"finished_at,omitempty"`
+	Id         openapi_types.UUID           `json:"id"`
+	Problems   []ImportProblem              `json:"problems"`
+	Status     ImportJobStatus              `json:"status"`
+}
+
+// ImportJobStatus defines model for ImportJob.Status.
+type ImportJobStatus string
+
+// ImportProblem defines model for ImportProblem.
+type ImportProblem struct {
+	// Detail English, for developers
+	Detail *string `json:"detail,omitempty"`
+
+	// Pointer JSON pointer into the document
+	Pointer string `json:"pointer"`
+
+	// ReasonKey An import.* key from specs/export.md
+	ReasonKey string `json:"reason_key"`
+}
 
 // Invitation defines model for Invitation.
 type Invitation struct {
@@ -7578,6 +7874,32 @@ type VerifyPasskeySignInJSONBody struct {
 	Credential map[string]any `json:"credential"`
 }
 
+// CreateExportJSONBody defines body for CreateExport for application/json ContentType.
+type CreateExportJSONBody struct {
+	IncludeEvents *bool `json:"include_events,omitempty"`
+
+	// Projects Omit to export every project the caller can see
+	Projects *[]openapi_types.UUID `json:"projects,omitempty"`
+}
+
+// CreateImportMultipartBody defines body for CreateImport for multipart/form-data ContentType.
+type CreateImportMultipartBody struct {
+	// ActorMap Source actor id to workspace actor id
+	ActorMap *map[string]openapi_types.UUID `json:"actor_map,omitempty"`
+
+	// Document The export document as JSON
+	Document openapi_types.File `json:"document"`
+}
+
+// CreateImportParams defines parameters for CreateImport.
+type CreateImportParams struct {
+	DryRun     *bool                         `form:"dry_run,omitempty" json:"dry_run,omitempty"`
+	IdConflict *CreateImportParamsIdConflict `form:"id_conflict,omitempty" json:"id_conflict,omitempty"`
+}
+
+// CreateImportParamsIdConflict defines parameters for CreateImport.
+type CreateImportParamsIdConflict string
+
 // ListInvitationsParams defines parameters for ListInvitations.
 type ListInvitationsParams struct {
 	// Cursor Opaque cursor from a previous next_cursor
@@ -7755,6 +8077,15 @@ type VerifyEmailCodeJSONRequestBody VerifyEmailCodeJSONBody
 
 // VerifyPasskeySignInJSONRequestBody defines body for VerifyPasskeySignIn for application/json ContentType.
 type VerifyPasskeySignInJSONRequestBody VerifyPasskeySignInJSONBody
+
+// CreateExportJSONRequestBody defines body for CreateExport for application/json ContentType.
+type CreateExportJSONRequestBody CreateExportJSONBody
+
+// CreateImportJSONRequestBody defines body for CreateImport for application/json ContentType.
+type CreateImportJSONRequestBody = ExportDocument
+
+// CreateImportMultipartRequestBody defines body for CreateImport for multipart/form-data ContentType.
+type CreateImportMultipartRequestBody CreateImportMultipartBody
 
 // AddPasskeyJSONRequestBody defines body for AddPasskey for application/json ContentType.
 type AddPasskeyJSONRequestBody AddPasskeyJSONBody
@@ -10810,6 +11141,52 @@ type ClientInterface interface {
 	// Corresponds with POST /auth/sign-out (the `SignOut` operationId).
 	SignOut(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// CreateExportWithBody Start an export of what the caller can see
+	//
+	// See specs/export.md.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /exports (the `CreateExport` operationId).
+	CreateExportWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateExport Start an export of what the caller can see
+	//
+	// See specs/export.md.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /exports (the `CreateExport` operationId).
+	CreateExport(ctx context.Context, body CreateExportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetExport Get an export job and, when ready, its download URL
+	//
+	// Corresponds with GET /exports/{exportId} (the `GetExport` operationId).
+	GetExport(ctx context.Context, exportId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateImportWithBody Import an export document into this workspace
+	//
+	// Owners and admins only, with a session. See specs/export.md.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /imports (the `CreateImport` operationId).
+	CreateImportWithBody(ctx context.Context, params *CreateImportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateImport Import an export document into this workspace
+	//
+	// Owners and admins only, with a session. See specs/export.md.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /imports (the `CreateImport` operationId).
+	CreateImport(ctx context.Context, params *CreateImportParams, body CreateImportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetImport Get an import job
+	//
+	// Corresponds with GET /imports/{importId} (the `GetImport` operationId).
+	GetImport(ctx context.Context, importId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListInvitations List pending invitations
 	//
 	// Owners and admins only. Create and revoke invitations with the inviteMember and revokeInvitation mutations.
@@ -11474,6 +11851,112 @@ func (c *Client) VerifyPasskeySignIn(ctx context.Context, body VerifyPasskeySign
 // Corresponds with POST /auth/sign-out (the `SignOut` operationId).
 func (c *Client) SignOut(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSignOutRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateExportWithBody Start an export of what the caller can see
+//
+// See specs/export.md.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /exports (the `CreateExport` operationId).
+func (c *Client) CreateExportWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateExportRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateExport Start an export of what the caller can see
+//
+// See specs/export.md.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /exports (the `CreateExport` operationId).
+func (c *Client) CreateExport(ctx context.Context, body CreateExportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateExportRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetExport Get an export job and, when ready, its download URL
+//
+// Corresponds with GET /exports/{exportId} (the `GetExport` operationId).
+func (c *Client) GetExport(ctx context.Context, exportId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetExportRequest(c.Server, exportId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateImportWithBody Import an export document into this workspace
+//
+// Owners and admins only, with a session. See specs/export.md.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /imports (the `CreateImport` operationId).
+func (c *Client) CreateImportWithBody(ctx context.Context, params *CreateImportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateImportRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateImport Import an export document into this workspace
+//
+// Owners and admins only, with a session. See specs/export.md.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /imports (the `CreateImport` operationId).
+func (c *Client) CreateImport(ctx context.Context, params *CreateImportParams, body CreateImportJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateImportRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetImport Get an import job
+//
+// Corresponds with GET /imports/{importId} (the `GetImport` operationId).
+func (c *Client) GetImport(ctx context.Context, importId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetImportRequest(c.Server, importId)
 	if err != nil {
 		return nil, err
 	}
@@ -12878,6 +13361,193 @@ func NewSignOutRequest(server string) (*http.Request, error) {
 	}
 
 	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateExportRequest calls the generic CreateExport builder with application/json body
+func NewCreateExportRequest(server string, body CreateExportJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateExportRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewCreateExportRequestWithBody constructs an http.Request for the CreateExport method, with any body, and a specified content type
+func NewCreateExportRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/exports"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetExportRequest constructs an http.Request for the GetExport method
+func NewGetExportRequest(server string, exportId openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "exportId", exportId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/exports/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateImportRequest calls the generic CreateImport builder with application/json body
+func NewCreateImportRequest(server string, params *CreateImportParams, body CreateImportJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateImportRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewCreateImportRequestWithBody constructs an http.Request for the CreateImport method, with any body, and a specified content type
+func NewCreateImportRequestWithBody(server string, params *CreateImportParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/imports"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.DryRun != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "dry_run", *params.DryRun, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.IdConflict != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "id_conflict", *params.IdConflict, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetImportRequest constructs an http.Request for the GetImport method
+func NewGetImportRequest(server string, importId openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "importId", importId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/imports/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -14482,6 +15152,56 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /auth/sign-out (the `SignOut` operationId).
 	SignOutWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SignOutResponse, error)
 
+	// CreateExportWithBodyWithResponse Start an export of what the caller can see
+	//
+	// See specs/export.md.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /exports (the `CreateExport` operationId).
+	CreateExportWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateExportResponse, error)
+
+	// CreateExportWithResponse Start an export of what the caller can see
+	//
+	// See specs/export.md.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /exports (the `CreateExport` operationId).
+	CreateExportWithResponse(ctx context.Context, body CreateExportJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateExportResponse, error)
+
+	// GetExportWithResponse Get an export job and, when ready, its download URL
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /exports/{exportId} (the `GetExport` operationId).
+	GetExportWithResponse(ctx context.Context, exportId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetExportResponse, error)
+
+	// CreateImportWithBodyWithResponse Import an export document into this workspace
+	//
+	// Owners and admins only, with a session. See specs/export.md.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /imports (the `CreateImport` operationId).
+	CreateImportWithBodyWithResponse(ctx context.Context, params *CreateImportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateImportResponse, error)
+
+	// CreateImportWithResponse Import an export document into this workspace
+	//
+	// Owners and admins only, with a session. See specs/export.md.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /imports (the `CreateImport` operationId).
+	CreateImportWithResponse(ctx context.Context, params *CreateImportParams, body CreateImportJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateImportResponse, error)
+
+	// GetImportWithResponse Get an import job
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /imports/{importId} (the `GetImport` operationId).
+	GetImportWithResponse(ctx context.Context, importId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetImportResponse, error)
+
 	// ListInvitationsWithResponse List pending invitations
 	//
 	// Owners and admins only. Create and revoke invitations with the inviteMember and revokeInvitation mutations.
@@ -15639,6 +16359,212 @@ func (r SignOutResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r SignOutResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreateExportResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *ExportJob
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r CreateExportResponse) GetJSON202() *ExportJob {
+	return r.JSON202
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r CreateExportResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r CreateExportResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateExportResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateExportResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateExportResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateExportResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetExportResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ExportJob
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetExportResponse) GetJSON200() *ExportJob {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r GetExportResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetExportResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetExportResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetExportResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetExportResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreateImportResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *ImportJob
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON413 the response for an HTTP 413 `application/problem+json` response
+	ApplicationproblemJSON413 *Problem
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r CreateImportResponse) GetJSON202() *ImportJob {
+	return r.JSON202
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r CreateImportResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON413 returns the response for an HTTP 413 `application/problem+json` response
+func (r CreateImportResponse) GetApplicationproblemJSON413() *Problem {
+	return r.ApplicationproblemJSON413
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateImportResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateImportResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateImportResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateImportResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetImportResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ImportJob
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetImportResponse) GetJSON200() *ImportJob {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r GetImportResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetImportResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetImportResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetImportResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetImportResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -17334,6 +18260,92 @@ func (c *ClientWithResponses) SignOutWithResponse(ctx context.Context, reqEditor
 	return ParseSignOutResponse(rsp)
 }
 
+// CreateExportWithBodyWithResponse Start an export of what the caller can see
+//
+// See specs/export.md.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /exports (the `CreateExport` operationId).
+func (c *ClientWithResponses) CreateExportWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateExportResponse, error) {
+	rsp, err := c.CreateExportWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateExportResponse(rsp)
+}
+
+// CreateExportWithResponse Start an export of what the caller can see
+//
+// See specs/export.md.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /exports (the `CreateExport` operationId).
+func (c *ClientWithResponses) CreateExportWithResponse(ctx context.Context, body CreateExportJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateExportResponse, error) {
+	rsp, err := c.CreateExport(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateExportResponse(rsp)
+}
+
+// GetExportWithResponse Get an export job and, when ready, its download URL
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /exports/{exportId} (the `GetExport` operationId).
+func (c *ClientWithResponses) GetExportWithResponse(ctx context.Context, exportId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetExportResponse, error) {
+	rsp, err := c.GetExport(ctx, exportId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetExportResponse(rsp)
+}
+
+// CreateImportWithBodyWithResponse Import an export document into this workspace
+//
+// Owners and admins only, with a session. See specs/export.md.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /imports (the `CreateImport` operationId).
+func (c *ClientWithResponses) CreateImportWithBodyWithResponse(ctx context.Context, params *CreateImportParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateImportResponse, error) {
+	rsp, err := c.CreateImportWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateImportResponse(rsp)
+}
+
+// CreateImportWithResponse Import an export document into this workspace
+//
+// Owners and admins only, with a session. See specs/export.md.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /imports (the `CreateImport` operationId).
+func (c *ClientWithResponses) CreateImportWithResponse(ctx context.Context, params *CreateImportParams, body CreateImportJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateImportResponse, error) {
+	rsp, err := c.CreateImport(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateImportResponse(rsp)
+}
+
+// GetImportWithResponse Get an import job
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /imports/{importId} (the `GetImport` operationId).
+func (c *ClientWithResponses) GetImportWithResponse(ctx context.Context, importId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetImportResponse, error) {
+	rsp, err := c.GetImport(ctx, importId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetImportResponse(rsp)
+}
+
 // ListInvitationsWithResponse List pending invitations
 //
 // Owners and admins only. Create and revoke invitations with the inviteMember and revokeInvitation mutations.
@@ -18390,6 +19402,152 @@ func ParseSignOutResponse(rsp *http.Response) (*SignOutResponse, error) {
 			return nil, err
 		}
 		response.ApplicationproblemJSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateExportResponse parses an HTTP response from a CreateExportWithResponse call
+func ParseCreateExportResponse(rsp *http.Response) (*CreateExportResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateExportResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest ExportJob
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetExportResponse parses an HTTP response from a GetExportWithResponse call
+func ParseGetExportResponse(rsp *http.Response) (*GetExportResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetExportResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ExportJob
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateImportResponse parses an HTTP response from a CreateImportWithResponse call
+func ParseCreateImportResponse(rsp *http.Response) (*CreateImportResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateImportResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest ImportJob
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON413 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetImportResponse parses an HTTP response from a GetImportWithResponse call
+func ParseGetImportResponse(rsp *http.Response) (*GetImportResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetImportResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ImportJob
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
 
 	}
 

@@ -1,0 +1,76 @@
+# Export and import (draft)
+
+Status: draft for maintainer review. A workspace's data can leave Meadowboard, and come back, as one versioned JSON document. The format is lossless: exporting, importing into an empty workspace and exporting again gives the same document apart from `exported_at`, `seq` and the `source` block. The schema is `ExportDocument` in `specs/openapi/v1.yaml`. The endpoints are `createExport`, `getExport`, `createImport` and `getImport`.
+
+## The document
+
+```json
+{
+  "format": "meadowboard.export",
+  "format_version": 1,
+  "exported_at": "2026-12-02T21:00:00Z",
+  "seq": 18234,
+  "source": { "workspace_id": "0193…", "server_version": "0.4.0" },
+  "projects": [ … ], "statuses": [ … ], "labels": [ … ], "cycles": [ … ],
+  "items": [ … ], "item_links": [ … ], "comments": [ … ], "attachments": [ … ],
+  "project_members": [ … ], "item_access": [ … ], "proposals": [ … ],
+  "actors": [ … ],
+  "events": [ … ]
+}
+```
+
+- Entities use the same schemas as the API and the snapshot (`Project`, `Item`, `Comment` and so on), so a tool that reads the API can read an export. Item bodies and comments are the stored Markdown, inline. Custom field values are part of each `Item`.
+- `actors` lists every actor the rest of the document refers to, with `id`, `kind`, `display_name` and `status`. It never includes email addresses, credentials, tokens or webhook secrets.
+- `events` is present only when the export asked for `include_events`. It holds the events about exported entities, in `seq` order.
+- `format_version` changes only for incompatible changes. A reader rejects a version it does not know. New optional fields can appear within a version, and readers ignore fields they do not know.
+- Arrays are sorted by `id` (and links by `from_item_id`, `to_item_id`, `kind`), and the document is written with sorted keys, so two exports of the same data are byte-identical apart from `exported_at`, `seq` and `source`.
+
+## Exporting
+
+`POST /v1/exports` starts an export job and answers `202` with an `ExportJob`. The body chooses what to export:
+
+| Field | Meaning |
+|---|---|
+| `projects` | Project ids. Omit to export every project the caller can see. |
+| `include_events` | Also include the audit events of the exported entities. Default `false`. |
+
+The export contains exactly what the caller may see (`specs/permissions.md`), as of one `seq`: the same filter as a sync snapshot. An owner or admin therefore exports the whole workspace, and a member exports their own view. Restricted items are included only for callers with explicit access to them. Agents and apps need `projects:read` and `items:read`, and `comments:read` for comments.
+
+`GET /v1/exports/{exportId}` returns the job. When `status` is `ready`, `download_url` is a signed URL valid for 24 hours that returns the document as `application/json` (gzip-compressed on the wire when the client accepts it). Only the caller who started the export can read the job or download it. The export file is deleted 7 days after it is ready.
+
+Starting an export emits `export.created`, and it becoming ready emits `export.ready`, both with the job id and the caller as actor, so exports appear in the audit log.
+
+## Importing
+
+`POST /v1/imports` uploads a document (`application/json`, at most 1 GiB) with options in query parameters, and answers `202` with an `ImportJob`. Only owners and admins may import, and only with a session (not with an agent or app token).
+
+| Option | Meaning |
+|---|---|
+| `dry_run` | Validate and report what would happen, without writing anything. Default `false`. |
+| `id_conflict` | `reject` (default): an id that already exists in the workspace fails the import. `remap`: every imported entity gets a new UUIDv7, applied consistently to every reference in the document. |
+| `actor_map` | A JSON object, sent as the `actor_map` part of a `multipart/form-data` upload, that maps source actor ids to actors of this workspace. |
+
+Processing:
+
+1. **Validate everything first.** The document is checked against `ExportDocument`, and every reference must resolve inside the document or the actor map. Project keys must be free in the workspace. Nothing is written if anything fails. The job ends `failed` with a list of `ImportProblem`s, each with a `reason_key` and a JSON pointer into the document.
+2. **Actors.** A source actor in `actor_map` becomes that workspace actor. Any other source actor becomes a new disabled human actor with the source `display_name`: it keeps history readable, but it cannot sign in or act. Agents and apps are never imported as working actors, because their credentials are not in the document.
+3. **Write in one transaction per project.** Entities keep their ids (unless `remap`), item numbers, ranks, timestamps, versions and provenance (`created_by_actor_id`, comment authors, proposal proposers), mapped through the actor rules above. Every created entity emits its normal creation event (`project.created`, `item.created`, `comment.created` and so on). The importer is the event actor, and the envelope's `import_id` names the job. Sync clients and webhooks see the import as ordinary new data.
+4. **Events in the document** are not replayed. They are stored with the import as read-only history, shown in each item's timeline after its imported events, and marked as imported.
+
+`GET /v1/imports/{importId}` returns the job with its `status` (`validating`, `applying`, `done`, `failed`), counts per entity kind, and the problems found. A dry run ends `done` with the counts it would have written.
+
+### Import reasons
+
+| `reason_key` | When |
+|---|---|
+| `import.format_unknown` | `format` is not `meadowboard.export`, or `format_version` is unknown. |
+| `import.invalid` | The document does not match `ExportDocument`. |
+| `import.reference_missing` | A reference points to an entity that is neither in the document nor mapped. |
+| `import.id_conflict` | An id already exists in the workspace and `id_conflict` is `reject`. |
+| `import.project_key_taken` | A project key is already used in the workspace. |
+| `import.actor_map_invalid` | The actor map names an actor that does not exist or maps two kinds that differ. |
+| `import.too_large` | The document is over the size limit. |
+
+## Round-trip tests
+
+The server's test suite exports a fixture workspace that uses every entity kind and field, imports it into an empty workspace, exports again, and compares the two documents byte for byte, ignoring `exported_at`, `seq` and `source`. Any new field in an exported schema must be added to the fixture, so the test proves it survives.
