@@ -42,14 +42,19 @@ func checkOwner(ctx context.Context, m *Mutation, id string) error {
 }
 
 // checkGrant applies the limits on what members may give an agent: no
-// autonomy auto, no confidential:read and no other owner. was is the
-// agent before the change; empty when it is being created.
+// autonomy auto, no confidential:read and no other owner. An agent an
+// admin made auto or gave confidential:read keeps that grant only with the
+// scopes the admin chose, so a member may narrow its scopes but not add
+// one. was is the agent before the change; empty when it is being created.
 func checkGrant(m *Mutation, was, now store.AgentRecord) error {
 	if privileged(m) {
 		return nil
 	}
+	elevated := now.AutonomyLevel == "auto" || slices.Contains(now.GrantedScopes, "confidential:read")
+	widened := slices.ContainsFunc(now.GrantedScopes, func(s string) bool { return !slices.Contains(was.GrantedScopes, s) })
 	if now.AutonomyLevel == "auto" && was.AutonomyLevel != "auto" ||
 		slices.Contains(now.GrantedScopes, "confidential:read") && !slices.Contains(was.GrantedScopes, "confidential:read") ||
+		elevated && widened ||
 		now.OwnerActorID != was.OwnerActorID && now.OwnerActorID != m.Caller.Viewer.PrincipalID {
 		return m.Reject("agent.grant_not_allowed")
 	}
