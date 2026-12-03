@@ -28,7 +28,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 
 Events: `attachment.removed`.
 
-Removing an already removed attachment is applied without an event. Only the link is removed; the file itself is never touched.
+Removing an already removed attachment, or one whose item was deleted, is applied without an event. Only the link is removed; the file itself is never touched.
 
 ## Concurrency
 

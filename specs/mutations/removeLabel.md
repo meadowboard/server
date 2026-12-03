@@ -24,13 +24,13 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 | `reason_key` | When |
 |---|---|
 | `item.not_found` | The item does not exist or the actor cannot see it. |
-| `label.not_in_project` | The label belongs to another project. |
+| `label.not_in_project` | The label belongs to another project, or never existed. |
 
 ## Effects
 
 Events: `item.updated`.
 
-Adding a label the item already has, or removing one it does not have, is applied without an event. The event records the set change as `payload.changes.label_ids: { "added": [...] }` or `{ "removed": [...] }`.
+Adding a label the item already has, or removing one it does not have, is applied without an event. So is removing a label that has been deleted, since deleting it removed it from every item. The event records the set change as `payload.changes.label_ids: { "added": [...] }` or `{ "removed": [...] }`.
 
 ## Concurrency
 

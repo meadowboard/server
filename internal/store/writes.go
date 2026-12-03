@@ -417,6 +417,20 @@ func (tx *Tx) WasRemoved(ctx context.Context, kind, id, eventType string) (bool,
 	return removed, nil
 }
 
+// ItemOfChildDeleted reports whether the comment or attachment (kind) was
+// created on an item that has since been deleted, which deletes it too
+// without an event of its own.
+func (tx *Tx) ItemOfChildDeleted(ctx context.Context, kind, id string) (bool, error) {
+	var gone bool
+	err := tx.tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM events c JOIN events d
+		ON d.subject_kind = 'item' AND d.type = 'item.deleted' AND d.subject_id::text = coalesce(c.payload->'comment', c.payload->'attachment')->>'item_id'
+		WHERE c.subject_kind = $1 AND c.subject_id = $2 AND c.type IN ('comment.created', 'attachment.added'))`, kind, id).Scan(&gone)
+	if err != nil {
+		return false, fmt.Errorf("store: item of child deleted: %w", err)
+	}
+	return gone, nil
+}
+
 // StatusCategory returns the category of a status.
 func (tx *Tx) StatusCategory(ctx context.Context, statusID string) (string, error) {
 	var category string

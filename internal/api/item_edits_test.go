@@ -190,3 +190,29 @@ func TestOwnChangesDoNotConflict(t *testing.T) {
 		t.Fatalf("item.deleted = %+v", ev)
 	}
 }
+
+// A removal queued before someone else deleted the thing, or the item it
+// belonged to, already holds, so it is applied without an event.
+func TestRemovalsAfterADeleteAreApplied(t *testing.T) {
+	env := newItemsEnv(t)
+	env.withWorkflow(t)
+	env.token = env.issue(t, testHumanID, "", "projects:write", "projects:read", "items:write", "items:read", "comments:write", "attachments:write")
+	decodeResult(t, env.send(t, "createItem", map[string]any{"item_id": item1, "project_id": newProject, "title": "x"}))
+	decodeResult(t, env.send(t, "addLabel", map[string]any{"item_id": item1, "label_id": labelBug}))
+	decodeResult(t, env.send(t, "deleteLabel", map[string]any{"label_id": labelBug}))
+	decodeResult(t, env.send(t, "removeLabel", map[string]any{"item_id": item1, "label_id": labelBug}))
+
+	decodeResult(t, env.send(t, "addComment", map[string]any{"comment_id": comment1, "item_id": item1, "body_md": "hi"}))
+	decodeResult(t, env.send(t, "addAttachment", map[string]any{"attachment_id": attachment1, "item_id": item1, "url": "https://x.example/a", "name": "a"}))
+	decodeResult(t, env.send(t, "deleteItem", map[string]any{"item_id": item1}))
+	before := env.lastEvent(t, "item.deleted").Seq
+	decodeResult(t, env.send(t, "deleteComment", map[string]any{"comment_id": comment1}))
+	decodeResult(t, env.send(t, "removeAttachment", map[string]any{"attachment_id": attachment1}))
+	after, err := env.db.EventsAfter(context.Background(), before, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(after) != 0 {
+		t.Fatalf("events after the item was deleted: %s", after[0].Type)
+	}
+}

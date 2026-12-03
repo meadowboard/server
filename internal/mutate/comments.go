@@ -190,8 +190,12 @@ func deleteComment(ctx context.Context, m *Mutation) error {
 	c, err := lockComment(ctx, m, a.CommentID)
 	var r *Rejection
 	if errors.As(err, &r) && r.ReasonKey == "comment.not_found" {
-		// Deleting again is applied without an event.
+		// Deleting again, or after the item was deleted, is applied
+		// without an event.
 		if deleted, err := m.Tx.WasDeleted(ctx, "comment", a.CommentID); err != nil || deleted {
+			return err
+		}
+		if gone, err := m.Tx.ItemOfChildDeleted(ctx, "comment", a.CommentID); err != nil || gone {
 			return err
 		}
 	}

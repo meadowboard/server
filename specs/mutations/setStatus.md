@@ -24,7 +24,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 | `reason_key` | When |
 |---|---|
 | `item.not_found` | The item does not exist or the actor cannot see it. |
-| `status.not_in_project` | The status belongs to another project. |
+| `status.not_in_project` | The status does not exist (for example, it was deleted) or belongs to another project. |
 
 ## Effects
 
