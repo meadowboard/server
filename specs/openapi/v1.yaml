@@ -3028,6 +3028,10 @@ components:
           type: string
           format: date-time
           description: When the client issued the mutation. Informational; the server orders by arrival.
+        via_app:
+          type: string
+          format: uuid
+          description: "Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes."
     MutationBase:
       type: object
       additionalProperties: false
@@ -5056,6 +5060,150 @@ components:
         action: { type: string, pattern: '^[a-z][a-z0-9_-]{0,63}$', description: 'button: action id posted back to the slot endpoint' }
         tone: { type: string, enum: [neutral, info, success, warning, danger], description: badge }
         children: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/AppUiNode' }, description: 'card, list' }
+    AppBridgeMessage:
+      description: |
+        One message between the host and an app iframe. See specs/app-bridge.md.
+        Both sides ignore unknown types and properties.
+      oneOf:
+        - $ref: '#/components/schemas/AppBridgeHello'
+        - $ref: '#/components/schemas/AppBridgeConnect'
+        - $ref: '#/components/schemas/AppBridgeReady'
+        - $ref: '#/components/schemas/AppBridgeRequest'
+        - $ref: '#/components/schemas/AppBridgeResponse'
+        - $ref: '#/components/schemas/AppBridgeEvent'
+      discriminator:
+        propertyName: type
+        mapping:
+          hello: '#/components/schemas/AppBridgeHello'
+          connect: '#/components/schemas/AppBridgeConnect'
+          ready: '#/components/schemas/AppBridgeReady'
+          request: '#/components/schemas/AppBridgeRequest'
+          response: '#/components/schemas/AppBridgeResponse'
+          event: '#/components/schemas/AppBridgeEvent'
+    AppBridgeHeader:
+      type: object
+      required: [mb, v, type]
+      properties:
+        mb: { type: string, enum: [app-bridge] }
+        v: { type: integer, enum: [1] }
+        type: { type: string, enum: [hello, connect, ready, request, response, event] }
+    AppBridgeHello:
+      description: App to host, posted to window.parent. Starts the handshake.
+      allOf:
+        - $ref: '#/components/schemas/AppBridgeHeader'
+        - type: object
+          required: [versions]
+          properties:
+            type: { type: string, enum: [hello] }
+            versions: { type: array, minItems: 1, maxItems: 10, items: { type: integer, minimum: 1 }, description: 'Protocol versions the app supports' }
+    AppBridgeConnect:
+      description: Host to app, with a MessagePort transferred alongside. Every later message goes over that port.
+      allOf:
+        - $ref: '#/components/schemas/AppBridgeHeader'
+        - type: object
+          required: [version]
+          properties:
+            type: { type: string, enum: [connect] }
+            version: { type: [integer, 'null'], minimum: 1, description: 'The agreed version; null when the two sides share none, and then no port is sent' }
+            app: { type: object, required: [id, manifest_id], properties: { id: { type: string, format: uuid, description: 'The app actor id' }, manifest_id: { type: string } } }
+            locale: { type: string, maxLength: 35 }
+            theme: { $ref: '#/components/schemas/AppBridgeTheme' }
+            scopes: { type: array, items: { $ref: '#/components/schemas/OAuthScope' }, description: "The app's granted scopes" }
+            context: { $ref: '#/components/schemas/AppBridgeContext' }
+    AppBridgeReady:
+      description: App to host, once the app can handle messages.
+      allOf:
+        - $ref: '#/components/schemas/AppBridgeHeader'
+        - type: object
+          properties:
+            type: { type: string, enum: [ready] }
+    AppBridgeRequest:
+      description: App to host. The host answers with one AppBridgeResponse whose reply_to is id.
+      allOf:
+        - $ref: '#/components/schemas/AppBridgeHeader'
+        - type: object
+          required: [id, method]
+          properties:
+            type: { type: string, enum: [request] }
+            id: { type: string, minLength: 1, maxLength: 64 }
+            method: { type: string, enum: [context.get, item.get, items.list, project.get, comments.list, mutation.submit, navigate, notify, resize, dialog.close] }
+            params: { $ref: '#/components/schemas/AppBridgeParams' }
+    AppBridgeParams:
+      type: object
+      description: |
+        Parameters of an AppBridgeRequest; which ones apply depends on method
+        (see specs/app-bridge.md). items.list also takes the query parameters
+        of listItems.
+      additionalProperties: true
+      properties:
+        item_id: { type: string, format: uuid }
+        project_id: { type: string, format: uuid }
+        cursor: { type: string }
+        limit: { type: integer, minimum: 1, maximum: 200 }
+        mutation: { $ref: '#/components/schemas/Mutation' }
+        message: { type: string, minLength: 1, maxLength: 300, description: 'notify: plain text, already localised' }
+        tone: { type: string, enum: [info, success, warning, danger] }
+        height: { type: number, minimum: 0 }
+        result: { description: 'dialog.close: any JSON value up to 64 KiB; an AppBridgeAttachmentPick for attachment_source' }
+    AppBridgeResponse:
+      description: Host to app. ok true carries result, ok false carries error.
+      allOf:
+        - $ref: '#/components/schemas/AppBridgeHeader'
+        - type: object
+          required: [reply_to, ok]
+          properties:
+            type: { type: string, enum: [response] }
+            reply_to: { type: string, maxLength: 64 }
+            ok: { type: boolean }
+            result: { description: 'The method result, see specs/app-bridge.md' }
+            error: { $ref: '#/components/schemas/AppBridgeError' }
+    AppBridgeError:
+      type: object
+      required: [reason_key]
+      properties:
+        reason_key: { type: string, description: 'A bridge.* key or a reason_key passed through from the API' }
+        detail: { type: string, description: 'English, for developers' }
+        scope: { $ref: '#/components/schemas/OAuthScope' }
+    AppBridgeEvent:
+      description: Host to app. Needs no response.
+      allOf:
+        - $ref: '#/components/schemas/AppBridgeHeader'
+        - type: object
+          required: [event, data]
+          properties:
+            type: { type: string, enum: [event] }
+            event: { type: string, description: 'context.changed, theme.changed, locale.changed, item.updated, item.removed or visibility.changed. Apps ignore names they do not know.' }
+            data: { type: object, additionalProperties: true, description: 'AppBridgeContext, AppBridgeTheme, {locale}, Item, {item_id} or {visible}' }
+    AppBridgeContext:
+      type: object
+      required: [slot, workspace_url, actor_id]
+      properties:
+        slot: { type: string, enum: [item_side_panel, item_action, settings_page, attachment_source] }
+        action_id: { type: string, description: 'item_action only: the id from the manifest' }
+        workspace_url: { type: string, format: uri }
+        project_id: { type: [string, 'null'], format: uuid }
+        item_id: { type: [string, 'null'], format: uuid }
+        actor_id: { type: string, format: uuid, description: 'The signed-in user' }
+    AppBridgeTheme:
+      type: object
+      required: [name, tokens]
+      properties:
+        name: { type: string, enum: [light, dark, high-contrast-light, high-contrast-dark] }
+        tokens:
+          type: object
+          propertyNames: { pattern: '^--mb-[a-z0-9-]+$' }
+          additionalProperties: { type: string, maxLength: 500 }
+          description: CSS custom properties to set on the app's root element. The set may change between versions.
+    AppBridgeAttachmentPick:
+      type: object
+      description: The result of an attachment_source picker, passed to dialog.close.
+      additionalProperties: false
+      required: [url, name, mime_type]
+      properties:
+        url: { type: string, format: uri, pattern: '^https://', maxLength: 2048 }
+        name: { type: string, minLength: 1, maxLength: 255 }
+        mime_type: { type: string, maxLength: 255 }
+        preview_url: { type: string, format: uri, pattern: '^https://', maxLength: 2048 }
     Presence:
       type: object
       description: Ephemeral presence of another viewer on an item. See specs/sync/stream.md.
