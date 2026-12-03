@@ -46,6 +46,9 @@ The server reads its settings from environment variables.
 | `MB_MAIL_FROM` | (none) | Sender address of the emails, for example `Meadowboard <no-reply@example.com>`. Required with `MB_SMTP_URL`. |
 | `MB_MODEL_PROVIDER_ALLOW_HTTP` | `false` | Allow `http` base URLs for model providers, for local models on a trusted network (see `specs/model-providers.md`). |
 | `MB_MODEL_PROVIDER_ALLOWED_HOSTS` | (none) | Comma-separated hosts that model providers may use. When set, other hosts are rejected. |
+| `MB_ANONYMOUS_READS` | `true` | Allow reading `public` projects without signing in (`specs/permissions.md`). |
+| `MB_ANONYMOUS_RATE_LIMIT` | `120` | Requests per minute that one client IP address may make without credentials, across all workspaces. `0` disables the limit. |
+| `MB_TRUSTED_PROXIES` | (none) | Comma-separated CIDR ranges of reverse proxies whose `X-Forwarded-For` header is trusted for the client IP address. Without it the TCP peer address is used. |
 | `MB_RATE_LIMIT_REQUESTS` | `1200` | Requests per minute per actor (`specs/api-conventions.md`). `0` disables the limit. |
 | `MB_RATE_LIMIT_MUTATIONS` | `300` | Mutations per minute per actor. `0` disables the limit. |
 | `MB_SYNC_REPLAY_DAYS` | `30` | How many days of events the sync feed replays before a client must load a new snapshot (`specs/events.md`). At least 1. |
