@@ -71,10 +71,16 @@ func notify(ctx context.Context, m *Mutation, seq int64, eventType string, subje
 			source = &e
 		}
 		n.Event = *source
+		var outbox []string
+		if m.exec.Push {
+			if outbox, err = m.Tx.PushTargets(ctx, r.actorID, r.reason); err != nil {
+				return err
+			}
+		}
 		subject := store.Subject{Kind: "notification", ID: n.ID}
 		if err := m.emitTo(ctx, "notification.created", subject, struct {
 			Notification wire.Notification `json:"notification"`
-		}{wire.FromNotification(m.exec.WorkspaceID, n)}, store.VisibilityPerson, r.actorID); err != nil {
+		}{wire.FromNotification(m.exec.WorkspaceID, n)}, store.VisibilityPerson, r.actorID, outbox...); err != nil {
 			return err
 		}
 	}

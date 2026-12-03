@@ -1,0 +1,214 @@
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"log/slog"
+	"net/http"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/meadowboard/server/internal/events"
+	"github.com/meadowboard/server/internal/push"
+	"github.com/meadowboard/server/internal/store"
+)
+
+const pushComment1 = "0193a5e0-0000-7000-8000-00000000f7b1"
+const pushComment2 = "0193a5e0-0000-7000-8000-00000000f7b2"
+
+// fakeSender records pushes and answers with result.
+type fakeSender struct {
+	result push.Result
+	sent   []push.Message
+}
+
+func (f *fakeSender) Send(_ context.Context, m push.Message) (push.Result, error) {
+	f.sent = append(f.sent, m)
+	return f.result, nil
+}
+
+type oneWorkspace struct{ db *store.DB }
+
+func (o oneWorkspace) ListMigratableWorkspaces(context.Context) ([]store.WorkspaceRoute, error) {
+	return []store.WorkspaceRoute{{ID: "ws", Slug: "acme"}}, nil
+}
+
+func (o oneWorkspace) Get(context.Context, string, string) (*store.DB, error) { return o.db, nil }
+
+type englishMembers struct{ dir WorkspaceDirectory }
+
+func (m englishMembers) GetMemberLocale(ctx context.Context, ws, account string) (store.MemberLocale, error) {
+	role, err := m.dir.GetMemberRole(ctx, ws, account)
+	return store.MemberLocale{Role: role, Locale: "en"}, err
+}
+
+type catalogStub struct{}
+
+func (catalogStub) Message(lang, key string) string { return lang + ":" + key }
+
+type pushPayloadJSON struct {
+	NotificationID string `json:"notification_id"`
+	WorkspaceID    string `json:"workspace_id"`
+	Reason         string `json:"reason"`
+	Item           *struct {
+		ID    string `json:"id"`
+		Ref   string `json:"ref"`
+		Title string `json:"title"`
+	} `json:"item"`
+	Title string `json:"title"`
+	Body  string `json:"body"`
+}
+
+type pushEnv struct {
+	*proposalsEnv
+	sender    *fakeSender
+	deliverer *events.PushDeliverer
+}
+
+// newPushDeliveryEnv has Grace (reviewerID) register one device.
+func newPushDeliveryEnv(t *testing.T) *pushEnv {
+	t.Helper()
+	env := newWatchEnv(t)
+	key, err := push.NewPrivateKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if env.api.opts.VAPID, err = push.ParseVAPID(key, "mailto:ops@example.org"); err != nil {
+		t.Fatal(err)
+	}
+	if rec := env.asPerson(t, reviewerID, env.api.createPushSubscription, http.MethodPost, "/v1/push-subscriptions",
+		subscriptionBody(t, "https://push.example.org/send/grace", "Phone")); rec.Code != http.StatusCreated {
+		t.Fatalf("register = %d %s", rec.Code, rec.Body)
+	}
+	sender := &fakeSender{}
+	return &pushEnv{proposalsEnv: env, sender: sender, deliverer: &events.PushDeliverer{
+		Routes: oneWorkspace{env.db}, Pools: oneWorkspace{env.db}, Members: englishMembers{env.api.opts.Directory},
+		Messages: catalogStub{}, Sender: sender, Now: env.clock.Now, Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
+	}}
+}
+
+// deliver runs the deliverer once and returns the payloads it sent.
+func (e *pushEnv) deliver(t *testing.T) []pushPayloadJSON {
+	t.Helper()
+	e.sender.sent = nil
+	if err := e.deliverer.Deliver(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	var out []pushPayloadJSON
+	for _, m := range e.sender.sent {
+		var p pushPayloadJSON
+		if err := json.Unmarshal(m.Payload, &p); err != nil {
+			t.Fatal(err)
+		}
+		out = append(out, p)
+	}
+	return out
+}
+
+func TestPushDelivery_SendsWhatPreferencesAllow(t *testing.T) {
+	env := newPushDeliveryEnv(t)
+	decodeResult(t, env.send(t, "assign", map[string]any{"item_id": item1, "assignee_actor_id": reviewerID}))
+	decodeResult(t, env.send(t, "addComment", map[string]any{"comment_id": pushComment1, "item_id": item1, "body_md": "Hi " + mention("Grace", reviewerID)}))
+	// Grace watches now that she is assigned, but status changes are not
+	// pushed by default.
+	decodeResult(t, env.send(t, "setStatus", map[string]any{"item_id": item1, "status_id": env.statuses["done"]}))
+
+	got := env.deliver(t)
+	var reasons []string
+	for _, p := range got {
+		reasons = append(reasons, p.Reason)
+		if p.Item == nil || p.Item.ID != item1 || p.Item.Title != "x" || !strings.HasSuffix(p.Item.Ref, "-1") ||
+			p.Title != p.Item.Ref+" x" || p.Body != "en:push.reason."+p.Reason || p.WorkspaceID != "ws" || p.NotificationID == "" {
+			t.Fatalf("payload = %+v", p)
+		}
+	}
+	if !slices.Equal(reasons, []string{"assigned", "mentioned"}) {
+		t.Fatalf("pushed reasons = %v", reasons)
+	}
+	m := env.sender.sent[0]
+	if m.Endpoint != "https://push.example.org/send/grace" || m.Topic != push.TopicFor(item1) || m.Urgency != "high" || m.TTL != 24*time.Hour {
+		t.Fatalf("message = %+v", m)
+	}
+	subs, err := env.db.ListPushSubscriptions(t.Context(), reviewerID)
+	if err != nil || len(subs) != 1 || subs[0].LastUsedAt == nil {
+		t.Fatalf("subscriptions = %+v, %v", subs, err)
+	}
+	// Each push is sent once.
+	if again := env.deliver(t); len(again) != 0 {
+		t.Fatalf("sent again: %+v", again)
+	}
+
+	// With status changes switched on, they are pushed too.
+	decodeResult(t, env.as(t, env.reviewer, "setNotificationPreferences", map[string]any{"push": map[string]any{"status_changed": true}}))
+	decodeResult(t, env.send(t, "setStatus", map[string]any{"item_id": item1, "status_id": env.statuses["todo"]}))
+	if got := env.deliver(t); len(got) != 1 || got[0].Reason != "status_changed" || env.sender.sent[0].Urgency != "normal" {
+		t.Fatalf("pushed = %+v", got)
+	}
+}
+
+// A confidential item is never described in a push, and a person who lost
+// access before the push went out gets none.
+func TestPushDelivery_ConfidentialItemsDontLeak(t *testing.T) {
+	env := newPushDeliveryEnv(t)
+	decodeResult(t, env.send(t, "grantItemAccess", map[string]any{"item_id": item1, "actor_id": reviewerID}))
+	decodeResult(t, env.send(t, "setConfidential", map[string]any{"item_id": item1, "confidential": true, "embargo_until": nil}))
+	decodeResult(t, env.send(t, "addComment", map[string]any{"comment_id": pushComment1, "item_id": item1, "body_md": "Secret " + mention("Grace", reviewerID)}))
+	got := env.deliver(t)
+	if len(got) != 1 || got[0].Item != nil || got[0].Reason != "" || got[0].Body != "" || got[0].Title != "en:push.generic" || got[0].NotificationID == "" {
+		t.Fatalf("pushed = %+v", got)
+	}
+	if strings.Contains(string(env.sender.sent[0].Payload), "Secret") || strings.Contains(string(env.sender.sent[0].Payload), item1) {
+		t.Fatalf("payload = %s", env.sender.sent[0].Payload)
+	}
+
+	// Mentioned again, then access is revoked before the push goes out.
+	decodeResult(t, env.send(t, "addComment", map[string]any{"comment_id": pushComment2, "item_id": item1, "body_md": "More " + mention("Grace", reviewerID)}))
+	decodeResult(t, env.send(t, "revokeItemAccess", map[string]any{"item_id": item1, "actor_id": reviewerID}))
+	if got := env.deliver(t); len(got) != 0 {
+		t.Fatalf("pushed after access was revoked: %+v", got)
+	}
+}
+
+func TestPushDelivery_RetriesAndForgetsGoneDevices(t *testing.T) {
+	env := newPushDeliveryEnv(t)
+	decodeResult(t, env.send(t, "assign", map[string]any{"item_id": item1, "assignee_actor_id": reviewerID}))
+
+	env.sender.result = push.Retry
+	if got := env.deliver(t); len(got) != 1 {
+		t.Fatalf("first attempt sent %d", len(got))
+	}
+	// Not due again until the backoff has passed.
+	if got := env.deliver(t); len(got) != 0 {
+		t.Fatalf("retried at once: %d", len(got))
+	}
+	env.clock.Advance(31 * time.Second)
+	if got := env.deliver(t); len(got) != 1 {
+		t.Fatalf("second attempt sent %d", len(got))
+	}
+
+	// The push service no longer knows the device: it is removed, and the
+	// push is not tried again.
+	env.sender.result = push.Gone
+	env.clock.Advance(2 * time.Minute)
+	if got := env.deliver(t); len(got) != 1 {
+		t.Fatalf("third attempt sent %d", len(got))
+	}
+	if subs, err := env.db.ListPushSubscriptions(t.Context(), reviewerID); err != nil || len(subs) != 0 {
+		t.Fatalf("subscriptions = %+v, %v", subs, err)
+	}
+	env.clock.Advance(time.Hour)
+	if got := env.deliver(t); len(got) != 0 {
+		t.Fatalf("sent to a removed device: %d", len(got))
+	}
+
+	// Without devices, nothing is pushed. (The
+	// clock moved past the token's lifetime, so Ada signs in again.)
+	env.token = env.issue(t, testHumanID, "", "items:read", "comments:write")
+	decodeResult(t, env.send(t, "addComment", map[string]any{"comment_id": pushComment1, "item_id": item1, "body_md": mention("Grace", reviewerID)}))
+	if got := env.deliver(t); len(got) != 0 {
+		t.Fatalf("sent %d", len(got))
+	}
+}

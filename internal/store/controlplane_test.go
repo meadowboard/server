@@ -136,4 +136,10 @@ func TestGetMemberRole(t *testing.T) {
 	if _, err := db.GetMemberRole(ctx, ws, outsider); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("GetMemberRole(outsider) error = %v, want ErrNotFound", err)
 	}
+	if m, err := db.GetMemberLocale(ctx, ws, member); err != nil || m.Role != "guest" || m.Locale == "" {
+		t.Fatalf("GetMemberLocale(member) = %+v, %v", m, err)
+	}
+	if _, err := db.GetMemberLocale(ctx, ws, outsider); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("GetMemberLocale(outsider) error = %v, want ErrNotFound", err)
+	}
 }
