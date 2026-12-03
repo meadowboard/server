@@ -235,7 +235,7 @@ func lockOpenProposal(ctx context.Context, m *Mutation, id string) (store.Propos
 // the proposer, acting for the principal it proposed on behalf of, with
 // that principal's current role and the proposer's current scopes.
 func proposerCaller(ctx context.Context, m *Mutation, p store.Proposal) (Caller, error) {
-	denied := Reject(http.StatusForbidden, "permission.denied")
+	denied := m.Reject("proposal.proposer_not_allowed")
 	actor, err := m.DB.GetActor(ctx, p.ProposerID)
 	if err != nil {
 		return Caller{}, err
@@ -293,6 +293,11 @@ func approveProposal(ctx context.Context, m *Mutation) error {
 	if err != nil {
 		return err
 	}
+	for _, scope := range s.Scopes {
+		if !proposer.Has(scope) && (!proposableWrite(scope) || !proposer.Has("items:propose")) {
+			return m.Reject("proposal.proposer_not_allowed")
+		}
+	}
 
 	note := normalizedMarkdown(a.NoteMD)
 	if err := m.Tx.CloseProposal(ctx, p.ID, "approved", m.Caller.Actor.ID, note, m.Now); err != nil {
@@ -327,6 +332,11 @@ func approveProposal(ctx context.Context, m *Mutation) error {
 		}
 		return conflict
 	}
+	var r *Rejection
+	if errors.As(err, &r) && r.HTTPStatus == http.StatusForbidden {
+		// The reviewer may do this; the proposer no longer may.
+		return m.Reject("proposal.proposer_not_allowed")
+	}
 	if err != nil {
 		return err
 	}
@@ -354,4 +364,12 @@ func rejectProposal(ctx context.Context, m *Mutation) error {
 		return err
 	}
 	return m.Emit(ctx, "proposal.rejected", proposalSubject(p), proposalReviewedPayload{ReviewedBy: m.Caller.Actor.ID, ReasonMD: reason})
+}
+
+// proposableWrite reports whether items:propose stands in for scope when a
+// proposal is approved: the write scopes of the mutations that can be
+// proposed. Other scopes, such as confidential:read, the proposer needs
+// itself.
+func proposableWrite(scope string) bool {
+	return scope == "items:write" || scope == "comments:write" || scope == "attachments:write"
 }

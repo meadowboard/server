@@ -15,7 +15,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 
 Scopes: `items:write`, `confidential:read`. The actor must also be allowed to see every entity the args name; one it may not see is reported as not found.
 
-This mutation cannot be proposed. Agents and apps need autonomy level `auto` to use it; below that they are rejected with `permission.denied`.
+This mutation cannot be proposed. Agents need autonomy level `auto` to use it; below that they are rejected with `permission.denied`. Apps are not limited by an autonomy level.
 
 ## Validation
 

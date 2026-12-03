@@ -24,7 +24,7 @@ Each mutation has a page (`specs/mutations/<name>.md`) and an args schema (`<Nam
 ### Server handling
 
 1. Authenticate, then check scopes and per-item permission.
-2. Agents and apps without enough autonomy for this mutation get a **proposal** (`proposal.created`) instead of an applied change.
+2. Agents without enough autonomy for this mutation, and any actor that has `items:propose` but not the write scope, get a **proposal** (`proposal.created`) instead of an applied change.
 3. Three-way check against `base`. If someone else changed the fields this mutation touches since `base.item_version`, the server applies the mutation when it is commutative (labels, comments) and otherwise returns `conflict` with the current values.
 4. Apply, write the events and outbox rows in one transaction, and return `{ status: "applied" | "proposed" | "conflict" | "rejected", seq, reason_key?, retry_after_seconds? }`.
 
