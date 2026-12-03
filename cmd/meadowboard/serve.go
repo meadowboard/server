@@ -13,6 +13,7 @@ import (
 	server "github.com/meadowboard/server"
 	"github.com/meadowboard/server/internal/api"
 	"github.com/meadowboard/server/internal/events"
+	"github.com/meadowboard/server/internal/mail"
 	"github.com/meadowboard/server/internal/mcp"
 	"github.com/meadowboard/server/internal/metrics"
 	"github.com/meadowboard/server/internal/push"
@@ -68,6 +69,10 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 	reg := metrics.NewRegistry()
 	reg.RegisterRuntime()
 	apiMetrics := api.NewMetrics(reg, version)
+	var mailer mail.Sender
+	if cfg.Mailer != nil {
+		mailer = cfg.Mailer
+	}
 	publicAPI := api.New(api.Options{
 		Messages:       catalog,
 		Routing:        api.WorkspaceRouting{BaseDomain: cfg.BaseDomain, DefaultSlug: cfg.DefaultWorkspace},
@@ -82,6 +87,9 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 		Metrics:        apiMetrics,
 		VAPID:          cfg.VAPID,
 		SecretKey:      cfg.SecretKey,
+		Accounts:       controlPlane,
+		Mailer:         mailer,
+		EmailText:      catalog,
 		ModelProviders: cfg.ModelProviders,
 	})
 	mux.Handle("/v1/", publicAPI)

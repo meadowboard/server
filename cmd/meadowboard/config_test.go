@@ -123,3 +123,33 @@ func TestLoadConfig_SecretKeyAndModelProviders(t *testing.T) {
 		}
 	}
 }
+
+func TestLoadConfig_Mail(t *testing.T) {
+	env := func(set map[string]string) func(string) string {
+		return func(k string) string {
+			if k == "MB_CONTROL_PLANE_URL" {
+				return "postgres://cp"
+			}
+			return set[k]
+		}
+	}
+	password := "hunter2-" + "smtp"
+	cfg, err := loadConfig(env(map[string]string{"MB_SMTP_URL": "smtp://mb:" + password + "@mail.example.org", "MB_MAIL_FROM": "no-reply@example.org"}))
+	if err != nil || cfg.Mailer == nil {
+		t.Fatalf("config = %+v, %v", cfg, err)
+	}
+	if cfg, err := loadConfig(env(nil)); err != nil || cfg.Mailer != nil {
+		t.Fatalf("defaults = %+v, %v", cfg, err)
+	}
+	for name, getenv := range map[string]func(string) string{
+		"no sender":  env(map[string]string{"MB_SMTP_URL": "smtp://mb:" + password + "@mail.example.org"}),
+		"bad scheme": env(map[string]string{"MB_SMTP_URL": "http://mb:" + password + "@mail.example.org", "MB_MAIL_FROM": "no-reply@example.org"}),
+	} {
+		_, err := loadConfig(getenv)
+		if err == nil {
+			t.Errorf("%s: accepted", name)
+		} else if strings.Contains(err.Error(), password) {
+			t.Errorf("%s: the error shows the password: %v", name, err)
+		}
+	}
+}
