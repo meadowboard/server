@@ -42,7 +42,7 @@ The control-plane and workspace schemas are applied by forward-only migrations i
 | `item_links` | Relations | from_item_id, to_item_id, kind (`blocks` \| `relates` \| `duplicates`) |
 | `cycles` | Time boxes | id, project_id, name, starts_on, ends_on |
 | `comments` | Discussion | id, item_id, author_actor_id, on_behalf_of_actor_id, body_md, edited_at |
-| `attachments` | Links to external files, never the files themselves | id, item_id, source_app_actor_id, url, name, mime_type, preview_url |
+| `attachments` | Links to external files, never the files themselves | id, item_id, source_app_actor_id, url, name, mime_type, preview_url, created_by, created_at |
 | `custom_field_values` | App-namespaced fields | item_id, namespace (the app's manifest `id`), key, value (JSONB) |
 
 ### Supervision
@@ -50,13 +50,14 @@ The control-plane and workspace schemas are applied by forward-only migrations i
 | Table | Purpose | Key columns |
 |---|---|---|
 | `proposals` | Changes awaiting review | id, project_id, item_id (nullable for new items), proposer_actor_id, on_behalf_of_actor_id, mutation_name, mutation_version, mutation_args (JSONB), base_item_version, evidence (JSONB: commits, PRs, test results, links), rationale_md, status (`open` \| `approved` \| `rejected` \| `superseded` \| `conflict`), reviewed_by, reviewed_at, review_note_md |
-| `agent_stats` | Approval rate per agent (materialised) | agent_actor_id, window, proposed, approved, rejected |
+
+Agent statistics (`getAgentStats`) are not stored. They are counted per request from `proposals` and `events`, under the caller's visibility, so they never count a proposal or event the caller may not see.
 
 ### Events and integration
 
 | Table | Purpose | Key columns |
 |---|---|---|
-| `events` | Append-only audit log and sync stream | seq (bigserial, the global cursor), id, type, actor_id, on_behalf_of_actor_id, subject_kind, subject_id, payload (JSONB, validated against the event schemas in specs/openapi/v1.yaml), visibility_scope, occurred_at |
+| `events` | Append-only audit log and sync stream | seq (identity, the global cursor), id, type, schema_version, actor_id, on_behalf_of_actor_id, subject_kind, subject_id, subject_project_id, mutation_name and client_mutation_id (both set or both null), payload (JSONB, validated against the event schemas in specs/openapi/v1.yaml), visibility_scope, occurred_at |
 | `outbox` | Delivery queue | event_seq, target (`webhook:<app>` \| …), attempts, next_attempt_at, delivered_at |
 | `webhook_subscriptions` | App subscriptions | app_actor_id, event_types, url, secret_ref |
 | `embeddings` | Duplicate detection | item_id, model_id, dims, vector (pgvector), created_at |
