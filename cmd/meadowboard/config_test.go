@@ -1,6 +1,7 @@
 package main
 
 import (
+	"log/slog"
 	"net/netip"
 	"reflect"
 	"testing"
@@ -36,6 +37,9 @@ func TestLoadConfig(t *testing.T) {
 		{name: "missing control plane", env: map[string]string{}, wantErr: true},
 		{name: "bad rate limit", env: map[string]string{"MB_CONTROL_PLANE_URL": "postgres://cp", "MB_RATE_LIMIT_MUTATIONS": "-1"}, wantErr: true},
 		{name: "replay window under a day", env: map[string]string{"MB_CONTROL_PLANE_URL": "postgres://cp", "MB_SYNC_REPLAY_DAYS": "0"}, wantErr: true},
+		{name: "log level", env: map[string]string{"MB_CONTROL_PLANE_URL": "postgres://cp", "MB_LOG_LEVEL": "DEBUG"},
+			want: config{ListenAddr: ":8080", ControlPlaneURL: "postgres://cp", MigrateOnStart: true, RateLimits: api.RateLimits{Requests: 1200, Mutations: 300}, ReplayDays: 30, LogLevel: slog.LevelDebug}},
+		{name: "bad log level", env: map[string]string{"MB_CONTROL_PLANE_URL": "postgres://cp", "MB_LOG_LEVEL": "loud"}, wantErr: true},
 		{name: "bad boolean", env: map[string]string{"MB_CONTROL_PLANE_URL": "postgres://cp", "MB_MIGRATE_ON_START": "maybe"}, wantErr: true},
 	}
 	for _, tt := range tests {
