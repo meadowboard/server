@@ -9,6 +9,7 @@
   "problem.unsupported_media_type": "Send the request as JSON.",
   "problem.too_large": "The request is too large.",
   "problem.cursor_invalid": "This page of results has expired. Start again from the first page.",
+  "problem.cursor_too_old": "Too much has changed since this device last synced. Load the data again.",
   "problem.rate_limited": "Too many requests. Try again in a moment.",
   "permission.scope_missing": "This app or agent wasn't granted access to this.",
   "project.not_found": "This project doesn't exist or you can't see it.",

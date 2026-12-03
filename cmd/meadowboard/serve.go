@@ -43,14 +43,15 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 	mux := http.NewServeMux()
 	api.HealthHandlers(mux, controlPlane)
 	publicAPI := api.New(api.Options{
-		Messages:  catalog,
-		Routing:   api.WorkspaceRouting{BaseDomain: cfg.BaseDomain, DefaultSlug: cfg.DefaultWorkspace},
-		Directory: controlPlane,
-		Pools:     pools,
-		Log:       log,
-		Clock:     system.Clock{},
-		IDs:       system.UUIDv7{},
-		Limits:    cfg.RateLimits,
+		Messages:     catalog,
+		Routing:      api.WorkspaceRouting{BaseDomain: cfg.BaseDomain, DefaultSlug: cfg.DefaultWorkspace},
+		Directory:    controlPlane,
+		Pools:        pools,
+		Log:          log,
+		Clock:        system.Clock{},
+		IDs:          system.UUIDv7{},
+		Limits:       cfg.RateLimits,
+		ReplayWindow: time.Duration(cfg.ReplayDays) * 24 * time.Hour,
 	})
 	mux.Handle("/v1/", publicAPI)
 	mux.Handle("/oauth/", publicAPI)

@@ -14,6 +14,8 @@ import (
 	"slices"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/meadowboard/server/internal/domain"
 	"github.com/meadowboard/server/internal/spec"
 	"github.com/meadowboard/server/internal/store"
@@ -213,6 +215,11 @@ func (e *Executor) Submit(ctx context.Context, c Caller, req Request) (Result, e
 		return rejected(Reject(http.StatusBadRequest, "mutation.id_conflict")), nil
 	case !errors.Is(err, store.ErrNotFound):
 		return Result{}, err
+	}
+	if created, ok := uuidV7Time(req.ClientMutationID); ok && created.Before(e.Clock.Now().Add(-ResultRetention)) {
+		// Its result may have been forgotten; applying it now could apply
+		// it twice (specs/mutations/README.md, Idempotency).
+		return rejected(Reject(http.StatusBadRequest, "mutation.too_old")), nil
 	}
 
 	m, propose, rej := e.check(c, req)
@@ -415,4 +422,23 @@ func toStored(c Caller, req Request, r Result, at time.Time) store.MutationResul
 
 func fromStored(s store.MutationResult) Result {
 	return Result{Status: s.Status, Seq: s.Seq, ProposalID: s.ProposalID, ReasonKey: s.ReasonKey, Detail: s.Detail, HTTPStatus: s.HTTPStatus, Current: s.Current}
+}
+
+// ResultRetention is how long mutation results are kept under their
+// client_mutation_id (specs/events.md, Retention).
+const ResultRetention = 90 * 24 * time.Hour
+
+// uuidV7Time returns the creation time a UUIDv7 carries in its first 48
+// bits, in milliseconds since the Unix epoch. It reports false for ids of
+// other versions.
+func uuidV7Time(id string) (time.Time, bool) {
+	u, err := uuid.Parse(id)
+	if err != nil || u.Version() != 7 {
+		return time.Time{}, false
+	}
+	var ms int64
+	for _, b := range u[:6] {
+		ms = ms<<8 | int64(b)
+	}
+	return time.UnixMilli(ms), true
 }

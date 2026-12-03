@@ -16,6 +16,7 @@ type config struct {
 	BaseDomain       string
 	DefaultWorkspace string
 	RateLimits       api.RateLimits
+	ReplayDays       int
 }
 
 func loadConfig(getenv func(string) string) (config, error) {
@@ -26,6 +27,7 @@ func loadConfig(getenv func(string) string) (config, error) {
 		BaseDomain:       getenv("MB_BASE_DOMAIN"),
 		DefaultWorkspace: getenv("MB_DEFAULT_WORKSPACE"),
 		RateLimits:       api.RateLimits{Requests: 1200, Mutations: 300},
+		ReplayDays:       30,
 	}
 	if cfg.ListenAddr == "" {
 		cfg.ListenAddr = ":8080"
@@ -51,6 +53,13 @@ func loadConfig(getenv func(string) string) (config, error) {
 			}
 			*l.to = n
 		}
+	}
+	if v := getenv("MB_SYNC_REPLAY_DAYS"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 {
+			return config{}, fmt.Errorf("MB_SYNC_REPLAY_DAYS: %q is not a whole number of at least 1", v)
+		}
+		cfg.ReplayDays = n
 	}
 	return cfg, nil
 }

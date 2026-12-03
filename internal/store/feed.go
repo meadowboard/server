@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -133,4 +134,19 @@ func (db *DB) VisibleEventsAfter(ctx context.Context, v Viewer, after int64, lim
 		next = events[len(events)-1].Seq
 	}
 	return events, next, nil
+}
+
+// CursorOlderThan reports whether resuming the feed after the cursor would
+// replay events from before cutoff (specs/events.md, Retention). The
+// cursor's age is that of its event: the last event at or before it, or,
+// for a cursor before every event, the first event after it.
+func (db *DB) CursorOlderThan(ctx context.Context, after int64, cutoff time.Time) (bool, error) {
+	var old bool
+	err := db.pool.QueryRow(ctx, `SELECT coalesce(coalesce(
+			(SELECT occurred_at FROM events WHERE seq <= $1 ORDER BY seq DESC LIMIT 1),
+			(SELECT occurred_at FROM events WHERE seq > $1 ORDER BY seq LIMIT 1)) < $2, false)`, after, cutoff).Scan(&old)
+	if err != nil {
+		return false, fmt.Errorf("store: cursor age: %w", err)
+	}
+	return old, nil
 }
