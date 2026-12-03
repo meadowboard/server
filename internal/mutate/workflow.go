@@ -46,6 +46,13 @@ type changesPayload struct {
 	Changes map[string]fieldChange `json:"changes"`
 }
 
+// versionedChanges is the payload of an update to a synced entity: its
+// changes and the version it leaves.
+type versionedChanges struct {
+	Changes map[string]fieldChange `json:"changes"`
+	Version int64                  `json:"version"`
+}
+
 // statusNameTaken reports whether another status of the list has name,
 // compared case-insensitively.
 func statusNameTaken(statuses []store.Status, name, exceptID string) bool {
@@ -97,10 +104,11 @@ func renumber(ctx context.Context, m *Mutation, statuses []store.Status, order [
 			continue
 		}
 		p := pos
-		if err := m.Tx.UpdateStatus(ctx, id, store.StatusChanges{Position: &p}, m.Now); err != nil {
+		version, err := m.Tx.UpdateStatus(ctx, id, store.StatusChanges{Position: &p}, m.Now)
+		if err != nil {
 			return 0, err
 		}
-		if err := m.Emit(ctx, "status.updated", statusSubject(s), changesPayload{
+		if err := m.Emit(ctx, "status.updated", statusSubject(s), versionedChanges{Version: version,
 			Changes: map[string]fieldChange{"position": {From: s.Position, To: pos}},
 		}); err != nil {
 			return 0, err
@@ -276,10 +284,11 @@ func updateStatus(ctx context.Context, m *Mutation) error {
 	if len(changes) == 0 {
 		return nil
 	}
-	if err := m.Tx.UpdateStatus(ctx, s.ID, c, m.Now); err != nil {
+	version, err := m.Tx.UpdateStatus(ctx, s.ID, c, m.Now)
+	if err != nil {
 		return err
 	}
-	return m.Emit(ctx, "status.updated", statusSubject(s), changesPayload{Changes: changes})
+	return m.Emit(ctx, "status.updated", statusSubject(s), versionedChanges{Changes: changes, Version: version})
 }
 
 type deleteStatusArgs struct {
@@ -431,10 +440,11 @@ func updateLabel(ctx context.Context, m *Mutation) error {
 	if len(changes) == 0 {
 		return nil
 	}
-	if err := m.Tx.UpdateLabel(ctx, l.ID, name, color, m.Now); err != nil {
+	version, err := m.Tx.UpdateLabel(ctx, l.ID, name, color, m.Now)
+	if err != nil {
 		return err
 	}
-	return m.Emit(ctx, "label.updated", labelSubject(l), changesPayload{Changes: changes})
+	return m.Emit(ctx, "label.updated", labelSubject(l), versionedChanges{Changes: changes, Version: version})
 }
 
 type deleteByIDArgs struct {
@@ -592,10 +602,11 @@ func updateCycle(ctx context.Context, m *Mutation) error {
 	if len(changes) == 0 {
 		return nil
 	}
-	if err := m.Tx.UpdateCycle(ctx, next, m.Now); err != nil {
+	version, err := m.Tx.UpdateCycle(ctx, next, m.Now)
+	if err != nil {
 		return err
 	}
-	return m.Emit(ctx, "cycle.updated", cycleSubject(c), changesPayload{Changes: changes})
+	return m.Emit(ctx, "cycle.updated", cycleSubject(c), versionedChanges{Changes: changes, Version: version})
 }
 
 // deleteCycle implements specs/mutations/deleteCycle.md.

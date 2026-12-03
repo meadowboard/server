@@ -143,7 +143,10 @@ func TestCreateItem_Rejections(t *testing.T) {
 	}
 
 	now := env.clock.Now()
-	if err := env.db.InTx(context.Background(), func(tx *store.Tx) error { return tx.SetProjectArchived(context.Background(), other, &now, now) }); err != nil {
+	if err := env.db.InTx(context.Background(), func(tx *store.Tx) error {
+		_, err := tx.SetProjectArchived(context.Background(), other, &now, now)
+		return err
+	}); err != nil {
 		t.Fatal(err)
 	}
 	assertProblem(t, env.send(t, "createItem", args("project_id", other)), 400, "project.archived")

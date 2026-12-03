@@ -115,7 +115,8 @@ func TestMoveItem_ToAnotherProject(t *testing.T) {
 	ctx := context.Background()
 	if err := env.db.InTx(ctx, func(tx *store.Tx) error {
 		at := env.clock.Now()
-		return tx.SetProjectArchived(ctx, newProject, &at, at)
+		_, err := tx.SetProjectArchived(ctx, newProject, &at, at)
+		return err
 	}); err != nil {
 		t.Fatal(err)
 	}

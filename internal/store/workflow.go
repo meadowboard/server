@@ -36,16 +36,17 @@ type StatusChanges struct {
 }
 
 // UpdateStatus changes a status and bumps its version.
-func (tx *Tx) UpdateStatus(ctx context.Context, id string, c StatusChanges, at time.Time) error {
-	_, err := tx.tx.Exec(ctx, `UPDATE statuses SET
+func (tx *Tx) UpdateStatus(ctx context.Context, id string, c StatusChanges, at time.Time) (int64, error) {
+	var version int64
+	err := tx.tx.QueryRow(ctx, `UPDATE statuses SET
 			name = coalesce($2, name), name_key = CASE WHEN $2::text IS NULL THEN name_key END,
 			category = coalesce($3, category), position = coalesce($4, position),
 			updated_at = $5, version = version + 1
-		WHERE id = $1`, id, c.Name, c.Category, c.Position, at)
+		WHERE id = $1 RETURNING version`, id, c.Name, c.Category, c.Position, at).Scan(&version)
 	if err != nil {
-		return fmt.Errorf("store: update status: %w", err)
+		return 0, fmt.Errorf("store: update status: %w", err)
 	}
-	return nil
+	return version, nil
 }
 
 // ItemsWithStatus returns the ids of the items with a status, locked
@@ -98,13 +99,14 @@ func (tx *Tx) LabelNameTaken(ctx context.Context, projectID, name, exceptID stri
 }
 
 // UpdateLabel changes a label's name and colour (nil keeps one).
-func (tx *Tx) UpdateLabel(ctx context.Context, id string, name, color *string, at time.Time) error {
-	_, err := tx.tx.Exec(ctx, `UPDATE labels SET name = coalesce($2, name), color_token = coalesce($3, color_token),
-		updated_at = $4, version = version + 1 WHERE id = $1`, id, name, color, at)
+func (tx *Tx) UpdateLabel(ctx context.Context, id string, name, color *string, at time.Time) (int64, error) {
+	var version int64
+	err := tx.tx.QueryRow(ctx, `UPDATE labels SET name = coalesce($2, name), color_token = coalesce($3, color_token),
+		updated_at = $4, version = version + 1 WHERE id = $1 RETURNING version`, id, name, color, at).Scan(&version)
 	if err != nil {
-		return fmt.Errorf("store: update label: %w", err)
+		return 0, fmt.Errorf("store: update label: %w", err)
 	}
-	return nil
+	return version, nil
 }
 
 // DeleteLabel deletes a label and removes it from every item.
@@ -131,13 +133,14 @@ func (tx *Tx) LockCycle(ctx context.Context, id string) (Cycle, error) {
 }
 
 // UpdateCycle replaces a cycle's name and dates.
-func (tx *Tx) UpdateCycle(ctx context.Context, c Cycle, at time.Time) error {
-	_, err := tx.tx.Exec(ctx, `UPDATE cycles SET name = $2, starts_on = $3, ends_on = $4, updated_at = $5, version = version + 1 WHERE id = $1`,
-		c.ID, c.Name, c.StartsOn, c.EndsOn, at)
+func (tx *Tx) UpdateCycle(ctx context.Context, c Cycle, at time.Time) (int64, error) {
+	var version int64
+	err := tx.tx.QueryRow(ctx, `UPDATE cycles SET name = $2, starts_on = $3, ends_on = $4, updated_at = $5, version = version + 1 WHERE id = $1 RETURNING version`,
+		c.ID, c.Name, c.StartsOn, c.EndsOn, at).Scan(&version)
 	if err != nil {
-		return fmt.Errorf("store: update cycle: %w", err)
+		return 0, fmt.Errorf("store: update cycle: %w", err)
 	}
-	return nil
+	return version, nil
 }
 
 // DeleteCycle clears a cycle from every item and deletes it. Item

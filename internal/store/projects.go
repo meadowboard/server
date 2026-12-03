@@ -8,13 +8,14 @@ import (
 
 // UpdateProject changes a project's name and visibility (nil keeps one)
 // and bumps its version.
-func (tx *Tx) UpdateProject(ctx context.Context, id string, name, visibility *string, at time.Time) error {
-	_, err := tx.tx.Exec(ctx, `UPDATE projects SET name = coalesce($2, name), visibility = coalesce($3, visibility),
-		updated_at = $4, version = version + 1 WHERE id = $1`, id, name, visibility, at)
+func (tx *Tx) UpdateProject(ctx context.Context, id string, name, visibility *string, at time.Time) (int64, error) {
+	var version int64
+	err := tx.tx.QueryRow(ctx, `UPDATE projects SET name = coalesce($2, name), visibility = coalesce($3, visibility),
+		updated_at = $4, version = version + 1 WHERE id = $1 RETURNING version`, id, name, visibility, at).Scan(&version)
 	if err != nil {
-		return fmt.Errorf("store: update project: %w", err)
+		return 0, fmt.Errorf("store: update project: %w", err)
 	}
-	return nil
+	return version, nil
 }
 
 // IsProjectMember reports whether the viewer's actor or principal is a
