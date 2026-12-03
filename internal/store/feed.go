@@ -149,3 +149,12 @@ func (db *DB) CursorOlderThan(ctx context.Context, after int64, cutoff time.Time
 	}
 	return old, nil
 }
+
+// HeadSeq returns the seq of the latest event, or 0 when there is none.
+func (db *DB) HeadSeq(ctx context.Context) (int64, error) {
+	var head int64
+	if err := db.pool.QueryRow(ctx, `SELECT coalesce(max(seq), 0) FROM events`).Scan(&head); err != nil {
+		return 0, fmt.Errorf("store: event head: %w", err)
+	}
+	return head, nil
+}

@@ -13,7 +13,6 @@ import (
 // it; the test fails while a served operation is still listed here.
 var pendingOperations = []string{
 	"POST /search/similar",              // needs an embedding provider
-	"GET /sync/stream",                  // WebSocket sync stream
 	"GET /apps",                         // app installation
 	"POST /apps",                        //
 	"DELETE /apps/{appId}",              //
