@@ -13,6 +13,7 @@ import (
 	"syscall"
 
 	"github.com/meadowboard/server/internal/push"
+	"github.com/meadowboard/server/internal/secrets"
 )
 
 // version is set at build time with -ldflags "-X main.version=...".
@@ -23,12 +24,13 @@ var version = "dev"
 const usage = `usage: meadowboard <command>
 
 commands:
-  serve     run the server (settings come from the environment;
-            see specs/operations.md)
-  migrate   migrate the control-plane and every workspace database,
-            then exit; fails if any of them failed
-  vapid-key print a new VAPID private key for MB_VAPID_PRIVATE_KEY
-  version   print the version and exit
+  serve       run the server (settings come from the environment;
+              see specs/operations.md)
+  migrate     migrate the control-plane and every workspace database,
+              then exit; fails if any of them failed
+  secret-key  print a new secret key for MB_SECRET_KEY
+  vapid-key   print a new VAPID private key for MB_VAPID_PRIVATE_KEY
+  version     print the version and exit
 `
 
 func main() {
@@ -48,6 +50,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return runMigrate(stderr)
 	case "version":
 		_, _ = fmt.Fprintf(stdout, "meadowboard %s\n", version)
+		return 0
+	case "secret-key":
+		_, _ = fmt.Fprintln(stdout, secrets.NewKey())
 		return 0
 	case "vapid-key":
 		key, err := push.NewPrivateKey()

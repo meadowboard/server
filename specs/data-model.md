@@ -71,7 +71,7 @@ Agent statistics (`getAgentStats`) are not stored. They are counted per request 
 | `mutation_results` | The result of every submitted mutation, kept 90 days, so a resent mutation returns its original result (see `specs/mutations/README.md`, Idempotency) | client_mutation_id (primary key, unique in the workspace; a different actor reusing it gets `mutation.id_conflict`), actor_id, name, version, status, seq, proposal_id, reason_key (set exactly when rejected), detail, http_status, current_values (JSONB, for conflicts), created_at |
 | `webhook_subscriptions` | App subscriptions (planned, no migration yet) | app_actor_id, event_types, url, secret_ref, enabled, disabled_reason (`gone` \| `failing`), previous_secret_ref and its expiry (see `specs/webhooks.md`) |
 | `embeddings` | Duplicate detection (planned, no migration yet) | item_id, model_id, dims, vector (pgvector), created_at |
-| `model_providers` | BYO LLM config (planned, no migration yet) | id, role (`chat` \| `embeddings`), kind (`openai_compatible` \| `anthropic`), base_url, model, api_key_ref |
+| `model_providers` | BYO LLM config, one row per role | id, role (`chat` \| `embeddings`, unique), kind (`openai_compatible` \| `anthropic`), base_url, model, dimensions, api_key_ref (the key sealed with `MB_SECRET_KEY`, or null), created_by, created_at, updated_by, updated_at |
 
 ## Constraints and deletes
 

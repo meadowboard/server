@@ -77,6 +77,8 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 		ReplayWindow:   time.Duration(cfg.ReplayDays) * 24 * time.Hour,
 		Metrics:        apiMetrics,
 		VAPID:          cfg.VAPID,
+		SecretKey:      cfg.SecretKey,
+		ModelProviders: cfg.ModelProviders,
 	})
 	mux.Handle("/v1/", publicAPI)
 	mux.Handle("/oauth/", publicAPI)
