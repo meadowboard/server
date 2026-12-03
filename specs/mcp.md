@@ -36,6 +36,7 @@ Each operation with an `x-meadowboard-mcp-tool` extension is one read tool:
 | `list_comments` | `listComments` |
 | `get_item_timeline` | `getItemTimeline` |
 | `list_proposals` | `listProposals` |
+| `get_proposal` | `getProposal` |
 | `list_agents` | `listAgents` |
 | `get_agent` | `getAgent` |
 | `get_agent_stats` | `getAgentStats` |

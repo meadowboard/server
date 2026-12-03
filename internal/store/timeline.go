@@ -79,8 +79,9 @@ type ProposalCursor struct {
 
 // ProposalFilter narrows ListProposals. Empty fields don't filter.
 type ProposalFilter struct {
-	Status string
-	ItemID string
+	Status     string
+	ItemID     string
+	ProposerID string
 }
 
 // ListProposals returns up to limit proposals the viewer can see, newest
@@ -93,6 +94,9 @@ func (db *DB) ListProposals(ctx context.Context, v Viewer, f ProposalFilter, aft
 	}
 	if f.ItemID != "" {
 		where += ` AND pr.item_id = ` + q.arg(f.ItemID) + `::uuid`
+	}
+	if f.ProposerID != "" {
+		where += ` AND pr.proposer_actor_id = ` + q.arg(f.ProposerID) + `::uuid`
 	}
 	if after != nil {
 		where += ` AND (pr.created_at, pr.id) < (` + q.arg(after.CreatedAt) + `, ` + q.arg(after.ID) + `::uuid)`
