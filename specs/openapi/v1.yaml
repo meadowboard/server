@@ -4884,7 +4884,8 @@ components:
         webhook_secret: { $ref: '#/components/schemas/WebhookSecret', description: 'Present when the manifest declares a webhook' }
     Problem:
       type: object
-      description: RFC 9457 problem details, with a localisable key
+      description: RFC 9457 problem details, with a localisable key. See specs/api-conventions.md, Errors.
+      required: [type, title, status, reason_key]
       properties:
         type: { type: string, format: uri }
         title: { type: string }
