@@ -29,6 +29,12 @@ Rules:
 - Visibility: an event is delivered only to recipients allowed to see its subject *at delivery time*. Losing access produces a `access.revoked` event for that recipient, and its client purges the subject.
 - Additive payload changes don't bump `schema_version`. Breaking changes do, and both versions are served during a deprecation window.
 
+## Retention
+
+- Stored events are the audit log and are kept for the life of the workspace. Deleting an item leaves its earlier events in place; `item.deleted` is a tombstone, and the events stay visible to whoever could see the item before (admins and owners through the audit timeline).
+- The sync feed (`GET /v1/sync/events` and the sync stream) replays at most `MB_SYNC_REPLAY_DAYS` (default 30) of events. A cursor whose event is older than that gets `410` on the feed or close code `4000` on the stream, and the client loads a new snapshot. Webhook deliveries are not replayed; apps catch up from the pull feed within the same window.
+- The result of every mutation is kept for 90 days under its `client_mutation_id`, longer than the replay window, so a client that was offline for the whole window and resends its queue after loading a snapshot still gets the original results instead of applying anything twice.
+
 ## Catalogue
 
 Consumers skip event types they do not know: new types are added in minor specs releases.
