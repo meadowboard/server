@@ -11,8 +11,9 @@ import (
 // Clock reads the wall clock, in UTC.
 type Clock struct{}
 
-// Now returns the current time in UTC.
-func (Clock) Now() time.Time { return time.Now().UTC() }
+// Now returns the current time in UTC, truncated to milliseconds, the
+// precision of times the server sets (specs/api-conventions.md).
+func (Clock) Now() time.Time { return time.Now().UTC().Truncate(time.Millisecond) }
 
 // UUIDv7 generates time-ordered UUIDv7 IDs (RFC 9562).
 type UUIDv7 struct{}

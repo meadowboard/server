@@ -33,3 +33,9 @@ func TestClock_ReturnsUTC(t *testing.T) {
 		t.Fatalf("location = %v, want UTC", now.Location())
 	}
 }
+
+func TestClock_HasMillisecondPrecision(t *testing.T) {
+	if now := (Clock{}).Now(); now.Nanosecond()%int(time.Millisecond) != 0 {
+		t.Fatalf("now = %v, want whole milliseconds", now)
+	}
+}
