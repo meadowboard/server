@@ -191,6 +191,69 @@ paths:
         '403': { $ref: '#/components/responses/Problem' }
         '410': { description: 'Cursor too old; re-bootstrap from a snapshot' }
 
+  /exports:
+    post:
+      operationId: createExport
+      summary: Start an export of what the caller can see
+      description: See specs/export.md.
+      tags: [export]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                projects: { type: array, minItems: 1, maxItems: 1000, uniqueItems: true, items: { type: string, format: uuid }, description: 'Omit to export every project the caller can see' }
+                include_events: { type: boolean, default: false }
+      responses:
+        '202': { description: Started, content: { application/json: { schema: { $ref: '#/components/schemas/ExportJob' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /exports/{exportId}:
+    get:
+      operationId: getExport
+      summary: Get an export job and, when ready, its download URL
+      tags: [export]
+      parameters: [ { name: exportId, in: path, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: The job, content: { application/json: { schema: { $ref: '#/components/schemas/ExportJob' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+  /imports:
+    post:
+      operationId: createImport
+      summary: Import an export document into this workspace
+      description: Owners and admins only, with a session. See specs/export.md.
+      tags: [export]
+      parameters:
+        - { name: dry_run, in: query, schema: { type: boolean, default: false } }
+        - { name: id_conflict, in: query, schema: { type: string, enum: [reject, remap], default: reject } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ExportDocument' }
+          multipart/form-data:
+            schema:
+              type: object
+              required: [document]
+              properties:
+                document: { type: string, format: binary, description: 'The export document as JSON' }
+                actor_map: { type: object, additionalProperties: { type: string, format: uuid }, description: 'Source actor id to workspace actor id' }
+      responses:
+        '202': { description: Started, content: { application/json: { schema: { $ref: '#/components/schemas/ImportJob' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '413': { $ref: '#/components/responses/Problem' }
+  /imports/{importId}:
+    get:
+      operationId: getImport
+      summary: Get an import job
+      tags: [export]
+      parameters: [ { name: importId, in: path, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: The job, content: { application/json: { schema: { $ref: '#/components/schemas/ImportJob' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
   /apps:
     get: { operationId: listApps, summary: 'List installed apps', description: 'Not paged: returns every installed app, since a workspace has few.', tags: [apps], responses: { '200': { description: Installed apps, content: { application/json: { schema: { type: object, required: [apps], properties: { apps: { type: array, items: { $ref: '#/components/schemas/App' } } } } } } } } }
     post: { operationId: installApp, summary: 'Install an app', tags: [apps], requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [manifest_url, granted_scopes], properties: { manifest_url: { type: string, format: uri }, granted_scopes: { type: array, items: { $ref: '#/components/schemas/OAuthScope' } } } } } } }, responses: { '201': { description: 'Installed. The webhook secret is returned only here and on rotation.', content: { application/json: { schema: { $ref: '#/components/schemas/AppInstallation' } } } } } }
@@ -3913,6 +3976,9 @@ components:
       - app.webhook_secret_rotated
       - app.webhook_disabled
       - app.webhook_enabled
+      - export.created
+      - export.ready
+      - import.completed
       - access.revoked
       description: Every stored event type. Consumers ignore types they do not know.
     ProjectCreatedPayload:
@@ -5018,6 +5084,61 @@ components:
       description: Payload of `app.webhook_enabled`.
       additionalProperties: false
       properties: {}
+    ExportCreatedPayload:
+      type: object
+      required:
+      - projects
+      - include_events
+      additionalProperties: false
+      properties:
+        projects:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+            format: uuid
+          description: null for every project the caller could see
+        include_events:
+          type: boolean
+      description: Payload of `export.created`. Visible to the exporting actor, owners and admins only.
+    ExportReadyPayload:
+      type: object
+      required:
+      - seq
+      - counts
+      additionalProperties: false
+      properties:
+        seq:
+          type: integer
+          format: int64
+          description: The seq the export reflects.
+        counts:
+          type: object
+          additionalProperties:
+            type: integer
+            minimum: 0
+          description: Number of entities by kind, e.g. items, comments.
+      description: Payload of `export.ready`. Visible to the exporting actor, owners and admins only.
+    ImportCompletedPayload:
+      type: object
+      required:
+      - counts
+      - id_conflict
+      additionalProperties: false
+      properties:
+        counts:
+          type: object
+          additionalProperties:
+            type: integer
+            minimum: 0
+          description: Number of entities by kind, e.g. items, comments.
+        id_conflict:
+          type: string
+          enum:
+          - reject
+          - remap
+      description: Payload of `import.completed`. After every creation event of the import. Visible to owners and admins only.
     AccessRevokedPayload:
       type: object
       required:
@@ -5069,6 +5190,8 @@ components:
           - actor
           - app
           - invitation
+          - export
+          - import
         id:
           type: string
           format: uuid
@@ -5131,6 +5254,10 @@ components:
             client_mutation_id:
               type: string
               format: uuid
+        import_id:
+          type: string
+          format: uuid
+          description: Present when the event was written by an import (specs/export.md).
         payload:
           type: object
           additionalProperties: true
@@ -5188,6 +5315,9 @@ components:
         app.webhook_secret_rotated: '#/components/schemas/AppWebhookSecretRotatedPayload'
         app.webhook_disabled: '#/components/schemas/AppWebhookDisabledPayload'
         app.webhook_enabled: '#/components/schemas/AppWebhookEnabledPayload'
+        export.created: '#/components/schemas/ExportCreatedPayload'
+        export.ready: '#/components/schemas/ExportReadyPayload'
+        import.completed: '#/components/schemas/ImportCompletedPayload'
         access.revoked: '#/components/schemas/AccessRevokedPayload'
     Agent:
       type: object
@@ -5570,6 +5700,72 @@ components:
       properties:
         app_id: { type: string, format: uuid, description: 'The app actor id (App.id)' }
         webhook_secret: { $ref: '#/components/schemas/WebhookSecret', description: 'The app''s signing secret, for webhooks, MCP tool calls and UI action posts. Every app gets one, with or without a webhook.' }
+    ExportDocument:
+      type: object
+      description: A lossless, versioned export of what one caller could see. See specs/export.md.
+      required: [format, format_version, exported_at, seq, source, projects, statuses, labels, cycles, items, item_links, comments, attachments, project_members, item_access, proposals, actors]
+      properties:
+        format: { type: string, enum: [meadowboard.export] }
+        format_version: { type: integer, enum: [1] }
+        exported_at: { type: string, format: date-time }
+        seq: { type: integer, format: int64, description: 'The seq the export reflects' }
+        source:
+          type: object
+          required: [workspace_id]
+          properties:
+            workspace_id: { type: string, format: uuid }
+            server_version: { type: string }
+        projects: { type: array, items: { $ref: '#/components/schemas/Project' } }
+        statuses: { type: array, items: { $ref: '#/components/schemas/Status' } }
+        labels: { type: array, items: { $ref: '#/components/schemas/Label' } }
+        cycles: { type: array, items: { $ref: '#/components/schemas/Cycle' } }
+        items: { type: array, items: { $ref: '#/components/schemas/Item' } }
+        item_links: { type: array, items: { $ref: '#/components/schemas/ItemLink' } }
+        comments: { type: array, items: { $ref: '#/components/schemas/Comment' } }
+        attachments: { type: array, items: { $ref: '#/components/schemas/Attachment' } }
+        project_members: { type: array, items: { type: object, required: [project_id, actor_id], properties: { project_id: { type: string, format: uuid }, actor_id: { type: string, format: uuid } } } }
+        item_access: { type: array, items: { type: object, required: [item_id, actor_id], properties: { item_id: { type: string, format: uuid }, actor_id: { type: string, format: uuid } } } }
+        proposals: { type: array, items: { $ref: '#/components/schemas/Proposal' } }
+        actors:
+          type: array
+          description: Every actor the document refers to. Never emails, credentials or secrets.
+          items:
+            allOf:
+              - $ref: '#/components/schemas/Actor'
+              - type: object
+                required: [status]
+                properties:
+                  status: { type: string, enum: [active, disabled] }
+        events: { type: array, items: { $ref: '#/components/schemas/Event' }, description: 'Present only with include_events' }
+    ExportJob:
+      type: object
+      required: [id, status, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [running, ready, failed, expired] }
+        created_at: { type: string, format: date-time }
+        seq: { type: [integer, 'null'], format: int64 }
+        counts: { type: object, additionalProperties: { type: integer, minimum: 0 } }
+        download_url: { type: [string, 'null'], format: uri, description: 'Signed, valid for 24 hours; present when ready' }
+        expires_at: { type: [string, 'null'], format: date-time, description: 'When the file is deleted' }
+    ImportJob:
+      type: object
+      required: [id, status, dry_run, created_at, counts, problems]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [validating, applying, done, failed] }
+        dry_run: { type: boolean }
+        created_at: { type: string, format: date-time }
+        finished_at: { type: [string, 'null'], format: date-time }
+        counts: { type: object, additionalProperties: { type: integer, minimum: 0 }, description: 'Entities written, or that would be written in a dry run, by kind' }
+        problems: { type: array, maxItems: 1000, items: { $ref: '#/components/schemas/ImportProblem' } }
+    ImportProblem:
+      type: object
+      required: [reason_key, pointer]
+      properties:
+        reason_key: { type: string, description: 'An import.* key from specs/export.md' }
+        pointer: { type: string, description: 'JSON pointer into the document' }
+        detail: { type: string, description: 'English, for developers' }
     Problem:
       type: object
       description: RFC 9457 problem details, with a localisable key. See specs/api-conventions.md, Errors.

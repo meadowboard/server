@@ -27,6 +27,7 @@ Rules:
 - Likewise `project.updated`, `project.archived`, `project.unarchived`, `status.updated`, `label.updated` and `cycle.updated` carry `payload.version`, the subject's version after the change, and the `*.created` events carry the whole object at version 1. A subject's `updated_at` is the `occurred_at` of the last event that changed it. A client following the events therefore holds the same values as a new snapshot.
 - `on_behalf_of` is present only when the actor acted for someone else. An actor acting for itself (a human, or an agent or app with its own token) has no `on_behalf_of`.
 - `mutation` is present when the event came from a named client mutation, so a client can confirm its own optimistic change. The events an `approveProposal` applies have the proposer as `actor` (and its principal as `on_behalf_of`), because the change is theirs, and the approver's `approveProposal` as `mutation`, because that request made it happen. They confirm the approver's `approveProposal`, as its result does. Events about proposals (`proposal.*`) carry it too but never confirm it; the mutation's result does (see `specs/mutations-and-sync.md`, Confirm).
+- `import_id` is present when an import wrote the event (`specs/export.md`). Imported data arrives as ordinary creation events.
 - Events are immutable. Corrections are new events.
 - Visibility: an event is delivered only to recipients allowed to see its subject *at delivery time*. Losing access produces an `access.revoked` event for that recipient, and its client purges the subject.
 - `access.revoked` is never written to the event log and no mutation declares it. When the server delivers an event after which a recipient can no longer see a subject it could see before, it gives that recipient an `access.revoked` for the subject instead, with the `id`, `seq`, `occurred_at`, `actor` and `on_behalf_of` of the event that caused it. The sync stream, the pull feed and webhooks derive it the same way, so a consumer that resumes from an older `seq` gets it too. One event can produce several, one per subject the recipient lost (for example a project and the items in it that the client holds), all with the same `seq`.
@@ -106,4 +107,7 @@ Consumers skip event types they do not know: new types are added in minor specs 
 | `app.webhook_disabled` | app | `AppWebhookDisabledPayload` |  |
 | `app.webhook_enabled` | app | `AppWebhookEnabledPayload` |  |
 | `access.revoked` | any | `AccessRevokedPayload` | Per recipient, derived at delivery and never stored (see the rules above). The recipient deletes the subject and everything under it from local state. |
+| `export.created` | export | `ExportCreatedPayload` | Visible to the exporting actor, owners and admins only. See `specs/export.md`. |
+| `export.ready` | export | `ExportReadyPayload` | Visible to the exporting actor, owners and admins only. |
+| `import.completed` | import | `ImportCompletedPayload` | After every creation event of the import. Visible to owners and admins only. |
 | presence | item | not stored | Not an event: `presence` frames on the sync socket (`specs/sync/stream.md`), never stored in `events` or delivered by webhook. |
