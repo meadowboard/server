@@ -31,7 +31,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 
 Events: `item.confidentiality_changed`.
 
-Recipients that lose access get `access.revoked` and purge the item (see `specs/mutations-and-sync.md`). Recipients that gain access receive the item through `item.confidentiality_changed`.
+Recipients that lose access get an `access.revoked` derived at delivery (`specs/events.md`) and purge the item; it is not one of this mutation's events. Recipients that gain access receive the item through `item.confidentiality_changed`.
 
 ## Concurrency
 

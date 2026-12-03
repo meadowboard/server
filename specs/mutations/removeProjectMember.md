@@ -28,9 +28,9 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 
 ## Effects
 
-Events: `project.member_removed`, `access.revoked`.
+Events: `project.member_removed`.
 
-Owners, admins and members of the project may remove members, including themselves. An actor that can no longer see the project gets `access.revoked` for it. Removing a non-member is applied without an event.
+Owners, admins and members of the project may remove members, including themselves. An actor that can no longer see the project gets `access.revoked` for it when the event is delivered (`specs/events.md`). Removing a non-member is applied without an event.
 
 ## Concurrency
 

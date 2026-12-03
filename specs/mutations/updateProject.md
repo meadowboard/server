@@ -31,7 +31,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 
 Events: `project.updated`, `project.member_added`.
 
-The key cannot be changed in this version, so item references stay stable. Making a project `private` adds the actor's principal and the actor itself as project members when they are not members yet, the same way `createProject` does, with one `project.member_added` event for each, so the caller keeps access. It removes access for everyone else who is not a project member, an owner or an admin: they get `access.revoked` for the project and purge it.
+The key cannot be changed in this version, so item references stay stable. Making a project `private` adds the actor's principal and the actor itself as project members when they are not members yet, the same way `createProject` does, with one `project.member_added` event for each, so the caller keeps access. It removes access for everyone else who is not a project member, an owner or an admin: they get an `access.revoked` for the project, derived at delivery (`specs/events.md`), and purge it.
 
 ## Concurrency
 

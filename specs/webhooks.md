@@ -17,7 +17,7 @@ An app subscribes through its manifest (`specs/app-manifest.md`): `webhook.url` 
 Each delivery is one HTTP `POST` carrying exactly one event:
 
 - **Body:** the event envelope from `specs/events.md`, serialised as UTF-8 JSON. The body of a retry is byte-for-byte identical to the first attempt.
-- **Visibility:** the event is delivered only if the app may see its subject at delivery time (AGENTS.md rule 8). Losing access produces an `access.revoked` event for that app.
+- **Visibility:** the event is delivered only if the app may see its subject at delivery time (AGENTS.md rule 8). Losing access produces an `access.revoked` event for that app, derived at delivery as described in `specs/events.md`. It is delivered whether or not the manifest's `events` lists it, as long as the app has a webhook, because the app must purge what it holds. An attempt that is retried after the app lost access to the subject is dropped instead.
 - **Success:** any `2xx` response within 10 seconds. The response body is ignored. Redirects are not followed and count as a failure.
 - **Guarantees:** delivery is at least once and **not ordered**. Receivers deduplicate by `webhook-id`, keeping ids for at least 48 hours since retries reuse the id for about 28 hours (or process idempotently by the `seq` in the verified body), and order by `seq`. A receiver that needs every event in order reads the pull feed (`GET /v1/sync/events?after=<seq>`) and treats webhooks as a wake-up signal.
 
@@ -27,7 +27,7 @@ Each delivery is one HTTP `POST` carrying exactly one event:
 |---|---|
 | `content-type` | `application/json` |
 | `user-agent` | `Meadowboard-Webhooks/1` |
-| `webhook-id` | The event `id` (UUIDv7). The same for every attempt of a delivery. |
+| `webhook-id` | The event `id` (UUIDv7). The same for every attempt of a delivery. For a derived `access.revoked`, which shares the `id` of the event that caused it, it is `<event id>.<subject kind>.<subject id>`, so each one is unique. |
 | `webhook-timestamp` | Unix time in whole seconds when this attempt was signed. New for every attempt. |
 | `webhook-signature` | One or more space-separated signatures, each `v1,<base64>` (see below). |
 | `meadowboard-event-type` | The event `type`, e.g. `item.updated`. |

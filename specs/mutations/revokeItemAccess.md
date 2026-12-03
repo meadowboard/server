@@ -28,9 +28,9 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 
 ## Effects
 
-Events: `item.access_revoked`, `access.revoked`.
+Events: `item.access_revoked`.
 
-An actor that can no longer see the item gets `access.revoked` for it. Creators and assignees keep access through those roles; revoking only removes the access-list entry. Revoking access that does not exist is applied without an event.
+An actor that can no longer see the item gets `access.revoked` for it when the event is delivered (`specs/events.md`). Creators and assignees keep access through those roles; revoking only removes the access-list entry. Revoking access that does not exist is applied without an event.
 
 ## Concurrency
 
