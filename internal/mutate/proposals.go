@@ -108,7 +108,35 @@ func propose(ctx context.Context, m *Mutation, id string, pm wire.ProposedMutati
 		return err
 	}
 	m.proposalID = id
-	return m.emit(ctx, "proposal.created", proposalSubject(p), proposalPayload{Proposal: wire.FromProposal(p)})
+	if err := m.emit(ctx, "proposal.created", proposalSubject(p), proposalPayload{Proposal: wire.FromProposal(p)}); err != nil {
+		return err
+	}
+	return supersede(ctx, m, p)
+}
+
+// supersede closes the proposer's older open proposals on the same item
+// that p replaces (specs/mutations/createProposal.md, Superseding).
+func supersede(ctx context.Context, m *Mutation, p store.Proposal) error {
+	if p.ItemID == "" {
+		return nil
+	}
+	open, err := m.Tx.LockOpenProposalsOn(ctx, p.ItemID, p.ProposerID, p.OnBehalfOfID)
+	if err != nil {
+		return err
+	}
+	newer := domain.ProposedChange{Name: p.MutationName, Args: p.MutationArgs}
+	for _, old := range open {
+		if old.ID == p.ID || !domain.Supersedes(newer, domain.ProposedChange{Name: old.MutationName, Args: old.MutationArgs}) {
+			continue
+		}
+		if err := m.Tx.CloseProposal(ctx, old.ID, "superseded", "", nil, m.Now); err != nil {
+			return err
+		}
+		if err := m.emit(ctx, "proposal.superseded", proposalSubject(old), proposalSupersededPayload{SupersededBy: &p.ID}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // autoPropose turns a submitted mutation into a proposal, for callers that

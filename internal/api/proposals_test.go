@@ -273,3 +273,43 @@ func TestProposal_ConfidentialItemsStayHidden(t *testing.T) {
 	admin := env.issue(t, reviewerID, "", "items:write", "confidential:read")
 	decodeResult(t, env.as(t, admin, "approveProposal", map[string]any{"proposal_id": res.ProposalID}))
 }
+
+func TestProposal_NewerProposalSupersedesOlder(t *testing.T) {
+	env := newProposalsEnv(t)
+	setStatus := func(category string) map[string]any {
+		return map[string]any{"item_id": item1, "status_id": env.statuses[category]}
+	}
+
+	first := decodeResult(t, env.as(t, env.agent, "setStatus", setStatus("todo")))
+	title := decodeResult(t, env.as(t, env.agent, "updateItemFields", map[string]any{"item_id": item1, "fields": map[string]any{"title": "y"}}))
+	second := decodeResult(t, env.as(t, env.agent, "setStatus", setStatus("done")))
+	if first.Status != "proposed" || title.Status != "proposed" || second.Status != "proposed" {
+		t.Fatalf("results = %+v %+v %+v", first, title, second)
+	}
+	if p := env.proposal(t, first.ProposalID); p.Status != "superseded" {
+		t.Fatalf("first = %+v, want superseded", p)
+	}
+	ev := env.lastEvent(t, "proposal.superseded")
+	var payload struct {
+		By string `json:"superseded_by_proposal_id"`
+	}
+	_ = json.Unmarshal(ev.Payload, &payload)
+	created := env.lastEvent(t, "proposal.created")
+	if ev.Subject.ID != first.ProposalID || payload.By != second.ProposalID || ev.Seq != created.Seq+1 || created.Subject.ID != second.ProposalID {
+		t.Fatalf("proposal.superseded = %+v %s, proposal.created = %+v", ev, ev.Payload, created)
+	}
+
+	// A change to another field, or another field set, stays open.
+	decodeResult(t, env.as(t, env.agent, "updateItemFields", map[string]any{"item_id": item1, "fields": map[string]any{"priority": 1}}))
+	if p := env.proposal(t, title.ProposalID); p.Status != "open" {
+		t.Fatalf("title proposal = %+v, want open", p)
+	}
+	// Someone else's proposal doesn't supersede the agent's.
+	propose := env.issue(t, reviewerID, "", "items:read", "items:propose")
+	decodeResult(t, env.as(t, propose, "createProposal", map[string]any{"proposal_id": proposal1, "mutation": map[string]any{"name": "setStatus", "version": 1, "args": setStatus("todo")}}))
+	if p := env.proposal(t, second.ProposalID); p.Status != "open" {
+		t.Fatalf("second = %+v, want open", p)
+	}
+
+	assertProblem(t, env.as(t, env.reviewer, "approveProposal", map[string]any{"proposal_id": first.ProposalID}), 422, "proposal.not_open")
+}

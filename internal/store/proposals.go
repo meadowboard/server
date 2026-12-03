@@ -84,6 +84,22 @@ func (tx *Tx) LockProposal(ctx context.Context, v Viewer, id string) (Proposal, 
 	return p, nil
 }
 
+// LockOpenProposalsOn locks the open proposals one proposer made, acting
+// for onBehalfOf, on an item, oldest first.
+func (tx *Tx) LockOpenProposalsOn(ctx context.Context, itemID, proposerID, onBehalfOf string) ([]Proposal, error) {
+	rows, err := tx.tx.Query(ctx, `SELECT `+proposalColumns+` FROM proposals pr
+		WHERE pr.item_id = $1 AND pr.proposer_actor_id = $2 AND pr.on_behalf_of_actor_id = $3 AND pr.status = 'open'
+		ORDER BY pr.created_at, pr.id FOR UPDATE OF pr`, itemID, proposerID, onBehalfOf)
+	if err != nil {
+		return nil, fmt.Errorf("store: open proposals: %w", err)
+	}
+	ps, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (Proposal, error) { return scanProposal(r) })
+	if err != nil {
+		return nil, fmt.Errorf("store: open proposals: %w", err)
+	}
+	return ps, nil
+}
+
 // CloseProposal records the review outcome of a proposal: approved or
 // rejected with a reviewer, or conflict without one.
 func (tx *Tx) CloseProposal(ctx context.Context, id, status, reviewer string, note *string, at time.Time) error {
