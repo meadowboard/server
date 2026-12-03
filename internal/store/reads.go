@@ -117,6 +117,22 @@ func (db *DB) GetItem(ctx context.Context, v Viewer, id string) (Item, error) {
 	return it, nil
 }
 
+// GetItemByRef returns the item with the given number in the project with
+// the given key when the viewer can see it, or ErrNotFound. Keys are stored
+// in upper case, so the key matches case-insensitively.
+func (db *DB) GetItemByRef(ctx context.Context, v Viewer, key string, number int) (Item, error) {
+	q := newVisibility(v, key, number)
+	it, err := scanItem(db.pool.QueryRow(ctx, `SELECT `+itemColumns+` FROM items i JOIN projects p ON p.id = i.project_id
+		WHERE p.key = upper($1) AND i.number = $2 AND `+q.item("i", "p"), q.args...))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Item{}, ErrNotFound
+	}
+	if err != nil {
+		return Item{}, fmt.Errorf("store: get item by ref: %w", err)
+	}
+	return it, nil
+}
+
 // ItemCursor is the position after which ListItems continues.
 type ItemCursor struct {
 	Rank   string
