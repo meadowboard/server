@@ -53,6 +53,8 @@ func Handlers() map[string]Handler {
 		"updateAgent":         updateAgent,
 		"disableAgent":        disableAgent,
 		"enableAgent":         enableAgent,
+		"watchItem":           watchItem,
+		"unwatchItem":         unwatchItem,
 	}
 }
 

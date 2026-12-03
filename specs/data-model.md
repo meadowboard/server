@@ -48,6 +48,7 @@ The control-plane and workspace schemas are applied by forward-only migrations i
 | `cycles` | Time boxes | id, project_id, name, starts_on, ends_on |
 | `comments` | Discussion | id, item_id, author_actor_id, on_behalf_of_actor_id, body_md, edited_at |
 | `attachments` | Links to external files, never the files themselves | id, item_id, source_app_actor_id, url, name, mime_type, preview_url, created_by, created_at |
+| `item_watches` | Who watches an item, for notifications (see specs/notifications.md, Watching). Humans only | item_id, actor_id, watching, explicit (set by `watchItem` or `unwatchItem`; automatic rows never override it) |
 | `custom_field_values` | App-namespaced fields | item_id, namespace (the app's manifest `id`), key, value (JSONB) |
 
 ### Supervision
@@ -62,7 +63,7 @@ Agent statistics (`getAgentStats`) are not stored. They are counted per request 
 
 | Table | Purpose | Key columns |
 |---|---|---|
-| `events` | Append-only audit log and sync stream | seq (identity, the global cursor), id, type, schema_version, actor_id, on_behalf_of_actor_id, subject_kind, subject_id, subject_project_id, mutation_name and client_mutation_id (both set or both null), payload (JSONB, validated against the event schemas in specs/openapi/v1.yaml), visibility_scope, occurred_at, evidence (JSONB, what an agent or app attached to the mutation) |
+| `events` | Append-only audit log and sync stream | seq (identity, the global cursor), id, type, schema_version, actor_id, on_behalf_of_actor_id, subject_kind, subject_id, subject_project_id, mutation_name and client_mutation_id (both set or both null), payload (JSONB, validated against the event schemas in specs/openapi/v1.yaml), visibility_scope (`admins` \| `agent_owner` \| `person`), audience_actor_id (the one person a `person` event is delivered to, set exactly then), occurred_at, evidence (JSONB, what an agent or app attached to the mutation) |
 | `outbox` | Delivery queue | event_seq, target (`webhook:<app>` \| `control_plane` (membership changes, `specs/members.md`) \| …), attempts, next_attempt_at, delivered_at |
 | `mutation_results` | The result of every submitted mutation, kept 90 days, so a resent mutation returns its original result (see `specs/mutations/README.md`, Idempotency) | client_mutation_id (primary key, unique in the workspace; a different actor reusing it gets `mutation.id_conflict`), actor_id, name, version, status, seq, proposal_id, reason_key (set exactly when rejected), detail, http_status, current_values (JSONB, for conflicts), created_at |
 | `webhook_subscriptions` | App subscriptions (planned, no migration yet) | app_actor_id, event_types, url, secret_ref, enabled, disabled_reason (`gone` \| `failing`), previous_secret_ref and its expiry (see `specs/webhooks.md`) |
