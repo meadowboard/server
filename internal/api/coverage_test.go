@@ -34,7 +34,6 @@ var pendingOperations = []string{
 	"POST /me/passkeys/options",                   //
 	"GET /invitations",                            // members and invitations
 	"GET /members",                                //
-	"GET /actors",                                 // actor directory
 	"GET /exports/{exportId}",                     // export and import
 	"GET /imports/{importId}",                     //
 	"POST /exports",                               //
