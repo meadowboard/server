@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/meadowboard/server/internal/domain"
+	"github.com/meadowboard/server/internal/mail"
 	"github.com/meadowboard/server/internal/push"
 	"github.com/meadowboard/server/internal/secrets"
 )
@@ -42,6 +43,14 @@ type Options struct {
 	// Models makes the test request before a provider is saved;
 	// &models.Client{} when nil.
 	Models ModelProber
+	// Accounts holds sign-in codes and sessions; nil turns human sign-in
+	// off.
+	Accounts Accounts
+	// Mailer sends emails such as sign-in codes; nil when MB_SMTP_URL is
+	// not set, and then none are sent.
+	Mailer mail.Sender
+	// EmailText formats the emails.
+	EmailText EmailText
 }
 
 // API is the public HTTP API: /v1 and the OAuth endpoints under /oauth.
@@ -80,6 +89,11 @@ func New(opts Options) *API {
 	a.HandleAuthenticated("GET /v1/proposals", http.HandlerFunc(a.listProposals))
 	a.HandleAuthenticated("GET /v1/proposals/{proposalId}", http.HandlerFunc(a.getProposal))
 	a.HandleAuthenticated("GET /v1/actors", http.HandlerFunc(a.listActors))
+	a.Handle("POST /v1/auth/email-code", http.HandlerFunc(a.requestEmailCode))
+	a.Handle("POST /v1/auth/email-code/verify", http.HandlerFunc(a.verifyEmailCode))
+	a.HandleAuthenticated("POST /v1/auth/sign-out", http.HandlerFunc(a.signOut))
+	a.HandleAuthenticated("GET /v1/me/sessions", http.HandlerFunc(a.listSessions))
+	a.HandleAuthenticated("DELETE /v1/me/sessions/{sessionId}", http.HandlerFunc(a.endSession))
 	a.HandleAuthenticated("GET /v1/members", http.HandlerFunc(a.listMembers))
 	a.HandleAuthenticated("GET /v1/invitations", http.HandlerFunc(a.listInvitations))
 	a.HandleAuthenticated("GET /v1/notifications", http.HandlerFunc(a.listNotifications))

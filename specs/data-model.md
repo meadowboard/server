@@ -13,7 +13,8 @@ Status: draft for maintainer review. All IDs are UUIDv7. All timestamps are UTC 
 | `workspace_members` | Account ↔ workspace | workspace_id, account_id, role (`owner` \| `admin` \| `member` \| `guest`), event_seq (the workspace event that last changed it, see `specs/members.md`) |
 | `sessions` | Web sessions (`specs/auth.md`) | id, account_id, workspace_id, token_hash (unique; the token itself is never stored), credential_kind, created_at, authenticated_at, last_seen_at, expires_at, user_agent |
 | `auth_challenges` | Pending email codes, WebAuthn challenges and OIDC flows | id, kind (`email_code` \| `passkey_assertion` \| `passkey_registration` \| `oidc`), workspace_id, account_id (nullable), email (nullable), secret_hash, attempts, expires_at, used_at |
-| `account_audit` | Sign-ins and credential changes | id, account_id, workspace_id (nullable), kind, ip, user_agent, occurred_at |
+| `email_codes` | Pending sign-in codes (`specs/auth.md`) | id, email, workspace_id, code_hash (the code itself is never stored), attempts, created_at, expires_at, used_at |
+| `account_audit` | Sign-ins and credential changes | id, account_id, workspace_id (nullable), kind, method, session_id, created_at |
 
 The control plane never stores workspace content. IDs and timestamps are supplied by the server; no column defaults to a generated ID or the database clock.
 

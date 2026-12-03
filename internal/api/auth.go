@@ -18,7 +18,8 @@ type Principal struct {
 	OnBehalfOfID string // the actor this request acts for; Actor.ID when acting for itself
 	Role         string // the workspace role it acts with; see specs/permissions.md
 	Scopes       []string
-	AllScopes    bool // sessions have every scope
+	AllScopes    bool   // sessions have every scope
+	SessionID    string // set when signed in with the mb_session cookie
 }
 
 // Has reports whether the principal was granted scope.
@@ -57,6 +58,12 @@ func (a *API) HandleAuthenticated(pattern string, h http.Handler) {
 func (a *API) authenticate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p, err := a.principalFromBearer(r)
+		if errors.Is(err, errUnauthenticated) && r.Header.Get("Authorization") == "" {
+			if p, err = a.principalFromSession(r); err == nil && !sameOrigin(r) {
+				writeProblem(w, r, a.opts.Messages, http.StatusForbidden, "problem.forbidden")
+				return
+			}
+		}
 		if err != nil {
 			if !errors.Is(err, errUnauthenticated) {
 				a.opts.Log.ErrorContext(r.Context(), "authenticate", "err", err)

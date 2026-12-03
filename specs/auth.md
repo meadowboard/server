@@ -113,6 +113,7 @@ Only an account that is a member of the workspace (`workspace_members`), or that
 - At most 5 codes are sent per address per hour. Requests over that limit still get `202`, and no email is sent.
 - A wrong, used, expired or exhausted code gets `400` with `auth.code_invalid`, and the response never says which case applies.
 - The email is localised in the account's locale, or the request's `Accept-Language` for an invitation (`email.sign_in_code.*` in `locales/`).
+- Until invitations can be accepted, codes are sent only to members, and a server without `MB_SMTP_URL` sends none (`specs/operations.md`).
 
 ### Passkeys
 
@@ -147,6 +148,7 @@ Matching by email would let anyone who controls a provider take over accounts, b
 - A session expires after 30 days without use, and after 90 days in any case. Every sign-in creates a new session and replaces any `mb_session` cookie the request carried.
 - `POST /v1/auth/sign-out` ends the current session and clears the cookie. `GET /v1/me/sessions` lists the person's sessions on this workspace, and `DELETE /v1/me/sessions/{sessionId}` ends one.
 - Disabling a human's actor, or removing them from the workspace, ends all their sessions there.
-- **Cross-site requests.** A request authenticated by the session cookie with a method other than `GET`, `HEAD` or `OPTIONS` must carry an `Origin` header equal to the workspace's origin. Otherwise it gets `403` with `problem.forbidden`. Requests with a bearer token are not affected.
+- Every request with a session checks the account's membership and actor again, so a removed or disabled person loses access at once.
+- **Cross-site requests.** A request authenticated by the session cookie with a method other than `GET`, `HEAD` or `OPTIONS` must carry an `Origin` header whose host equals the host the request was sent to, which is the workspace's host. Otherwise it gets `403` with `problem.forbidden`. Requests with a bearer token are not affected.
 
 Sign-ins, sign-outs and passkey or OIDC changes are recorded in the control plane's `account_audit` table, because accounts span workspaces. Nothing about them is written to a workspace's event log.

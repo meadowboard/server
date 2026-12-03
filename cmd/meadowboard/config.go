@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/meadowboard/server/internal/api"
+	"github.com/meadowboard/server/internal/mail"
 	"github.com/meadowboard/server/internal/push"
 	"github.com/meadowboard/server/internal/secrets"
 )
@@ -28,6 +29,7 @@ type config struct {
 	VAPID            *push.VAPID  // nil when Web Push is not configured
 	SecretKey        *secrets.Key // nil when MB_SECRET_KEY is not set
 	ModelProviders   api.ModelProviderPolicy
+	Mailer           *mail.SMTP // nil when MB_SMTP_URL is not set
 }
 
 func loadConfig(getenv func(string) string) (config, error) {
@@ -137,6 +139,18 @@ func loadConfig(getenv func(string) string) (config, error) {
 			}
 			cfg.ModelProviders.AllowedHosts = append(cfg.ModelProviders.AllowedHosts, h)
 		}
+	}
+	smtpURL, from := getenv("MB_SMTP_URL"), getenv("MB_MAIL_FROM")
+	switch {
+	case smtpURL != "" && from == "":
+		return config{}, errors.New("MB_MAIL_FROM is required with MB_SMTP_URL")
+	case smtpURL != "":
+		m, err := mail.NewSMTP(smtpURL, from)
+		if err != nil {
+			// The error never contains the password.
+			return config{}, fmt.Errorf("MB_SMTP_URL, MB_MAIL_FROM: %w", err)
+		}
+		cfg.Mailer = m
 	}
 	return cfg, nil
 }
