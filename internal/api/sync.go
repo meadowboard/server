@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/meadowboard/server/internal/store"
 	"github.com/meadowboard/server/internal/wire"
@@ -39,6 +40,13 @@ func (a *API) syncEvents(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ws, _ := WorkspaceFrom(r.Context())
+	if old, err := ws.DB.CursorOlderThan(r.Context(), after, a.replayCutoff()); err != nil {
+		a.internalError(w, r, "sync cursor age", err)
+		return
+	} else if old {
+		writeProblem(w, r, a.opts.Messages, http.StatusGone, "problem.cursor_too_old")
+		return
+	}
 	events, next, err := ws.DB.VisibleEventsAfter(r.Context(), p.Viewer(a.opts.Clock.Now()), after, limit)
 	if err != nil {
 		a.internalError(w, r, "sync events", err)
@@ -116,4 +124,16 @@ func mapTo[T, U any](in []T, f func(T) U) []U {
 		out = append(out, f(v))
 	}
 	return out
+}
+
+// defaultReplayWindow is MB_SYNC_REPLAY_DAYS' default (specs/operations.md).
+const defaultReplayWindow = 30 * 24 * time.Hour
+
+// replayCutoff is the oldest moment the sync feed replays events from.
+func (a *API) replayCutoff() time.Time {
+	window := a.opts.ReplayWindow
+	if window <= 0 {
+		window = defaultReplayWindow
+	}
+	return a.opts.Clock.Now().Add(-window)
 }

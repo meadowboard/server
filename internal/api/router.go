@@ -4,6 +4,7 @@ import (
 	"log/slog"
 	"net/http"
 	"runtime/debug"
+	"time"
 
 	"github.com/meadowboard/server/internal/domain"
 )
@@ -18,6 +19,9 @@ type Options struct {
 	Clock     domain.Clock
 	IDs       domain.IDGenerator
 	Limits    RateLimits
+	// ReplayWindow is how far back the sync feed replays events; zero
+	// means the default of 30 days.
+	ReplayWindow time.Duration
 }
 
 // API is the public HTTP API: /v1 and the OAuth endpoints under /oauth.

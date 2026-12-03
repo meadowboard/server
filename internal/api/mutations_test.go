@@ -28,8 +28,10 @@ func (e *testEnv) mutate(t *testing.T, token string, body any) *httptest.Respons
 	return rec
 }
 
-// mutationID returns a distinct valid client_mutation_id for n.
-func mutationID(n int) string { return fmt.Sprintf("0193a5e0-0000-7000-8000-%012x", 0xf00000+n) }
+// mutationID returns a distinct client_mutation_id for n: a UUIDv7
+// created an hour before the test clock, as clients create ids shortly
+// before sending them.
+func mutationID(n int) string { return fmt.Sprintf("01a2dfb6-5c00-7000-8000-%012x", 0xf00000+n) }
 
 func createProjectBody(id int, projectID, key string) map[string]any {
 	return map[string]any{
