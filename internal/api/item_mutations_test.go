@@ -162,9 +162,14 @@ func TestSetStatus_AppliesNoOpsAndConflicts(t *testing.T) {
 	if res.Status != "applied" || ev.Seq != res.Seq || env.item(t, item1).Item.Version != 2 {
 		t.Fatalf("result %+v, event %+v", res, ev)
 	}
-	// Setting the current status changes nothing and emits no event.
-	if again := decodeResult(t, env.send(t, "setStatus", map[string]any{"item_id": item1, "status_id": env.statuses["todo"]})); again.Seq != res.Seq {
-		t.Fatalf("no-op seq = %d, want %d", again.Seq, res.Seq)
+	// Setting the current status changes nothing, emits no event and
+	// answers with the current seq.
+	head, err := env.db.HeadSeq(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if again := decodeResult(t, env.send(t, "setStatus", map[string]any{"item_id": item1, "status_id": env.statuses["todo"]})); again.Seq != head {
+		t.Fatalf("no-op seq = %d, want the head %d", again.Seq, head)
 	}
 	// A client that last saw version 1 conflicts on the status someone
 	// else changed...
