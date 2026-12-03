@@ -274,6 +274,32 @@ func TestProposal_ConfidentialItemsStayHidden(t *testing.T) {
 	decodeResult(t, env.as(t, admin, "approveProposal", map[string]any{"proposal_id": res.ProposalID}))
 }
 
+func TestApproveProposal_ChecksTheProposerAgain(t *testing.T) {
+	env := newProposalsEnv(t)
+	res := decodeResult(t, env.as(t, env.agent, "setStatus", map[string]any{"item_id": item1, "status_id": env.statuses["done"]}))
+	if res.Status != "proposed" {
+		t.Fatalf("result = %+v", res)
+	}
+
+	// The agent's owner takes away its write and propose scopes.
+	ctx := context.Background()
+	if err := env.db.InTx(ctx, func(tx *store.Tx) error {
+		return tx.UpdateAgentRecord(ctx, store.AgentRecord{Agent: store.Agent{ActorID: testAgentID, OwnerActorID: testHumanID, AutonomyLevel: "propose", GrantedScopes: []string{"items:read"}}}, env.clock.Now())
+	}); err != nil {
+		t.Fatal(err)
+	}
+	assertProblem(t, env.as(t, env.reviewer, "approveProposal", map[string]any{"proposal_id": res.ProposalID}), 403, "proposal.proposer_not_allowed")
+	if p := env.proposal(t, res.ProposalID); p.Status != "open" {
+		t.Fatalf("proposal = %+v, want it still open", p)
+	}
+	if env.item(t, item1).Item.StatusID == env.statuses["done"] {
+		t.Fatal("the refused approval changed the item")
+	}
+	if r := decodeResult(t, env.as(t, env.reviewer, "rejectProposal", map[string]any{"proposal_id": res.ProposalID})); r.Status != "applied" {
+		t.Fatalf("reject = %+v", r)
+	}
+}
+
 func TestProposal_NewerProposalSupersedesOlder(t *testing.T) {
 	env := newProposalsEnv(t)
 	setStatus := func(category string) map[string]any {

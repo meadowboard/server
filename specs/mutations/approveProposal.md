@@ -25,12 +25,20 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 | `proposal.not_open` | The proposal is not `open`. |
 | `proposal.self_review` | The actor created the proposal, or the proposal was made on the actor's behalf. |
 | `proposal.reviewer_not_human` | Only human actors may approve. |
+| `proposal.proposer_not_allowed` | The proposer may no longer make this change (see Effects). The proposal stays `open`, so the reviewer can reject it. |
 
 ## Effects
 
 Events: `proposal.approved`, `proposal.conflict`, plus the events of the proposed mutation.
 
-Only humans may approve, and never their own proposal. The proposed mutation is applied with the proposer as `actor`, the proposer's `on_behalf_of`, and the approver recorded as `reviewed_by`. Permissions are checked again for the proposer at this moment. The events of the proposed mutation follow `proposal.approved` in the same transaction, and their `mutation` field names `approveProposal` with the approval's `client_mutation_id`, so the approver's client confirms its optimistic entry from them.
+Only humans may approve, and never their own proposal. The proposed mutation is applied with the proposer as `actor`, the proposer's `on_behalf_of`, and the approver recorded as `reviewed_by`. Permissions are checked again for the proposer at this moment:
+
+- The proposer, and the actor it acted for, must still be active, and a human it acted for must still be a member of the workspace.
+- The proposer needs every scope the proposed mutation needs. `items:propose` stands in for `items:write`, `comments:write` and `attachments:write`, so an agent that may only propose can still have its proposals approved; other scopes, such as `confidential:read` for `setConfidential`, it needs itself.
+- Autonomy levels do not apply: the approval is the human decision they ask for.
+- Every other permission check of the proposed mutation runs as the proposer. One that fails with `403` is reported as `proposal.proposer_not_allowed`. An entity the proposer can no longer see is reported as not found, as for any mutation.
+
+If a check fails, nothing changes and the proposal stays `open`. The events of the proposed mutation follow `proposal.approved` in the same transaction, and their `mutation` field names `approveProposal` with the approval's `client_mutation_id`, so the approver's client confirms its optimistic entry from them.
 
 ## Concurrency
 
