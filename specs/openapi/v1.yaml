@@ -4515,6 +4515,8 @@ components:
       - notification.read
       - notification.preferences_changed
       - access.revoked
+      - access.granted
+      - item.embargo_ended
       description: Every stored event type. Consumers ignore types they do not know.
     ProjectCreatedPayload:
       type: object
@@ -5119,6 +5121,32 @@ components:
           type: string
           format: uuid
       description: Payload of `item.access_revoked`. Visible to viewers with explicit access to the item.
+    ItemEmbargoEndedPayload:
+      type: object
+      required:
+      - embargo_until
+      additionalProperties: false
+      properties:
+        embargo_until:
+          type: string
+          format: date-time
+          description: The embargo that ended. The item itself is unchanged, so its version stays the same.
+      description: Payload of `item.embargo_ended`. Written by the server when an item's embargo passes, attributed to the actor who set the embargo; it has no `mutation`.
+    AccessGrantedPayload:
+      type: object
+      required:
+      - reason
+      additionalProperties: false
+      properties:
+        reason:
+          type: string
+          enum:
+          - confidential
+          - embargo
+          - visibility
+          - membership
+          - access_list
+      description: Payload of `access.granted`. Per recipient, derived at delivery and never stored (specs/events.md). The recipient now may see the subject and loads it through the API.
     ItemLinkAddedPayload:
       type: object
       required:
@@ -5977,6 +6005,8 @@ components:
         notification.read: '#/components/schemas/NotificationReadPayload'
         notification.preferences_changed: '#/components/schemas/NotificationPreferencesChangedPayload'
         access.revoked: '#/components/schemas/AccessRevokedPayload'
+        access.granted: '#/components/schemas/AccessGrantedPayload'
+        item.embargo_ended: '#/components/schemas/ItemEmbargoEndedPayload'
     Agent:
       type: object
       required: [actor, status, details]

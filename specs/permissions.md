@@ -81,6 +81,10 @@ Mutations first check scopes (`permission.scope_missing`), then visibility (`<ki
 
 When a viewer loses access to something it could see, the sync stream sends that viewer `access.revoked` for the subject. This happens when a role changes, a member is removed, an item becomes restricted, or an embargo starts. The client then purges the subject. Webhooks for apps follow the same rule.
 
+## Gaining access
+
+When a viewer gains access to a project or item it could not see, the sync stream, the pull feed and app webhooks give that viewer `access.granted` for the subject, and the client loads it through the API (`specs/events.md`, Gaining access). This happens when an item stops being restricted (including when its embargo ends, which the server records as `item.embargo_ended`), access is granted, the viewer becomes the assignee, the viewer joins a private project or the project's visibility widens, or an item moves into a project the viewer can see.
+
 ## Enforcement
 
 Visibility is applied in SQL inside `internal/store`, through named methods that take the viewer. No code outside `store/` filters results after the fact. Every rule above has a test proving that a viewer without access gets nothing, both from reads and from the event stream.
