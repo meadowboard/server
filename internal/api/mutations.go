@@ -5,14 +5,13 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"strings"
 
 	"github.com/meadowboard/server/internal/mutate"
 	"github.com/meadowboard/server/internal/spec"
 	"github.com/meadowboard/server/internal/store"
 )
 
-const maxMutationBytes = 1 << 20
+const maxMutationBytes = maxBodyBytes
 
 type mutationResultJSON struct {
 	Status     string          `json:"status"`
@@ -25,19 +24,8 @@ type mutationResultJSON struct {
 // mutations answer 200 with a MutationResult; rejections answer with a
 // problem whose reason_key says why (specs/mutations/README.md).
 func (a *API) submitMutation(w http.ResponseWriter, r *http.Request) {
-	if !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
-		writeProblem(w, r, a.opts.Messages, http.StatusUnsupportedMediaType, "problem.unsupported_media_type")
-		return
-	}
 	var req mutate.Request
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxMutationBytes))
-	if err := dec.Decode(&req); err != nil {
-		var tooLarge *http.MaxBytesError
-		if errors.As(err, &tooLarge) {
-			writeProblem(w, r, a.opts.Messages, http.StatusRequestEntityTooLarge, "problem.too_large")
-			return
-		}
-		writeProblem(w, r, a.opts.Messages, http.StatusBadRequest, "problem.bad_request")
+	if !a.decodeJSONBody(w, r, &req, false) {
 		return
 	}
 	if !isUUID(req.ClientMutationID) {

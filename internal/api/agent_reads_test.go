@@ -32,6 +32,9 @@ func (e *testEnv) rotateSecret(t *testing.T, actorID, role, agentID, body string
 	}
 	req := httptest.NewRequest(http.MethodPost, "/v1/agents/"+agentID+"/client-secret", strings.NewReader(body))
 	req.SetPathValue("agentId", agentID)
+	if body != "" {
+		req.Header.Set("Content-Type", "application/json")
+	}
 	ctx := context.WithValue(req.Context(), workspaceKey{}, Workspace{DB: e.db})
 	ctx = context.WithValue(ctx, principalKey{}, Principal{Actor: actor, OnBehalfOfID: actorID, Role: role, AllScopes: true})
 	rec := httptest.NewRecorder()

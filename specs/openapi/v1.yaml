@@ -189,7 +189,7 @@ paths:
 
   /apps:
     get: { operationId: listApps, summary: 'List installed apps', description: 'Not paged: returns every installed app, since a workspace has few.', tags: [apps], responses: { '200': { description: Installed apps, content: { application/json: { schema: { type: object, required: [apps], properties: { apps: { type: array, items: { $ref: '#/components/schemas/App' } } } } } } } } }
-    post: { operationId: installApp, summary: 'Install an app', tags: [apps], requestBody: { required: true, content: { application/json: { schema: { type: object, required: [manifest_url, granted_scopes], properties: { manifest_url: { type: string, format: uri }, granted_scopes: { type: array, items: { $ref: '#/components/schemas/OAuthScope' } } } } } } }, responses: { '201': { description: 'Installed. The webhook secret is returned only here and on rotation.', content: { application/json: { schema: { $ref: '#/components/schemas/AppInstallation' } } } } } }
+    post: { operationId: installApp, summary: 'Install an app', tags: [apps], requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [manifest_url, granted_scopes], properties: { manifest_url: { type: string, format: uri }, granted_scopes: { type: array, items: { $ref: '#/components/schemas/OAuthScope' } } } } } } }, responses: { '201': { description: 'Installed. The webhook secret is returned only here and on rotation.', content: { application/json: { schema: { $ref: '#/components/schemas/AppInstallation' } } } } } }
   /apps/{appId}:
     delete: { operationId: uninstallApp, summary: 'Uninstall an app', tags: [apps], parameters: [ { $ref: '#/components/parameters/appId' } ], responses: { '204': { description: Uninstalled } } }
   /apps/{appId}/webhook/secret:
@@ -209,6 +209,7 @@ paths:
           application/json:
             schema:
               type: object
+              additionalProperties: false
               properties:
                 previous_secret_ttl_seconds: { type: integer, minimum: 0, maximum: 604800, default: 86400, description: 'How long the previous secret stays valid. 0 revokes it at once.' }
       responses:
@@ -2814,6 +2815,7 @@ components:
         - human
     MutationEnvelope:
       type: object
+      additionalProperties: false
       required:
       - client_mutation_id
       - name

@@ -4,9 +4,9 @@ Status: draft for maintainer review. Rules that apply to every operation in `spe
 
 ## Requests
 
-- Request bodies are JSON (`Content-Type: application/json`), encoded as UTF-8. Another content type gets `415` with `problem.unsupported_media_type`. A body that isn't valid JSON or valid UTF-8 gets `400` with `problem.bad_request`.
+- Request bodies are JSON (`Content-Type: application/json`), encoded as UTF-8. The media type is compared case-insensitively and may carry parameters such as `charset=utf-8`. Another content type gets `415` with `problem.unsupported_media_type`. An operation whose body is optional also accepts a request with no body and no `Content-Type`. A body that isn't valid JSON or valid UTF-8 gets `400` with `problem.bad_request`.
 - A request body may be at most 1 MiB. A larger one gets `413` with `problem.too_large`, before the body is read in full.
-- Request body schemas reject unknown fields, so a typo is an error rather than a silently ignored field.
+- Request body schemas reject unknown fields, so a typo is an error rather than a silently ignored field. An unknown field gets `400` with `problem.bad_request` and the field's JSON pointer as `detail` (for example `/bases`). Inside a mutation's `args` or `evidence`, it gets `mutation.args_invalid` instead.
 - Ids are lower-case UUID strings. Times are RFC 3339 in UTC with a `Z` suffix, for example `2026-12-02T10:00:00Z`, and the server returns them with millisecond precision. Dates without a time are `YYYY-MM-DD`.
 - `Accept-Language` chooses the language of problem `title`s. Nothing else in an API response is translated: clients translate message keys themselves.
 
