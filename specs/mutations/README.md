@@ -101,6 +101,10 @@ Over HTTP (`POST /v1/mutations`) a rejection is an RFC 9457 problem document wit
 
 `conflict` is a result status, not a rejection: the result then carries the current values of the conflicting fields in `current`.
 
+## Size
+
+A mutation, serialised as JSON, is at most 1 MiB. Clients check this before queueing it and refuse a larger mutation locally, reporting `problem.too_large` to the user without sending it. Over HTTP the server answers a larger body with `413` and `problem.too_large`, and a body that is not JSON with `415` (`problem.unsupported_media_type`) or `400` (`problem.bad_request`). None of these is stored; a client that gets one drops the mutation and reports it, because sending it again would get the same answer.
+
 ## Transient answers
 
 Some answers say nothing about the mutation itself. The server stores no result for them, so resending the mutation later with the same `client_mutation_id` can be applied.
