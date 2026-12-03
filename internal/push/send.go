@@ -7,12 +7,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
 	"net/netip"
 	"strconv"
-	"syscall"
 	"time"
+
+	"github.com/meadowboard/server/internal/netguard"
 )
 
 // Message is one push to one device.
@@ -114,33 +114,15 @@ func (s *Sender) Send(ctx context.Context, m Message) (Result, error) {
 	}
 }
 
-var errPrivateAddress = errors.New("push: the endpoint is not a public address")
+var errPrivateAddress = netguard.ErrPrivateAddress
 
 // NewClient returns an HTTP client for push services. It only connects to
 // public addresses, so that a device registration can't make the server
 // send requests into its own network.
 func NewClient() *http.Client {
-	dialer := &net.Dialer{Timeout: 10 * time.Second, Control: func(_, address string, _ syscall.RawConn) error {
-		ap, err := netip.ParseAddrPort(address)
-		if err != nil || !publicAddr(ap.Addr()) {
-			return errPrivateAddress
-		}
-		return nil
-	}}
-	transport := http.DefaultTransport.(*http.Transport).Clone()
-	transport.Proxy = nil
-	transport.DialContext = dialer.DialContext
-	return &http.Client{
-		Transport: transport,
-		Timeout:   30 * time.Second,
-		CheckRedirect: func(*http.Request, []*http.Request) error {
-			return http.ErrUseLastResponse
-		},
-	}
+	c := netguard.Client(10 * time.Second)
+	c.Timeout = 30 * time.Second
+	return c
 }
 
-func publicAddr(a netip.Addr) bool {
-	a = a.Unmap()
-	return a.IsGlobalUnicast() && !a.IsPrivate() && !a.IsLoopback() && !a.IsLinkLocalUnicast() &&
-		!netip.MustParsePrefix("100.64.0.0/10").Contains(a) && !netip.MustParsePrefix("fc00::/7").Contains(a)
-}
+func publicAddr(a netip.Addr) bool { return netguard.Public(a) }

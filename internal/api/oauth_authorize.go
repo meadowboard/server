@@ -16,6 +16,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/meadowboard/server/internal/auth"
+	"github.com/meadowboard/server/internal/clientmeta"
 	"github.com/meadowboard/server/internal/mutate"
 	"github.com/meadowboard/server/internal/spec"
 	"github.com/meadowboard/server/internal/store"
@@ -167,14 +168,35 @@ func all(s []string, ok func(string) bool) bool {
 // authorizeClient is a client as the authorization endpoint sees it.
 type authorizeClient struct {
 	ID           string
-	Kind         string // registered (apps and metadata documents are not supported yet)
+	Kind         string // registered or metadata_document (apps are not supported yet)
 	Name         string
 	RedirectURIs []string
+	LogoURI      string
+}
+
+// summary is the client as the consent page and the connections list
+// show it.
+func (c authorizeClient) summary() oauthClientSummaryJSON {
+	j := oauthClientSummaryJSON{ClientID: c.ID, Name: c.Name, Kind: c.Kind}
+	if c.Kind == "metadata_document" {
+		if u, err := url.Parse(c.ID); err == nil {
+			host := u.Hostname()
+			j.ClientHost = &host
+		}
+		if c.LogoURI != "" {
+			logo := c.LogoURI
+			j.LogoURI = &logo
+		}
+	}
+	return j
 }
 
 // lookupAuthorizeClient finds the client of an authorization request, or
 // returns ok false when there is no usable client with that id.
 func (a *API) lookupAuthorizeClient(ctx context.Context, ws Workspace, clientID string) (authorizeClient, bool, error) {
+	if clientmeta.IsClientIDURL(clientID) {
+		return a.metadataDocumentClient(ctx, clientID)
+	}
 	if _, err := uuid.Parse(clientID); err != nil {
 		return authorizeClient{}, false, nil
 	}
@@ -186,6 +208,30 @@ func (a *API) lookupAuthorizeClient(ctx context.Context, ws Workspace, clientID 
 		return authorizeClient{}, false, err
 	}
 	return authorizeClient{ID: c.ID, Kind: c.Kind, Name: c.Name, RedirectURIs: c.RedirectURIs}, true, nil
+}
+
+// metadataDocumentClient fetches and checks a client ID metadata
+// document. It holds the client to the same rules as registration: a
+// public client with a name and valid redirect URIs.
+func (a *API) metadataDocumentClient(ctx context.Context, id string) (authorizeClient, bool, error) {
+	doc, err := a.opts.ClientMetadata.Fetch(ctx, id, a.opts.Clock.Now())
+	if err != nil {
+		a.opts.Log.InfoContext(ctx, "client metadata document refused", "client_id", id, "error", err)
+		return authorizeClient{}, false, nil
+	}
+	name := strings.TrimSpace(doc.ClientName)
+	if name == "" || utf8.RuneCountInString(name) > 100 ||
+		(doc.TokenEndpointAuthMethod != "" && doc.TokenEndpointAuthMethod != "none") ||
+		!subset(doc.GrantTypes, []string{"authorization_code", "refresh_token"}) || !subset(doc.ResponseTypes, []string{"code"}) ||
+		len(doc.RedirectURIs) == 0 || len(doc.RedirectURIs) > maxRedirectURIs || !all(doc.RedirectURIs, validRedirectURI) {
+		a.opts.Log.InfoContext(ctx, "client metadata document refused", "client_id", id, "error", "metadata not allowed")
+		return authorizeClient{}, false, nil
+	}
+	c := authorizeClient{ID: id, Kind: "metadata_document", Name: name, RedirectURIs: doc.RedirectURIs}
+	if u, err := url.Parse(doc.LogoURI); err == nil && u.Scheme == "https" && u.Host != "" && len(doc.LogoURI) <= maxRedirectURILength {
+		c.LogoURI = doc.LogoURI
+	}
+	return c, true, nil
 }
 
 // issuer is the authorization server's issuer, the workspace host
@@ -352,7 +398,7 @@ func (a *API) getOAuthRequest(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	writeJSON(w, http.StatusOK, oauthRequestJSON{ID: req.ID, RedirectHost: redirectHost(req.RedirectURI), Scopes: req.Scopes,
 		Resource: req.Resource, ExpiresAt: req.ExpiresAt.UTC(),
-		Client: oauthClientSummaryJSON{ClientID: client.ID, Name: client.Name, Kind: client.Kind}})
+		Client: client.summary()})
 }
 
 type redirectJSON struct {
