@@ -191,7 +191,7 @@ paths:
     get: { operationId: listApps, summary: 'List installed apps', description: 'Not paged: returns every installed app, since a workspace has few.', tags: [apps], responses: { '200': { description: Installed apps, content: { application/json: { schema: { type: object, required: [apps], properties: { apps: { type: array, items: { $ref: '#/components/schemas/App' } } } } } } } } }
     post: { operationId: installApp, summary: 'Install an app', tags: [apps], requestBody: { required: true, content: { application/json: { schema: { type: object, required: [manifest_url, granted_scopes], properties: { manifest_url: { type: string, format: uri }, granted_scopes: { type: array, items: { $ref: '#/components/schemas/OAuthScope' } } } } } } }, responses: { '201': { description: 'Installed. The webhook secret is returned only here and on rotation.', content: { application/json: { schema: { $ref: '#/components/schemas/AppInstallation' } } } } } }
   /apps/{appId}:
-    delete: { operationId: uninstallApp, summary: 'Uninstall an app', tags: [apps], parameters: [ { name: appId, in: path, required: true, schema: { type: string } } ], responses: { '204': { description: Uninstalled } } }
+    delete: { operationId: uninstallApp, summary: 'Uninstall an app', tags: [apps], parameters: [ { $ref: '#/components/parameters/appId' } ], responses: { '204': { description: Uninstalled } } }
   /apps/{appId}/webhook/secret:
     post:
       operationId: rotateWebhookSecret
@@ -355,7 +355,7 @@ components:
   parameters:
     projectId: { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
     itemId: { name: itemId, in: path, required: true, schema: { type: string, format: uuid } }
-    appId: { name: appId, in: path, required: true, schema: { type: string } }
+    appId: { name: appId, in: path, required: true, description: 'The app actor id (App.id)', schema: { type: string, format: uuid } }
     cursor: { name: cursor, in: query, description: 'Opaque cursor from a previous next_cursor', schema: { type: string } }
     limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
   schemas:
@@ -388,7 +388,7 @@ components:
         cycle_id: { type: [string, 'null'], format: uuid }
         parent_item_id: { type: [string, 'null'], format: uuid }
         label_ids: { type: array, items: { type: string, format: uuid } }
-        custom_fields: { type: object, additionalProperties: { type: object, additionalProperties: { $ref: '#/components/schemas/CustomFieldValue' } }, description: 'Values of app-defined custom fields, by app id, then field key. Empty when there are none. Set with setCustomFieldValue.' }
+        custom_fields: { type: object, additionalProperties: { type: object, additionalProperties: { $ref: '#/components/schemas/CustomFieldValue' } }, description: 'Values of app-defined custom fields, by the app''s manifest id (App.manifest_id), then field key. Empty when there are none. Set with setCustomFieldValue.' }
         rank: { type: string, description: 'Position within the project, compared as a byte string. Computed by the server; see moveItem.' }
         confidential: { type: boolean }
         embargo_until: { type: [string, 'null'], format: date-time }
@@ -3928,7 +3928,7 @@ components:
                     format: uuid
             custom_fields:
               type: object
-              description: Changed custom field values by app id, then field key. A missing value is null.
+              description: Changed custom field values by the app's manifest id, then field key. A missing value is null.
               additionalProperties:
                 type: object
                 additionalProperties:
@@ -4873,7 +4873,7 @@ components:
       type: object
       required: [app_id]
       properties:
-        app_id: { type: string }
+        app_id: { type: string, format: uuid, description: 'The app actor id (App.id)' }
         webhook_secret: { $ref: '#/components/schemas/WebhookSecret', description: 'Present when the manifest declares a webhook' }
     Problem:
       type: object
