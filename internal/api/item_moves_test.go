@@ -79,7 +79,8 @@ func TestMoveItem_ToAnotherProject(t *testing.T) {
 	const child = "0193a5e0-0000-7000-8000-00000000f1ab"
 	decodeResult(t, env.send(t, "createItem", map[string]any{"item_id": child, "project_id": newProject, "title": "child", "parent_item_id": item2}))
 
-	decodeResult(t, env.send(t, "moveItem", map[string]any{"item_id": item2, "project_id": otherProj}))
+	grace := env.colleague(t)
+	decodeResult(t, env.sendAs(t, grace, "moveItem", map[string]any{"item_id": item2, "project_id": otherProj}))
 	moved := env.item(t, item2).Item
 	if moved.ProjectID != otherProj || moved.Number != 2 || moved.StatusID != appTodo || len(moved.LabelIDs) != 0 || moved.CycleID != nil || moved.ParentItemID != nil {
 		t.Fatalf("moved = %+v", moved)
@@ -104,7 +105,8 @@ func TestMoveItem_ToAnotherProject(t *testing.T) {
 		t.Fatalf("child = %+v", c)
 	}
 
-	// Moving it back based on the version before the move conflicts.
+	// Moving it back based on the version before someone else's move
+	// conflicts.
 	res := decodeResult(t, env.send(t, "moveItem", map[string]any{"item_id": item2, "project_id": newProject}, 1))
 	if res.Status != "conflict" {
 		t.Fatalf("result = %+v", res)
@@ -132,8 +134,9 @@ func TestDeleteItem(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// A delete based on an old version conflicts.
-	decodeResult(t, env.send(t, "updateItemFields", map[string]any{"item_id": item1, "fields": map[string]any{"priority": 2}}))
+	// A delete based on a version from before someone else's change
+	// conflicts.
+	decodeResult(t, env.sendAs(t, env.colleague(t), "updateItemFields", map[string]any{"item_id": item1, "fields": map[string]any{"priority": 2}}))
 	if res := decodeResult(t, env.send(t, "deleteItem", map[string]any{"item_id": item1}, 1)); res.Status != "conflict" {
 		t.Fatalf("result = %+v", res)
 	}

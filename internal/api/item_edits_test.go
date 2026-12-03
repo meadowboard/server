@@ -101,11 +101,12 @@ func TestUpdateItemFields_Rejections(t *testing.T) {
 
 func TestUpdateItemFields_ConflictsPerField(t *testing.T) {
 	env := newItemsEnv(t)
+	grace := env.colleague(t)
 	decodeResult(t, env.send(t, "createItem", map[string]any{"item_id": item1, "project_id": newProject, "title": "One"}))
-	decodeResult(t, env.send(t, "updateItemFields", map[string]any{"item_id": item1, "fields": map[string]any{"title": "Two"}}))
+	decodeResult(t, env.sendAs(t, grace, "updateItemFields", map[string]any{"item_id": item1, "fields": map[string]any{"title": "Two"}}))
 
 	// Another field, based on version 1: no conflict.
-	if res := decodeResult(t, env.send(t, "updateItemFields", map[string]any{"item_id": item1, "fields": map[string]any{"priority": 3}}, 1)); res.Status != "applied" {
+	if res := decodeResult(t, env.sendAs(t, grace, "updateItemFields", map[string]any{"item_id": item1, "fields": map[string]any{"priority": 3}}, 1)); res.Status != "applied" {
 		t.Fatalf("result = %+v", res)
 	}
 	// The title, based on version 1: conflict with the current title.
