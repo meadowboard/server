@@ -95,7 +95,7 @@ Every mutation can be rejected with these `reason_key`s, in addition to the ones
 | `permission.scope_missing` | The token lacks a required scope. |
 | `permission.denied` | The actor has the scopes but not the permission for this entity (for example a guest on a private project). |
 | `project.archived` | The mutation would change an archived project or anything in it (only `unarchiveProject` is allowed). |
-| `<kind>.not_found` | A referenced entity (`item`, `project`, `status`, `label`, `cycle`, `comment`, `attachment`, `proposal`) does not exist or is not visible to the actor. |
+| `<kind>.not_found` | A referenced entity (`item`, `project`, `status`, `label`, `cycle`, `comment`, `attachment`, `proposal`) does not exist or is not visible to the actor. A status, label or cycle that must belong to the item's project is reported as `<kind>.not_in_project` instead when the mutation declares that reason, whether it is missing or in another project. |
 
 Over HTTP (`POST /v1/mutations`) a rejection is an RFC 9457 problem document with the `reason_key`: `400` for the `mutation.*` reasons and `project.archived`, `403` for permission reasons, `404` for `<kind>.not_found` and `422` for other validation reasons. The status for each mutation-specific reason is listed in `x-meadowboard-mutation.reasons`. On the sync socket it is a `result` with status `rejected`. Either way, resending the mutation gives the same answer, except for the transient answers below.
 

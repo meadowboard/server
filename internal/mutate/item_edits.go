@@ -176,7 +176,13 @@ func changeLabel(ctx context.Context, m *Mutation, add bool) error {
 		return err
 	case !ok && add:
 		return m.Reject("label.not_found")
-	case !ok || p != it.ProjectID:
+	case !ok:
+		// Removing a label that was deleted since already holds.
+		if deleted, err := m.Tx.WasDeleted(ctx, "label", a.LabelID); err != nil || deleted {
+			return err
+		}
+		return m.Reject("label.not_in_project")
+	case p != it.ProjectID:
 		return m.Reject("label.not_in_project")
 	}
 	var changed bool

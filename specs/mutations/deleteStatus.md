@@ -25,7 +25,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 |---|---|
 | `status.not_found` | The status does not exist or the actor cannot see its project. |
 | `status.last_in_category` | It is the only status of its category. |
-| `status.not_in_project` | The replacement belongs to another project, or is the status being deleted. |
+| `status.not_in_project` | The replacement does not exist, belongs to another project, or is the status being deleted. |
 
 ## Effects
 

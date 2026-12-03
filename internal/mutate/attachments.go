@@ -83,6 +83,9 @@ func removeAttachment(ctx context.Context, m *Mutation) error {
 		if removed, err := m.Tx.WasRemoved(ctx, "attachment", a.AttachmentID, "attachment.removed"); err != nil || removed {
 			return err
 		}
+		if gone, err := m.Tx.ItemOfChildDeleted(ctx, "attachment", a.AttachmentID); err != nil || gone {
+			return err
+		}
 		return m.Reject("attachment.not_found")
 	}
 	if err != nil {

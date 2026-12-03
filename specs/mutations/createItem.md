@@ -35,9 +35,9 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 |---|---|
 | `project.not_found` | The project does not exist or the actor cannot see it. |
 | `project.archived` | The project is archived. |
-| `status.not_in_project` | `status_id` belongs to another project. |
-| `label.not_in_project` | A label belongs to another project. |
-| `cycle.not_in_project` | `cycle_id` belongs to another project. |
+| `status.not_in_project` | `status_id` does not exist or belongs to another project. |
+| `label.not_in_project` | A label does not exist or belongs to another project. |
+| `cycle.not_in_project` | `cycle_id` does not exist or belongs to another project. |
 | `item.parent_not_found` | The parent does not exist, is in another project, or is not visible. |
 | `assignee.not_member` | The assignee is not an active actor of the workspace. |
 | `item.confidential_not_allowed` | `confidential` or `embargo_until` is set without the `confidential:read` scope. |

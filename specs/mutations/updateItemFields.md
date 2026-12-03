@@ -29,7 +29,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 | `reason_key` | When |
 |---|---|
 | `item.not_found` | The item does not exist or the actor cannot see it. |
-| `cycle.not_in_project` | `cycle_id` belongs to another project. |
+| `cycle.not_in_project` | `cycle_id` does not exist or belongs to another project. |
 | `item.parent_not_found` | The parent does not exist, is in another project, or is not visible. |
 | `item.parent_cycle` | The new parent is the item itself or one of its descendants. |
 

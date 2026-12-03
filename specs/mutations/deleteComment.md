@@ -29,7 +29,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 
 Events: `comment.deleted`.
 
-The author or a workspace admin may delete a comment. Deleting an already deleted comment is applied without an event.
+The author or a workspace admin may delete a comment. Deleting an already deleted comment, or one whose item was deleted, is applied without an event.
 
 ## Concurrency
 
