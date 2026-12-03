@@ -1,9 +1,7 @@
 package api
 
 import (
-	"encoding/json"
 	"errors"
-	"io"
 	"net/http"
 	"time"
 
@@ -103,9 +101,6 @@ type clientCredentialsJSON struct {
 	ClientSecret string `json:"client_secret"`
 }
 
-// maxSmallBodyBytes bounds request bodies that hold a few flags.
-const maxSmallBodyBytes = 4 << 10
-
 // createAgentClientSecret is POST /v1/agents/{agentId}/client-secret. Only
 // a human with a session may call it: the agent's owner or an admin.
 func (a *API) createAgentClientSecret(w http.ResponseWriter, r *http.Request) {
@@ -117,10 +112,7 @@ func (a *API) createAgentClientSecret(w http.ResponseWriter, r *http.Request) {
 	var body struct {
 		RevokeTokens bool `json:"revoke_tokens"`
 	}
-	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxSmallBodyBytes))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&body); err != nil && !errors.Is(err, io.EOF) {
-		writeProblem(w, r, a.opts.Messages, http.StatusBadRequest, "problem.bad_request")
+	if !a.decodeJSONBody(w, r, &body, true) {
 		return
 	}
 	id := r.PathValue("agentId")

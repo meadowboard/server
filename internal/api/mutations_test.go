@@ -265,10 +265,28 @@ func TestSubmitMutation_BodyChecks(t *testing.T) {
 		{"not json", "text/plain", []byte(`{}`), http.StatusUnsupportedMediaType, "problem.unsupported_media_type"},
 		{"too large", "application/json", tooLarge, http.StatusRequestEntityTooLarge, "problem.too_large"},
 		{"malformed", "application/json", []byte(`{"name":`), http.StatusBadRequest, "problem.bad_request"},
+		{"other json-like type", "application/jsonx", []byte(`{}`), http.StatusUnsupportedMediaType, "problem.unsupported_media_type"},
+		{"unknown envelope field", "application/json", withField("bases", map[string]any{"item_version": 1}), http.StatusBadRequest, "problem.bad_request"},
+		{"unknown base field", "application/json", withField("base", map[string]any{"itemVersion": 7}), http.StatusBadRequest, "problem.bad_request"},
+		{"invalid utf-8", "application/json", []byte("{\"client_mutation_id\":\"\xff\"}"), http.StatusBadRequest, "problem.bad_request"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			assertProblem(t, send(tt.contentType, tt.body), tt.status, tt.reason)
 		})
 	}
+	t.Run("media type is case-insensitive", func(t *testing.T) {
+		body, _ := json.Marshal(createProjectBody(1, newProject, "WEB"))
+		if rec := send("Application/JSON; charset=utf-8", body); rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, body %s", rec.Code, rec.Body)
+		}
+	})
+}
+
+// withField is a valid createProject mutation with one more top-level field.
+func withField(name string, value any) []byte {
+	m := createProjectBody(2, newProject, "WEB")
+	m[name] = value
+	b, _ := json.Marshal(m)
+	return b
 }
