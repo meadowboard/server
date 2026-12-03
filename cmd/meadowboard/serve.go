@@ -22,6 +22,10 @@ import (
 
 const shutdownTimeout = 20 * time.Second
 
+// sweepInterval is how often expired data is deleted (specs/operations.md,
+// Retention).
+const sweepInterval = time.Hour
+
 // serve runs the server on ln until ctx is cancelled, then shuts down
 // gracefully.
 func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string) string, log *slog.Logger) error {
@@ -91,6 +95,11 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 		IdleTimeout:       120 * time.Second,
 		ErrorLog:          slog.NewLogLogger(log.Handler(), slog.LevelWarn),
 	}
+
+	sweeper := &tenancy.Sweeper{Routes: controlPlane, Pools: pools, Now: system.Clock{}.Now, Log: log}
+	sweepCtx, stopSweeping := context.WithCancel(ctx)
+	defer stopSweeping()
+	go sweeper.Run(sweepCtx, sweepInterval)
 
 	errc := make(chan error, 1)
 	go func() { errc <- srv.Serve(ln) }()
