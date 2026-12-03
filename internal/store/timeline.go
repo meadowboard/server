@@ -18,18 +18,33 @@ const eventColumns = `e.seq, e.id::text, e.type, e.schema_version,
 	ELSE '' END`
 
 func scanEvent(row pgx.CollectableRow) (Event, error) {
-	var e Event
-	var mutationName, clientMutationID *string
-	var payload []byte
-	err := row.Scan(&e.Seq, &e.ID, &e.Type, &e.SchemaVersion,
+	var r eventRow
+	err := row.Scan(r.targets()...)
+	return r.event(), err
+}
+
+// eventRow holds the scan targets of eventColumns.
+type eventRow struct {
+	e                              Event
+	mutationName, clientMutationID *string
+	payload                        []byte
+}
+
+func (r *eventRow) targets() []any {
+	e := &r.e
+	return []any{&e.Seq, &e.ID, &e.Type, &e.SchemaVersion,
 		&e.ActorID, &e.ActorKind, &e.OnBehalfOfID, &e.OnBehalfKind,
 		&e.Subject.Kind, &e.Subject.ID, &e.Subject.ProjectID,
-		&mutationName, &clientMutationID, &payload, &e.Visibility, &e.OccurredAt, &e.SubjectItemID)
-	if mutationName != nil && clientMutationID != nil {
-		e.Mutation = &MutationRef{Name: *mutationName, ClientMutationID: *clientMutationID}
+		&r.mutationName, &r.clientMutationID, &r.payload, &e.Visibility, &e.OccurredAt, &e.SubjectItemID}
+}
+
+func (r *eventRow) event() Event {
+	e := r.e
+	if r.mutationName != nil && r.clientMutationID != nil {
+		e.Mutation = &MutationRef{Name: *r.mutationName, ClientMutationID: *r.clientMutationID}
 	}
-	e.Payload = payload
-	return e, err
+	e.Payload = r.payload
+	return e
 }
 
 // ItemTimeline returns up to limit events about an item the viewer can

@@ -29,10 +29,19 @@ import (
 //     about deleted comments and attachments are filtered the same way.
 //   - proposal events need the proposal to be visible.
 //   - actor events go to every member who isn't a guest.
+//   - notification events go to the notification's recipient, while they
+//     may see the event the notification is about.
 //   - Anything else goes to owners and admins only.
 //
 // Each kind also needs the scopes that reading that kind needs.
 func (q *visibility) eventVisible(e string) string {
+	return q.eventVisibleTo(e, true)
+}
+
+// eventVisibleTo is eventVisible. notifications says whether notification
+// events may be visible; they never are when checking the event a
+// notification is about, which is never itself a notification event.
+func (q *visibility) eventVisibleTo(e string, notifications bool) string {
 	admin := "false"
 	if q.admin() {
 		admin = "true"
@@ -89,6 +98,11 @@ func (q *visibility) eventVisible(e string) string {
 	if !q.admin() {
 		agentOwner = `EXISTS (SELECT 1 FROM agents g WHERE g.actor_id = ` + e + `.subject_id AND g.owner_actor_id IN ` + q.actors() + `)`
 	}
+	notificationEvents := "false"
+	if notifications && q.v.ActorID != "" && q.v.principal() == q.v.ActorID {
+		notificationEvents = `EXISTS (SELECT 1 FROM notifications n JOIN events ns ON ns.seq = n.event_seq
+			WHERE n.id = ` + e + `.subject_id AND n.recipient_actor_id = ` + q.arg(q.v.ActorID) + `::uuid AND ` + q.eventVisibleTo("ns", false) + `)`
+	}
 	person := "false"
 	if q.v.ActorID != "" && q.v.principal() == q.v.ActorID {
 		person = e + ".audience_actor_id = " + q.arg(q.v.ActorID) + "::uuid"
@@ -105,6 +119,7 @@ func (q *visibility) eventVisible(e string) string {
 		WHEN ` + e + `.subject_kind = 'attachment' THEN ` + childEvents("attachment", "attachment.added", "attachment") + `
 		WHEN ` + e + `.subject_kind = 'proposal' THEN ` + proposalEvents + `
 		WHEN ` + e + `.subject_kind = 'actor' THEN ` + actorEvents + `
+		WHEN ` + e + `.subject_kind = 'notification' THEN ` + notificationEvents + `
 		ELSE ` + admin + `
 	END)`
 }

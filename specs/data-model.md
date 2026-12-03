@@ -49,6 +49,7 @@ The control-plane and workspace schemas are applied by forward-only migrations i
 | `comments` | Discussion | id, item_id, author_actor_id, on_behalf_of_actor_id, body_md, edited_at |
 | `attachments` | Links to external files, never the files themselves | id, item_id, source_app_actor_id, url, name, mime_type, preview_url, created_by, created_at |
 | `item_watches` | Who watches an item, for notifications (see specs/notifications.md, Watching). Humans only | item_id, actor_id, watching, explicit (set by `watchItem` or `unwatchItem`; automatic rows never override it) |
+| `notifications` | Each person's inbox (see specs/notifications.md). Text is never stored | id, recipient_actor_id, reason, event_seq (the event it is about; one notification per recipient and event), item_id, created_at, read_at |
 | `custom_field_values` | App-namespaced fields | item_id, namespace (the app's manifest `id`), key, value (JSONB) |
 
 ### Supervision

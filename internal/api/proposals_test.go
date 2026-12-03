@@ -321,7 +321,7 @@ func TestProposal_NewerProposalSupersedesOlder(t *testing.T) {
 	}
 	_ = json.Unmarshal(ev.Payload, &payload)
 	created := env.lastEvent(t, "proposal.created")
-	if ev.Subject.ID != first.ProposalID || payload.By != second.ProposalID || ev.Seq != created.Seq+1 || created.Subject.ID != second.ProposalID {
+	if ev.Subject.ID != first.ProposalID || payload.By != second.ProposalID || ev.Seq <= created.Seq || created.Subject.ID != second.ProposalID {
 		t.Fatalf("proposal.superseded = %+v %s, proposal.created = %+v", ev, ev.Payload, created)
 	}
 

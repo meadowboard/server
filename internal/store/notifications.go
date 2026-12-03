@@ -1,0 +1,187 @@
+package store
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+)
+
+// NotificationRetention is how long notifications are kept, read or not
+// (specs/notifications.md, Rules).
+const NotificationRetention = 90 * 24 * time.Hour
+
+// Notification is an entry of a person's inbox.
+type Notification struct {
+	ID          string
+	RecipientID string
+	Reason      string
+	EventSeq    int64
+	ItemID      string // empty when the event is not about an item
+	CreatedAt   time.Time
+	ReadAt      *time.Time
+	Event       Event // the event it is about, filled in by reads
+}
+
+// NotificationCursor is the position after which ListNotifications
+// continues, newest first.
+type NotificationCursor struct {
+	CreatedAt time.Time
+	ID        string
+}
+
+// InsertNotification adds a notification. A second notification for the
+// same recipient and event is ignored; it reports whether it was added.
+func (tx *Tx) InsertNotification(ctx context.Context, n Notification) (bool, error) {
+	tag, err := tx.tx.Exec(ctx, `INSERT INTO notifications (id, recipient_actor_id, reason, event_seq, item_id, created_at)
+		VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (recipient_actor_id, event_seq) DO NOTHING`,
+		n.ID, n.RecipientID, n.Reason, n.EventSeq, nullIfEmpty(n.ItemID), n.CreatedAt)
+	if err != nil {
+		return false, fmt.Errorf("store: insert notification: %w", err)
+	}
+	return tag.RowsAffected() == 1, nil
+}
+
+// GetEventTx returns the event with seq, inside the transaction.
+func (tx *Tx) GetEventTx(ctx context.Context, seq int64) (Event, error) {
+	rows, err := tx.tx.Query(ctx, `SELECT `+eventColumns+` FROM events e WHERE e.seq = $1`, seq)
+	if err != nil {
+		return Event{}, fmt.Errorf("store: read event: %w", err)
+	}
+	e, err := pgx.CollectExactlyOneRow(rows, scanEvent)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Event{}, ErrNotFound
+	}
+	if err != nil {
+		return Event{}, fmt.Errorf("store: read event: %w", err)
+	}
+	return e, nil
+}
+
+// EventVisibleTo reports whether the viewer may see the event with seq
+// now, inside the transaction.
+func (tx *Tx) EventVisibleTo(ctx context.Context, v Viewer, seq int64) (bool, error) {
+	q := newVisibility(v, seq)
+	var ok bool
+	err := tx.tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM events e WHERE e.seq = $1 AND `+q.eventVisible("e")+`)`, q.args...).Scan(&ok)
+	if err != nil {
+		return false, fmt.Errorf("store: event visibility: %w", err)
+	}
+	return ok, nil
+}
+
+// ItemWatchers returns the humans who watch the item.
+func (tx *Tx) ItemWatchers(ctx context.Context, itemID string) ([]string, error) {
+	rows, err := tx.tx.Query(ctx, `SELECT actor_id::text FROM item_watches WHERE item_id = $1 AND watching ORDER BY actor_id`, itemID)
+	if err != nil {
+		return nil, fmt.Errorf("store: read item watchers: %w", err)
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("store: read item watchers: %w", err)
+	}
+	return ids, nil
+}
+
+// ProposalParties returns who made a proposal, for whom, and the item it
+// is about (empty for a new item).
+func (tx *Tx) ProposalParties(ctx context.Context, id string) (proposer, onBehalfOf, itemID string, err error) {
+	err = tx.tx.QueryRow(ctx, `SELECT proposer_actor_id::text, on_behalf_of_actor_id::text, coalesce(item_id::text, '') FROM proposals WHERE id = $1`, id).
+		Scan(&proposer, &onBehalfOf, &itemID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", "", "", ErrNotFound
+	}
+	if err != nil {
+		return "", "", "", fmt.Errorf("store: read proposal: %w", err)
+	}
+	return proposer, onBehalfOf, itemID, nil
+}
+
+// inbox returns the conditions that select the viewer's notifications
+// that are shown now: theirs, younger than the retention, and about an
+// event they may still see. n is the notifications alias, e the events.
+func (q *visibility) inbox(n, e string) string {
+	return n + `.recipient_actor_id = ` + q.arg(q.v.ActorID) + `::uuid
+		AND ` + n + `.created_at > ` + q.arg(q.v.Now.Add(-NotificationRetention)) + `
+		AND ` + q.eventVisible(e)
+}
+
+// ListNotifications returns up to limit of the viewer's notifications,
+// newest first, after the cursor. A viewer acting for someone else has
+// none.
+func (db *DB) ListNotifications(ctx context.Context, v Viewer, unread bool, after *NotificationCursor, limit int) ([]Notification, error) {
+	if v.ActorID == "" || v.principal() != v.ActorID {
+		return nil, nil
+	}
+	q := newVisibility(v)
+	where := []string{q.inbox("n", "e")}
+	if unread {
+		where = append(where, "n.read_at IS NULL")
+	}
+	if after != nil {
+		where = append(where, "(n.created_at, n.id) < ("+q.arg(after.CreatedAt)+", "+q.arg(after.ID)+"::uuid)")
+	}
+	rows, err := db.pool.Query(ctx, `SELECT n.id::text, n.recipient_actor_id::text, n.reason, n.event_seq, coalesce(n.item_id::text, ''),
+			n.created_at, n.read_at, `+eventColumns+`
+		FROM notifications n JOIN events e ON e.seq = n.event_seq
+		WHERE `+strings.Join(where, " AND ")+`
+		ORDER BY n.created_at DESC, n.id DESC LIMIT `+q.arg(limit), q.args...)
+	if err != nil {
+		return nil, fmt.Errorf("store: list notifications: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (Notification, error) {
+		var n Notification
+		var rest eventRow
+		if err := r.Scan(append([]any{&n.ID, &n.RecipientID, &n.Reason, &n.EventSeq, &n.ItemID, &n.CreatedAt, &n.ReadAt}, rest.targets()...)...); err != nil {
+			return n, err
+		}
+		n.Event = rest.event()
+		return n, nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("store: list notifications: %w", err)
+	}
+	return out, nil
+}
+
+// CountUnreadNotifications counts the viewer's unread notifications that
+// ListNotifications would show.
+func (db *DB) CountUnreadNotifications(ctx context.Context, v Viewer) (int, error) {
+	if v.ActorID == "" || v.principal() != v.ActorID {
+		return 0, nil
+	}
+	q := newVisibility(v)
+	var count int
+	err := db.pool.QueryRow(ctx, `SELECT count(*) FROM notifications n JOIN events e ON e.seq = n.event_seq
+		WHERE n.read_at IS NULL AND `+q.inbox("n", "e"), q.args...).Scan(&count)
+	if err != nil {
+		return 0, fmt.Errorf("store: count notifications: %w", err)
+	}
+	return count, nil
+}
+
+// MarkNotificationsRead marks the actor's unread notifications with the
+// given ids, or else those created at or before upTo, as read at at. It
+// returns the ids it changed, oldest first.
+func (tx *Tx) MarkNotificationsRead(ctx context.Context, actorID string, ids []string, upTo *time.Time, at time.Time) ([]string, error) {
+	cond := "id = ANY($2::uuid[])"
+	var arg any = ids
+	if ids == nil {
+		cond, arg = "created_at <= $2", upTo
+	}
+	rows, err := tx.tx.Query(ctx, `WITH changed AS (
+			UPDATE notifications SET read_at = $3 WHERE recipient_actor_id = $1 AND read_at IS NULL AND `+cond+`
+			RETURNING id, created_at)
+		SELECT id::text FROM changed ORDER BY created_at, id`, actorID, arg, at)
+	if err != nil {
+		return nil, fmt.Errorf("store: mark notifications read: %w", err)
+	}
+	changed, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("store: mark notifications read: %w", err)
+	}
+	return changed, nil
+}
