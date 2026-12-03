@@ -232,6 +232,30 @@ paths:
         '403': { description: 'permission.denied: neither a workspace admin nor the app itself', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
         '404': { description: 'app.not_found, or app.no_webhook when the manifest declares no webhook', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
 
+  /actors:
+    get:
+      operationId: listActors
+      x-meadowboard-mcp-tool: list_actors
+      summary: List the people, agents and apps the caller can see
+      description: |
+        Active actors ordered by display name, then id. Use it to find an
+        assignee or a member to add. Which actors a caller sees is defined in
+        specs/permissions.md (Actors). Needs the members:read scope, or
+        items:read when the request gives `id`, so that a sync client can
+        resolve the actors its items, comments and events refer to.
+      tags: [actors]
+      parameters:
+        - { name: kind, in: query, schema: { type: string, enum: [human, agent, app] } }
+        - { name: q, in: query, description: 'Matches the start of any word of the display name, ignoring case and accents', schema: { type: string, minLength: 1, maxLength: 100 } }
+        - { name: project, in: query, description: 'Only members of this project (the caller must see the project)', schema: { type: string, format: uuid } }
+        - { name: include_disabled, in: query, description: 'Also list disabled actors', schema: { type: boolean, default: false } }
+        - { name: id, in: query, description: 'Only these actors, disabled ones included. Ids the caller may not see, or that do not exist, are left out without an error.', schema: { type: array, maxItems: 100, items: { type: string, format: uuid } }, style: form, explode: false }
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limit'
+      responses:
+        '200': { description: Actors, content: { application/json: { schema: { type: object, required: [actors, next_cursor], properties: { actors: { type: array, items: { $ref: '#/components/schemas/ActorListEntry' } }, next_cursor: { type: [string, 'null'] } } } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
   /agents:
     get:
       operationId: listAgents
@@ -600,6 +624,13 @@ components:
         invited_by_actor_id: { type: string, format: uuid }
         created_at: { type: string, format: date-time }
         expires_at: { type: string, format: date-time }
+    ActorListEntry:
+      allOf:
+        - $ref: '#/components/schemas/Actor'
+        - type: object
+          required: [status]
+          properties:
+            status: { type: string, enum: [active, disabled] }
     Me:
       type: object
       required: [actor, scopes, role]
