@@ -19,6 +19,20 @@ var pendingOperations = []string{
 	"DELETE /apps/{appId}",              //
 	"POST /apps/{appId}/webhook/secret", //
 	"POST /apps/{appId}/webhook/enable", //
+	"DELETE /me/passkeys/{passkeyId}",   // human sign-in
+	"DELETE /me/sessions/{sessionId}",   //
+	"GET /auth/oidc/callback",           //
+	"GET /auth/oidc/providers",          //
+	"GET /auth/oidc/{providerId}/start", //
+	"GET /me/passkeys",                  //
+	"GET /me/sessions",                  //
+	"POST /auth/email-code",             //
+	"POST /auth/email-code/verify",      //
+	"POST /auth/passkey/options",        //
+	"POST /auth/passkey/verify",         //
+	"POST /auth/sign-out",               //
+	"POST /me/passkeys",                 //
+	"POST /me/passkeys/options",         //
 }
 
 // TestAPI_ServesEveryOperation checks that every operation in the OpenAPI

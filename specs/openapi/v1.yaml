@@ -294,6 +294,155 @@ paths:
         '201': { description: 'New credentials, shown once', content: { application/json: { schema: { $ref: '#/components/schemas/AgentClientCredentials' } } } }
         '403': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
+  /auth/email-code:
+    post:
+      operationId: requestEmailCode
+      summary: Email a sign-in code
+      description: Always answers 202, whether or not the address belongs to anyone. See specs/auth.md.
+      tags: [auth]
+      security: [ {} ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [email], properties: { email: { type: string, format: email, maxLength: 320 } } } } } }
+      responses:
+        '202': { description: Accepted }
+        '400': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+  /auth/email-code/verify:
+    post:
+      operationId: verifyEmailCode
+      summary: Sign in with an emailed code
+      tags: [auth]
+      security: [ {} ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [email, code], properties: { email: { type: string, format: email, maxLength: 320 }, code: { type: string, maxLength: 32 } } } } } }
+      responses:
+        '200': { $ref: '#/components/responses/SignedIn' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+  /auth/passkey/options:
+    post:
+      operationId: getPasskeySignInOptions
+      summary: Start a passkey sign-in
+      tags: [auth]
+      security: [ {} ]
+      responses:
+        '200': { description: WebAuthn request options, content: { application/json: { schema: { $ref: '#/components/schemas/WebAuthnChallenge' } } } }
+        '429': { $ref: '#/components/responses/Problem' }
+  /auth/passkey/verify:
+    post:
+      operationId: verifyPasskeySignIn
+      summary: Sign in with a passkey
+      tags: [auth]
+      security: [ {} ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [challenge_id, credential], properties: { challenge_id: { type: string, format: uuid }, credential: { type: object, additionalProperties: true, description: 'WebAuthn Level 3 AuthenticationResponseJSON' } } } } } }
+      responses:
+        '200': { $ref: '#/components/responses/SignedIn' }
+        '400': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+  /auth/oidc/providers:
+    get:
+      operationId: listOidcProviders
+      summary: List the OIDC providers that can sign in to this workspace
+      tags: [auth]
+      security: [ {} ]
+      responses:
+        '200': { description: Providers, content: { application/json: { schema: { type: object, required: [providers], properties: { providers: { type: array, items: { $ref: '#/components/schemas/OidcProviderSummary' } } } } } } }
+  /auth/oidc/{providerId}/start:
+    get:
+      operationId: startOidcSignIn
+      summary: Redirect to an OIDC provider
+      tags: [auth]
+      security: [ {} ]
+      parameters:
+        - { name: providerId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: return_to, in: query, description: 'A path on this host to return to. Anything else is replaced with /.', schema: { type: string, maxLength: 2048 } }
+        - { name: link, in: query, description: 'Add the provider to the signed-in account instead of signing in. Needs a session.', schema: { type: boolean, default: false } }
+      responses:
+        '302': { description: Redirect to the provider }
+        '404': { $ref: '#/components/responses/Problem' }
+  /auth/oidc/callback:
+    get:
+      operationId: finishOidcSignIn
+      summary: Finish an OIDC sign-in
+      description: Redirects to return_to with the session cookie set, or to /sign-in?error=<reason_key>.
+      tags: [auth]
+      security: [ {} ]
+      parameters:
+        - { name: code, in: query, schema: { type: string } }
+        - { name: state, in: query, required: true, schema: { type: string } }
+        - { name: error, in: query, schema: { type: string } }
+      responses:
+        '302': { description: Redirect back to the client }
+  /auth/sign-out:
+    post:
+      operationId: signOut
+      summary: End the current session
+      tags: [auth]
+      security: [ { session: [] } ]
+      responses:
+        '204': { description: Signed out. The cookie is cleared. }
+        '401': { $ref: '#/components/responses/Problem' }
+  /me/sessions:
+    get:
+      operationId: listSessions
+      summary: List your sessions on this workspace
+      tags: [auth]
+      security: [ { session: [] } ]
+      responses:
+        '200': { description: Sessions, content: { application/json: { schema: { type: object, required: [sessions], properties: { sessions: { type: array, items: { $ref: '#/components/schemas/Session' } } } } } } }
+        '401': { $ref: '#/components/responses/Problem' }
+  /me/sessions/{sessionId}:
+    delete:
+      operationId: endSession
+      summary: End one of your sessions
+      tags: [auth]
+      security: [ { session: [] } ]
+      parameters: [ { name: sessionId, in: path, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '204': { description: Ended }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /me/passkeys:
+    get:
+      operationId: listPasskeys
+      summary: List your passkeys
+      tags: [auth]
+      security: [ { session: [] } ]
+      responses:
+        '200': { description: Passkeys, content: { application/json: { schema: { type: object, required: [passkeys], properties: { passkeys: { type: array, items: { $ref: '#/components/schemas/Passkey' } } } } } } }
+        '401': { $ref: '#/components/responses/Problem' }
+    post:
+      operationId: addPasskey
+      summary: Register a passkey
+      tags: [auth]
+      security: [ { session: [] } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [challenge_id, credential, name], properties: { challenge_id: { type: string, format: uuid }, credential: { type: object, additionalProperties: true, description: 'WebAuthn Level 3 RegistrationResponseJSON' }, name: { type: string, minLength: 1, maxLength: 100 } } } } } }
+      responses:
+        '201': { description: Registered, content: { application/json: { schema: { $ref: '#/components/schemas/Passkey' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /me/passkeys/options:
+    post:
+      operationId: getPasskeyRegistrationOptions
+      summary: Start registering a passkey
+      tags: [auth]
+      security: [ { session: [] } ]
+      responses:
+        '200': { description: WebAuthn creation options, content: { application/json: { schema: { $ref: '#/components/schemas/WebAuthnChallenge' } } } }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /me/passkeys/{passkeyId}:
+    delete:
+      operationId: removePasskey
+      summary: Remove a passkey
+      tags: [auth]
+      security: [ { session: [] } ]
+      parameters: [ { name: passkeyId, in: path, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '204': { description: Removed }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
   /me:
     get:
       operationId: getMe
@@ -372,6 +521,37 @@ components:
         id: { type: string, format: uuid }
         kind: { type: string, enum: [human, agent, app] }
         display_name: { type: string }
+    WebAuthnChallenge:
+      type: object
+      required: [challenge_id, options]
+      properties:
+        challenge_id: { type: string, format: uuid, description: 'Valid for 5 minutes and one use.' }
+        options: { type: object, additionalProperties: true, description: 'WebAuthn Level 3 PublicKeyCredentialRequestOptionsJSON (sign-in) or PublicKeyCredentialCreationOptionsJSON (registration).' }
+    OidcProviderSummary:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, description: 'Display name, set by whoever configured the provider.' }
+    Session:
+      type: object
+      required: [id, created_at, last_seen_at, expires_at, credential_kind, current]
+      properties:
+        id: { type: string, format: uuid }
+        created_at: { type: string, format: date-time }
+        last_seen_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time }
+        credential_kind: { type: string, enum: [email_code, passkey, oidc], description: How the session signed in }
+        user_agent: { type: [string, 'null'] }
+        current: { type: boolean, description: 'Whether this is the session making the request' }
+    Passkey:
+      type: object
+      required: [id, name, created_at, last_used_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        created_at: { type: string, format: date-time }
+        last_used_at: { type: [string, 'null'], format: date-time }
     Me:
       type: object
       required: [actor, scopes]
@@ -4925,6 +5105,11 @@ components:
         instance: { type: string, format: uri, description: 'urn:uuid:<request id>, the same id as the Meadowboard-Request-Id response header (specs/operations.md)' }
         reason_key: { type: string }
   responses:
+    SignedIn:
+      description: Signed in. The response sets the mb_session cookie.
+      headers:
+        Set-Cookie: { schema: { type: string } }
+      content: { application/json: { schema: { $ref: '#/components/schemas/Me' } } }
     Problem: { description: Error, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
     ProjectDetail:
       description: A project with its workflow
