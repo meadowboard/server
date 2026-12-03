@@ -1,0 +1,214 @@
+package api
+
+import (
+	"bytes"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"slices"
+	"strings"
+	"testing"
+
+	server "github.com/meadowboard/server"
+	"github.com/meadowboard/server/internal/mcp"
+)
+
+type mcpEnv struct {
+	*proposalsEnv
+	mcp http.Handler
+}
+
+func newMCPEnv(t *testing.T) *mcpEnv {
+	t.Helper()
+	env := &mcpEnv{proposalsEnv: newProposalsEnv(t)}
+	s, err := mcp.New(env.api, server.OpenAPI, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	env.mcp = s
+	return env
+}
+
+type rpcResult struct {
+	Result json.RawMessage `json:"result"`
+	Error  *struct {
+		Code int `json:"code"`
+	} `json:"error"`
+}
+
+func (e *mcpEnv) post(token string, body any, header ...string) *httptest.ResponseRecorder {
+	raw, _ := json.Marshal(body)
+	req := httptest.NewRequest(http.MethodPost, "/mcp", bytes.NewReader(raw))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json, text/event-stream")
+	if token != "" {
+		req.Header.Set("Authorization", "Bearer "+token)
+	}
+	for i := 0; i+1 < len(header); i += 2 {
+		req.Header.Set(header[i], header[i+1])
+	}
+	rec := httptest.NewRecorder()
+	e.mcp.ServeHTTP(rec, req)
+	return rec
+}
+
+func (e *mcpEnv) rpc(t *testing.T, token, method string, params any) rpcResult {
+	t.Helper()
+	rec := e.post(token, map[string]any{"jsonrpc": "2.0", "id": 1, "method": method, "params": params})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("%s: status %d: %s", method, rec.Code, rec.Body)
+	}
+	var res rpcResult
+	if err := json.Unmarshal(rec.Body.Bytes(), &res); err != nil {
+		t.Fatalf("%s: %v", method, err)
+	}
+	return res
+}
+
+type toolCallResult struct {
+	Content []struct {
+		Text string `json:"text"`
+	} `json:"content"`
+	Structured map[string]any `json:"structuredContent"`
+	IsError    bool           `json:"isError"`
+}
+
+func (e *mcpEnv) call(t *testing.T, token, tool string, args map[string]any) toolCallResult {
+	t.Helper()
+	res := e.rpc(t, token, "tools/call", map[string]any{"name": tool, "arguments": args})
+	if res.Error != nil {
+		t.Fatalf("%s: error %d", tool, res.Error.Code)
+	}
+	var out toolCallResult
+	if err := json.Unmarshal(res.Result, &out); err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+func TestMCP_InitializeAndListTools(t *testing.T) {
+	env := newMCPEnv(t)
+	var init struct {
+		ProtocolVersion string `json:"protocolVersion"`
+		Capabilities    struct {
+			Tools struct {
+				ListChanged bool `json:"listChanged"`
+			} `json:"tools"`
+		} `json:"capabilities"`
+	}
+	for version, want := range map[string]string{"2025-06-18": "2025-06-18", "1999-01-01": "2025-11-25"} {
+		res := env.rpc(t, env.agent, "initialize", map[string]any{"protocolVersion": version, "capabilities": map[string]any{}, "clientInfo": map[string]any{"name": "test", "version": "1"}})
+		if err := json.Unmarshal(res.Result, &init); err != nil || init.ProtocolVersion != want || !init.Capabilities.Tools.ListChanged {
+			t.Fatalf("initialize %s = %s", version, res.Result)
+		}
+	}
+	if rec := env.post(env.agent, map[string]any{"jsonrpc": "2.0", "method": "notifications/initialized"}); rec.Code != http.StatusAccepted {
+		t.Fatalf("notification: status %d", rec.Code)
+	}
+
+	var list struct {
+		Tools []struct {
+			Name        string         `json:"name"`
+			Annotations map[string]any `json:"annotations"`
+		} `json:"tools"`
+	}
+	if err := json.Unmarshal(env.rpc(t, env.agent, "tools/list", nil).Result, &list); err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, tool := range list.Tools {
+		names = append(names, tool.Name)
+		if tool.Name == "delete_item" && tool.Annotations["destructiveHint"] != true {
+			t.Errorf("delete_item annotations = %v", tool.Annotations)
+		}
+	}
+	for _, want := range []string{"whoami", "get_item", "search_items", "set_status", "create_item", "delete_item"} {
+		if !slices.Contains(names, want) {
+			t.Errorf("tools/list lacks %s: %v", want, names)
+		}
+	}
+	// Human-only mutations and mutations the token has no scope for are
+	// not listed.
+	for _, hidden := range []string{"create_agent", "approve_proposal", "reject_proposal", "create_project"} {
+		if slices.Contains(names, hidden) {
+			t.Errorf("tools/list shows %s", hidden)
+		}
+	}
+	if res := env.rpc(t, env.agent, "tools/call", map[string]any{"name": "approve_proposal", "arguments": map[string]any{}}); res.Error == nil {
+		t.Error("an agent called a human-only tool")
+	}
+}
+
+func TestMCP_ToolCallsUseThePublicAPI(t *testing.T) {
+	env := newMCPEnv(t)
+	got := env.call(t, env.agent, "get_item", map[string]any{"itemId": item1})
+	if got.IsError || got.Structured["item"] == nil {
+		t.Fatalf("get_item = %+v", got)
+	}
+	if got := env.call(t, env.agent, "get_item", map[string]any{"itemId": item2}); !got.IsError || got.Structured != nil || !strings.Contains(got.Content[0].Text, "item.not_found") {
+		t.Fatalf("missing item = %+v", got)
+	}
+	if got := env.call(t, env.agent, "get_item", map[string]any{}); !got.IsError || !strings.Contains(got.Content[0].Text, "mutation.args_invalid") {
+		t.Fatalf("no itemId = %+v", got)
+	}
+	if got := env.call(t, env.agent, "search_items", map[string]any{"q": "x", "limit": 5}); got.IsError {
+		t.Fatalf("search_items = %+v", got)
+	}
+
+	// The agent is below the autonomy level, so the change is proposed.
+	res := env.call(t, env.agent, "set_status", map[string]any{"item_id": item1, "status_id": env.statuses["done"], "base_item_version": 1,
+		"evidence": map[string]any{"links": []any{}}})
+	if res.IsError || res.Structured["status"] != "proposed" || !strings.HasPrefix(res.Content[0].Text, "Proposed for review as proposal ") {
+		t.Fatalf("set_status = %+v", res)
+	}
+	p := env.proposal(t, res.Structured["proposal_id"].(string))
+	if p.ProposerID != testAgentID || p.OnBehalfOfID != testHumanID {
+		t.Fatalf("proposal = %+v, want it made by the agent for the human", p)
+	}
+	env.setAutonomy(t, "auto")
+	res = env.call(t, env.agent, "update_item_fields", map[string]any{"item_id": item1, "fields": map[string]any{"title": "Renamed by MCP"}, "client_mutation_id": mutationID(700)})
+	if res.IsError || res.Structured["status"] != "applied" || !strings.HasPrefix(res.Content[0].Text, "Applied. seq ") {
+		t.Fatalf("update_item_fields = %+v", res)
+	}
+	if again := env.call(t, env.agent, "update_item_fields", map[string]any{"item_id": item1, "fields": map[string]any{"title": "Renamed by MCP"}, "client_mutation_id": mutationID(700)}); again.Structured["seq"] != res.Structured["seq"] {
+		t.Fatalf("retry = %+v, want the original result", again)
+	}
+	if got := env.item(t, item1).Item.Title; got != "Renamed by MCP" {
+		t.Fatalf("title = %q", got)
+	}
+	if bad := env.call(t, env.agent, "set_status", map[string]any{"item_id": item1, "nonsense": true}); !bad.IsError || bad.Structured["reason_key"] != "mutation.args_invalid" {
+		t.Fatalf("invalid args = %+v", bad)
+	}
+}
+
+func TestMCP_Transport(t *testing.T) {
+	env := newMCPEnv(t)
+	ping := map[string]any{"jsonrpc": "2.0", "id": 1, "method": "ping"}
+	if rec := env.post("", ping); rec.Code != http.StatusUnauthorized || rec.Header().Get("WWW-Authenticate") == "" {
+		t.Errorf("no token: %d", rec.Code)
+	}
+	if rec := env.post("mbat_not-a-token", map[string]any{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}); rec.Code != http.StatusUnauthorized {
+		t.Errorf("bad token: %d", rec.Code)
+	}
+	if rec := env.post(env.agent, ping, "Origin", "https://evil.example"); rec.Code != http.StatusForbidden {
+		t.Errorf("foreign origin: %d", rec.Code)
+	}
+	if rec := env.post(env.agent, ping, "MCP-Protocol-Version", "1999-01-01"); rec.Code != http.StatusBadRequest {
+		t.Errorf("unknown protocol version: %d", rec.Code)
+	}
+	req := httptest.NewRequest(http.MethodGet, "/mcp", nil)
+	rec := httptest.NewRecorder()
+	env.mcp.ServeHTTP(rec, req)
+	if rec.Code != http.StatusMethodNotAllowed {
+		t.Errorf("GET: %d", rec.Code)
+	}
+	if res := env.rpc(t, env.agent, "no/such/method", nil); res.Error == nil || res.Error.Code != -32601 {
+		t.Errorf("unknown method = %+v", res)
+	}
+	if res := env.rpc(t, env.agent, "tools/call", map[string]any{"name": "no_such_tool"}); res.Error == nil || res.Error.Code != -32602 {
+		t.Errorf("unknown tool = %+v", res)
+	}
+	if res := env.rpc(t, env.agent, "ping", nil); res.Error != nil || string(res.Result) != "{}" {
+		t.Errorf("ping = %s", res.Result)
+	}
+}
