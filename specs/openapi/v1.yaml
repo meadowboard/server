@@ -4703,6 +4703,7 @@ components:
         A manifest_version the host does not know is rejected.
       additionalProperties: false
       required: [manifest_version, id, name_key, publisher, version, license, base_url, locales, scopes]
+      dependentRequired: { mcp_tools: [mcp_tool_prefix] }
       properties:
         manifest_version: { type: integer, enum: [1] }
         id: { type: string, maxLength: 200, pattern: '^[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*)+$', description: 'Reverse-DNS id, e.g. com.example.files' }
@@ -4729,6 +4730,10 @@ components:
           required: [url]
           properties:
             url: { $ref: '#/components/schemas/AppUrl' }
+        mcp_tool_prefix:
+          type: string
+          pattern: '^[a-z][a-z0-9]{1,15}$'
+          description: 'Prefix of the app''s MCP tool names, which the core MCP server exposes as <mcp_tool_prefix>__<name>. Required when mcp_tools is present. Unique among the apps installed in a workspace. See specs/mcp.md.'
         mcp_tools:
           type: array
           maxItems: 100
@@ -4737,7 +4742,7 @@ components:
             additionalProperties: false
             required: [name, description_key, input_schema, endpoint]
             properties:
-              name: { type: string, pattern: '^[a-z][a-z0-9_]{0,63}$', description: 'Exposed by the core MCP server as <app id>.<name>' }
+              name: { type: string, pattern: '^[a-z][a-z0-9_]{0,44}$', description: 'Exposed by the core MCP server as <mcp_tool_prefix>__<name>' }
               description_key: { $ref: '#/components/schemas/AppMessageKey' }
               input_schema: { type: object, additionalProperties: true, description: 'JSON Schema 2020-12 for the arguments; must have type object' }
               endpoint: { $ref: '#/components/schemas/AppUrl' }

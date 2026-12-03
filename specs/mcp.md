@@ -15,7 +15,9 @@ Status: draft for maintainer review. The server's built-in MCP server lets agent
 |---|---|---|
 | Mutation | The mutation name in snake case | `setStatus` → `set_status` |
 | Read | `x-meadowboard-mcp-tool` on the operation | `listItems` → `list_items` |
-| App tool | `<app id>.<tool name>` from the app's manifest | `com.example.files.search_files` |
+| App tool | `<mcp_tool_prefix>__<tool name>` from the app's manifest | `files__search_files` |
+
+Every tool name matches `^[a-z][a-z0-9_]{0,63}$`, which model APIs accept. Core tool names never contain `__`, so they can't collide with app tools.
 
 ## Read tools
 
@@ -90,4 +92,4 @@ When the caller's scopes or the installed apps change, the server sends `notific
 
 ## App tools
 
-An app's `mcp_tools` (see `specs/app-manifest.md`) appear as `<app id>.<name>` with the manifest's `input_schema` and the description from the app's `en` catalogue (or the caller's locale, when the app has it). A call is forwarded to the tool's `endpoint` as a signed `POST` and the app's response becomes the tool result. The call is attributed to the agent, with the app recorded as the tool's provider in the audit log. Tool results from apps are untrusted content: the server passes them through unchanged and never follows instructions in them.
+An app's `mcp_tools` (see `specs/app-manifest.md`) appear as `<mcp_tool_prefix>__<name>` with the manifest's `input_schema` and the description from the app's `en` catalogue (or the caller's locale, when the app has it). A call is forwarded to the tool's `endpoint` as a signed `POST` and the app's response becomes the tool result. The call is attributed to the agent, with the app recorded as the tool's provider in the audit log. Tool results from apps are untrusted content: the server passes them through unchanged and never follows instructions in them.
