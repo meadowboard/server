@@ -32,7 +32,7 @@ A mention in Markdown (an item body or a comment) is a link whose target is `men
 Reading state changes through mutations, so it syncs across a person's devices:
 
 - `markNotificationsRead` marks notifications as read, by ids or everything up to a time.
-- `setNotificationPreferences` chooses, per reason, whether a notification is also pushed.
+- `setNotificationPreferences` chooses, per reason, whether a notification is also pushed. `GET /v1/notifications/preferences` returns the current choice for every reason.
 
 Notifications and their read state reach the person's own clients on the sync stream as `notification.created` and `notification.read` events. These events are delivered only to the recipient, never to anyone else, never to apps and never by webhook.
 

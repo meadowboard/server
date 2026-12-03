@@ -662,6 +662,15 @@ paths:
       responses:
         '200': { description: The count, content: { application/json: { schema: { type: object, required: [unread], properties: { unread: { type: integer, minimum: 0 } } } } } }
         '403': { $ref: '#/components/responses/Problem' }
+  /notifications/preferences:
+    get:
+      operationId: getNotificationPreferences
+      summary: Get the caller's notification preferences
+      description: Humans only. Every reason is listed, with its default when the caller never chose. Changed with setNotificationPreferences. See specs/notifications.md.
+      tags: [notifications]
+      responses:
+        '200': { description: The preferences, content: { application/json: { schema: { $ref: '#/components/schemas/NotificationPreferences' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
   /push/vapid-public-key:
     get:
       operationId: getVapidPublicKey
@@ -5817,6 +5826,24 @@ components:
           type: string
           format: date-time
       description: Payload of `notification.read`. Delivered only to the recipient. The subject is the first notification in the list.
+    NotificationPreferences:
+      type: object
+      description: Whether each kind of notification is also pushed to the person's devices. In-app notifications can't be turned off.
+      required:
+      - push
+      additionalProperties: false
+      properties:
+        push:
+          type: object
+          required: [mentioned, assigned, review_requested, proposal_decided, commented, status_changed]
+          additionalProperties: false
+          properties:
+            mentioned: { type: boolean }
+            assigned: { type: boolean }
+            review_requested: { type: boolean }
+            proposal_decided: { type: boolean }
+            commented: { type: boolean }
+            status_changed: { type: boolean }
     NotificationPreferencesChangedPayload:
       type: object
       required:

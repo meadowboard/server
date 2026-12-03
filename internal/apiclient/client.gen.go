@@ -7079,6 +7079,18 @@ type NotificationCreatedPayload struct {
 	Notification Notification `json:"notification"`
 }
 
+// NotificationPreferences Whether each kind of notification is also pushed to the person's devices. In-app notifications can't be turned off.
+type NotificationPreferences struct {
+	Push struct {
+		Assigned        bool `json:"assigned"`
+		Commented       bool `json:"commented"`
+		Mentioned       bool `json:"mentioned"`
+		ProposalDecided bool `json:"proposal_decided"`
+		ReviewRequested bool `json:"review_requested"`
+		StatusChanged   bool `json:"status_changed"`
+	} `json:"push"`
+}
+
 // NotificationPreferencesChangedPayload Payload of `notification.preferences_changed`. Delivered only to the person.
 type NotificationPreferencesChangedPayload struct {
 	// Push The full push setting per reason after the change.
@@ -12362,6 +12374,13 @@ type ClientInterface interface {
 	// Corresponds with GET /notifications (the `ListNotifications` operationId).
 	ListNotifications(ctx context.Context, params *ListNotificationsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetNotificationPreferences Get the caller's notification preferences
+	//
+	// Humans only. Every reason is listed, with its default when the caller never chose. Changed with setNotificationPreferences. See specs/notifications.md.
+	//
+	// Corresponds with GET /notifications/preferences (the `GetNotificationPreferences` operationId).
+	GetNotificationPreferences(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetUnreadNotificationCount Count the caller's unread notifications
 	//
 	// Corresponds with GET /notifications/unread-count (the `GetUnreadNotificationCount` operationId).
@@ -13546,6 +13565,23 @@ func (c *Client) SubmitMutation(ctx context.Context, body SubmitMutationJSONRequ
 // Corresponds with GET /notifications (the `ListNotifications` operationId).
 func (c *Client) ListNotifications(ctx context.Context, params *ListNotificationsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListNotificationsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetNotificationPreferences Get the caller's notification preferences
+//
+// Humans only. Every reason is listed, with its default when the caller never chose. Changed with setNotificationPreferences. See specs/notifications.md.
+//
+// Corresponds with GET /notifications/preferences (the `GetNotificationPreferences` operationId).
+func (c *Client) GetNotificationPreferences(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetNotificationPreferencesRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -15957,6 +15993,33 @@ func NewListNotificationsRequest(server string, params *ListNotificationsParams)
 	return req, nil
 }
 
+// NewGetNotificationPreferencesRequest constructs an http.Request for the GetNotificationPreferences method
+func NewGetNotificationPreferencesRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/notifications/preferences"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewGetUnreadNotificationCountRequest constructs an http.Request for the GetUnreadNotificationCount method
 func NewGetUnreadNotificationCountRequest(server string) (*http.Request, error) {
 	var err error
@@ -17518,6 +17581,15 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /notifications (the `ListNotifications` operationId).
 	ListNotificationsWithResponse(ctx context.Context, params *ListNotificationsParams, reqEditors ...RequestEditorFn) (*ListNotificationsResponse, error)
+
+	// GetNotificationPreferencesWithResponse Get the caller's notification preferences
+	//
+	// Humans only. Every reason is listed, with its default when the caller never chose. Changed with setNotificationPreferences. See specs/notifications.md.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /notifications/preferences (the `GetNotificationPreferences` operationId).
+	GetNotificationPreferencesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetNotificationPreferencesResponse, error)
 
 	// GetUnreadNotificationCountWithResponse Count the caller's unread notifications
 	//
@@ -20109,6 +20181,54 @@ func (r ListNotificationsResponse) ContentType() string {
 	return ""
 }
 
+type GetNotificationPreferencesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *NotificationPreferences
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetNotificationPreferencesResponse) GetJSON200() *NotificationPreferences {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r GetNotificationPreferencesResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r GetNotificationPreferencesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetNotificationPreferencesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetNotificationPreferencesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetNotificationPreferencesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type GetUnreadNotificationCountResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -21954,6 +22074,21 @@ func (c *ClientWithResponses) ListNotificationsWithResponse(ctx context.Context,
 		return nil, err
 	}
 	return ParseListNotificationsResponse(rsp)
+}
+
+// GetNotificationPreferencesWithResponse Get the caller's notification preferences
+//
+// Humans only. Every reason is listed, with its default when the caller never chose. Changed with setNotificationPreferences. See specs/notifications.md.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /notifications/preferences (the `GetNotificationPreferences` operationId).
+func (c *ClientWithResponses) GetNotificationPreferencesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetNotificationPreferencesResponse, error) {
+	rsp, err := c.GetNotificationPreferences(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetNotificationPreferencesResponse(rsp)
 }
 
 // GetUnreadNotificationCountWithResponse Count the caller's unread notifications
@@ -24002,6 +24137,39 @@ func ParseListNotificationsResponse(rsp *http.Response) (*ListNotificationsRespo
 			NextCursor    nullable.Nullable[string] `json:"next_cursor"`
 			Notifications []Notification            `json:"notifications"`
 		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetNotificationPreferencesResponse parses an HTTP response from a GetNotificationPreferencesWithResponse call
+func ParseGetNotificationPreferencesResponse(rsp *http.Response) (*GetNotificationPreferencesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetNotificationPreferencesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest NotificationPreferences
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

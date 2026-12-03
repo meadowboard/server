@@ -31,6 +31,8 @@ import (
 //   - actor events go to every member who isn't a guest.
 //   - notification events go to the notification's recipient, while they
 //     may see the event the notification is about.
+//   - person events about an actor (their own preferences) need nothing
+//     more.
 //   - Anything else goes to owners and admins only.
 //
 // Each kind also needs the scopes that reading that kind needs.
@@ -118,6 +120,7 @@ func (q *visibility) eventVisibleTo(e string, notifications bool) string {
 		WHEN ` + e + `.subject_kind = 'comment' THEN ` + childEvents("comment", "comment.created", "comment", "comments:read") + `
 		WHEN ` + e + `.subject_kind = 'attachment' THEN ` + childEvents("attachment", "attachment.added", "attachment") + `
 		WHEN ` + e + `.subject_kind = 'proposal' THEN ` + proposalEvents + `
+		WHEN ` + e + `.subject_kind = 'actor' AND ` + e + `.visibility_scope = '` + VisibilityPerson + `' THEN true
 		WHEN ` + e + `.subject_kind = 'actor' THEN ` + actorEvents + `
 		WHEN ` + e + `.subject_kind = 'notification' THEN ` + notificationEvents + `
 		ELSE ` + admin + `

@@ -92,3 +92,20 @@ func (a *API) getUnreadNotificationCount(w http.ResponseWriter, r *http.Request)
 		Unread int `json:"unread"`
 	}{n})
 }
+
+// getNotificationPreferences is GET /v1/notifications/preferences.
+func (a *API) getNotificationPreferences(w http.ResponseWriter, r *http.Request) {
+	p, ok := a.requirePerson(w, r)
+	if !ok {
+		return
+	}
+	ws, _ := WorkspaceFrom(r.Context())
+	push, err := ws.DB.PushPreferences(r.Context(), p.Actor.ID)
+	if err != nil {
+		a.internalError(w, r, "read notification preferences", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, struct {
+		Push map[string]bool `json:"push"`
+	}{push})
+}

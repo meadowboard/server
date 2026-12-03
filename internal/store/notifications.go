@@ -185,3 +185,67 @@ func (tx *Tx) MarkNotificationsRead(ctx context.Context, actorID string, ids []s
 	}
 	return changed, nil
 }
+
+// NotificationReasons lists every notification reason, in the order of
+// specs/notifications.md.
+var NotificationReasons = []string{"mentioned", "assigned", "review_requested", "proposal_decided", "commented", "status_changed"}
+
+// defaultPush is whether a reason is pushed when the person never chose
+// (specs/notifications.md, Push delivery).
+var defaultPush = map[string]bool{"mentioned": true, "assigned": true, "review_requested": true}
+
+// PushPreferences returns, for every reason, whether the person wants it
+// pushed.
+func (db *DB) PushPreferences(ctx context.Context, actorID string) (map[string]bool, error) {
+	return pushPreferences(ctx, db.pool, actorID)
+}
+
+type querier interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}
+
+func pushPreferences(ctx context.Context, q querier, actorID string) (map[string]bool, error) {
+	out := map[string]bool{}
+	for _, r := range NotificationReasons {
+		out[r] = defaultPush[r]
+	}
+	rows, err := q.Query(ctx, `SELECT reason, push FROM notification_preferences WHERE actor_id = $1`, actorID)
+	if err != nil {
+		return nil, fmt.Errorf("store: read notification preferences: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var reason string
+		var push bool
+		if err := rows.Scan(&reason, &push); err != nil {
+			return nil, fmt.Errorf("store: read notification preferences: %w", err)
+		}
+		out[reason] = push
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("store: read notification preferences: %w", err)
+	}
+	return out, nil
+}
+
+// SetPushPreferences stores the given choices and returns the full set
+// after the change, and whether anything changed.
+func (tx *Tx) SetPushPreferences(ctx context.Context, actorID string, push map[string]bool, at time.Time) (map[string]bool, bool, error) {
+	before, err := pushPreferences(ctx, tx.tx, actorID)
+	if err != nil {
+		return nil, false, err
+	}
+	changed := false
+	for reason, on := range push {
+		if before[reason] != on {
+			changed = true
+		}
+		_, err := tx.tx.Exec(ctx, `INSERT INTO notification_preferences (actor_id, reason, push, updated_at) VALUES ($1, $2, $3, $4)
+			ON CONFLICT (actor_id, reason) DO UPDATE SET push = excluded.push, updated_at = excluded.updated_at`, actorID, reason, on, at)
+		if err != nil {
+			return nil, false, fmt.Errorf("store: set notification preferences: %w", err)
+		}
+		before[reason] = on
+	}
+	return before, changed, nil
+}
