@@ -86,10 +86,14 @@ type rateLimiter struct {
 	clock     domain.Clock
 	requests  *limit
 	mutations *limit
+	// registrations limits OAuth client registrations per client IP
+	// address (specs/auth.md).
+	registrations *limit
 }
 
 func newRateLimiter(clock domain.Clock, rl RateLimits) *rateLimiter {
-	return &rateLimiter{clock: clock, requests: newLimit("requests", rl.Requests), mutations: newLimit("mutations", rl.Mutations)}
+	return &rateLimiter{clock: clock, requests: newLimit("requests", rl.Requests), mutations: newLimit("mutations", rl.Mutations),
+		registrations: newLimit("registrations", registrationsPerMinute)}
 }
 
 // allow takes a token from each limit for key, sets the RateLimit headers

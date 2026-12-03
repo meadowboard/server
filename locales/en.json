@@ -115,5 +115,11 @@
   "push.reason.proposal_decided": "Your proposal was decided",
   "push.reason.review_requested": "Review requested",
   "push.reason.status_changed": "Status changed",
-  "push.subscription_not_found": "This device isn't registered for push notifications."
+  "push.subscription_not_found": "This device isn't registered for push notifications.",
+  "oauth.request_invalid": "This sign-in link is invalid. Go back to the app you came from and try again.",
+  "oauth.client_invalid": "The app that sent you here isn't registered with this workspace. Go back to it and try again.",
+  "oauth.redirect_uri_invalid": "The app that sent you here asked to return to an address it didn't register. For your safety, you weren't sent back.",
+  "oauth.request_not_found": "This request expired or was already answered. Go back to the app and connect it again.",
+  "oauth.scopes_invalid": "Choose at least one of the permissions the app asked for.",
+  "oauth.agent_invalid": "Choose one of your own active agents."
 }

@@ -774,7 +774,9 @@ paths:
                     display_name: { type: string, minLength: 1, maxLength: 100 }
       responses:
         '200': { $ref: '#/components/responses/OAuthRedirect' }
+        '400': { $ref: '#/components/responses/Problem' }
         '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
         '422': { $ref: '#/components/responses/Problem' }
   /oauth/requests/{requestId}/deny:

@@ -14,6 +14,8 @@ const pruneBatch = 5000
 type PruneResult struct {
 	MutationResults int64
 	Notifications   int64
+	OAuthRequests   int64
+	OAuthClients    int64
 }
 
 // Prune deletes what is kept only for a limited time

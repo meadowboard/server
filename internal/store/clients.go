@@ -50,17 +50,22 @@ func (tx *Tx) InsertAgent(ctx context.Context, a Agent, at time.Time) error {
 // OAuthClient is a credential an agent or app uses to get access tokens.
 type OAuthClient struct {
 	ID         string
-	ActorID    string
-	SecretHash []byte
+	Kind       string // agent, app or registered
+	ActorID    string // empty for registered clients
+	SecretHash []byte // nil for registered clients
 	Revoked    bool
+	// Name and RedirectURIs are set for registered clients.
+	Name         string
+	RedirectURIs []string
 }
 
 // GetOAuthClient returns the OAuth client with the given id, or
 // ErrNotFound. id must be a UUID.
 func (db *DB) GetOAuthClient(ctx context.Context, id string) (OAuthClient, error) {
 	var c OAuthClient
-	err := db.pool.QueryRow(ctx, `SELECT id::text, actor_id::text, secret_hash, revoked_at IS NOT NULL
-		FROM oauth_clients WHERE id = $1`, id).Scan(&c.ID, &c.ActorID, &c.SecretHash, &c.Revoked)
+	err := db.pool.QueryRow(ctx, `SELECT id::text, kind, coalesce(actor_id::text, ''), secret_hash, revoked_at IS NOT NULL,
+		coalesce(name, ''), redirect_uris
+		FROM oauth_clients WHERE id = $1`, id).Scan(&c.ID, &c.Kind, &c.ActorID, &c.SecretHash, &c.Revoked, &c.Name, &c.RedirectURIs)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return OAuthClient{}, ErrNotFound
 	}

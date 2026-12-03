@@ -13,6 +13,12 @@ import (
 const (
 	MutationResultRetention = 90 * 24 * time.Hour
 	NotificationRetention   = store.NotificationRetention
+	// OAuthRequestRetention is how long an expired authorization request
+	// is kept after it expired.
+	OAuthRequestRetention = 24 * time.Hour
+	// RegisteredClientRetention is how long a registered OAuth client
+	// that holds no grant is kept after it was last used.
+	RegisteredClientRetention = 30 * 24 * time.Hour
 )
 
 // WorkspacePools opens workspace databases. *Pools implements it.
@@ -21,7 +27,8 @@ type WorkspacePools interface {
 }
 
 // Sweeper deletes expired data from every workspace database: mutation
-// results and notifications older than their retention.
+// results and notifications older than their retention, expired OAuth
+// authorization requests, and registered OAuth clients nobody uses.
 type Sweeper struct {
 	Routes WorkspaceRoutes
 	Pools  WorkspacePools
@@ -50,6 +57,12 @@ func (s *Sweeper) Sweep(ctx context.Context) ([]SweepResult, error) {
 		db, err := s.Pools.Get(ctx, r.ID, r.DSNRef)
 		if err == nil {
 			res.Pruned, err = db.Prune(ctx, now.Add(-MutationResultRetention), now.Add(-NotificationRetention))
+		}
+		if err == nil {
+			res.Pruned.OAuthRequests, err = db.DeleteExpiredOAuthRequests(ctx, now.Add(-OAuthRequestRetention))
+		}
+		if err == nil {
+			res.Pruned.OAuthClients, err = db.DeleteUnusedRegisteredClients(ctx, now.Add(-RegisteredClientRetention))
 		}
 		if err != nil {
 			res.Err = err
