@@ -1,0 +1,12 @@
+# Configuration for oapi-codegen, the generator the Go SDK uses. Regenerate
+# with `go generate ./internal/apiclient` from the repository root.
+package: apiclient
+generate:
+  models: true
+  client: true
+output: client.gen.go
+output-options:
+  skip-prune: true
+  # Optional nullable fields become nullable.Nullable[T], so "absent" (leave
+  # unchanged) and null (clear) are different values.
+  nullable-type: true
