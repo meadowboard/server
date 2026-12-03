@@ -1751,6 +1751,7 @@ const (
 	AppInstalled                   EventType = "app.installed"
 	AppScopesChanged               EventType = "app.scopes_changed"
 	AppUninstalled                 EventType = "app.uninstalled"
+	AppUpdated                     EventType = "app.updated"
 	AppWebhookDisabled             EventType = "app.webhook_disabled"
 	AppWebhookEnabled              EventType = "app.webhook_enabled"
 	AppWebhookSecretRotated        EventType = "app.webhook_secret_rotated"
@@ -1826,6 +1827,8 @@ func (e EventType) Valid() bool {
 	case AppScopesChanged:
 		return true
 	case AppUninstalled:
+		return true
+	case AppUpdated:
 		return true
 	case AppWebhookDisabled:
 		return true
@@ -4776,6 +4779,11 @@ type AgentUpdatedPayloadChangesAutonomyLevelTo string
 
 // App defines model for App.
 type App struct {
+	// AvailableUpdate A newer manifest version that needs scopes the app does not have yet. Applied with updateApp and granted_scopes.
+	AvailableUpdate nullable.Nullable[struct {
+		AddedScopes []OAuthScope `json:"added_scopes"`
+		Version     string       `json:"version"`
+	}] `json:"available_update"`
 	GrantedScopes []OAuthScope `json:"granted_scopes"`
 
 	// Id The app actor id
@@ -4784,8 +4792,12 @@ type App struct {
 
 	// ManifestId Reverse-DNS id from the manifest
 	ManifestId string `json:"manifest_id"`
-	Version    string `json:"version"`
-	Webhook    nullable.Nullable[struct {
+
+	// ManifestProblem reason_key of the last failed manifest fetch (app.manifest_unreachable or app.manifest_invalid), or of a newer manifest that was not applied (app.tool_prefix_changed or app.tool_prefix_taken); null once the installed manifest is current.
+	ManifestProblem nullable.Nullable[string] `json:"manifest_problem"`
+	ManifestUrl     string                    `json:"manifest_url"`
+	Version         string                    `json:"version"`
+	Webhook         nullable.Nullable[struct {
 		Enabled bool   `json:"enabled"`
 		Url     string `json:"url"`
 	}] `json:"webhook,omitempty"`
@@ -5266,6 +5278,17 @@ type AppUiSlot1 struct {
 
 // AppUninstalledPayload Payload of `app.uninstalled`.
 type AppUninstalledPayload = map[string]any
+
+// AppUpdatedPayload Payload of `app.updated`. The installed manifest changed. See specs/apps.md.
+type AppUpdatedPayload struct {
+	// Changes Only the fields that changed, each with its value before and after.
+	Changes struct {
+		Version *struct {
+			From string `json:"from"`
+			To   string `json:"to"`
+		} `json:"version,omitempty"`
+	} `json:"changes"`
+}
 
 // AppUrl An https URL, or a path relative to base_url
 type AppUrl = string
@@ -8506,6 +8529,11 @@ type InstallAppJSONBody struct {
 	ManifestUrl   string       `json:"manifest_url"`
 }
 
+// UpdateAppJSONBody defines body for UpdateApp for application/json ContentType.
+type UpdateAppJSONBody struct {
+	GrantedScopes *[]OAuthScope `json:"granted_scopes,omitempty"`
+}
+
 // RotateWebhookSecretJSONBody defines body for RotateWebhookSecret for application/json ContentType.
 type RotateWebhookSecretJSONBody struct {
 	// PreviousSecretTtlSeconds How long the previous secret stays valid. 0 revokes it at once.
@@ -8786,6 +8814,9 @@ type CreateAgentClientSecretJSONRequestBody CreateAgentClientSecretJSONBody
 
 // InstallAppJSONRequestBody defines body for InstallApp for application/json ContentType.
 type InstallAppJSONRequestBody InstallAppJSONBody
+
+// UpdateAppJSONRequestBody defines body for UpdateApp for application/json ContentType.
+type UpdateAppJSONRequestBody UpdateAppJSONBody
 
 // RotateWebhookSecretJSONRequestBody defines body for RotateWebhookSecret for application/json ContentType.
 type RotateWebhookSecretJSONRequestBody RotateWebhookSecretJSONBody
@@ -11887,12 +11918,14 @@ type ClientInterface interface {
 
 	// ListApps List installed apps
 	//
-	// Not paged: returns every installed app, since a workspace has few.
+	// Open to every member. Not paged: returns every installed app, since a workspace has few. See specs/apps.md.
 	//
 	// Corresponds with GET /apps (the `ListApps` operationId).
 	ListApps(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// InstallAppWithBody Install an app
+	//
+	// Owners and admins, with a session. See specs/apps.md for fetching, validation and reason keys.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -11901,6 +11934,8 @@ type ClientInterface interface {
 
 	// InstallApp Install an app
 	//
+	// Owners and admins, with a session. See specs/apps.md for fetching, validation and reason keys.
+	//
 	// Takes a body of the `application/json` content type.
 	//
 	// Corresponds with POST /apps (the `InstallApp` operationId).
@@ -11908,8 +11943,39 @@ type ClientInterface interface {
 
 	// UninstallApp Uninstall an app
 	//
+	// Owners and admins, with a session. See specs/apps.md.
+	//
 	// Corresponds with DELETE /apps/{appId} (the `UninstallApp` operationId).
 	UninstallApp(ctx context.Context, appId AppId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetApp Get an installed app
+	//
+	// Corresponds with GET /apps/{appId} (the `GetApp` operationId).
+	GetApp(ctx context.Context, appId AppId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateAppWithBody Fetch the app's manifest again, apply a pending update, or change its scopes
+	//
+	// Owners and admins, with a session. Without granted_scopes, applies a new
+	// manifest version that needs no new scopes. With granted_scopes, sets the
+	// app's scopes (within the newest manifest's scopes) and applies a pending
+	// update that needed them. See specs/apps.md.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /apps/{appId}/update (the `UpdateApp` operationId).
+	UpdateAppWithBody(ctx context.Context, appId AppId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateApp Fetch the app's manifest again, apply a pending update, or change its scopes
+	//
+	// Owners and admins, with a session. Without granted_scopes, applies a new
+	// manifest version that needs no new scopes. With granted_scopes, sets the
+	// app's scopes (within the newest manifest's scopes) and applies a pending
+	// update that needed them. See specs/apps.md.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /apps/{appId}/update (the `UpdateApp` operationId).
+	UpdateApp(ctx context.Context, appId AppId, body UpdateAppJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// EnableWebhook Re-enable a disabled webhook subscription
 	//
@@ -12546,7 +12612,7 @@ func (c *Client) GetAgentStats(ctx context.Context, agentId openapi_types.UUID, 
 
 // ListApps List installed apps
 //
-// Not paged: returns every installed app, since a workspace has few.
+// Open to every member. Not paged: returns every installed app, since a workspace has few. See specs/apps.md.
 //
 // Corresponds with GET /apps (the `ListApps` operationId).
 func (c *Client) ListApps(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -12562,6 +12628,8 @@ func (c *Client) ListApps(ctx context.Context, reqEditors ...RequestEditorFn) (*
 }
 
 // InstallAppWithBody Install an app
+//
+// Owners and admins, with a session. See specs/apps.md for fetching, validation and reason keys.
 //
 // Takes any type of body and a specified content type.
 //
@@ -12580,6 +12648,8 @@ func (c *Client) InstallAppWithBody(ctx context.Context, contentType string, bod
 
 // InstallApp Install an app
 //
+// Owners and admins, with a session. See specs/apps.md for fetching, validation and reason keys.
+//
 // Takes a body of the `application/json` content type.
 //
 // Corresponds with POST /apps (the `InstallApp` operationId).
@@ -12597,9 +12667,70 @@ func (c *Client) InstallApp(ctx context.Context, body InstallAppJSONRequestBody,
 
 // UninstallApp Uninstall an app
 //
+// Owners and admins, with a session. See specs/apps.md.
+//
 // Corresponds with DELETE /apps/{appId} (the `UninstallApp` operationId).
 func (c *Client) UninstallApp(ctx context.Context, appId AppId, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUninstallAppRequest(c.Server, appId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetApp Get an installed app
+//
+// Corresponds with GET /apps/{appId} (the `GetApp` operationId).
+func (c *Client) GetApp(ctx context.Context, appId AppId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetAppRequest(c.Server, appId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateAppWithBody Fetch the app's manifest again, apply a pending update, or change its scopes
+//
+// Owners and admins, with a session. Without granted_scopes, applies a new
+// manifest version that needs no new scopes. With granted_scopes, sets the
+// app's scopes (within the newest manifest's scopes) and applies a pending
+// update that needed them. See specs/apps.md.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /apps/{appId}/update (the `UpdateApp` operationId).
+func (c *Client) UpdateAppWithBody(ctx context.Context, appId AppId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateAppRequestWithBody(c.Server, appId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateApp Fetch the app's manifest again, apply a pending update, or change its scopes
+//
+// Owners and admins, with a session. Without granted_scopes, applies a new
+// manifest version that needs no new scopes. With granted_scopes, sets the
+// app's scopes (within the newest manifest's scopes) and applies a pending
+// update that needed them. See specs/apps.md.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /apps/{appId}/update (the `UpdateApp` operationId).
+func (c *Client) UpdateApp(ctx context.Context, appId AppId, body UpdateAppJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateAppRequest(c.Server, appId, body)
 	if err != nil {
 		return nil, err
 	}
@@ -14217,6 +14348,87 @@ func NewUninstallAppRequest(server string, appId AppId) (*http.Request, error) {
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewGetAppRequest constructs an http.Request for the GetApp method
+func NewGetAppRequest(server string, appId AppId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "appId", appId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/apps/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdateAppRequest calls the generic UpdateApp builder with application/json body
+func NewUpdateAppRequest(server string, appId AppId, body UpdateAppJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateAppRequestWithBody(server, appId, "application/json", bodyReader)
+}
+
+// NewUpdateAppRequestWithBody constructs an http.Request for the UpdateApp method, with any body, and a specified content type
+func NewUpdateAppRequestWithBody(server string, appId AppId, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "appId", appId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/apps/" + pathParam0 + "/update"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -16807,7 +17019,7 @@ type ClientWithResponsesInterface interface {
 
 	// ListAppsWithResponse List installed apps
 	//
-	// Not paged: returns every installed app, since a workspace has few.
+	// Open to every member. Not paged: returns every installed app, since a workspace has few. See specs/apps.md.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -16816,12 +17028,16 @@ type ClientWithResponsesInterface interface {
 
 	// InstallAppWithBodyWithResponse Install an app
 	//
+	// Owners and admins, with a session. See specs/apps.md for fetching, validation and reason keys.
+	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with POST /apps (the `InstallApp` operationId).
 	InstallAppWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*InstallAppResponse, error)
 
 	// InstallAppWithResponse Install an app
+	//
+	// Owners and admins, with a session. See specs/apps.md for fetching, validation and reason keys.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -16830,10 +17046,43 @@ type ClientWithResponsesInterface interface {
 
 	// UninstallAppWithResponse Uninstall an app
 	//
+	// Owners and admins, with a session. See specs/apps.md.
+	//
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with DELETE /apps/{appId} (the `UninstallApp` operationId).
 	UninstallAppWithResponse(ctx context.Context, appId AppId, reqEditors ...RequestEditorFn) (*UninstallAppResponse, error)
+
+	// GetAppWithResponse Get an installed app
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /apps/{appId} (the `GetApp` operationId).
+	GetAppWithResponse(ctx context.Context, appId AppId, reqEditors ...RequestEditorFn) (*GetAppResponse, error)
+
+	// UpdateAppWithBodyWithResponse Fetch the app's manifest again, apply a pending update, or change its scopes
+	//
+	// Owners and admins, with a session. Without granted_scopes, applies a new
+	// manifest version that needs no new scopes. With granted_scopes, sets the
+	// app's scopes (within the newest manifest's scopes) and applies a pending
+	// update that needed them. See specs/apps.md.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /apps/{appId}/update (the `UpdateApp` operationId).
+	UpdateAppWithBodyWithResponse(ctx context.Context, appId AppId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateAppResponse, error)
+
+	// UpdateAppWithResponse Fetch the app's manifest again, apply a pending update, or change its scopes
+	//
+	// Owners and admins, with a session. Without granted_scopes, applies a new
+	// manifest version that needs no new scopes. With granted_scopes, sets the
+	// app's scopes (within the newest manifest's scopes) and applies a pending
+	// update that needed them. See specs/apps.md.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /apps/{appId}/update (the `UpdateApp` operationId).
+	UpdateAppWithResponse(ctx context.Context, appId AppId, body UpdateAppJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateAppResponse, error)
 
 	// EnableWebhookWithResponse Re-enable a disabled webhook subscription
 	//
@@ -17751,11 +18000,32 @@ type InstallAppResponse struct {
 	HTTPResponse *http.Response
 	// JSON201 the response for an HTTP 201 `application/json` response
 	JSON201 *AppInstallation
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON409 the response for an HTTP 409 `application/problem+json` response
+	ApplicationproblemJSON409 *Problem
+	// ApplicationproblemJSON422 the response for an HTTP 422 `application/problem+json` response
+	ApplicationproblemJSON422 *Problem
 }
 
 // GetJSON201 returns the response for an HTTP 201 `application/json` response
 func (r InstallAppResponse) GetJSON201() *AppInstallation {
 	return r.JSON201
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r InstallAppResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON409 returns the response for an HTTP 409 `application/problem+json` response
+func (r InstallAppResponse) GetApplicationproblemJSON409() *Problem {
+	return r.ApplicationproblemJSON409
+}
+
+// GetApplicationproblemJSON422 returns the response for an HTTP 422 `application/problem+json` response
+func (r InstallAppResponse) GetApplicationproblemJSON422() *Problem {
+	return r.ApplicationproblemJSON422
 }
 
 // GetBody returns the raw response body bytes
@@ -17790,6 +18060,20 @@ func (r InstallAppResponse) ContentType() string {
 type UninstallAppResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r UninstallAppResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r UninstallAppResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
 }
 
 // GetBody returns the raw response body bytes
@@ -17815,6 +18099,116 @@ func (r UninstallAppResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r UninstallAppResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetAppResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *App
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetAppResponse) GetJSON200() *App {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r GetAppResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetAppResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetAppResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetAppResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetAppResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type UpdateAppResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *App
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+	// ApplicationproblemJSON422 the response for an HTTP 422 `application/problem+json` response
+	ApplicationproblemJSON422 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r UpdateAppResponse) GetJSON200() *App {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r UpdateAppResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r UpdateAppResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON422 returns the response for an HTTP 422 `application/problem+json` response
+func (r UpdateAppResponse) GetApplicationproblemJSON422() *Problem {
+	return r.ApplicationproblemJSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdateAppResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateAppResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateAppResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdateAppResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -20664,7 +21058,7 @@ func (c *ClientWithResponses) GetAgentStatsWithResponse(ctx context.Context, age
 
 // ListAppsWithResponse List installed apps
 //
-// Not paged: returns every installed app, since a workspace has few.
+// Open to every member. Not paged: returns every installed app, since a workspace has few. See specs/apps.md.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -20679,6 +21073,8 @@ func (c *ClientWithResponses) ListAppsWithResponse(ctx context.Context, reqEdito
 
 // InstallAppWithBodyWithResponse Install an app
 //
+// Owners and admins, with a session. See specs/apps.md for fetching, validation and reason keys.
+//
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with POST /apps (the `InstallApp` operationId).
@@ -20691,6 +21087,8 @@ func (c *ClientWithResponses) InstallAppWithBodyWithResponse(ctx context.Context
 }
 
 // InstallAppWithResponse Install an app
+//
+// Owners and admins, with a session. See specs/apps.md for fetching, validation and reason keys.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -20705,6 +21103,8 @@ func (c *ClientWithResponses) InstallAppWithResponse(ctx context.Context, body I
 
 // UninstallAppWithResponse Uninstall an app
 //
+// Owners and admins, with a session. See specs/apps.md.
+//
 // Returns a wrapper object for the known response body format(s).
 //
 // Corresponds with DELETE /apps/{appId} (the `UninstallApp` operationId).
@@ -20714,6 +21114,55 @@ func (c *ClientWithResponses) UninstallAppWithResponse(ctx context.Context, appI
 		return nil, err
 	}
 	return ParseUninstallAppResponse(rsp)
+}
+
+// GetAppWithResponse Get an installed app
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /apps/{appId} (the `GetApp` operationId).
+func (c *ClientWithResponses) GetAppWithResponse(ctx context.Context, appId AppId, reqEditors ...RequestEditorFn) (*GetAppResponse, error) {
+	rsp, err := c.GetApp(ctx, appId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetAppResponse(rsp)
+}
+
+// UpdateAppWithBodyWithResponse Fetch the app's manifest again, apply a pending update, or change its scopes
+//
+// Owners and admins, with a session. Without granted_scopes, applies a new
+// manifest version that needs no new scopes. With granted_scopes, sets the
+// app's scopes (within the newest manifest's scopes) and applies a pending
+// update that needed them. See specs/apps.md.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /apps/{appId}/update (the `UpdateApp` operationId).
+func (c *ClientWithResponses) UpdateAppWithBodyWithResponse(ctx context.Context, appId AppId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateAppResponse, error) {
+	rsp, err := c.UpdateAppWithBody(ctx, appId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateAppResponse(rsp)
+}
+
+// UpdateAppWithResponse Fetch the app's manifest again, apply a pending update, or change its scopes
+//
+// Owners and admins, with a session. Without granted_scopes, applies a new
+// manifest version that needs no new scopes. With granted_scopes, sets the
+// app's scopes (within the newest manifest's scopes) and applies a pending
+// update that needed them. See specs/apps.md.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /apps/{appId}/update (the `UpdateApp` operationId).
+func (c *ClientWithResponses) UpdateAppWithResponse(ctx context.Context, appId AppId, body UpdateAppJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateAppResponse, error) {
+	rsp, err := c.UpdateApp(ctx, appId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateAppResponse(rsp)
 }
 
 // EnableWebhookWithResponse Re-enable a disabled webhook subscription
@@ -21933,6 +22382,27 @@ func ParseInstallAppResponse(rsp *http.Response) (*InstallAppResponse, error) {
 		}
 		response.JSON201 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
+
 	}
 
 	return response, nil
@@ -21949,6 +22419,106 @@ func ParseUninstallAppResponse(rsp *http.Response) (*UninstallAppResponse, error
 	response := &UninstallAppResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetAppResponse parses an HTTP response from a GetAppWithResponse call
+func ParseGetAppResponse(rsp *http.Response) (*GetAppResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetAppResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest App
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdateAppResponse parses an HTTP response from a UpdateAppWithResponse call
+func ParseUpdateAppResponse(rsp *http.Response) (*UpdateAppResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateAppResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest App
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
+
 	}
 
 	return response, nil

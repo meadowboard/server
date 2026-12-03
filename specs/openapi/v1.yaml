@@ -262,10 +262,37 @@ paths:
         '200': { description: The job, content: { application/json: { schema: { $ref: '#/components/schemas/ImportJob' } } } }
         '404': { $ref: '#/components/responses/Problem' }
   /apps:
-    get: { operationId: listApps, summary: 'List installed apps', description: 'Not paged: returns every installed app, since a workspace has few.', tags: [apps], responses: { '200': { description: Installed apps, content: { application/json: { schema: { type: object, required: [apps], properties: { apps: { type: array, items: { $ref: '#/components/schemas/App' } } } } } } } } }
-    post: { operationId: installApp, summary: 'Install an app', tags: [apps], requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [manifest_url, granted_scopes], properties: { manifest_url: { type: string, format: uri }, granted_scopes: { type: array, items: { $ref: '#/components/schemas/OAuthScope' } } } } } } }, responses: { '201': { description: 'Installed. The webhook secret is returned only here and on rotation.', content: { application/json: { schema: { $ref: '#/components/schemas/AppInstallation' } } } } } }
+    get: { operationId: listApps, summary: 'List installed apps', description: 'Open to every member. Not paged: returns every installed app, since a workspace has few. See specs/apps.md.', tags: [apps], responses: { '200': { description: Installed apps, content: { application/json: { schema: { type: object, required: [apps], properties: { apps: { type: array, items: { $ref: '#/components/schemas/App' } } } } } } } } }
+    post: { operationId: installApp, summary: 'Install an app', description: 'Owners and admins, with a session. See specs/apps.md for fetching, validation and reason keys.', tags: [apps], security: [ { session: [] } ], requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [manifest_url, granted_scopes], properties: { manifest_url: { type: string, format: uri }, granted_scopes: { type: array, items: { $ref: '#/components/schemas/OAuthScope' } } } } } } }, responses: { '201': { description: 'Installed. The OAuth client secret is returned only here; the webhook secret only here and on rotation.', content: { application/json: { schema: { $ref: '#/components/schemas/AppInstallation' } } } }, '403': { $ref: '#/components/responses/Problem' }, '409': { $ref: '#/components/responses/Problem' }, '422': { $ref: '#/components/responses/Problem' } } }
   /apps/{appId}:
-    delete: { operationId: uninstallApp, summary: 'Uninstall an app', tags: [apps], parameters: [ { $ref: '#/components/parameters/appId' } ], responses: { '204': { description: Uninstalled } } }
+    get: { operationId: getApp, summary: 'Get an installed app', tags: [apps], parameters: [ { $ref: '#/components/parameters/appId' } ], responses: { '200': { description: The app, content: { application/json: { schema: { $ref: '#/components/schemas/App' } } } }, '404': { $ref: '#/components/responses/Problem' } } }
+    delete: { operationId: uninstallApp, summary: 'Uninstall an app', description: 'Owners and admins, with a session. See specs/apps.md.', tags: [apps], security: [ { session: [] } ], parameters: [ { $ref: '#/components/parameters/appId' } ], responses: { '204': { description: Uninstalled }, '403': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } } }
+  /apps/{appId}/update:
+    post:
+      operationId: updateApp
+      summary: Fetch the app's manifest again, apply a pending update, or change its scopes
+      description: |
+        Owners and admins, with a session. Without granted_scopes, applies a new
+        manifest version that needs no new scopes. With granted_scopes, sets the
+        app's scopes (within the newest manifest's scopes) and applies a pending
+        update that needed them. See specs/apps.md.
+      tags: [apps]
+      security: [ { session: [] } ]
+      parameters: [ { $ref: '#/components/parameters/appId' } ]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                granted_scopes: { type: array, uniqueItems: true, items: { $ref: '#/components/schemas/OAuthScope' } }
+      responses:
+        '200': { description: The app after the update, content: { application/json: { schema: { $ref: '#/components/schemas/App' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
   /apps/{appId}/webhook/secret:
     post:
       operationId: rotateWebhookSecret
@@ -4472,6 +4499,7 @@ components:
       - token.issued
       - token.revoked
       - app.installed
+      - app.updated
       - app.scopes_changed
       - app.uninstalled
       - app.webhook_secret_rotated
@@ -5530,6 +5558,29 @@ components:
           items:
             $ref: '#/components/schemas/OAuthScope'
       description: Payload of `app.installed`.
+    AppUpdatedPayload:
+      type: object
+      required:
+      - changes
+      additionalProperties: false
+      properties:
+        changes:
+          type: object
+          description: Only the fields that changed, each with its value before and after.
+          additionalProperties: false
+          properties:
+            version:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                to:
+                  type: string
+      description: Payload of `app.updated`. The installed manifest changed. See specs/apps.md.
     AppScopesChangedPayload:
       type: object
       required:
@@ -5910,6 +5961,7 @@ components:
         token.issued: '#/components/schemas/TokenIssuedPayload'
         token.revoked: '#/components/schemas/TokenRevokedPayload'
         app.installed: '#/components/schemas/AppInstalledPayload'
+        app.updated: '#/components/schemas/AppUpdatedPayload'
         app.scopes_changed: '#/components/schemas/AppScopesChangedPayload'
         app.uninstalled: '#/components/schemas/AppUninstalledPayload'
         app.webhook_secret_rotated: '#/components/schemas/AppWebhookSecretRotatedPayload'
@@ -5961,7 +6013,7 @@ components:
         client_secret: { type: string, pattern: '^mbcs_', description: 'Shown once. Only its hash is stored.' }
     App:
       type: object
-      required: [id, manifest_id, version, granted_scopes, installed_at]
+      required: [id, manifest_id, version, granted_scopes, installed_at, manifest_url, available_update, manifest_problem]
       properties:
         id: { type: string, format: uuid, description: 'The app actor id' }
         manifest_id: { type: string, description: 'Reverse-DNS id from the manifest' }
@@ -5969,6 +6021,15 @@ components:
         granted_scopes: { type: array, items: { $ref: '#/components/schemas/OAuthScope' } }
         installed_at: { type: string, format: date-time }
         webhook: { type: [object, 'null'], required: [url, enabled], properties: { url: { type: string, format: uri }, enabled: { type: boolean } } }
+        manifest_url: { type: string, format: uri }
+        available_update:
+          type: [object, 'null']
+          description: 'A newer manifest version that needs scopes the app does not have yet. Applied with updateApp and granted_scopes.'
+          required: [version, added_scopes]
+          properties:
+            version: { type: string }
+            added_scopes: { type: array, items: { $ref: '#/components/schemas/OAuthScope' } }
+        manifest_problem: { type: [string, 'null'], description: 'reason_key of the last failed manifest fetch (app.manifest_unreachable or app.manifest_invalid), or of a newer manifest that was not applied (app.tool_prefix_changed or app.tool_prefix_taken); null once the installed manifest is current.' }
     Snapshot:
       type: object
       description: |

@@ -53,6 +53,8 @@ var pendingOperations = []string{
 	"GET /oauth/requests/{requestId}",             //
 	"POST /oauth/requests/{requestId}/approve",    //
 	"POST /oauth/requests/{requestId}/deny",       //
+	"GET /apps/{appId}",                           // app installation
+	"POST /apps/{appId}/update",                   //
 }
 
 // TestAPI_ServesEveryOperation checks that every operation in the OpenAPI
