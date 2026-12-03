@@ -37,7 +37,9 @@ func scanEvent(row pgx.CollectableRow) (Event, error) {
 // about an item are those with the item as subject, those about its
 // comments, attachments and proposals, and link events from or to it; a
 // link event is included only when the viewer can also see the other
-// item. It returns ErrNotFound when the viewer can't see the item.
+// item. Each event must also be one the viewer may receive in the event
+// feed (eventVisible), so the same scopes and explicit-access rules apply.
+// It returns ErrNotFound when the viewer can't see the item.
 func (db *DB) ItemTimeline(ctx context.Context, v Viewer, itemID string, before int64, limit int) ([]Event, error) {
 	if _, err := db.GetItem(ctx, v, itemID); err != nil {
 		return nil, err
@@ -54,9 +56,7 @@ func (db *DB) ItemTimeline(ctx context.Context, v Viewer, itemID string, before 
 				AND coalesce(c.payload->'comment', c.payload->'attachment')->>'item_id' = $1::text))
 		OR (e.subject_kind = 'proposal' AND e.subject_id IN (SELECT pr.id FROM proposals pr WHERE pr.item_id = $1))
 	)`
-	if !q.admin() {
-		where += ` AND e.visibility_scope IS NULL`
-	}
+	where += ` AND ` + q.eventVisible("e")
 	if before > 0 {
 		where += ` AND e.seq < ` + q.arg(before)
 	}
