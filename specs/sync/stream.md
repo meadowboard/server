@@ -35,7 +35,7 @@ Every message is one JSON text frame with a `type`. Unknown message types are ig
 Ordering guarantees:
 
 - Events are delivered in `seq` order, without gaps in what the caller may see.
-- A `result` is sent only after every event the mutation produced has been sent on this connection. A client that applies messages in order therefore confirms a mutation by its event or, for a no-op, by its result without waiting.
+- A `result` is sent only after every event the mutation produced has been sent on this connection. A client that applies messages in order therefore confirms a mutation by its event or, for a no-op or a mutation whose only events are about proposals, by its result without waiting.
 - Results arrive in the order the mutations were received.
 
 ### Client to server
