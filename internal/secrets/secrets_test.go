@@ -23,7 +23,14 @@ func TestKey_SealAndOpen(t *testing.T) {
 	}
 
 	other, _ := ParseKey(NewKey())
-	tampered := sealed[:len(sealed)-2] + "AA"
+	// Flip one bit of the ciphertext.
+	i := strings.LastIndex(sealed, ".") + 1
+	raw, err := b64.DecodeString(sealed[i:])
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw[len(raw)/2] ^= 1
+	tampered := sealed[:i] + b64.EncodeToString(raw)
 	for name, open := range map[string]func() (string, error){
 		"another purpose": func() (string, error) { return k.Open(sealed, "ws/model_provider/embeddings") },
 		"another key":     func() (string, error) { return other.Open(sealed, "ws/model_provider/chat") },
