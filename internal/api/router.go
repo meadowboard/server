@@ -53,6 +53,7 @@ func New(opts Options) *API {
 	a.HandleAuthenticated("GET /v1/proposals", http.HandlerFunc(a.listProposals))
 	a.HandleAuthenticated("GET /v1/agents", http.HandlerFunc(a.listAgents))
 	a.HandleAuthenticated("GET /v1/agents/{agentId}", http.HandlerFunc(a.getAgent))
+	a.HandleAuthenticated("GET /v1/agents/{agentId}/stats", http.HandlerFunc(a.getAgentStats))
 	a.HandleAuthenticated("POST /v1/agents/{agentId}/client-secret", http.HandlerFunc(a.createAgentClientSecret))
 	a.HandleAuthenticated("GET /v1/sync/snapshot", http.HandlerFunc(a.syncSnapshot))
 	a.HandleAuthenticated("GET /v1/sync/events", http.HandlerFunc(a.syncEvents))
