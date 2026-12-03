@@ -111,38 +111,76 @@ func checkConflicts(ctx context.Context, m *Mutation, it store.Item, current map
 // active member of the workspace who can see it.
 func assigneeCheck(ctx context.Context, m *Mutation, actorID string, project store.Project, restricted bool) error {
 	a, err := m.DB.GetActor(ctx, actorID)
+	if errors.Is(err, store.ErrNotFound) || (err == nil && a.Status != "active") {
+		return m.Reject("assignee.not_member")
+	}
+	if err != nil {
+		return err
+	}
+	sees, err := assigneeSees(ctx, m, a, project.ID, restricted)
 	if errors.Is(err, store.ErrNotFound) {
 		return m.Reject("assignee.not_member")
 	}
 	if err != nil {
 		return err
 	}
-	if a.Status != "active" {
-		return m.Reject("assignee.not_member")
+	if !sees {
+		return m.Reject("assignee.cannot_see_item")
 	}
+	return nil
+}
+
+// assigneeSees reports whether a, as an assignee, could see an item of
+// projectID. Being assigned gives explicit access to a restricted item, so
+// the assignee needs to see the project and, for a restricted item, to be
+// allowed confidential items at all. It returns store.ErrNotFound when a
+// is not a member of the workspace.
+func assigneeSees(ctx context.Context, m *Mutation, a store.Actor, projectID string, restricted bool) (bool, error) {
 	role, err := m.RoleOf(ctx, a)
-	if errors.Is(err, store.ErrNotFound) {
-		return m.Reject("assignee.not_member")
-	}
 	if err != nil {
-		return err
+		return false, err
 	}
 	v := store.Viewer{ActorID: a.ID, PrincipalID: a.ID, Role: role, AllScopes: a.Kind == "human", Now: m.Now}
 	if a.Kind != "human" {
 		// Agents and apps see what their granted scopes allow.
 		if v.Scopes, err = m.DB.GrantedScopes(ctx, a.ID); err != nil {
-			return err
+			return false, err
 		}
 	}
-	// Being assigned gives explicit access to a restricted item, so the
-	// assignee needs to see the project and, for a restricted item, to be
-	// allowed confidential items at all.
-	if _, err := m.DB.GetProject(ctx, v, project.ID); errors.Is(err, store.ErrNotFound) || (restricted && !v.ConfidentialRead()) {
-		return m.Reject("assignee.cannot_see_item")
+	if _, err := m.DB.GetProject(ctx, v, projectID); errors.Is(err, store.ErrNotFound) {
+		return false, nil
 	} else if err != nil {
-		return err
+		return false, err
 	}
-	return nil
+	return !restricted || v.ConfidentialRead(), nil
+}
+
+// assigneeLosesAccess reports whether it's assignee could no longer see it
+// once it is in projectID with the given restriction. An item without an
+// assignee, or whose assignee is disabled or no longer a member, is left
+// as it is.
+func assigneeLosesAccess(ctx context.Context, m *Mutation, it store.Item, projectID string, restricted bool) (bool, error) {
+	if it.AssigneeActorID == "" {
+		return false, nil
+	}
+	a, err := m.DB.GetActor(ctx, it.AssigneeActorID)
+	if errors.Is(err, store.ErrNotFound) || (err == nil && a.Status != "active") {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	sees, err := assigneeSees(ctx, m, a, projectID, restricted)
+	if errors.Is(err, store.ErrNotFound) {
+		return false, nil
+	}
+	return !sees && err == nil, err
+}
+
+// unassign clears the item's assignee and returns the new version.
+func unassign(ctx context.Context, m *Mutation, id string) (int64, error) {
+	var none *string
+	return m.Tx.UpdateItem(ctx, id, store.ItemChanges{AssigneeActorID: &none}, m.Now)
 }
 
 // createItem implements specs/mutations/createItem.md.

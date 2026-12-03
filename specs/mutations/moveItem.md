@@ -41,7 +41,8 @@ When the project changes, the server:
 - maps the status to the target project's first status of the same category (see `specs/data-model.md`);
 - removes the item's labels and clears its cycle, since both belong to the old project;
 - clears the item's parent, and clears the parent of its children, which stay in the old project (each child gets its own `item.updated` event);
-- assigns a new `number` in the target project. Links to other items are kept.
+- assigns a new `number` in the target project. Links to other items are kept;
+- clears the assignee when the assignee could not see the item in the target project, for example a `private` project they are not a member of. An item may only be assigned to someone who can see it (see `assign`).
 
 The actor needs `items:write` on both projects. All changes to the moved item are in one `item.updated` event.
 
@@ -51,4 +52,4 @@ Conflicts if `project_id` changed after `base.item_version`. Reordering alone ne
 
 ## Optimistic client effect
 
-Set `project_id` and a local `rank` between the anchor and its successor. When the project changes, also apply the status, label, cycle and parent rules from Effects, and mark `number` as pending.
+Set `project_id` and a local `rank` between the anchor and its successor. When the project changes, also apply the status, label, cycle and parent rules from Effects, keep the assignee (the server clears it if needed), and mark `number` as pending.
