@@ -31,7 +31,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 
 Events: `item.confidentiality_changed`.
 
-Recipients that lose access get an `access.revoked` derived at delivery (`specs/events.md`) and purge the item; it is not one of this mutation's events. Recipients that gain access receive the item through `item.confidentiality_changed`.
+Recipients that lose access get an `access.revoked` derived at delivery (`specs/events.md`) and purge the item; it is not one of this mutation's events. Recipients that gain access get an `access.granted` derived at delivery and load the item through the API (`specs/events.md`, Gaining access). When an embargo passes, the server writes `item.embargo_ended`.
 
 ## Concurrency
 

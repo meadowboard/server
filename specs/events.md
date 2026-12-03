@@ -33,6 +33,15 @@ Rules:
 - `access.revoked` is never written to the event log and no mutation declares it. When the server delivers an event after which a recipient can no longer see a subject it could see before, it gives that recipient an `access.revoked` for the subject instead, with the `id`, `seq`, `occurred_at`, `actor` and `on_behalf_of` of the event that caused it. The sync stream, the pull feed and webhooks derive it the same way, so a consumer that resumes from an older `seq` gets it too. One event can produce several, one per subject the recipient lost (for example a project and the items in it that the client holds), all with the same `seq`.
 - Additive payload changes don't bump `schema_version`. Breaking changes do, and both versions are served during a deprecation window.
 
+## Gaining access
+
+An event that reveals a subject to a recipient who could not see it before carries nothing the recipient could build that subject from: `item.confidentiality_changed` holds only the changed fields. So the server tells the recipient explicitly:
+
+- When it delivers a stored event after which a recipient may see a project or item it could not see before, it first gives that recipient an `access.granted` for the subject, with the `id`, `seq`, `occurred_at`, `actor` and `on_behalf_of` of that event, and then the event itself if the recipient may see it. It is never written to the log; the sync stream, the pull feed and webhooks derive it the same way.
+- This happens when an item stops being confidential, its embargo ends, the recipient is granted access to it or becomes its assignee, the recipient joins a private project or the project becomes visible to them, or an item moves into a project they can see.
+- On `access.granted` the client loads the subject through the API: for an item `GET /v1/items/{itemId}` (with its links) and `GET /v1/items/{itemId}/comments`, for a project a snapshot of that project (`GET /v1/sync/snapshot?scope=<project>`), and then continues the stream. Events for the subject at or below the snapshot's `seq` are ignored as usual.
+- An embargo ends with time, not with a write, so the server writes an `item.embargo_ended` event when `embargo_until` passes. It is attributed to the actor (and `on_behalf_of`) who set the embargo and has no `mutation`.
+
 ## Retention
 
 - Stored events are the audit log and are kept for the life of the workspace. Deleting an item leaves its earlier events in place in the log, but no API serves them any more: `getItemTimeline` answers `404` for a deleted item, for every caller, and the sync feed delivers only the `item.deleted` tombstone (to the recipients who could see the item when it was deleted). Nothing about a deleted item can then leak through a later change of roles or access lists.
@@ -117,4 +126,6 @@ Consumers skip event types they do not know: new types are added in minor specs 
 | `notification.created` | notification | `NotificationCreatedPayload` | Delivered only to the recipient. Never sent to apps or webhooks. |
 | `notification.read` | notification | `NotificationReadPayload` | Delivered only to the recipient. The subject is the first notification in the list. |
 | `notification.preferences_changed` | actor | `NotificationPreferencesChangedPayload` | Delivered only to the person. |
+| `access.granted` | project, item | `AccessGrantedPayload` | Per recipient, derived at delivery and never stored (see Gaining access). The recipient loads the subject through the API. |
+| `item.embargo_ended` | item | `ItemEmbargoEndedPayload` | Written by the server when `embargo_until` passes. No `mutation`; attributed to the actor who set the embargo. |
 | presence | item | not stored | Not an event: `presence` frames on the sync socket (`specs/sync/stream.md`), never stored in `events` or delivered by webhook. |

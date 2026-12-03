@@ -21,30 +21,57 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for AccessGrantedPayloadReason.
+const (
+	AccessGrantedPayloadReasonAccessList   AccessGrantedPayloadReason = "access_list"
+	AccessGrantedPayloadReasonConfidential AccessGrantedPayloadReason = "confidential"
+	AccessGrantedPayloadReasonEmbargo      AccessGrantedPayloadReason = "embargo"
+	AccessGrantedPayloadReasonMembership   AccessGrantedPayloadReason = "membership"
+	AccessGrantedPayloadReasonVisibility   AccessGrantedPayloadReason = "visibility"
+)
+
+// Valid indicates whether the value is a known member of the AccessGrantedPayloadReason enum.
+func (e AccessGrantedPayloadReason) Valid() bool {
+	switch e {
+	case AccessGrantedPayloadReasonAccessList:
+		return true
+	case AccessGrantedPayloadReasonConfidential:
+		return true
+	case AccessGrantedPayloadReasonEmbargo:
+		return true
+	case AccessGrantedPayloadReasonMembership:
+		return true
+	case AccessGrantedPayloadReasonVisibility:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AccessRevokedPayloadReason.
 const (
-	Confidential AccessRevokedPayloadReason = "confidential"
-	Deleted      AccessRevokedPayloadReason = "deleted"
-	Embargo      AccessRevokedPayloadReason = "embargo"
-	Membership   AccessRevokedPayloadReason = "membership"
-	Scope        AccessRevokedPayloadReason = "scope"
-	Visibility   AccessRevokedPayloadReason = "visibility"
+	AccessRevokedPayloadReasonConfidential AccessRevokedPayloadReason = "confidential"
+	AccessRevokedPayloadReasonDeleted      AccessRevokedPayloadReason = "deleted"
+	AccessRevokedPayloadReasonEmbargo      AccessRevokedPayloadReason = "embargo"
+	AccessRevokedPayloadReasonMembership   AccessRevokedPayloadReason = "membership"
+	AccessRevokedPayloadReasonScope        AccessRevokedPayloadReason = "scope"
+	AccessRevokedPayloadReasonVisibility   AccessRevokedPayloadReason = "visibility"
 )
 
 // Valid indicates whether the value is a known member of the AccessRevokedPayloadReason enum.
 func (e AccessRevokedPayloadReason) Valid() bool {
 	switch e {
-	case Confidential:
+	case AccessRevokedPayloadReasonConfidential:
 		return true
-	case Deleted:
+	case AccessRevokedPayloadReasonDeleted:
 		return true
-	case Embargo:
+	case AccessRevokedPayloadReasonEmbargo:
 		return true
-	case Membership:
+	case AccessRevokedPayloadReasonMembership:
 		return true
-	case Scope:
+	case AccessRevokedPayloadReasonScope:
 		return true
-	case Visibility:
+	case AccessRevokedPayloadReasonVisibility:
 		return true
 	default:
 		return false
@@ -1742,6 +1769,7 @@ func (e EventSubjectKind) Valid() bool {
 
 // Defines values for EventType.
 const (
+	AccessGranted                  EventType = "access.granted"
 	AccessRevoked                  EventType = "access.revoked"
 	ActorCreated                   EventType = "actor.created"
 	ActorDisabled                  EventType = "actor.disabled"
@@ -1774,6 +1802,7 @@ const (
 	ItemConfidentialityChanged     EventType = "item.confidentiality_changed"
 	ItemCreated                    EventType = "item.created"
 	ItemDeleted                    EventType = "item.deleted"
+	ItemEmbargoEnded               EventType = "item.embargo_ended"
 	ItemLinkAdded                  EventType = "item.link_added"
 	ItemLinkRemoved                EventType = "item.link_removed"
 	ItemUpdated                    EventType = "item.updated"
@@ -1810,6 +1839,8 @@ const (
 // Valid indicates whether the value is a known member of the EventType enum.
 func (e EventType) Valid() bool {
 	switch e {
+	case AccessGranted:
+		return true
 	case AccessRevoked:
 		return true
 	case ActorCreated:
@@ -1873,6 +1904,8 @@ func (e EventType) Valid() bool {
 	case ItemCreated:
 		return true
 	case ItemDeleted:
+		return true
+	case ItemEmbargoEnded:
 		return true
 	case ItemLinkAdded:
 		return true
@@ -4464,6 +4497,14 @@ func (e SearchItemsParamsStatusCategory) Valid() bool {
 	}
 }
 
+// AccessGrantedPayload Payload of `access.granted`. Per recipient, derived at delivery and never stored (specs/events.md). The recipient now may see the subject and loads it through the API.
+type AccessGrantedPayload struct {
+	Reason AccessGrantedPayloadReason `json:"reason"`
+}
+
+// AccessGrantedPayloadReason defines model for AccessGrantedPayload.Reason.
+type AccessGrantedPayloadReason string
+
 // AccessRevokedPayload Payload of `access.revoked`. Per recipient, derived at delivery and never stored (specs/events.md). The recipient deletes the subject and everything under it from local state.
 type AccessRevokedPayload struct {
 	Reason AccessRevokedPayloadReason `json:"reason"`
@@ -6559,6 +6600,12 @@ type ItemCreatedPayload struct {
 
 // ItemDeletedPayload Payload of `item.deleted`. Tombstone. Carries no content.
 type ItemDeletedPayload = map[string]any
+
+// ItemEmbargoEndedPayload Payload of `item.embargo_ended`. Written by the server when an item's embargo passes, attributed to the actor who set the embargo; it has no `mutation`.
+type ItemEmbargoEndedPayload struct {
+	// EmbargoUntil The embargo that ended. The item itself is unchanged, so its version stays the same.
+	EmbargoUntil time.Time `json:"embargo_until"`
+}
 
 // ItemLink defines model for ItemLink.
 type ItemLink struct {
