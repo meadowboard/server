@@ -31,7 +31,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 
 Events: `project.created`.
 
-The project gets a copy of the default statuses, one per category, with server-generated ids. They are part of the `project.created` payload. A `private` project starts with the creator as its only member.
+The project gets a copy of the default statuses, one per category, with server-generated ids. They are part of the `project.created` payload. A `private` project starts with the caller's principal as a member and, when an agent or app acts for that principal, the agent or app too. No `project.member_added` events are recorded for them.
 
 ## Concurrency
 

@@ -28,14 +28,14 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 |---|---|
 | `project.not_found` | The project does not exist or the actor cannot see it. |
 | `project.archived` | The project is archived. |
-| `status.name_taken` | The project already has a status with this name. |
+| `status.name_taken` | The project already has a status with this custom name, compared ignoring case. Default statuses, which have no custom name, never clash. |
 | `status.anchor_not_found` | `after_status_id` is not a status of the project. |
 
 ## Effects
 
 Events: `status.created`, `status.updated`.
 
-Only the order of `position`s matters, and they may have gaps. Placing the status anywhere but last moves every status after it down by one, and each of them gets a `status.updated` event with `changes.position`.
+Only the order of `position`s matters. Placing the new status renumbers the project's statuses to `0, 1, 2, …` in order, and every status whose position changes gets a `status.updated` event with `changes.position`. After a `deleteStatus` left a gap, that can include statuses before the new one.
 
 ## Concurrency
 

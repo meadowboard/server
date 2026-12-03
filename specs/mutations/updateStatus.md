@@ -27,7 +27,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 | `reason_key` | When |
 |---|---|
 | `status.not_found` | The status does not exist or the actor cannot see its project. |
-| `status.name_taken` | The project already has a status with this name. |
+| `status.name_taken` | The project already has a status with this custom name, compared ignoring case. Default statuses, which have no custom name, never clash. |
 | `status.last_in_category` | Changing the category would leave the old category without a status. |
 | `status.anchor_not_found` | `after_status_id` is not a status of the project. |
 

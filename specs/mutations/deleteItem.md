@@ -28,12 +28,12 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 
 Events: `item.deleted`, `item.updated`.
 
-The delete is permanent. The item's comments, attachments, label assignments and links are deleted with it. Its children stay and lose their parent (each gets an `item.updated` event). `item.deleted` is a tombstone that carries no content. Deleting an item that is already deleted is applied without an event, so two clients that both deleted it offline agree; the server recognises it by its `item.deleted` tombstone. `base` is not checked in that case.
+The delete is permanent. The item's comments, attachments, label assignments, links and proposals (open or decided) are deleted with it, without events of their own; clients drop them when they receive `item.deleted`, and agent statistics no longer count those proposals. Its children stay and lose their parent (each gets an `item.updated` event). `item.deleted` is a tombstone that carries no content. Deleting an item that is already deleted is applied without an event, so two clients that both deleted it offline agree; the server recognises it by its `item.deleted` tombstone. `base` is not checked in that case.
 
 ## Concurrency
 
-Conflicts if someone else changed the item in any way after `base.item_version`, so nobody deletes an item that changed since they looked at it. Without `base` the delete always applies.
+Conflicts if someone else changed the item after `base.item_version`: its fields, status, assignee, labels, custom fields, confidentiality or its own links, that is, any change that raises its version. New comments and attachments, links from other items and access grants do not raise the version and do not cause a conflict. Without `base` the delete always applies.
 
 ## Optimistic client effect
 
-Remove the item, its comments, attachments, labels and links from the local store, and clear the parent of its children.
+Remove the item, its comments, attachments, labels, links and proposals from the local store, and clear the parent of its children.
