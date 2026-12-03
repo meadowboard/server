@@ -29,7 +29,7 @@ Every caller is limited per actor, across all its tokens and sessions on a works
 
 - The limits are token buckets that refill evenly over the minute, so short bursts are fine.
 - Every response carries the `RateLimit-Policy` and `RateLimit` headers (IETF `draft-ietf-httpapi-ratelimit-headers`) for the limit closest to running out.
-- A request over a limit gets `429` with `problem.rate_limited` and a `Retry-After` header in seconds, and changes nothing. On the sync socket a mutation over the limit gets a `result` with status `rejected` and the same `reason_key`, and the client retries it later with the same `client_mutation_id`.
+- A request over a limit gets `429` with `problem.rate_limited` and a `Retry-After` header in seconds, and changes nothing. On the sync socket a mutation over the limit gets a `result` with status `rejected`, the same `reason_key` and `retry_after_seconds`, and the client retries it later with the same `client_mutation_id`. Neither is stored as the mutation's result (`specs/mutations/README.md`, Transient answers).
 - Agents are expected to back off: the SDKs and the MCP server retry after `Retry-After`.
 
 ## Caching
