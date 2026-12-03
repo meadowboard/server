@@ -280,3 +280,37 @@ func (e *itemsEnv) sendAs(t *testing.T, token, name string, args map[string]any,
 	}
 	return e.mutate(t, token, body)
 }
+
+// An app is judged by the scopes it was granted, like an agent.
+func TestAssign_AppWithConfidentialReadCanBeAssigned(t *testing.T) {
+	env := newItemsEnv(t)
+	const reader, blind = "0193a5e0-0000-7000-8000-00000000a011", "0193a5e0-0000-7000-8000-00000000a012"
+	ctx := context.Background()
+	err := env.db.InTx(ctx, func(tx *store.Tx) error {
+		for id, scopes := range map[string][]string{reader: {"items:read", "confidential:read"}, blind: {"items:read"}} {
+			if err := tx.InsertActor(ctx, store.Actor{ID: id, Kind: "app", DisplayName: id, Status: "active"}, env.clock.Now()); err != nil {
+				return err
+			}
+			if err := tx.InsertApp(ctx, store.InstalledApp{ActorID: id, AppKey: "com.example." + id[len(id)-4:], Manifest: json.RawMessage(`{"id": "com.example.` + id[len(id)-4:] + `"}`)}, testHumanID, scopes, env.clock.Now()); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	decodeResult(t, env.send(t, "createItem", map[string]any{"item_id": item1, "project_id": newProject, "title": "x", "confidential": true}))
+	assertProblem(t, env.send(t, "assign", map[string]any{"item_id": item1, "assignee_actor_id": blind}), 422, "assignee.cannot_see_item")
+	if r := decodeResult(t, env.send(t, "assign", map[string]any{"item_id": item1, "assignee_actor_id": reader})); r.Status != "applied" {
+		t.Fatalf("result = %+v", r)
+	}
+}
+
+// createItem reports an assignee who could not see the new item as such.
+func TestCreateItem_AssigneeMustSeeTheItem(t *testing.T) {
+	env := newItemsEnv(t)
+	env.withAgentClient(t, "items:read")
+	assertProblem(t, env.send(t, "createItem", map[string]any{"item_id": item1, "project_id": newProject, "title": "x",
+		"confidential": true, "assignee_actor_id": testAgentID}), 422, "assignee.cannot_see_item")
+}

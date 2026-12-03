@@ -40,6 +40,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 | `cycle.not_in_project` | `cycle_id` does not exist or belongs to another project. |
 | `item.parent_not_found` | The parent does not exist, is in another project, or is not visible. |
 | `assignee.not_member` | The assignee is not an active actor of the workspace. |
+| `assignee.cannot_see_item` | The assignee may not see the new item (for example a confidential item, and an assignee without `confidential:read`). |
 | `item.confidential_not_allowed` | `confidential` or `embargo_until` is set without the `confidential:read` scope. |
 
 ## Effects

@@ -128,21 +128,17 @@ func assigneeCheck(ctx context.Context, m *Mutation, actorID string, project sto
 		return err
 	}
 	v := store.Viewer{ActorID: a.ID, PrincipalID: a.ID, Role: role, AllScopes: a.Kind == "human", Now: m.Now}
-	if a.Kind == "agent" {
-		agent, err := m.DB.GetAgent(ctx, a.ID)
-		if err != nil {
+	if a.Kind != "human" {
+		// Agents and apps see what their granted scopes allow.
+		if v.Scopes, err = m.DB.GrantedScopes(ctx, a.ID); err != nil {
 			return err
 		}
-		v.Scopes = agent.GrantedScopes
 	}
 	// Being assigned gives explicit access to a restricted item, so the
 	// assignee needs to see the project and, for a restricted item, to be
 	// allowed confidential items at all.
 	if _, err := m.DB.GetProject(ctx, v, project.ID); errors.Is(err, store.ErrNotFound) || (restricted && !v.ConfidentialRead()) {
-		if _, ok := m.Spec.Reasons["assignee.cannot_see_item"]; ok {
-			return m.Reject("assignee.cannot_see_item")
-		}
-		return m.Reject("assignee.not_member")
+		return m.Reject("assignee.cannot_see_item")
 	} else if err != nil {
 		return err
 	}

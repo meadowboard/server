@@ -1624,6 +1624,7 @@ components:
           cycle.not_in_project: 422
           item.parent_not_found: 422
           assignee.not_member: 422
+          assignee.cannot_see_item: 422
           item.confidential_not_allowed: 403
         proposable: true
         actors:

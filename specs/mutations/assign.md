@@ -25,7 +25,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 |---|---|
 | `item.not_found` | The item does not exist or the actor cannot see it. |
 | `assignee.not_member` | The assignee is not an actor of the workspace, or is disabled. |
-| `assignee.cannot_see_item` | The assignee may not see the item (for example a confidential item). |
+| `assignee.cannot_see_item` | The assignee may not see the item: its project is not visible to them, or the item is confidential or embargoed and they lack `confidential:read`. Agents and apps are judged by the scopes they were granted. |
 
 ## Effects
 
