@@ -144,15 +144,22 @@ paths:
         mutation.id_conflict and project.archived; 403 for
         permission.scope_missing, permission.denied and the mutation's own
         permission reasons; 404 for <kind>.not_found; 422 for the mutation's
-        other validation reasons. Resending a mutation returns the same result
-        or problem. On the sync socket the same rejection is a result with
-        status rejected.
+        other validation reasons; 501 for mutation.not_implemented. Resending a
+        mutation returns the same result or problem, except for the transient
+        answers (401, 429 with Retry-After, 501 and other 5xx), which store
+        nothing; see specs/mutations/README.md. A client_mutation_id older than
+        90 days without a stored result is rejected with mutation.too_old
+        (400). On the sync socket the same rejection is a result with status
+        rejected.
       responses:
         '200': { description: 'Applied, proposed or conflict', content: { application/json: { schema: { $ref: '#/components/schemas/MutationResult' } } } }
         '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
         '403': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
         '422': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '501': { $ref: '#/components/responses/Problem' }
 
   /sync/snapshot:
     get: { operationId: syncSnapshot, summary: 'Get a sync snapshot for the given scopes', tags: [sync], parameters: [ { name: scope, in: query, required: true, schema: { type: array, items: { type: string, format: uuid } }, style: form, explode: false } ], responses: { '200': { description: 'Snapshot plus seq', content: { application/json: { schema: { $ref: '#/components/schemas/Snapshot' } } } } } }
@@ -3056,6 +3063,7 @@ components:
         proposal_id: { type: string, format: uuid }
         reason_key: { type: string, description: Localisable reason }
         current: { type: object, additionalProperties: true, description: Current field values on conflict }
+        retry_after_seconds: { type: integer, minimum: 1, description: 'Only on the sync socket, with status rejected and reason_key problem.rate_limited: resend the mutation with the same client_mutation_id after this many seconds. Nothing was stored.' }
     Project:
       type: object
       required:

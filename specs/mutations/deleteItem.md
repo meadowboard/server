@@ -22,13 +22,13 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 
 | `reason_key` | When |
 |---|---|
-| `item.not_found` | The item does not exist or the actor cannot see it. |
+| `item.not_found` | The item never existed or the actor cannot see it. |
 
 ## Effects
 
 Events: `item.deleted`, `item.updated`.
 
-The delete is permanent. The item's comments, attachments, label assignments and links are deleted with it. Its children stay and lose their parent (each gets an `item.updated` event). `item.deleted` is a tombstone that carries no content. Deleting an item that is already deleted is applied without an event.
+The delete is permanent. The item's comments, attachments, label assignments and links are deleted with it. Its children stay and lose their parent (each gets an `item.updated` event). `item.deleted` is a tombstone that carries no content. Deleting an item that is already deleted is applied without an event, so two clients that both deleted it offline agree; the server recognises it by its `item.deleted` tombstone. `base` is not checked in that case.
 
 ## Concurrency
 
