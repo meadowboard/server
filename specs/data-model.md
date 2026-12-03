@@ -25,7 +25,7 @@ The control-plane and workspace schemas are applied by forward-only migrations i
 |---|---|---|
 | `actors` | Everything that can act | id, kind (`human` \| `agent` \| `app`), account_id (humans), display_name, status (`active` \| `disabled`) |
 | `agents` | Agent details | actor_id, owner_actor_id (the human responsible), description, autonomy_level (`propose` \| `auto_low_risk` \| `auto`), model_hint, granted_scopes (text[], the most its tokens may carry) |
-| `apps` | Installed apps | actor_id, app_key (the manifest `id`, unique), manifest (JSONB, validated against specs/manifest), manifest_version, installed_by, granted_scopes (text[]) |
+| `apps` | Installed apps | actor_id, app_key (the manifest `id`, unique; `manifest_id` in the API), manifest (JSONB, validated against specs/manifest), manifest_version, installed_by, granted_scopes (text[]) |
 | `oauth_clients` | Credentials agents and apps use to get tokens | id (the client_id), actor_id, secret_hash (the secret itself is never stored), revoked_at |
 | `tokens` | OAuth 2.1 tokens for agents and apps | id, actor_id, on_behalf_of_actor_id, client_id, token_hash (the token itself is never stored), scopes, expires_at, revoked_at |
 
@@ -43,7 +43,7 @@ The control-plane and workspace schemas are applied by forward-only migrations i
 | `cycles` | Time boxes | id, project_id, name, starts_on, ends_on |
 | `comments` | Discussion | id, item_id, author_actor_id, on_behalf_of_actor_id, body_md, edited_at |
 | `attachments` | Links to external files, never the files themselves | id, item_id, source_app_actor_id, url, name, mime_type, preview_url |
-| `custom_field_values` | App-namespaced fields | item_id, namespace (app id), key, value (JSONB) |
+| `custom_field_values` | App-namespaced fields | item_id, namespace (the app's manifest `id`), key, value (JSONB) |
 
 ### Supervision
 
