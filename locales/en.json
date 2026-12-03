@@ -121,5 +121,6 @@
   "oauth.redirect_uri_invalid": "The app that sent you here asked to return to an address it didn't register. For your safety, you weren't sent back.",
   "oauth.request_not_found": "This request expired or was already answered. Go back to the app and connect it again.",
   "oauth.scopes_invalid": "Choose at least one of the permissions the app asked for.",
-  "oauth.agent_invalid": "Choose one of your own active agents."
+  "oauth.agent_invalid": "Choose one of your own active agents.",
+  "oauth.connection_not_found": "This connection doesn't exist or was already removed."
 }

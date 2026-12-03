@@ -16,6 +16,8 @@ type PruneResult struct {
 	Notifications   int64
 	OAuthRequests   int64
 	OAuthClients    int64
+	// UsedRefreshTokens are replaced refresh tokens kept to detect reuse.
+	UsedRefreshTokens int64
 }
 
 // Prune deletes what is kept only for a limited time

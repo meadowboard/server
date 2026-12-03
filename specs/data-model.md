@@ -33,6 +33,7 @@ The control-plane and workspace schemas are applied by forward-only migrations i
 | `oauth_clients` | Credentials agents and apps use to get tokens, and registered public clients (`specs/auth.md`) | id (the client_id), kind (`agent` \| `app` \| `registered`), actor_id (null exactly for registered clients), secret_hash (the secret itself is never stored; null exactly for registered clients), name and redirect_uris (registered clients), created_at, last_used_at, revoked_at |
 | `oauth_grants` | A person's approval of a client (`specs/auth.md`) | id, client (an `oauth_clients` id or a metadata document URL), actor_id (the agent or app), on_behalf_of_actor_id, scopes, resource, refresh_token_hash, refresh_family_id, refresh_expires_at, created_at, last_used_at, revoked_at |
 | `oauth_requests` | Pending authorization requests and codes | id, client, redirect_uri, code_challenge, state, scopes, resource, created_at, expires_at, decided_at, decided_by_actor_id, grant_id (set when approved), code_hash, code_expires_at, code_used_at |
+| `oauth_used_refresh_tokens` | Refresh tokens replaced by a newer one, so presenting one again revokes its grant (`specs/auth.md`) | token_hash (the token itself is never stored), grant_id, used_at |
 | `tokens` | OAuth 2.1 tokens for agents and apps | id, actor_id, on_behalf_of_actor_id, client_id, grant_id (null for client credentials), resource, token_hash (the token itself is never stored), scopes, expires_at, revoked_at |
 
 ### Work

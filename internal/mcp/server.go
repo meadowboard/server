@@ -94,7 +94,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !strings.HasPrefix(r.Header.Get("Authorization"), "Bearer ") {
-		w.Header().Set("WWW-Authenticate", `Bearer realm="meadowboard"`)
+		w.Header().Set("WWW-Authenticate", bearerChallenge(r, ""))
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
@@ -122,7 +122,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	c := s.client(r)
 	result, rerr := s.dispatch(r.Context(), c, req)
 	if errors.Is(rerr.err, errUnauthorized) {
-		w.Header().Set("WWW-Authenticate", `Bearer realm="meadowboard", error="invalid_token"`)
+		w.Header().Set("WWW-Authenticate", bearerChallenge(r, "invalid_token"))
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
@@ -300,4 +300,15 @@ func (s *Server) caller(ctx context.Context, c *apiclient.ClientWithResponses) (
 // newMutationID returns a UUIDv7 for a call that brought none.
 func newMutationID() string {
 	return uuid.Must(uuid.NewV7()).String()
+}
+
+// bearerChallenge is the WWW-Authenticate value of a 401, pointing MCP
+// clients at the resource's metadata so they can find where to sign in
+// (specs/auth.md, Discovery). errorCode is "" or an RFC 6750 error.
+func bearerChallenge(r *http.Request, errorCode string) string {
+	v := `Bearer realm="meadowboard", resource_metadata="https://` + r.Host + `/.well-known/oauth-protected-resource/mcp"`
+	if errorCode != "" {
+		v += `, error="` + errorCode + `"`
+	}
+	return v
 }

@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/meadowboard/server/internal/auth"
 	"github.com/meadowboard/server/internal/store"
 )
 
@@ -63,6 +64,9 @@ func (s *Sweeper) Sweep(ctx context.Context) ([]SweepResult, error) {
 		}
 		if err == nil {
 			res.Pruned.OAuthClients, err = db.DeleteUnusedRegisteredClients(ctx, now.Add(-RegisteredClientRetention))
+		}
+		if err == nil {
+			res.Pruned.UsedRefreshTokens, err = db.DeleteUsedRefreshTokens(ctx, now.Add(-auth.RefreshTokenTTL))
 		}
 		if err != nil {
 			res.Err = err

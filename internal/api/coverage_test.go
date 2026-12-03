@@ -31,8 +31,6 @@ var pendingOperations = []string{
 	"GET /imports/{importId}",           //
 	"POST /exports",                     //
 	"POST /imports",                     //
-	"DELETE /me/connections/{grantId}",  // OAuth authorization code flow
-	"GET /me/connections",               //
 	"GET /apps/{appId}",                 // app installation
 	"POST /apps/{appId}/update",         //
 }
