@@ -91,9 +91,19 @@ func moveItem(ctx context.Context, m *Mutation) error {
 	if err != nil {
 		return err
 	}
+	restricted := it.Confidential || (it.EmbargoUntil != nil && it.EmbargoUntil.After(m.Now))
+	loses, err := assigneeLosesAccess(ctx, m, it, target, restricted)
+	if err != nil {
+		return err
+	}
 	version, err := m.Tx.MoveItem(ctx, it.ID, target, number, newRank, statusID, m.Now)
 	if err != nil {
 		return err
+	}
+	if loses {
+		if version, err = unassign(ctx, m, it.ID); err != nil {
+			return err
+		}
 	}
 	changes := map[string]any{
 		"project_id": fieldChange{From: it.ProjectID, To: target},
@@ -111,6 +121,9 @@ func moveItem(ctx context.Context, m *Mutation) error {
 	}
 	if len(it.LabelIDs) > 0 {
 		changes["label_ids"] = labelRemoval{Removed: it.LabelIDs}
+	}
+	if loses {
+		changes["assignee_actor_id"] = fieldChange{From: it.AssigneeActorID, To: nil}
 	}
 	moved := it
 	moved.ProjectID = target

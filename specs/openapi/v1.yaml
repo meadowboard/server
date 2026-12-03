@@ -2756,6 +2756,7 @@ components:
         - 'confidential:read'
         events:
         - item.confidentiality_changed
+        - item.updated
         risk: high
         commutative: false
         reasons:

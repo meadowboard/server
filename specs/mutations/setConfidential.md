@@ -29,7 +29,9 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 
 ## Effects
 
-Events: `item.confidentiality_changed`.
+Events: `item.confidentiality_changed`, then `item.updated` when the assignee is cleared.
+
+When the item becomes restricted and its assignee could not see it any more (an agent or app without `confidential:read`), the server clears the assignee and records it in a separate `item.updated` event. An item may only be assigned to someone who can see it (see `assign`).
 
 Recipients that lose access get an `access.revoked` derived at delivery (`specs/events.md`) and purge the item; it is not one of this mutation's events. Recipients that gain access get an `access.granted` derived at delivery and load the item through the API (`specs/events.md`, Gaining access). When an embargo passes, the server writes `item.embargo_ended`.
 

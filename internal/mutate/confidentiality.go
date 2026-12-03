@@ -70,7 +70,19 @@ func setConfidential(ctx context.Context, m *Mutation) error {
 	}
 	// Recipients that lose access get access.revoked from the event
 	// stream, which checks visibility at delivery time.
-	return m.Emit(ctx, "item.confidentiality_changed", itemSubject(it), itemUpdatedPayload{Changes: changes, Version: version})
+	if err := m.Emit(ctx, "item.confidentiality_changed", itemSubject(it), itemUpdatedPayload{Changes: changes, Version: version}); err != nil {
+		return err
+	}
+	restricted := a.Confidential || (a.EmbargoUntil != nil && a.EmbargoUntil.After(m.Now))
+	if lose, err := assigneeLosesAccess(ctx, m, it, it.ProjectID, restricted); err != nil || !lose {
+		return err
+	}
+	if version, err = unassign(ctx, m, it.ID); err != nil {
+		return err
+	}
+	return m.Emit(ctx, "item.updated", itemSubject(it), itemUpdatedPayload{
+		Changes: map[string]fieldChange{"assignee_actor_id": {From: it.AssigneeActorID, To: nil}}, Version: version,
+	})
 }
 
 type itemAccessArgs struct {
