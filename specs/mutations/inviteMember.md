@@ -31,7 +31,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 
 Events: `invitation.created`.
 
-The server emails the person a link to the workspace's sign-in page. The invitation expires after 14 days. It is accepted when the person signs in with that email address (`specs/auth.md`), which writes `invitation.accepted`, `actor.created` for a new human actor and `member.added`.
+The server emails the person a link to the workspace's sign-in page, when it can (`specs/members.md`). The invitation expires after 14 days. It is accepted when the person signs in with that email address (`specs/auth.md`), which writes `invitation.accepted`, `actor.created` for a new human actor and `member.added`.
 
 ## Concurrency
 

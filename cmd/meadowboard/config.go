@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/netip"
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -30,6 +31,21 @@ type config struct {
 	SecretKey        *secrets.Key // nil when MB_SECRET_KEY is not set
 	ModelProviders   api.ModelProviderPolicy
 	Mailer           *mail.SMTP // nil when MB_SMTP_URL is not set
+	PublicURL        *url.URL   // nil when MB_PUBLIC_URL is not set
+}
+
+// workspaceURL returns the URL people open for a workspace, or nil when
+// it isn't known: https://<slug>.<MB_BASE_DOMAIN>/, or MB_PUBLIC_URL for
+// the default workspace.
+func (c config) workspaceURL(slug string) *url.URL {
+	switch {
+	case c.BaseDomain != "":
+		return &url.URL{Scheme: "https", Host: slug + "." + c.BaseDomain, Path: "/"}
+	case c.PublicURL != nil && slug == c.DefaultWorkspace:
+		u := *c.PublicURL
+		return &u
+	}
+	return nil
 }
 
 func loadConfig(getenv func(string) string) (config, error) {
@@ -151,6 +167,13 @@ func loadConfig(getenv func(string) string) (config, error) {
 			return config{}, fmt.Errorf("MB_SMTP_URL, MB_MAIL_FROM: %w", err)
 		}
 		cfg.Mailer = m
+	}
+	if v := getenv("MB_PUBLIC_URL"); v != "" {
+		u, err := url.Parse(v)
+		if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+			return config{}, fmt.Errorf("MB_PUBLIC_URL: %q is not an http or https URL", v)
+		}
+		cfg.PublicURL = u
 	}
 	return cfg, nil
 }

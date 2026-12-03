@@ -64,11 +64,15 @@ func inviteMember(ctx context.Context, m *Mutation) error {
 	if err := m.Tx.InsertInvitation(ctx, inv); err != nil {
 		return err
 	}
-	return m.EmitToAdmins(ctx, "invitation.created", invitationSubject(inv.ID), struct {
+	var outbox []string
+	if m.exec.InvitationEmails {
+		outbox = append(outbox, store.InvitationEmailTarget)
+	}
+	return m.emitTo(ctx, "invitation.created", invitationSubject(inv.ID), struct {
 		Email     string    `json:"email"`
 		Role      string    `json:"role"`
 		ExpiresAt time.Time `json:"expires_at"`
-	}{inv.Email, inv.Role, inv.ExpiresAt.UTC()})
+	}{inv.Email, inv.Role, inv.ExpiresAt.UTC()}, store.VisibilityAdmins, "", outbox...)
 }
 
 // revokeInvitation implements specs/mutations/revokeInvitation.md.

@@ -245,6 +245,9 @@ type Executor struct {
 	// changeMemberRole and removeMember; they are not available without
 	// it.
 	Members MemberDirectory
+	// InvitationEmails says whether this deployment emails invitations,
+	// so invitation.created gets an outbox row for the email.
+	InvitationEmails bool
 }
 
 // Submit runs a mutation and returns its result. Errors are internal

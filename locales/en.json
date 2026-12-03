@@ -49,7 +49,7 @@
   "invitation.not_found": "This invitation doesn't exist.",
   "invitation.already_accepted": "This invitation was already accepted. Remove the member instead.",
   "email.invitation.subject": "{inviter} invited you to {workspace} on Meadowboard",
-  "email.invitation.body": "{inviter} invited you to join {workspace}. Sign in with this email address to accept: {url}\n\nThe invitation expires on {expires, date, long}.",
+  "email.invitation.body": "{inviter} invited you to join {workspace}. Sign in with this email address to accept: {url}\n\nThe invitation expires in {days, plural, one {# day} other {# days}}.",
   "agent.grant_not_allowed": "Only workspace owners and admins can give an agent full autonomy, access to confidential items, or another owner.",
   "agent.not_allowed": "Only the agent's owner or a workspace admin can change this agent.",
   "agent.not_found": "This agent doesn't exist.",

@@ -51,6 +51,9 @@ type Options struct {
 	Mailer mail.Sender
 	// EmailText formats the emails.
 	EmailText EmailText
+	// InvitationEmails says whether invitations are emailed, which needs
+	// a mail server and the workspaces' public URLs.
+	InvitationEmails bool
 }
 
 // API is the public HTTP API: /v1 and the OAuth endpoints under /oauth.

@@ -51,3 +51,47 @@ func TestCatalog_EmbeddedMessagesParse(t *testing.T) {
 		}
 	}
 }
+
+func TestCatalog_InvitationEmail(t *testing.T) {
+	c, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	args := map[string]any{"inviter": "Ada", "workspace": "acme", "url": "https://acme.example.com/sign-in", "days": 14}
+	want := "Ada invited you to join acme. Sign in with this email address to accept: https://acme.example.com/sign-in\n\nThe invitation expires in 14 days."
+	if got := c.Format("en", "email.invitation.body", args); got != want {
+		t.Fatalf("body = %q", got)
+	}
+}
+
+func TestCatalog_Locale(t *testing.T) {
+	c, err := load(fstest.MapFS{"en.json": {Data: []byte(`{}`)}, "cs.json": {Data: []byte(`{}`)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for in, want := range map[string]string{"cs-CZ, en;q=0.5": "cs", "de, en;q=0.5": "en", "": "en", "not a language": "en"} {
+		if got := c.Locale(in); got != want {
+			t.Errorf("Locale(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestCatalog_EmailArgumentsAreSupported(t *testing.T) {
+	c, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Every email message must format with this formatter's subset of
+	// ICU, so a message using an unsupported type is caught here.
+	args := map[string]any{"inviter": "Ada", "workspace": "acme", "url": "u", "days": 1, "code": "ABCD-EFGH", "minutes": 10}
+	for tag, msgs := range c.messages {
+		for key, msg := range msgs {
+			if len(key) < 6 || key[:6] != "email." {
+				continue
+			}
+			if _, err := formatICU(msg, tag, args); err != nil {
+				t.Errorf("%s %s: %v", tag, key, err)
+			}
+		}
+	}
+}

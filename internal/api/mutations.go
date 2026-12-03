@@ -78,8 +78,9 @@ func (a *API) executor(ws Workspace, catalog *spec.Catalog) mutate.Executor {
 		Admins: func(ctx context.Context) ([]string, error) {
 			return a.workspaceAdmins(ctx, ws)
 		},
-		Push:    a.opts.VAPID != nil,
-		Members: a.opts.Directory,
+		Push:             a.opts.VAPID != nil,
+		Members:          a.opts.Directory,
+		InvitationEmails: a.opts.InvitationEmails,
 	}
 }
 
