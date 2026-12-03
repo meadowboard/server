@@ -52,7 +52,7 @@ Every message is one JSON text frame with a `type`. Unknown message types are ig
 Ordering guarantees:
 
 - Events are delivered in `seq` order, without gaps in what the caller may see.
-- A `result` is sent only after every event the mutation produced has been sent on this connection. A client that applies messages in order therefore confirms a mutation by its event or, for a no-op or a mutation whose only events are about proposals, by its result without waiting.
+- A `result` is sent only after every event the mutation produced has been sent on this connection. A client that applies messages in order therefore confirms a mutation by its last event (`specs/mutations-and-sync.md`, Confirm) or, for a no-op or a mutation whose only events are about proposals, by its result without waiting.
 - Results arrive in the order the mutations were received.
 - Right after each `result` with a `seq`, the server sends `position` with at least that `seq`, so a mutation whose events this connection doesn't carry (for example a move to a project outside the scope) is still confirmed. The server also sends `position` when it has skipped events and nothing else was sent for 5 seconds, so the cursor a client reconnects with stays recent.
 
