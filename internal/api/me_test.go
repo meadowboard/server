@@ -77,6 +77,7 @@ func newTestEnv(t *testing.T) *testEnv {
 		Clock: clock,
 		IDs:   env.ids,
 	})
+	env.api.observe = checkContract(t)
 	return env
 }
 
