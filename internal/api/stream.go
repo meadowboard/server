@@ -221,10 +221,12 @@ func (sc *streamConn) serve(ctx context.Context, readErr <-chan error) error {
 	heartbeat := time.NewTicker(streamHeartbeat)
 	defer heartbeat.Stop()
 	for {
+		// Take the wake-up channel before reading, so a change committed
+		// while the events are read still wakes the stream.
+		changed := sc.a.streams.changes(sc.ws.ID)
 		if err := sc.deliverEvents(ctx); err != nil {
 			return err
 		}
-		changed := sc.a.streams.changes(sc.ws.ID)
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
