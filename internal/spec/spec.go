@@ -96,7 +96,15 @@ func firstField(e *jsonschema.ValidationError) string {
 type Catalog struct {
 	byName   map[string]*Mutation
 	evidence *jsonschema.Schema
+	manifest *jsonschema.Schema
 	payloads map[string]*jsonschema.Schema
+}
+
+// ValidateAppManifest checks an app manifest (JSON) against the
+// AppManifest schema. On failure it returns an *ArgsError whose Field is a
+// pointer into the manifest.
+func (c *Catalog) ValidateAppManifest(manifest []byte) error {
+	return validate(c.manifest, manifest)
 }
 
 // ValidateEvidence checks a mutation's evidence (JSON) against the
@@ -190,6 +198,9 @@ func load() (*Catalog, error) {
 	cat := &Catalog{byName: map[string]*Mutation{}, payloads: map[string]*jsonschema.Schema{}}
 	if cat.evidence, err = c.Compile(docURL + "#/components/schemas/Evidence"); err != nil {
 		return nil, fmt.Errorf("spec: compile Evidence: %w", err)
+	}
+	if cat.manifest, err = c.Compile(docURL + "#/components/schemas/AppManifest"); err != nil {
+		return nil, fmt.Errorf("spec: compile AppManifest: %w", err)
 	}
 	var event struct {
 		Payloads map[string]string `json:"x-meadowboard-event-payloads"`

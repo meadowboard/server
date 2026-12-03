@@ -136,7 +136,7 @@ func TestSetCustomFieldValue_UninstalledAppIsReadOnly(t *testing.T) {
 	decodeResult(t, env.send(t, "createItem", map[string]any{"item_id": item1, "project_id": newProject, "title": "x"}))
 	decodeResult(t, env.send(t, "setCustomFieldValue", setField("path", "/kept")))
 	ctx := context.Background()
-	if err := env.db.InTx(ctx, func(tx *store.Tx) error { return tx.UninstallApp(ctx, filesAppActor) }); err != nil {
+	if err := env.db.InTx(ctx, func(tx *store.Tx) error { return tx.UninstallApp(ctx, filesAppActor, env.clock.Now()) }); err != nil {
 		t.Fatal(err)
 	}
 

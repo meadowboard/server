@@ -62,6 +62,9 @@ type Options struct {
 	// ClientMetadata fetches client ID metadata documents;
 	// &clientmeta.Fetcher{} when nil.
 	ClientMetadata ClientMetadataFetcher
+	// AppManifests fetches app manifests; &appmanifest.Fetcher{} when
+	// nil.
+	AppManifests ManifestFetcher
 }
 
 // ClientMetadataFetcher fetches the metadata document of a client whose
@@ -136,6 +139,12 @@ func New(opts Options) *API {
 	a.HandleAuthenticated("GET /v1/notifications/unread-count", http.HandlerFunc(a.getUnreadNotificationCount))
 	a.HandleAuthenticated("GET /v1/notifications/preferences", http.HandlerFunc(a.getNotificationPreferences))
 	a.HandleAuthenticated("GET /v1/push/vapid-public-key", http.HandlerFunc(a.getVapidPublicKey))
+	a.HandleAuthenticated("GET /v1/apps", http.HandlerFunc(a.listApps))
+	a.HandleAuthenticated("POST /v1/apps", http.HandlerFunc(a.installApp))
+	a.HandleAuthenticated("GET /v1/apps/{appId}", http.HandlerFunc(a.getApp))
+	a.HandleAuthenticated("DELETE /v1/apps/{appId}", http.HandlerFunc(a.uninstallApp))
+	a.HandleAuthenticated("POST /v1/apps/{appId}/webhook/secret", http.HandlerFunc(a.rotateWebhookSecret))
+	a.HandleAuthenticated("POST /v1/apps/{appId}/webhook/enable", http.HandlerFunc(a.enableWebhook))
 	a.HandleAuthenticated("GET /v1/model-providers", http.HandlerFunc(a.listModelProviders))
 	a.HandleAuthenticated("PUT /v1/model-providers/{role}", http.HandlerFunc(a.setModelProvider))
 	a.HandleAuthenticated("DELETE /v1/model-providers/{role}", http.HandlerFunc(a.removeModelProvider))

@@ -77,8 +77,8 @@ func (db *DB) GetOAuthClient(ctx context.Context, id string) (OAuthClient, error
 
 // InsertOAuthClient stores an OAuth client. Only the secret's hash is kept.
 func (tx *Tx) InsertOAuthClient(ctx context.Context, c OAuthClient, at time.Time) error {
-	_, err := tx.tx.Exec(ctx, `INSERT INTO oauth_clients (id, actor_id, secret_hash, created_at) VALUES ($1, $2, $3, $4)`,
-		c.ID, c.ActorID, c.SecretHash, at)
+	_, err := tx.tx.Exec(ctx, `INSERT INTO oauth_clients (id, kind, actor_id, secret_hash, created_at) VALUES ($1, coalesce(nullif($2, ''), 'agent'), $3, $4, $5)`,
+		c.ID, c.Kind, c.ActorID, c.SecretHash, at)
 	if err != nil {
 		return fmt.Errorf("store: insert oauth client: %w", err)
 	}

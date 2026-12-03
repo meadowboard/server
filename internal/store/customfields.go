@@ -32,7 +32,7 @@ func getApp(ctx context.Context, q interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
 }, where string, arg string) (InstalledApp, error) {
 	var a InstalledApp
-	err := q.QueryRow(ctx, `SELECT actor_id::text, app_key, manifest FROM apps WHERE `+where, arg).Scan(&a.ActorID, &a.AppKey, &a.Manifest)
+	err := q.QueryRow(ctx, `SELECT actor_id::text, app_key, manifest FROM apps WHERE uninstalled_at IS NULL AND `+where, arg).Scan(&a.ActorID, &a.AppKey, &a.Manifest)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return InstalledApp{}, ErrNotFound
 	}
@@ -94,13 +94,4 @@ func (tx *Tx) CustomFieldChangedSince(ctx context.Context, itemID string, base i
 		return false, fmt.Errorf("store: custom field changed: %w", err)
 	}
 	return changed, nil
-}
-
-// UninstallApp removes an app's installation. Its custom field values
-// stay, read-only.
-func (tx *Tx) UninstallApp(ctx context.Context, actorID string) error {
-	if _, err := tx.tx.Exec(ctx, `DELETE FROM apps WHERE actor_id = $1`, actorID); err != nil {
-		return fmt.Errorf("store: uninstall app: %w", err)
-	}
-	return nil
 }

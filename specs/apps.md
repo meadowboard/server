@@ -24,6 +24,7 @@ A manifest `id` can be installed once per workspace. Installing it again after a
 | `app.already_installed` | 409 | An app with this manifest `id` is installed. |
 | `app.scope_not_requested` | 422 | A granted scope isn't in the manifest's `scopes`. |
 | `app.tool_prefix_taken` | 409 | Another installed app declares the same `mcp_tool_prefix`. |
+| `app.secret_key_missing` | 422 | The server has no secret key (`MB_SECRET_KEY`, `specs/operations.md`) to store the app's signing secret with. |
 
 ## Updating
 

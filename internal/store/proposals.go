@@ -150,7 +150,7 @@ func (tx *Tx) ItemOfEntity(ctx context.Context, table, id string) (string, bool,
 func (db *DB) GrantedScopes(ctx context.Context, actorID string) ([]string, error) {
 	var scopes []string
 	err := db.pool.QueryRow(ctx, `SELECT granted_scopes FROM agents WHERE actor_id = $1
-		UNION ALL SELECT granted_scopes FROM apps WHERE actor_id = $1`, actorID).Scan(&scopes)
+		UNION ALL SELECT granted_scopes FROM apps WHERE actor_id = $1 AND uninstalled_at IS NULL`, actorID).Scan(&scopes)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}

@@ -1,0 +1,227 @@
+package store
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+)
+
+// AppRecord is an app's installation (specs/apps.md).
+type AppRecord struct {
+	ActorID       string
+	AppKey        string // the manifest id
+	Manifest      json.RawMessage
+	ManifestURL   string
+	GrantedScopes []string
+	InstalledAt   time.Time
+	Uninstalled   bool
+	// AvailableVersion and AvailableScopes describe a newer manifest that
+	// needs more scopes; ManifestProblem is the reason_key of the last
+	// failed manifest fetch.
+	AvailableVersion *string
+	AvailableScopes  []string
+	ManifestProblem  *string
+	// SigningSecretRef is the sealed signing secret; PreviousSecretRef the
+	// previous one until PreviousSecretExpiresAt.
+	SigningSecretRef        *string
+	PreviousSecretRef       *string
+	PreviousSecretExpiresAt *time.Time
+	Webhook                 *WebhookSubscription
+}
+
+// WebhookSubscription is an app's webhook subscription.
+type WebhookSubscription struct {
+	URL            string
+	EventTypes     []string
+	Enabled        bool
+	DisabledReason *string
+}
+
+const appColumns = `a.actor_id::text, a.app_key, a.manifest, a.manifest_url, a.granted_scopes, coalesce(a.installed_at, a.created_at),
+	a.uninstalled_at IS NOT NULL, a.available_version, a.available_scopes, a.manifest_problem,
+	a.signing_secret_ref, a.previous_signing_secret_ref, a.previous_signing_secret_expires_at,
+	w.url, w.event_types, w.enabled, w.disabled_reason`
+
+const appFrom = ` FROM apps a LEFT JOIN webhook_subscriptions w ON w.app_actor_id = a.actor_id `
+
+func scanApp(r pgx.Row) (AppRecord, error) {
+	var a AppRecord
+	var manifest []byte
+	var url *string
+	var events []string
+	var enabled *bool
+	var reason *string
+	err := r.Scan(&a.ActorID, &a.AppKey, &manifest, &a.ManifestURL, &a.GrantedScopes, &a.InstalledAt,
+		&a.Uninstalled, &a.AvailableVersion, &a.AvailableScopes, &a.ManifestProblem,
+		&a.SigningSecretRef, &a.PreviousSecretRef, &a.PreviousSecretExpiresAt,
+		&url, &events, &enabled, &reason)
+	if err != nil {
+		return AppRecord{}, err
+	}
+	a.Manifest = manifest
+	if url != nil {
+		a.Webhook = &WebhookSubscription{URL: *url, EventTypes: events, Enabled: *enabled, DisabledReason: reason}
+	}
+	return a, nil
+}
+
+func getAppRecord(ctx context.Context, q interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}, where string, args ...any) (AppRecord, error) {
+	a, err := scanApp(q.QueryRow(ctx, `SELECT `+appColumns+appFrom+`WHERE `+where, args...))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return AppRecord{}, ErrNotFound
+	}
+	if err != nil {
+		return AppRecord{}, fmt.Errorf("store: get app: %w", err)
+	}
+	return a, nil
+}
+
+// ListInstalledApps returns every installed app, by manifest id.
+func (db *DB) ListInstalledApps(ctx context.Context) ([]AppRecord, error) {
+	rows, err := db.pool.Query(ctx, `SELECT `+appColumns+appFrom+`WHERE a.uninstalled_at IS NULL ORDER BY a.app_key`)
+	if err != nil {
+		return nil, fmt.Errorf("store: list apps: %w", err)
+	}
+	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (AppRecord, error) { return scanApp(r) })
+	if err != nil {
+		return nil, fmt.Errorf("store: list apps: %w", err)
+	}
+	return list, nil
+}
+
+// GetInstalledApp returns an installed app by its actor id, or
+// ErrNotFound.
+func (db *DB) GetInstalledApp(ctx context.Context, actorID string) (AppRecord, error) {
+	return getAppRecord(ctx, db.pool, `a.actor_id = $1 AND a.uninstalled_at IS NULL`, actorID)
+}
+
+// LockInstalledApp locks an installed app's row for the transaction, or
+// returns ErrNotFound.
+func (tx *Tx) LockInstalledApp(ctx context.Context, actorID string) (AppRecord, error) {
+	return getAppRecord(ctx, tx.tx, `a.actor_id = $1 AND a.uninstalled_at IS NULL FOR UPDATE OF a`, actorID)
+}
+
+// LockAppByKey locks the app with a manifest id, installed or not, or
+// returns ErrNotFound.
+func (tx *Tx) LockAppByKey(ctx context.Context, appKey string) (AppRecord, error) {
+	return getAppRecord(ctx, tx.tx, `a.app_key = $1 FOR UPDATE OF a`, appKey)
+}
+
+// ToolPrefixTaken reports whether an installed app other than exceptID
+// declares the MCP tool prefix.
+func (tx *Tx) ToolPrefixTaken(ctx context.Context, prefix, exceptID string) (bool, error) {
+	var taken bool
+	err := tx.tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM apps WHERE uninstalled_at IS NULL AND manifest->>'mcp_tool_prefix' = $1
+		AND actor_id::text <> $2)`, prefix, exceptID).Scan(&taken)
+	if err != nil {
+		return false, fmt.Errorf("store: tool prefix taken: %w", err)
+	}
+	return taken, nil
+}
+
+// SaveAppInstallation installs an app: it inserts the app's row, or
+// replaces the row of an uninstalled app with the same manifest id. The
+// signing secret, webhook subscription and pending update start over.
+func (tx *Tx) SaveAppInstallation(ctx context.Context, a AppRecord, installedBy string, at time.Time) error {
+	scopes := a.GrantedScopes
+	if scopes == nil {
+		scopes = []string{}
+	}
+	var manifestVersion int
+	if err := json.Unmarshal(a.Manifest, &struct {
+		V *int `json:"manifest_version"`
+	}{&manifestVersion}); err != nil || manifestVersion < 1 {
+		return fmt.Errorf("store: save app: manifest_version missing")
+	}
+	_, err := tx.tx.Exec(ctx, `INSERT INTO apps (actor_id, app_key, manifest, manifest_version, installed_by, granted_scopes, created_at, updated_at,
+			manifest_url, installed_at, signing_secret_ref)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8, $7, $9)
+		ON CONFLICT (actor_id) DO UPDATE SET manifest = excluded.manifest, manifest_version = excluded.manifest_version,
+			installed_by = excluded.installed_by, granted_scopes = excluded.granted_scopes, updated_at = excluded.updated_at,
+			version = apps.version + 1, manifest_url = excluded.manifest_url, installed_at = excluded.installed_at, uninstalled_at = NULL,
+			available_version = NULL, available_scopes = NULL, manifest_problem = NULL, signing_secret_ref = excluded.signing_secret_ref,
+			previous_signing_secret_ref = NULL, previous_signing_secret_expires_at = NULL`,
+		a.ActorID, a.AppKey, []byte(a.Manifest), manifestVersion, installedBy, scopes, at, a.ManifestURL, a.SigningSecretRef)
+	if err != nil {
+		return fmt.Errorf("store: save app: %w", err)
+	}
+	if _, err := tx.tx.Exec(ctx, `DELETE FROM webhook_subscriptions WHERE app_actor_id = $1`, a.ActorID); err != nil {
+		return fmt.Errorf("store: save app: %w", err)
+	}
+	if a.Webhook == nil {
+		return nil
+	}
+	events := a.Webhook.EventTypes
+	if events == nil {
+		events = []string{}
+	}
+	if _, err := tx.tx.Exec(ctx, `INSERT INTO webhook_subscriptions (app_actor_id, url, event_types, enabled, created_at, updated_at)
+		VALUES ($1, $2, $3, true, $4, $4)`, a.ActorID, a.Webhook.URL, events, at); err != nil {
+		return fmt.Errorf("store: save webhook subscription: %w", err)
+	}
+	return nil
+}
+
+// UninstallApp marks an app uninstalled and removes its signing secrets
+// and webhook subscription. Its row stays, so its custom field values
+// stay read-only and installing it again re-enables the same actor.
+func (tx *Tx) UninstallApp(ctx context.Context, actorID string, at time.Time) error {
+	if _, err := tx.tx.Exec(ctx, `UPDATE apps SET uninstalled_at = $2, updated_at = $2, version = version + 1, signing_secret_ref = NULL,
+		previous_signing_secret_ref = NULL, previous_signing_secret_expires_at = NULL, available_version = NULL, available_scopes = NULL,
+		manifest_problem = NULL WHERE actor_id = $1`, actorID, at); err != nil {
+		return fmt.Errorf("store: uninstall app: %w", err)
+	}
+	if _, err := tx.tx.Exec(ctx, `DELETE FROM webhook_subscriptions WHERE app_actor_id = $1`, actorID); err != nil {
+		return fmt.Errorf("store: uninstall app: %w", err)
+	}
+	return nil
+}
+
+// SetSigningSecrets replaces an app's signing secret and its previous
+// one.
+func (tx *Tx) SetSigningSecrets(ctx context.Context, actorID, ref string, previousRef *string, previousExpiresAt *time.Time, at time.Time) error {
+	if _, err := tx.tx.Exec(ctx, `UPDATE apps SET signing_secret_ref = $2, previous_signing_secret_ref = $3,
+		previous_signing_secret_expires_at = $4, updated_at = $5 WHERE actor_id = $1`, actorID, ref, previousRef, previousExpiresAt, at); err != nil {
+		return fmt.Errorf("store: set signing secret: %w", err)
+	}
+	return nil
+}
+
+// EnableWebhook enables an app's disabled webhook subscription and reports
+// whether it was disabled.
+func (tx *Tx) EnableWebhook(ctx context.Context, actorID string, at time.Time) (bool, error) {
+	tag, err := tx.tx.Exec(ctx, `UPDATE webhook_subscriptions SET enabled = true, disabled_reason = NULL, failing_since = NULL, updated_at = $2
+		WHERE app_actor_id = $1 AND NOT enabled`, actorID, at)
+	if err != nil {
+		return false, fmt.Errorf("store: enable webhook: %w", err)
+	}
+	return tag.RowsAffected() == 1, nil
+}
+
+// DisableWebhook disables an app's enabled webhook subscription for a
+// reason (gone or failing) and reports whether it was enabled.
+func (tx *Tx) DisableWebhook(ctx context.Context, actorID, reason string, at time.Time) (bool, error) {
+	tag, err := tx.tx.Exec(ctx, `UPDATE webhook_subscriptions SET enabled = false, disabled_reason = $2, updated_at = $3
+		WHERE app_actor_id = $1 AND enabled`, actorID, reason, at)
+	if err != nil {
+		return false, fmt.Errorf("store: disable webhook: %w", err)
+	}
+	return tag.RowsAffected() == 1, nil
+}
+
+// RevokeOAuthGrantsOf revokes every grant that lets an agent or app act
+// for someone, with its refresh token. Their access tokens are the
+// actor's, which RevokeTokens revokes.
+func (tx *Tx) RevokeOAuthGrantsOf(ctx context.Context, actorID string, at time.Time) error {
+	if _, err := tx.tx.Exec(ctx, `UPDATE oauth_grants SET revoked_at = coalesce(revoked_at, $2), refresh_token_hash = NULL, refresh_expires_at = NULL
+		WHERE actor_id = $1`, actorID, at); err != nil {
+		return fmt.Errorf("store: revoke oauth grants: %w", err)
+	}
+	return nil
+}

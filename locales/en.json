@@ -41,6 +41,7 @@
   "app.already_installed": "This app is already installed.",
   "app.scope_not_requested": "You can only grant permissions the app asks for.",
   "app.tool_prefix_taken": "Another installed app already uses this app's tool prefix.",
+  "app.secret_key_missing": "This server can't install apps, because its secret key isn't set up.",
   "app.tool_prefix_changed": "This update changes the names of the app's tools, so it can't be applied.",
   "actor.not_found": "This person, agent or app doesn't exist or is disabled.",
   "member.already_member": "This person is already a member of the workspace.",
