@@ -73,6 +73,34 @@ Comments, attachments, links, custom field values, proposals and events about an
 
 Seeing an actor reveals only its id, kind, display name and status. Never the email address or other account details, which live in the control plane.
 
+## Reads
+
+Every read operation names the scopes it needs in its `x-meadowboard-scopes` extension in `openapi/v1.yaml`. The token needs at least one of them; without any, the operation answers `403 permission.scope_missing`. Sessions have all scopes. Scope is checked before visibility, so a token without the scope gets `403` even for something it could not see, and a token with it gets `<kind>.not_found` for what it can't see.
+
+| Scope | Reads |
+|---|---|
+| `projects:read` | projects with their statuses, labels and cycles |
+| `items:read` | items, search, timelines, proposals |
+| `comments:read` | comments |
+| `members:read` | agents and agent statistics |
+
+Proposals are readable with `items:read` alone, including a proposed comment's body, because the reviewer of a proposal needs the whole change. Comments already posted need `comments:read`.
+
+`GET /v1/me` needs no scope.
+
+The sync snapshot needs `projects:read` or `items:read`. Without `items:read` its `items`, `item_links`, `comments` and `attachments` lists are empty; without `comments:read`, `comments` is empty.
+
+The pull feed, the sync stream and webhooks need no particular scope. They leave out the events whose subject the token's scopes don't cover:
+
+| Subject | Needs |
+|---|---|
+| project, status, label, cycle | `projects:read` or `items:read` |
+| item, attachment, proposal | `items:read` |
+| comment | `items:read` and `comments:read` |
+| actor | `members:read`, and a principal who is not a guest |
+
+The visibility rules below apply on top of the scopes.
+
 ## Writes
 
 Mutations first check scopes (`permission.scope_missing`), then visibility (`<kind>.not_found`), then the rules on their own page (`permission.denied`). Guests can't write except to comment on items they can see, where the mutation allows it. Making an item restricted, or granting access to it, is limited to owners, admins and the viewers who already have explicit access.
