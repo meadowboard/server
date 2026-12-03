@@ -12,11 +12,6 @@ import (
 // server doesn't serve yet. Remove an entry in the change that implements
 // it; the test fails while a served operation is still listed here.
 var pendingOperations = []string{
-	"GET /apps",                         // app installation
-	"POST /apps",                        //
-	"DELETE /apps/{appId}",              //
-	"POST /apps/{appId}/webhook/secret", //
-	"POST /apps/{appId}/webhook/enable", //
 	"GET /auth/oidc/callback",           // human sign-in
 	"GET /auth/oidc/providers",          //
 	"GET /auth/oidc/{providerId}/start", //
@@ -24,8 +19,7 @@ var pendingOperations = []string{
 	"GET /imports/{importId}",           //
 	"POST /exports",                     //
 	"POST /imports",                     //
-	"GET /apps/{appId}",                 // app installation
-	"POST /apps/{appId}/update",         //
+	"POST /apps/{appId}/update",         // app updates
 }
 
 // TestAPI_ServesEveryOperation checks that every operation in the OpenAPI

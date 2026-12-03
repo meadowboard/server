@@ -36,9 +36,10 @@ var (
 type IsMember func(ctx context.Context, accountID string) (bool, error)
 
 // ClientCredentials runs the OAuth 2.1 client credentials grant for an
-// agent. The token acts on behalf of the agent's owner and carries the
-// requested scopes, or all granted scopes when none are requested. The
-// owner must be active and still a member of the workspace.
+// agent or an installed app. An agent's token acts on behalf of the
+// agent's owner, who must be active and still a member of the workspace;
+// an app's token acts for the app itself. The token carries the requested
+// scopes, or all granted scopes when none are requested.
 func ClientCredentials(ctx context.Context, db *store.DB, clock domain.Clock, ids domain.IDGenerator, isMember IsMember, clientID, secret string, scopes []string) (IssuedToken, error) {
 	if _, err := uuid.Parse(clientID); err != nil {
 		return IssuedToken{}, ErrInvalidClient
@@ -59,6 +60,9 @@ func ClientCredentials(ctx context.Context, db *store.DB, clock domain.Clock, id
 	}
 	if actor.Status != "active" {
 		return IssuedToken{}, ErrInvalidClient
+	}
+	if actor.Kind == "app" {
+		return appClientCredentials(ctx, db, clock, ids, actor.ID, client.ID, scopes)
 	}
 	if actor.Kind != "agent" {
 		return IssuedToken{}, ErrUnauthorizedClient
@@ -93,6 +97,32 @@ func ClientCredentials(ctx context.Context, db *store.DB, clock domain.Clock, id
 		ClientID:     client.ID,
 		Scopes:       slices.Compact(slices.Sorted(slices.Values(scopes))),
 		TTL:          AccessTokenTTL,
+	})
+}
+
+// appClientCredentials issues an installed app a token that acts for the
+// app itself, with at most its granted scopes (specs/auth.md).
+func appClientCredentials(ctx context.Context, db *store.DB, clock domain.Clock, ids domain.IDGenerator, appID, clientID string, scopes []string) (IssuedToken, error) {
+	granted, err := db.GrantedScopes(ctx, appID)
+	if errors.Is(err, store.ErrNotFound) {
+		return IssuedToken{}, ErrInvalidClient // uninstalled
+	}
+	if err != nil {
+		return IssuedToken{}, err
+	}
+	if len(scopes) == 0 {
+		scopes = granted
+	}
+	for _, s := range scopes {
+		if !slices.Contains(granted, s) {
+			return IssuedToken{}, ErrInvalidScope
+		}
+	}
+	return IssueToken(ctx, db, clock, ids, IssueTokenRequest{
+		ActorID:  appID,
+		ClientID: clientID,
+		Scopes:   slices.Compact(slices.Sorted(slices.Values(scopes))),
+		TTL:      AccessTokenTTL,
 	})
 }
 
