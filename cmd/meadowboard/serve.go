@@ -22,6 +22,7 @@ import (
 	"github.com/meadowboard/server/internal/store"
 	"github.com/meadowboard/server/internal/system"
 	"github.com/meadowboard/server/internal/tenancy"
+	"github.com/meadowboard/server/internal/webhooks"
 	"github.com/meadowboard/server/locales"
 )
 
@@ -37,6 +38,10 @@ const pushInterval = 5 * time.Second
 // invitationEmailInterval is how often the outbox is checked for
 // invitation emails to send.
 const invitationEmailInterval = 10 * time.Second
+
+// webhookInterval is how often the outbox is checked for webhooks to
+// deliver.
+const webhookInterval = 2 * time.Second
 
 // embedInterval is how often items are checked for embeddings to compute.
 const embedInterval = 30 * time.Second
@@ -144,6 +149,10 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 			Sender: &push.Sender{VAPID: cfg.VAPID, Now: system.Clock{}.Now}, Now: system.Clock{}.Now, Log: log}
 		go deliverer.Run(sweepCtx, pushInterval)
 	}
+
+	webhookDeliverer := &events.WebhookDeliverer{Routes: controlPlane, Pools: pools, Key: cfg.SecretKey, Sender: &webhooks.Sender{},
+		IDs: system.UUIDv7{}, Now: system.Clock{}.Now, Log: log}
+	go webhookDeliverer.Run(sweepCtx, webhookInterval)
 
 	embedder := &events.ItemEmbedder{Routes: controlPlane, Pools: pools, Key: cfg.SecretKey, Embedder: &models.Client{},
 		Now: system.Clock{}.Now, Log: log}

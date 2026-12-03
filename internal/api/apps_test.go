@@ -13,6 +13,7 @@ import (
 
 	"github.com/meadowboard/server/internal/appmanifest"
 	"github.com/meadowboard/server/internal/store"
+	"github.com/meadowboard/server/internal/webhooks"
 )
 
 // fakeManifests serves manifests from memory.
@@ -250,10 +251,10 @@ func TestApps_RotateTheSigningSecret(t *testing.T) {
 	if err != nil || app.PreviousSecretRef == nil {
 		t.Fatalf("app = %+v, %v", app, err)
 	}
-	if plain, err := env.api.opts.SecretKey.Open(*app.SigningSecretRef, SigningSecretPurpose(testWorkspaceID, files.AppID)); err != nil || plain != s.Secret {
+	if plain, err := env.api.opts.SecretKey.Open(*app.SigningSecretRef, webhooks.SecretPurpose(testWorkspaceID, files.AppID)); err != nil || plain != s.Secret {
 		t.Fatalf("stored secret = %q, %v", plain, err)
 	}
-	if plain, err := env.api.opts.SecretKey.Open(*app.PreviousSecretRef, SigningSecretPurpose(testWorkspaceID, files.AppID)); err != nil || plain != files.WebhookSecret.Secret {
+	if plain, err := env.api.opts.SecretKey.Open(*app.PreviousSecretRef, webhooks.SecretPurpose(testWorkspaceID, files.AppID)); err != nil || plain != files.WebhookSecret.Secret {
 		t.Fatalf("previous secret = %q, %v", plain, err)
 	}
 

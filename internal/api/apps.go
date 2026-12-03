@@ -2,8 +2,6 @@ package api
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -15,6 +13,7 @@ import (
 	"github.com/meadowboard/server/internal/auth"
 	"github.com/meadowboard/server/internal/spec"
 	"github.com/meadowboard/server/internal/store"
+	"github.com/meadowboard/server/internal/webhooks"
 	"github.com/meadowboard/server/internal/wire"
 )
 
@@ -24,25 +23,11 @@ type ManifestFetcher interface {
 	Fetch(ctx context.Context, url string) ([]byte, error)
 }
 
-// Signing secrets (specs/webhooks.md, Key rotation).
+// Signing secret rotation (specs/webhooks.md, Key rotation).
 const (
-	signingSecretPrefix      = "whsec_"
 	defaultPreviousSecretTTL = 86400
 	maxPreviousSecretTTL     = 604800
-	signingPurposePrefix     = "app-signing:"
 )
-
-// SigningSecretPurpose binds a sealed signing secret to its workspace and
-// app.
-func SigningSecretPurpose(workspaceID, appID string) string {
-	return signingPurposePrefix + workspaceID + ":" + appID
-}
-
-func newSigningSecret() string {
-	b := make([]byte, 32)
-	_, _ = rand.Read(b)
-	return signingSecretPrefix + base64.StdEncoding.EncodeToString(b)
-}
 
 type appWebhookJSON struct {
 	URL     string `json:"url"`
@@ -243,7 +228,7 @@ func (a *API) installApp(w http.ResponseWriter, r *http.Request) {
 
 	ws, _ := WorkspaceFrom(r.Context())
 	now := a.opts.Clock.Now()
-	signingSecret := newSigningSecret()
+	signingSecret := webhooks.NewSecret()
 	clientSecret, err := auth.NewSecret(auth.ClientSecretPrefix)
 	if err != nil {
 		a.internalError(w, r, "client secret", err)
@@ -292,7 +277,7 @@ func (a *API) installApp(w http.ResponseWriter, r *http.Request) {
 				return err
 			}
 		}
-		sealed := a.opts.SecretKey.Seal(signingSecret, SigningSecretPurpose(ws.ID, out.AppID))
+		sealed := a.opts.SecretKey.Seal(signingSecret, webhooks.SecretPurpose(ws.ID, out.AppID))
 		rec := store.AppRecord{ActorID: out.AppID, AppKey: m.ID, Manifest: m.Raw, ManifestURL: in.ManifestURL,
 			GrantedScopes: scopes, SigningSecretRef: &sealed}
 		if u := m.WebhookURL(); u != "" {
@@ -420,7 +405,7 @@ func (a *API) rotateWebhookSecret(w http.ResponseWriter, r *http.Request) {
 	}
 	ws, _ := WorkspaceFrom(r.Context())
 	now := a.opts.Clock.Now()
-	secret := newSigningSecret()
+	secret := webhooks.NewSecret()
 	out := webhookSecretJSON{Secret: secret}
 	err := ws.DB.InTx(r.Context(), func(tx *store.Tx) error {
 		app, err := tx.LockInstalledApp(r.Context(), id)
@@ -435,7 +420,7 @@ func (a *API) rotateWebhookSecret(w http.ResponseWriter, r *http.Request) {
 			exp := now.Add(time.Duration(ttl) * time.Second).UTC()
 			prevRef, prevExpires = app.SigningSecretRef, &exp
 		}
-		sealed := a.opts.SecretKey.Seal(secret, SigningSecretPurpose(ws.ID, id))
+		sealed := a.opts.SecretKey.Seal(secret, webhooks.SecretPurpose(ws.ID, id))
 		if err := tx.SetSigningSecrets(r.Context(), id, sealed, prevRef, prevExpires, now); err != nil {
 			return err
 		}
