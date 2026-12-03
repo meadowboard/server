@@ -142,6 +142,11 @@ func TestGetMemberRole(t *testing.T) {
 	if _, err := db.GetMemberLocale(ctx, ws, outsider); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("GetMemberLocale(outsider) error = %v, want ErrNotFound", err)
 	}
+	for email, want := range map[string]bool{"member@example.com": true, "MEMBER@Example.com": true, "outsider@example.com": false, "nobody@example.com": false} {
+		if got, err := db.IsMemberEmail(ctx, ws, email); err != nil || got != want {
+			t.Errorf("IsMemberEmail(%s) = %v, %v", email, got, err)
+		}
+	}
 }
 
 func TestApplyMemberChange(t *testing.T) {

@@ -81,6 +81,7 @@ func New(opts Options) *API {
 	a.HandleAuthenticated("GET /v1/proposals/{proposalId}", http.HandlerFunc(a.getProposal))
 	a.HandleAuthenticated("GET /v1/actors", http.HandlerFunc(a.listActors))
 	a.HandleAuthenticated("GET /v1/members", http.HandlerFunc(a.listMembers))
+	a.HandleAuthenticated("GET /v1/invitations", http.HandlerFunc(a.listInvitations))
 	a.HandleAuthenticated("GET /v1/notifications", http.HandlerFunc(a.listNotifications))
 	a.HandleAuthenticated("GET /v1/notifications/unread-count", http.HandlerFunc(a.getUnreadNotificationCount))
 	a.HandleAuthenticated("GET /v1/notifications/preferences", http.HandlerFunc(a.getNotificationPreferences))

@@ -32,7 +32,6 @@ var pendingOperations = []string{
 	"POST /auth/sign-out",                      //
 	"POST /me/passkeys",                        //
 	"POST /me/passkeys/options",                //
-	"GET /invitations",                         // members and invitations
 	"GET /exports/{exportId}",                  // export and import
 	"GET /imports/{importId}",                  //
 	"POST /exports",                            //

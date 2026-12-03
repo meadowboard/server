@@ -17,6 +17,7 @@ import (
 type MemberDirectory interface {
 	events.MemberDirectory
 	CountWorkspaceOwners(ctx context.Context, workspaceID string) (int, error)
+	IsMemberEmail(ctx context.Context, workspaceID, email string) (bool, error)
 }
 
 var errNoMemberDirectory = Reject(http.StatusNotImplemented, "mutation.not_implemented")
