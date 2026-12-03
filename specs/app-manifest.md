@@ -15,6 +15,7 @@ Status: draft for maintainer review. The schema is `AppManifest` in `specs/opena
   "scopes": ["items:read", "attachments:write"],
   "events": ["item.created", "item.updated"],
   "webhook": { "url": "/hooks/meadowboard" },
+  "mcp_tool_prefix": "files",
   "mcp_tools": [
     { "name": "search_files", "description_key": "tools.search.desc", "input_schema": { "type": "object" }, "endpoint": "/mcp/search_files" }
   ],
@@ -36,7 +37,7 @@ Status: draft for maintainer review. The schema is `AppManifest` in `specs/opena
 - **Declarative UI** endpoints return a JSON tree from the Meadowboard component set (card, field, text, list, button, link, badge, divider). The host renders it, validates it against the schema, and drops anything unknown.
 - **Iframe UI** runs with `sandbox="allow-scripts allow-forms allow-popups"` and talks only through the postMessage bridge (`@meadowboard/app-bridge`). The bridge enforces origin and scopes and exposes theme tokens and locale.
 - **Attachment source:** the picker returns `{ url, name, mime_type, preview_url? }`. The core stores the link only.
-- **MCP tools** are proxied by the core MCP server under `<app-id>.<tool>`. Calls are attributed to the agent, then the app.
+- **MCP tools** are proxied by the core MCP server under `<mcp_tool_prefix>__<name>`, for example `files__search_files`. Model APIs accept only letters, digits, `_` and `-` in tool names and limit their length, so the reverse-DNS app id can't be part of the name. The prefix is 2–16 lower-case letters or digits, and a tool name is at most 45 characters, so a full name stays within 64 characters. A manifest with `mcp_tools` must declare `mcp_tool_prefix`. The prefix is unique among the apps installed in a workspace: installing an app whose prefix another installed app already uses is refused, and an app update may not change its prefix. Calls are attributed to the agent, then the app.
 - **Custom fields** are namespaced by app id. Values appear on `Item.custom_fields` by app id and key and are changed with [`setCustomFieldValue`](mutations/setCustomFieldValue.md). An app may change only its own fields. Uninstalling an app keeps the values read-only. A manifest update that removes a field or changes its type keeps old values readable, and they can only be cleared.
 - **Localisation:** every user-visible key resolves through the app's own catalogue, served at `base_url/locales/<locale>.json`.
 - Manifests are versioned. A newer `manifest_version` that the host doesn't know is rejected with a clear error.
