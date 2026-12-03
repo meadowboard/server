@@ -83,7 +83,7 @@ Invalid arguments are also a tool result with `isError: true` and `reason_key` `
 
 ## Which tools a caller sees
 
-`tools/list` shows only the tools the caller could use:
+`tools/list` shows only the tools the caller could use. The MCP server reads the caller's scopes, role and autonomy level from `GET /v1/me`:
 
 - Every read tool. The operation itself returns only what the caller may see.
 - A mutation tool when the token has its scopes from `x-meadowboard-mutation.scopes`, or `items:propose` for a proposable mutation. An agent below the autonomy level for a non-proposable mutation does not see it.

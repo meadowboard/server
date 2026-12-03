@@ -2097,6 +2097,51 @@ func (e LinkItemsMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for MeAutonomyLevel.
+const (
+	MeAutonomyLevelAuto        MeAutonomyLevel = "auto"
+	MeAutonomyLevelAutoLowRisk MeAutonomyLevel = "auto_low_risk"
+	MeAutonomyLevelPropose     MeAutonomyLevel = "propose"
+)
+
+// Valid indicates whether the value is a known member of the MeAutonomyLevel enum.
+func (e MeAutonomyLevel) Valid() bool {
+	switch e {
+	case MeAutonomyLevelAuto:
+		return true
+	case MeAutonomyLevelAutoLowRisk:
+		return true
+	case MeAutonomyLevelPropose:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MeRole.
+const (
+	MeRoleAdmin  MeRole = "admin"
+	MeRoleGuest  MeRole = "guest"
+	MeRoleMember MeRole = "member"
+	MeRoleOwner  MeRole = "owner"
+)
+
+// Valid indicates whether the value is a known member of the MeRole enum.
+func (e MeRole) Valid() bool {
+	switch e {
+	case MeRoleAdmin:
+		return true
+	case MeRoleGuest:
+		return true
+	case MeRoleMember:
+		return true
+	case MeRoleOwner:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MemberAddedPayloadRole.
 const (
 	MemberAddedPayloadRoleAdmin  MemberAddedPayloadRole = "admin"
@@ -5556,10 +5601,24 @@ type LinkItemsMutationVersion int
 
 // Me defines model for Me.
 type Me struct {
-	Actor      Actor    `json:"actor"`
-	OnBehalfOf *Actor   `json:"on_behalf_of,omitempty"`
-	Scopes     []string `json:"scopes"`
+	Actor Actor `json:"actor"`
+
+	// AutonomyLevel The agent's autonomy level. Present only when the actor is an agent.
+	AutonomyLevel *MeAutonomyLevel `json:"autonomy_level,omitempty"`
+	OnBehalfOf    *Actor           `json:"on_behalf_of,omitempty"`
+
+	// Role The workspace role the request acts with (specs/permissions.md, The caller)
+	Role MeRole `json:"role"`
+
+	// Scopes The scopes the request may use. A session has every scope.
+	Scopes []OAuthScope `json:"scopes"`
 }
+
+// MeAutonomyLevel The agent's autonomy level. Present only when the actor is an agent.
+type MeAutonomyLevel string
+
+// MeRole The workspace role the request acts with (specs/permissions.md, The caller)
+type MeRole string
 
 // MemberAddedPayload Payload of `member.added`.
 type MemberAddedPayload struct {
@@ -10025,7 +10084,9 @@ type ClientInterface interface {
 	// GetMe Get the current actor
 	//
 	// The actor the request's credentials belong to, the actor it acts on
-	// behalf of (omitted when it acts for itself) and the scopes it was granted.
+	// behalf of (omitted when it acts for itself), the scopes it may use, its
+	// workspace role and, for an agent, its autonomy level. Needs no scope,
+	// so a client or the MCP server can decide what to offer from it.
 	//
 	// Corresponds with GET /me (the `GetMe` operationId).
 	GetMe(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -10702,7 +10763,9 @@ func (c *Client) GetItemTimeline(ctx context.Context, itemId ItemId, params *Get
 // GetMe Get the current actor
 //
 // The actor the request's credentials belong to, the actor it acts on
-// behalf of (omitted when it acts for itself) and the scopes it was granted.
+// behalf of (omitted when it acts for itself), the scopes it may use, its
+// workspace role and, for an agent, its autonomy level. Needs no scope,
+// so a client or the MCP server can decide what to offer from it.
 //
 // Corresponds with GET /me (the `GetMe` operationId).
 func (c *Client) GetMe(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -13349,7 +13412,9 @@ type ClientWithResponsesInterface interface {
 	// GetMeWithResponse Get the current actor
 	//
 	// The actor the request's credentials belong to, the actor it acts on
-	// behalf of (omitted when it acts for itself) and the scopes it was granted.
+	// behalf of (omitted when it acts for itself), the scopes it may use, its
+	// workspace role and, for an agent, its autonomy level. Needs no scope,
+	// so a client or the MCP server can decide what to offer from it.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -16017,7 +16082,9 @@ func (c *ClientWithResponses) GetItemTimelineWithResponse(ctx context.Context, i
 // GetMeWithResponse Get the current actor
 //
 // The actor the request's credentials belong to, the actor it acts on
-// behalf of (omitted when it acts for itself) and the scopes it was granted.
+// behalf of (omitted when it acts for itself), the scopes it may use, its
+// workspace role and, for an agent, its autonomy level. Needs no scope,
+// so a client or the MCP server can decide what to offer from it.
 //
 // Returns a wrapper object for the known response body format(s).
 //
