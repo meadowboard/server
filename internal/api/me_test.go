@@ -30,6 +30,10 @@ type dbPools struct{ db *store.DB }
 
 func (p dbPools) Get(context.Context, string, string) (*store.DB, error) { return p.db, nil }
 
+// testWorkspaceID is the id of the test workspace. Workspace ids are
+// UUIDs, and events carry them.
+const testWorkspaceID = "0193a5e0-0000-7000-8000-0000000000c1"
+
 // testEnv is an API backed by a real, migrated workspace database with one
 // human and one agent.
 type testEnv struct {
@@ -65,7 +69,7 @@ func newTestEnv(t *testing.T) *testEnv {
 		Messages: echoMessages{},
 		Routing:  WorkspaceRouting{DefaultSlug: "acme"},
 		Directory: fakeDirectory{
-			"acme":                     {WorkspaceRoute: store.WorkspaceRoute{ID: "id-acme", Slug: "acme"}, Status: "active"},
+			"acme":                     {WorkspaceRoute: store.WorkspaceRoute{ID: testWorkspaceID, Slug: "acme"}, Status: "active"},
 			"role:" + testHumanAccount: {Status: "member"},
 		},
 		Pools: dbPools{db: db},
