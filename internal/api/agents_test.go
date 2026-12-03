@@ -175,3 +175,19 @@ func TestAgents_DisableRevokesCredentialsAndProposals(t *testing.T) {
 		t.Fatalf("old token after enable = %d", rec.Code)
 	}
 }
+
+// An admin's grant of auto or confidential:read covers the scopes the admin
+// chose; a member-owner may narrow them but not widen them.
+func TestAgents_MemberCannotWidenAnAdminGrant(t *testing.T) {
+	env := newProposalsEnv(t)
+	wantApplied(t, env.asSession(t, reviewerID, "admin", "updateAgent", map[string]any{"agent_id": testAgentID,
+		"fields": map[string]any{"autonomy_level": "auto", "granted_scopes": []string{"items:read", "comments:write"}}}))
+	wantRejected(t, env.asSession(t, testHumanID, "member", "updateAgent", map[string]any{"agent_id": testAgentID,
+		"fields": map[string]any{"granted_scopes": []string{"items:read", "comments:write", "items:write"}}}), "agent.grant_not_allowed")
+	wantApplied(t, env.asSession(t, testHumanID, "member", "updateAgent", map[string]any{"agent_id": testAgentID,
+		"fields": map[string]any{"granted_scopes": []string{"items:read"}}}))
+	wantApplied(t, env.asSession(t, testHumanID, "member", "updateAgent", map[string]any{"agent_id": testAgentID,
+		"fields": map[string]any{"autonomy_level": "propose"}}))
+	wantApplied(t, env.asSession(t, testHumanID, "member", "updateAgent", map[string]any{"agent_id": testAgentID,
+		"fields": map[string]any{"granted_scopes": []string{"items:read", "items:write"}}}))
+}

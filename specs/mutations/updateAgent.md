@@ -32,13 +32,13 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 | `agent.not_found` | The agent does not exist. |
 | `agent.not_allowed` | The caller is neither the agent's owner nor an admin. |
 | `agent.owner_not_human` | The new owner is not an active human member. |
-| `agent.grant_not_allowed` | A member tried to set autonomy `auto`, grant `confidential:read`, or hand the agent to another owner. |
+| `agent.grant_not_allowed` | A member tried to set autonomy `auto`, grant `confidential:read`, hand the agent to another owner, or add a scope to an agent that has autonomy `auto` or `confidential:read`. |
 
 ## Effects
 
 Events: `agent.updated`, `token.revoked`.
 
-The agent's owner or an admin may update it, with the same limits as `createAgent`. Removing a scope revokes every token of the agent that carries it, and changing the owner revokes every token of the agent, because tokens act on the owner's behalf (`token.revoked` for each). The agent gets a new token from the token endpoint.
+The agent's owner or an admin may update it, with the same limits as `createAgent`. An admin's grant of `auto` or `confidential:read` covers the scopes the admin chose: a member may remove scopes from such an agent or lower its autonomy, but may add a scope only once the agent has neither. Removing a scope revokes every token of the agent that carries it, and changing the owner revokes every token of the agent, because tokens act on the owner's behalf (`token.revoked` for each). The agent gets a new token from the token endpoint.
 
 ## Concurrency
 
