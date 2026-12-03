@@ -3044,13 +3044,13 @@ func (e SyncServerMessage3Type) Valid() bool {
 
 // Defines values for SyncServerMessage4Type.
 const (
-	Pong SyncServerMessage4Type = "pong"
+	Position SyncServerMessage4Type = "position"
 )
 
 // Valid indicates whether the value is a known member of the SyncServerMessage4Type enum.
 func (e SyncServerMessage4Type) Valid() bool {
 	switch e {
-	case Pong:
+	case Position:
 		return true
 	default:
 		return false
@@ -3059,11 +3059,26 @@ func (e SyncServerMessage4Type) Valid() bool {
 
 // Defines values for SyncServerMessage5Type.
 const (
-	Error SyncServerMessage5Type = "error"
+	Pong SyncServerMessage5Type = "pong"
 )
 
 // Valid indicates whether the value is a known member of the SyncServerMessage5Type enum.
 func (e SyncServerMessage5Type) Valid() bool {
+	switch e {
+	case Pong:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SyncServerMessage6Type.
+const (
+	Error SyncServerMessage6Type = "error"
+)
+
+// Valid indicates whether the value is a known member of the SyncServerMessage6Type enum.
+func (e SyncServerMessage6Type) Valid() bool {
 	switch e {
 	case Error:
 		return true
@@ -6345,8 +6360,9 @@ type SyncServerMessage3Type string
 
 // SyncServerMessage4 defines model for SyncServerMessage.4.
 type SyncServerMessage4 struct {
-	Nonce string                 `json:"nonce"`
-	Type  SyncServerMessage4Type `json:"type"`
+	// Seq Every event up to seq that this connection carries has been sent
+	Seq  int64                  `json:"seq"`
+	Type SyncServerMessage4Type `json:"type"`
 }
 
 // SyncServerMessage4Type defines model for SyncServerMessage.4.Type.
@@ -6354,13 +6370,22 @@ type SyncServerMessage4Type string
 
 // SyncServerMessage5 defines model for SyncServerMessage.5.
 type SyncServerMessage5 struct {
-	Detail    *string                `json:"detail,omitempty"`
-	ReasonKey string                 `json:"reason_key"`
-	Type      SyncServerMessage5Type `json:"type"`
+	Nonce string                 `json:"nonce"`
+	Type  SyncServerMessage5Type `json:"type"`
 }
 
 // SyncServerMessage5Type defines model for SyncServerMessage.5.Type.
 type SyncServerMessage5Type string
+
+// SyncServerMessage6 defines model for SyncServerMessage.6.
+type SyncServerMessage6 struct {
+	Detail    *string                `json:"detail,omitempty"`
+	ReasonKey string                 `json:"reason_key"`
+	Type      SyncServerMessage6Type `json:"type"`
+}
+
+// SyncServerMessage6Type defines model for SyncServerMessage.6.Type.
+type SyncServerMessage6Type string
 
 // TokenIssuedPayload Payload of `token.issued`. Never contains the token. Visible to admins only.
 type TokenIssuedPayload struct {
@@ -7022,6 +7047,9 @@ type FindSimilarItemsJSONBody struct {
 type SyncEventsParams struct {
 	After int64 `form:"after" json:"after"`
 	Limit *int  `form:"limit,omitempty" json:"limit,omitempty"`
+
+	// Scope Project ids; only events that matter for these projects, as on the sync stream (specs/sync/stream.md). Omit for every event the caller may see.
+	Scope *[]openapi_types.UUID `form:"scope,omitempty" json:"scope,omitempty"`
 }
 
 // SyncSnapshotParams defines parameters for SyncSnapshot.
@@ -9679,6 +9707,32 @@ func (t *SyncServerMessage) MergeSyncServerMessage5(v SyncServerMessage5) error 
 	return err
 }
 
+// AsSyncServerMessage6 returns the union data inside the SyncServerMessage as a SyncServerMessage6
+func (t SyncServerMessage) AsSyncServerMessage6() (SyncServerMessage6, error) {
+	var body SyncServerMessage6
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSyncServerMessage6 overwrites any union data inside the SyncServerMessage as the provided SyncServerMessage6
+func (t *SyncServerMessage) FromSyncServerMessage6(v SyncServerMessage6) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSyncServerMessage6 performs a merge with any union data inside the SyncServerMessage, using the provided SyncServerMessage6
+func (t *SyncServerMessage) MergeSyncServerMessage6(v SyncServerMessage6) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 func (t SyncServerMessage) MarshalJSON() ([]byte, error) {
 	b, err := t.union.MarshalJSON()
 	return b, err
@@ -10152,6 +10206,8 @@ type ClientInterface interface {
 	SyncEvents(ctx context.Context, params *SyncEventsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// SyncSnapshot Get a sync snapshot for the given scopes
+	//
+	// Project ids that do not exist or that the caller may not see are left out without an error, as on the sync stream. Items need items:read and comments comments:read; without them those lists are empty.
 	//
 	// Corresponds with GET /sync/snapshot (the `SyncSnapshot` operationId).
 	SyncSnapshot(ctx context.Context, params *SyncSnapshotParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -11015,6 +11071,8 @@ func (c *Client) SyncEvents(ctx context.Context, params *SyncEventsParams, reqEd
 }
 
 // SyncSnapshot Get a sync snapshot for the given scopes
+//
+// Project ids that do not exist or that the caller may not see are left out without an error, as on the sync stream. Items need items:read and comments comments:read; without them those lists are empty.
 //
 // Corresponds with GET /sync/snapshot (the `SyncSnapshot` operationId).
 func (c *Client) SyncSnapshot(ctx context.Context, params *SyncSnapshotParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -12863,6 +12921,18 @@ func NewSyncEventsRequest(server string, params *SyncEventsParams) (*http.Reques
 
 		}
 
+		if params.Scope != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", false, "scope", *params.Scope, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if encoded := queryValues.Encode(); encoded != "" {
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
@@ -13482,6 +13552,8 @@ type ClientWithResponsesInterface interface {
 	SyncEventsWithResponse(ctx context.Context, params *SyncEventsParams, reqEditors ...RequestEditorFn) (*SyncEventsResponse, error)
 
 	// SyncSnapshotWithResponse Get a sync snapshot for the given scopes
+	//
+	// Project ids that do not exist or that the caller may not see are left out without an error, as on the sync stream. Items need items:read and comments comments:read; without them those lists are empty.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -15441,11 +15513,25 @@ type SyncSnapshotResponse struct {
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *Snapshot
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
 func (r SyncSnapshotResponse) GetJSON200() *Snapshot {
 	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r SyncSnapshotResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r SyncSnapshotResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
 }
 
 // GetBody returns the raw response body bytes
@@ -16246,6 +16332,8 @@ func (c *ClientWithResponses) SyncEventsWithResponse(ctx context.Context, params
 }
 
 // SyncSnapshotWithResponse Get a sync snapshot for the given scopes
+//
+// Project ids that do not exist or that the caller may not see are left out without an error, as on the sync stream. Items need items:read and comments comments:read; without them those lists are empty.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -17683,6 +17771,20 @@ func ParseSyncSnapshotResponse(rsp *http.Response) (*SyncSnapshotResponse, error
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
 
 	}
 

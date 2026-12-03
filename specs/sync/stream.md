@@ -15,7 +15,23 @@ Sec-WebSocket-Protocol: meadowboard.sync.v1
 - Authentication is the session cookie (browsers) or `Authorization: Bearer` (other clients). Tokens never go in the URL.
 - The server accepts only the `meadowboard.sync.v1` subprotocol. A future incompatible protocol gets a new name, and the server offers both during a deprecation window.
 
-If the upgrade is refused, the HTTP status says why: `401` without valid credentials, `403` when the caller may not see a project in `scope`, `410` when `after` is older than the retained log (the client re-bootstraps).
+## What a connection carries
+
+A connection carries the events the caller may see (`specs/permissions.md`) that matter for its `scope`:
+
+- **Inside the scope:** events whose subject belongs to a project in `scope`: the project itself, its statuses, labels, cycles and items, and the items' comments, attachments, links and proposals.
+- **Moves:** an item event goes to the connection when the item's project before or after the event is in `scope`. When an item moves out of the scope, the client deletes it from confirmed state with its comments, attachments and links. When an item moves into the scope from a project outside it, the client doesn't have the item's comments and attachments, so it loads a new snapshot for its scope, keeps its queue, and continues from the snapshot's `seq`.
+- **Projects outside the scope:** `project.*` events about visible projects that are not in `scope`, such as `project.created` or `project.member_added` for the caller. The client does not add them to confirmed state. It uses them to refresh its list of projects (`GET /v1/projects`) and may then load a snapshot with a wider scope.
+- **Workspace-wide events:** events without a project (`actor.*`, `agent.*`, `app.*` and the like) that the caller may see. They are refresh hints, as described in `specs/mutations-and-sync.md`.
+- `access.revoked` for this caller, whatever its subject.
+
+The pull feed (`GET /v1/sync/events`) takes the same optional `scope` parameter with the same meaning. Without `scope` it returns every event the caller may see, which is what apps and agents use.
+
+Because a connection skips events outside its scope, the seq of the last event a client applied can stay behind the server's position. The `position` message tells the client how far the connection has got (see below), and the feed's `next_after` does the same for the pull feed.
+
+Project ids in `scope` that don't exist or that the caller may not see are ignored, exactly as the snapshot ignores them, so neither reveals whether a project exists. A client learns that it lost a project from `access.revoked`, or from the project missing in its next snapshot. At most 100 project ids are allowed.
+
+If the upgrade is refused, the HTTP status says why: `400` for a malformed `after` or `scope` or more than 100 projects, `401` without valid credentials, `403` (`permission.scope_missing`) when the token has neither `projects:read` nor `items:read`, as for the snapshot, `410` when `after` is older than the retained log (the client re-bootstraps).
 
 ## Messages
 
@@ -29,6 +45,7 @@ Every message is one JSON text frame with a `type`. Unknown message types are ig
 | `event` | `event` | One `Event`, in increasing `seq` order, filtered to what the caller may see. Includes `access.revoked` for this caller, derived as described in `specs/events.md`. Several `access.revoked` can share one `seq` and arrive together. |
 | `result` | `client_mutation_id`, `result` | The `MutationResult` of a mutation the client sent. |
 | `presence` | `presence` | Another viewer's presence on an item (see below). |
+| `position` | `seq` | The connection has sent every event up to `seq` that it carries. The client sets its cursor to `seq` if that is higher, then applies the Confirm rule. |
 | `pong` | `nonce` | Answer to `ping`. |
 | `error` | `reason_key`, `detail` | A fatal problem; the server closes the connection right after with the matching close code. |
 
@@ -37,6 +54,7 @@ Ordering guarantees:
 - Events are delivered in `seq` order, without gaps in what the caller may see.
 - A `result` is sent only after every event the mutation produced has been sent on this connection. A client that applies messages in order therefore confirms a mutation by its event or, for a no-op or a mutation whose only events are about proposals, by its result without waiting.
 - Results arrive in the order the mutations were received.
+- Right after each `result` with a `seq`, the server sends `position` with at least that `seq`, so a mutation whose events this connection doesn't carry (for example a move to a project outside the scope) is still confirmed. The server also sends `position` when it has skipped events and nothing else was sent for 5 seconds, so the cursor a client reconnects with stays recent.
 
 ### Client to server
 
@@ -67,7 +85,6 @@ Presence shows who is looking at or editing an item. It is ephemeral: never stor
 | `1012` | service restart | reconnects with backoff. |
 | `4000` | `cursor_too_old` | loads a new snapshot, then reconnects. |
 | `4001` | `unauthorized` | stops and asks the user to sign in again. |
-| `4003` | `scope_forbidden` | drops the projects it may no longer see, loads a snapshot for the rest, then reconnects. |
 | `4008` | `rate_limited` | reconnects after at least 60 seconds. |
 | `4009` | `protocol_error` | reports a bug; it sent a malformed message. |
 
