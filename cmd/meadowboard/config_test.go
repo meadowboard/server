@@ -153,3 +153,39 @@ func TestLoadConfig_Mail(t *testing.T) {
 		}
 	}
 }
+
+func TestLoadConfig_PublicURLAndWorkspaceURL(t *testing.T) {
+	env := func(set map[string]string) func(string) string {
+		return func(k string) string {
+			if k == "MB_CONTROL_PLANE_URL" {
+				return "postgres://cp"
+			}
+			return set[k]
+		}
+	}
+	cfg, err := loadConfig(env(map[string]string{"MB_PUBLIC_URL": "https://tracker.example.org/", "MB_DEFAULT_WORKSPACE": "acme"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if u := cfg.workspaceURL("acme"); u == nil || u.String() != "https://tracker.example.org/" {
+		t.Fatalf("default workspace URL = %v", u)
+	}
+	if u := cfg.workspaceURL("other"); u != nil {
+		t.Fatalf("another workspace's URL = %v", u)
+	}
+	cfg, err = loadConfig(env(map[string]string{"MB_BASE_DOMAIN": "example.com"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if u := cfg.workspaceURL("acme"); u == nil || u.String() != "https://acme.example.com/" {
+		t.Fatalf("workspace URL = %v", u)
+	}
+	if cfg, err := loadConfig(env(nil)); err != nil || cfg.PublicURL != nil || cfg.workspaceURL("acme") != nil {
+		t.Fatalf("defaults = %+v, %v", cfg, err)
+	}
+	for _, bad := range []string{"tracker.example.org", "ftp://tracker.example.org", "https://user:pw@tracker.example.org", "https://tracker.example.org/?a=b"} {
+		if _, err := loadConfig(env(map[string]string{"MB_PUBLIC_URL": bad})); err == nil {
+			t.Errorf("MB_PUBLIC_URL=%s accepted", bad)
+		}
+	}
+}

@@ -32,6 +32,10 @@ const sweepInterval = time.Hour
 // pushInterval is how often the outbox is checked for pushes to send.
 const pushInterval = 5 * time.Second
 
+// invitationEmailInterval is how often the outbox is checked for
+// invitation emails to send.
+const invitationEmailInterval = 10 * time.Second
+
 // memberChangeInterval is how often membership changes that were
 // committed but not applied to the control plane are retried.
 const memberChangeInterval = 30 * time.Second
@@ -91,6 +95,9 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 		Mailer:         mailer,
 		EmailText:      catalog,
 		ModelProviders: cfg.ModelProviders,
+		// Invitations are emailed only when there is a mail server and
+		// the workspaces' URLs are known for the link.
+		InvitationEmails: mailer != nil && (cfg.BaseDomain != "" || cfg.PublicURL != nil),
 	})
 	mux.Handle("/v1/", publicAPI)
 	mux.Handle("/oauth/", publicAPI)
@@ -129,6 +136,12 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 		deliverer := &events.PushDeliverer{Routes: controlPlane, Pools: pools, Members: controlPlane, Messages: catalog,
 			Sender: &push.Sender{VAPID: cfg.VAPID, Now: system.Clock{}.Now}, Now: system.Clock{}.Now, Log: log}
 		go deliverer.Run(sweepCtx, pushInterval)
+	}
+
+	if mailer != nil {
+		invitations := &events.InvitationMailer{Routes: controlPlane, Pools: pools, Members: controlPlane, Text: catalog,
+			Mailer: mailer, WorkspaceURL: cfg.workspaceURL, Now: system.Clock{}.Now, Log: log}
+		go invitations.Run(sweepCtx, invitationEmailInterval)
 	}
 
 	errc := make(chan error, 1)
