@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bytes"
 	"log/slog"
 	"net/http"
 	"net/netip"
@@ -33,6 +34,10 @@ type API struct {
 	opts   Options
 	mux    *http.ServeMux
 	limits *rateLimiter
+
+	// observe, when set, sees every response the API writes. Tests use it
+	// to check responses against the OpenAPI document.
+	observe func(r *http.Request, status int, header http.Header, body []byte)
 }
 
 // New returns the API with no endpoints registered yet. Endpoints are
@@ -77,7 +82,34 @@ func (a *API) Handle(pattern string, h http.Handler) {
 // ServeHTTP serves the API.
 func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h := withWorkspace(a.mux, a.opts.Routing, a.opts.Directory, a.opts.Pools, a.opts.Messages, a.opts.Log)
+	if a.observe != nil && r.Header.Get("Upgrade") == "" {
+		c := &capture{ResponseWriter: w, status: http.StatusOK}
+		recoverAsProblem(h, a.opts.Messages, a.opts.Log).ServeHTTP(c, r)
+		a.observe(r, c.status, w.Header(), c.body.Bytes())
+		return
+	}
 	recoverAsProblem(h, a.opts.Messages, a.opts.Log).ServeHTTP(w, r)
+}
+
+// capture records a response while writing it.
+type capture struct {
+	http.ResponseWriter
+	status      int
+	wroteHeader bool
+	body        bytes.Buffer
+}
+
+func (c *capture) WriteHeader(status int) {
+	if !c.wroteHeader {
+		c.status, c.wroteHeader = status, true
+	}
+	c.ResponseWriter.WriteHeader(status)
+}
+
+func (c *capture) Write(b []byte) (int, error) {
+	c.wroteHeader = true
+	c.body.Write(b)
+	return c.ResponseWriter.Write(b)
 }
 
 func recoverAsProblem(next http.Handler, msgs Messages, log *slog.Logger) http.Handler {
