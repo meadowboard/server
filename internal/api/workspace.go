@@ -32,6 +32,7 @@ func WorkspaceFrom(ctx context.Context) (Workspace, bool) {
 type WorkspaceDirectory interface {
 	GetWorkspaceBySlug(ctx context.Context, slug string) (store.WorkspaceBySlug, error)
 	GetMemberRole(ctx context.Context, workspaceID, accountID string) (string, error)
+	ListWorkspaceMembers(ctx context.Context, workspaceID, role string, after *store.MemberCursor, limit int) ([]store.WorkspaceMember, error)
 }
 
 // WorkspacePools opens workspace databases. *tenancy.Pools implements it.
