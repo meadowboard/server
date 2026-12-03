@@ -11,6 +11,8 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+
+	"github.com/meadowboard/server/internal/push"
 )
 
 // version is set at build time with -ldflags "-X main.version=...".
@@ -25,6 +27,7 @@ commands:
             see specs/operations.md)
   migrate   migrate the control-plane and every workspace database,
             then exit; fails if any of them failed
+  vapid-key print a new VAPID private key for MB_VAPID_PRIVATE_KEY
   version   print the version and exit
 `
 
@@ -45,6 +48,14 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return runMigrate(stderr)
 	case "version":
 		_, _ = fmt.Fprintf(stdout, "meadowboard %s\n", version)
+		return 0
+	case "vapid-key":
+		key, err := push.NewPrivateKey()
+		if err != nil {
+			_, _ = fmt.Fprintf(stderr, "generate a key: %v\n", err)
+			return 1
+		}
+		_, _ = fmt.Fprintln(stdout, key)
 		return 0
 	default:
 		_, _ = fmt.Fprintf(stderr, "unknown command %q\n\n%s", args[0], usage)

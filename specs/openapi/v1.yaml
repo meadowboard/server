@@ -678,6 +678,7 @@ paths:
       tags: [notifications]
       responses:
         '200': { description: The key, content: { application/json: { schema: { type: object, required: [key], properties: { key: { type: string, description: 'Uncompressed P-256 public key, base64url without padding, as PushManager.subscribe expects for applicationServerKey' } } } } } }
+        '404': { $ref: '#/components/responses/Problem' }
   /push-subscriptions:
     post:
       operationId: createPushSubscription
@@ -709,14 +710,18 @@ paths:
                         auth: { type: string, maxLength: 100 }
                 device_label: { type: string, maxLength: 100, description: 'Shown in the person''s device list, e.g. a browser and OS name' }
       responses:
-        '201': { description: Registered, content: { application/json: { schema: { $ref: '#/components/schemas/PushSubscription' } } } }
+        '201': { description: 'Registered, or registered again with the id it already had', content: { application/json: { schema: { $ref: '#/components/schemas/PushSubscription' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
         '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
     get:
       operationId: listPushSubscriptions
       summary: List the caller's registered devices
       tags: [notifications]
       responses:
         '200': { description: Devices, content: { application/json: { schema: { type: object, required: [subscriptions], properties: { subscriptions: { type: array, items: { $ref: '#/components/schemas/PushSubscription' } } } } } } }
+        '403': { $ref: '#/components/responses/Problem' }
   /push-subscriptions/{subscriptionId}:
     delete:
       operationId: deletePushSubscription
@@ -725,6 +730,7 @@ paths:
       parameters: [ { name: subscriptionId, in: path, required: true, schema: { type: string, format: uuid } } ]
       responses:
         '204': { description: Removed }
+        '403': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
   /oauth/requests/{requestId}:
     get:

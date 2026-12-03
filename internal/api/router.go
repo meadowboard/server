@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/meadowboard/server/internal/domain"
+	"github.com/meadowboard/server/internal/push"
 )
 
 // Options are the dependencies of the public API.
@@ -29,6 +30,9 @@ type Options struct {
 	ReplayWindow time.Duration
 	// Metrics, when set, records mutations and rate limiting.
 	Metrics *Metrics
+	// VAPID is the deployment's Web Push key; nil when push is not
+	// configured (MB_VAPID_PRIVATE_KEY).
+	VAPID *push.VAPID
 }
 
 // API is the public HTTP API: /v1 and the OAuth endpoints under /oauth.
@@ -71,6 +75,10 @@ func New(opts Options) *API {
 	a.HandleAuthenticated("GET /v1/notifications", http.HandlerFunc(a.listNotifications))
 	a.HandleAuthenticated("GET /v1/notifications/unread-count", http.HandlerFunc(a.getUnreadNotificationCount))
 	a.HandleAuthenticated("GET /v1/notifications/preferences", http.HandlerFunc(a.getNotificationPreferences))
+	a.HandleAuthenticated("GET /v1/push/vapid-public-key", http.HandlerFunc(a.getVapidPublicKey))
+	a.HandleAuthenticated("GET /v1/push-subscriptions", http.HandlerFunc(a.listPushSubscriptions))
+	a.HandleAuthenticated("POST /v1/push-subscriptions", http.HandlerFunc(a.createPushSubscription))
+	a.HandleAuthenticated("DELETE /v1/push-subscriptions/{subscriptionId}", http.HandlerFunc(a.deletePushSubscription))
 	a.HandleAuthenticated("GET /v1/agents", http.HandlerFunc(a.listAgents))
 	a.HandleAuthenticated("GET /v1/agents/{agentId}", http.HandlerFunc(a.getAgent))
 	a.HandleAuthenticated("GET /v1/agents/{agentId}/stats", http.HandlerFunc(a.getAgentStats))

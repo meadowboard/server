@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"strings"
 	"testing"
+
+	"github.com/meadowboard/server/internal/push"
 )
 
 func TestRun(t *testing.T) {
@@ -33,5 +35,15 @@ func TestRun(t *testing.T) {
 				t.Errorf("stderr = %q, want it to contain %q", stderr.String(), tt.wantStderr)
 			}
 		})
+	}
+}
+
+func TestRun_VapidKeyPrintsAUsableKey(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	if code := run([]string{"vapid-key"}, &stdout, &stderr); code != 0 {
+		t.Fatalf("exit code = %d, stderr %q", code, stderr.String())
+	}
+	if _, err := push.ParseVAPID(strings.TrimSpace(stdout.String()), "mailto:ops@example.org"); err != nil {
+		t.Fatalf("printed key %q: %v", stdout.String(), err)
 	}
 }
