@@ -20,3 +20,16 @@ golangci-lint run            # lint, including the package boundary rules
 ```
 
 Integration tests start PostgreSQL with [Testcontainers](https://golang.testcontainers.org/). They use the newest supported release by default; set `MB_TEST_PG_IMAGE=postgres:16` (or 17, 18) to test another one.
+
+## Running
+
+The server is one binary. `meadowboard serve` starts it and `meadowboard version` prints its version. It reads its settings from environment variables, listed with the health endpoints, metrics and logs in [`specs/operations.md`](specs/operations.md).
+
+To build and run the container image:
+
+```sh
+docker build --build-arg VERSION=dev -t meadowboard .
+docker run --rm -p 8080:8080 -e MB_CONTROL_PLANE_URL=postgres://… meadowboard
+```
+
+The image runs as a non-root user and contains only the binary.
