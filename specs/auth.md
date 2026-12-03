@@ -7,7 +7,7 @@ Every request to `/v1` is made by an **actor** (a human, an agent or an app) and
 - Agents and apps send `Authorization: Bearer <token>`.
 - Tokens are opaque strings starting with `mbt_`. The server stores only their SHA-256 hash.
 - A token has an actor, an optional on-behalf-of actor, scopes, an expiry, and optionally the OAuth client that obtained it.
-- A missing, malformed, unknown, expired or revoked token gets `401` with a `problem.unauthorized` problem and `WWW-Authenticate: Bearer realm="meadowboard"`. So does a token whose actor is disabled. The response doesn't say which case applies.
+- A missing, malformed, unknown, expired or revoked token gets `401` with a `problem.unauthorized` problem and `WWW-Authenticate: Bearer realm="meadowboard"`. So does a token whose actor or principal is disabled, or whose principal is a human who is no longer a member of the workspace. The response doesn't say which case applies.
 - Issuing a token records `token.issued`. Revoking it records `token.revoked`. Neither event contains the token.
 - `GET /v1/me` returns the token's actor, the actor it acts for, and its scopes.
 
@@ -48,7 +48,7 @@ The token acts for the agent, **on behalf of the agent's owner** (`agents.owner_
 |---|---|---|
 | `invalid_request` | 400 | Wrong content type, missing `grant_type`, a repeated parameter, or credentials in both Basic and the form |
 | `unsupported_grant_type` | 400 | Any grant other than `client_credentials` |
-| `invalid_client` | 401 | Unknown or revoked client, wrong secret, or the agent or its owner is disabled |
+| `invalid_client` | 401 | Unknown or revoked client, wrong secret, the agent or its owner is disabled, or the owner is no longer a member of the workspace |
 | `unauthorized_client` | 400 | The client belongs to an actor that is not an agent |
 | `invalid_scope` | 400 | A requested scope is not granted to the agent |
 

@@ -1,11 +1,13 @@
 package api
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strings"
 
 	"github.com/meadowboard/server/internal/auth"
+	"github.com/meadowboard/server/internal/store"
 )
 
 // oauthError is an RFC 6749 section 5.2 error response. OAuth clients
@@ -57,7 +59,14 @@ func (a *API) postToken(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ws, _ := WorkspaceFrom(r.Context())
-	tok, err := auth.ClientCredentials(r.Context(), ws.DB, a.opts.Clock, a.opts.IDs, id, secret, strings.Fields(form.Get("scope")))
+	isMember := func(ctx context.Context, accountID string) (bool, error) {
+		_, err := a.opts.Directory.GetMemberRole(ctx, ws.ID, accountID)
+		if errors.Is(err, store.ErrNotFound) {
+			return false, nil
+		}
+		return err == nil, err
+	}
+	tok, err := auth.ClientCredentials(r.Context(), ws.DB, a.opts.Clock, a.opts.IDs, isMember, id, secret, strings.Fields(form.Get("scope")))
 	switch {
 	case errors.Is(err, auth.ErrInvalidClient):
 		if basic {
