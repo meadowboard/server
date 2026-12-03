@@ -18,6 +18,7 @@ type Problem struct {
 	Title     string `json:"title"`
 	Status    int    `json:"status"`
 	Detail    string `json:"detail,omitempty"`
+	Instance  string `json:"instance,omitempty"` // urn:uuid:<request id>
 	ReasonKey string `json:"reason_key"`
 }
 
@@ -40,6 +41,9 @@ func writeProblemDetail(w http.ResponseWriter, r *http.Request, msgs Messages, s
 		Status:    status,
 		Detail:    detail,
 		ReasonKey: reasonKey,
+	}
+	if id := RequestIDFrom(r.Context()); id != "" {
+		p.Instance = "urn:uuid:" + id
 	}
 	w.Header().Set("Content-Type", "application/problem+json")
 	w.Header().Set("Content-Language", "en")

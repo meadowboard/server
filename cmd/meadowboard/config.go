@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/netip"
 	"strconv"
 	"strings"
@@ -20,6 +21,7 @@ type config struct {
 	RateLimits       api.RateLimits
 	ReplayDays       int
 	TrustedProxies   []netip.Prefix
+	LogLevel         slog.Level
 }
 
 func loadConfig(getenv func(string) string) (config, error) {
@@ -76,6 +78,20 @@ func loadConfig(getenv func(string) string) (config, error) {
 				p = netip.PrefixFrom(a.Unmap(), a.Unmap().BitLen())
 			}
 			cfg.TrustedProxies = append(cfg.TrustedProxies, p.Masked())
+		}
+	}
+	if v := getenv("MB_LOG_LEVEL"); v != "" {
+		switch strings.ToLower(v) {
+		case "debug":
+			cfg.LogLevel = slog.LevelDebug
+		case "info":
+			cfg.LogLevel = slog.LevelInfo
+		case "warn":
+			cfg.LogLevel = slog.LevelWarn
+		case "error":
+			cfg.LogLevel = slog.LevelError
+		default:
+			return config{}, fmt.Errorf("MB_LOG_LEVEL: %q is not debug, info, warn or error", v)
 		}
 	}
 	return cfg, nil

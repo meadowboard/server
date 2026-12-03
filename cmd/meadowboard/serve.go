@@ -57,8 +57,15 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 	mux.Handle("/v1/", publicAPI)
 	mux.Handle("/oauth/", publicAPI)
 
+	route := func(r *http.Request) string {
+		_, pattern := mux.Handler(r)
+		if pattern == "/v1/" || pattern == "/oauth/" {
+			return publicAPI.Route(r)
+		}
+		return api.RoutePattern(pattern)
+	}
 	srv := &http.Server{
-		Handler:           mux,
+		Handler:           api.Observe(mux, system.UUIDv7{}, system.Clock{}, log, route),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,
