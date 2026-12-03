@@ -16,14 +16,14 @@ Status: draft for maintainer review. This file defines the envelope and the cata
   "on_behalf_of": { "id": "0193…", "kind": "human" },
   "subject": { "kind": "item", "id": "0193…", "project_id": "0193…" },
   "mutation": { "name": "setStatus", "client_mutation_id": "0193…" },
-  "payload": { "changes": { "status_id": { "from": "…", "to": "…" } } }
+  "payload": { "changes": { "status_id": { "from": "…", "to": "…" } }, "version": 42 }
 }
 ```
 
 Rules:
 - `seq` is strictly increasing per workspace and is the only cursor. Consumers resume from their last `seq`.
 - `payload.changes` holds field-level before/after values (`{ "from": …, "to": … }`); a set such as `label_ids` records `{ "added": […], "removed": […] }` instead. That serves the audit timeline, three-way merge and client sync.
-- Every `item.*` event except `item.created` and `item.deleted` carries `payload.version`, the item's version after the change, so clients can track the version they send as `base.item_version`.
+- `item.updated`, `item.confidentiality_changed`, `item.link_added` and `item.link_removed` carry `payload.version`, the item's version after the change, so clients can track the version they send as `base.item_version`. `item.created` carries the whole item, which has `version` 1. `item.access_granted` and `item.access_revoked` change who may see the item, not the item, so they leave its version alone and carry none.
 - `mutation` is present when the event came from a named client mutation, so a client can confirm its own optimistic change. Events about proposals (`proposal.*`) carry it too but never confirm it; the mutation's result does (see `specs/mutations-and-sync.md`, Confirm).
 - Events are immutable. Corrections are new events.
 - Visibility: an event is delivered only to recipients allowed to see its subject *at delivery time*. Losing access produces a `access.revoked` event for that recipient, and its client purges the subject.
