@@ -28,13 +28,22 @@ func TestSyncEvents_CursorOlderThanTheReplayWindowIsGone(t *testing.T) {
 
 	env.clock.Advance(2 * 24 * time.Hour)
 	env.token = env.issue(t, testHumanID, "", "projects:read", "items:read")
-	for _, after := range []int64{0, head} {
-		rec := env.get(fmt.Sprintf("/v1/sync/events?after=%d", after), "Bearer "+env.token)
-		assertProblem(t, rec, http.StatusGone, "problem.cursor_too_old")
+	// Resuming from 0 would replay events from before the window.
+	assertProblem(t, env.get("/v1/sync/events?after=0", "Bearer "+env.token), http.StatusGone, "problem.cursor_too_old")
+	// The cursor is eight days old, but every event after it is recent.
+	if code := env.getJSON(t, fmt.Sprintf("/v1/sync/events?after=%d", head), env.token, &page); code != http.StatusOK {
+		t.Fatalf("cursor followed by recent events: status = %d", code)
 	}
-	if code := env.getJSON(t, fmt.Sprintf("/v1/sync/events?after=%d", head+1), env.token, &page); code != http.StatusOK {
-		t.Fatalf("cursor at the recent event: status = %d", code)
+	latest := page.NextAfter
+
+	// A workspace that stays quiet for longer than the window can still be
+	// followed from its head, which is what a new snapshot returns.
+	env.clock.Advance(10 * 24 * time.Hour)
+	env.token = env.issue(t, testHumanID, "", "projects:read", "items:read")
+	if code := env.getJSON(t, fmt.Sprintf("/v1/sync/events?after=%d", latest), env.token, &page); code != http.StatusOK {
+		t.Fatalf("cursor at the head of a quiet log: status = %d", code)
 	}
+	assertProblem(t, env.get(fmt.Sprintf("/v1/sync/events?after=%d", head), "Bearer "+env.token), http.StatusGone, "problem.cursor_too_old")
 }
 
 // TestSubmitMutation_OldMutationIDs checks that a mutation whose UUIDv7 id
