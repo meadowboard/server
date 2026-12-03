@@ -45,6 +45,9 @@ type Options struct {
 	// Models makes the test request before a provider is saved;
 	// &models.Client{} when nil.
 	Models ModelProber
+	// Embedder embeds search text for similar items; &models.Client{}
+	// when nil.
+	Embedder ModelEmbedder
 	// Accounts holds sign-in codes and sessions; nil turns human sign-in
 	// off.
 	Accounts Accounts
@@ -137,6 +140,7 @@ func New(opts Options) *API {
 	a.HandleAuthenticated("GET /v1/agents/{agentId}", http.HandlerFunc(a.getAgent))
 	a.HandleAuthenticated("GET /v1/agents/{agentId}/stats", http.HandlerFunc(a.getAgentStats))
 	a.HandleAuthenticated("GET /v1/search/items", http.HandlerFunc(a.searchItems))
+	a.HandleAuthenticated("POST /v1/search/similar", http.HandlerFunc(a.findSimilarItems))
 	a.HandleAuthenticated("POST /v1/agents/{agentId}/client-secret", http.HandlerFunc(a.createAgentClientSecret))
 	a.HandleAuthenticated("GET /v1/sync/snapshot", http.HandlerFunc(a.syncSnapshot))
 	a.HandleAuthenticated("GET /v1/sync/events", http.HandlerFunc(a.syncEvents))

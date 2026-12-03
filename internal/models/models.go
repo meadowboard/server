@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"strings"
 	"time"
@@ -165,4 +166,107 @@ func (c *Client) Probe(ctx context.Context, p Provider) error {
 		}
 	}
 	return nil
+}
+
+// KeyPurpose binds a sealed API key to its workspace and role, so a key
+// sealed for one can't be opened for another.
+func KeyPurpose(workspaceID, role string) string {
+	return workspaceID + "/model_provider/" + role
+}
+
+// MaxEmbedInput is the most of a text that is embedded, in characters.
+// Longer texts are cut, so that they stay within the context of common
+// embedding models.
+const MaxEmbedInput = 8000
+
+// EmbedError is a failed embedding request. Status is the provider's HTTP
+// status, or 0 when there was no answer.
+type EmbedError = ProbeError
+
+// Embed returns the embeddings of the texts from an openai_compatible
+// provider, in the order of the texts.
+func (c *Client) Embed(ctx context.Context, p Provider, texts []string) ([][]float32, error) {
+	if p.Kind != KindOpenAICompatible || p.Role != RoleEmbeddings {
+		return nil, fmt.Errorf("models: %s does not offer embeddings", p.Kind)
+	}
+	inputs := make([]string, len(texts))
+	for i, t := range texts {
+		if r := []rune(t); len(r) > MaxEmbedInput {
+			t = string(r[:MaxEmbedInput])
+		}
+		inputs[i] = t
+	}
+	req := map[string]any{"model": p.Model, "input": inputs}
+	if p.Dimensions != nil {
+		req["dimensions"] = *p.Dimensions
+	}
+	raw, err := json.Marshal(req)
+	if err != nil {
+		return nil, err
+	}
+	httpReq, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimSuffix(p.BaseURL, "/")+"/embeddings", bytes.NewReader(raw))
+	if err != nil {
+		return nil, &EmbedError{Err: err}
+	}
+	httpReq.Header.Set("Content-Type", "application/json")
+	if p.APIKey != "" {
+		httpReq.Header.Set("Authorization", "Bearer "+p.APIKey)
+	}
+	client := c.HTTP
+	if client == nil {
+		client = NewHTTPClient()
+	}
+	resp, err := client.Do(httpReq)
+	if err != nil {
+		return nil, &EmbedError{Err: err}
+	}
+	defer func() { _ = resp.Body.Close() }()
+	data, err := io.ReadAll(io.LimitReader(resp.Body, 64<<20))
+	if err != nil {
+		return nil, &EmbedError{Status: resp.StatusCode, Err: err}
+	}
+	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		return nil, &EmbedError{Status: resp.StatusCode, Err: errors.New("unsuccessful status")}
+	}
+	var out struct {
+		Data []struct {
+			Index     int       `json:"index"`
+			Embedding []float32 `json:"embedding"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(data, &out); err != nil {
+		return nil, &EmbedError{Status: resp.StatusCode, Err: err}
+	}
+	vectors := make([][]float32, len(texts))
+	for _, d := range out.Data {
+		if d.Index < 0 || d.Index >= len(texts) || vectors[d.Index] != nil || len(d.Embedding) == 0 ||
+			(p.Dimensions != nil && len(d.Embedding) != *p.Dimensions) {
+			return nil, &EmbedError{Status: resp.StatusCode, Err: errors.New("unexpected embedding in the answer")}
+		}
+		vectors[d.Index] = d.Embedding
+	}
+	for _, v := range vectors {
+		if v == nil || len(v) != len(vectors[0]) {
+			return nil, &EmbedError{Status: resp.StatusCode, Err: errors.New("the answer is missing embeddings")}
+		}
+	}
+	return vectors, nil
+}
+
+// Normalize scales a vector to unit length in place, so that the dot
+// product of two vectors is their cosine similarity. It reports false
+// for a zero vector.
+func Normalize(v []float32) bool {
+	var sum float64
+	for _, x := range v {
+		sum += float64(x) * float64(x)
+	}
+	if sum == 0 || math.IsNaN(sum) || math.IsInf(sum, 0) {
+		return false
+	}
+	n := math.Sqrt(sum)
+	for i, x := range v {
+		v[i] = float32(float64(x) / n)
+	}
+	return true
 }
