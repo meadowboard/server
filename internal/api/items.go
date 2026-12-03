@@ -19,6 +19,7 @@ type itemDetailJSON struct {
 	Item        wire.Item         `json:"item"`
 	Links       []wire.ItemLink   `json:"links"`
 	Attachments []wire.Attachment `json:"attachments"`
+	Watching    *bool             `json:"watching,omitempty"`
 }
 
 type itemCursor struct {
@@ -154,6 +155,14 @@ func (a *API) writeItemDetail(w http.ResponseWriter, r *http.Request, ws Workspa
 	}
 	for _, at := range attachments {
 		out.Attachments = append(out.Attachments, wire.FromAttachment(at))
+	}
+	if p, _ := PrincipalFrom(r.Context()); p.Actor.Kind == "human" {
+		watching, err := ws.DB.IsWatching(r.Context(), id, p.Actor.ID)
+		if err != nil {
+			a.internalError(w, r, "read item watch", err)
+			return
+		}
+		out.Watching = &watching
 	}
 	writeJSON(w, http.StatusOK, out)
 }

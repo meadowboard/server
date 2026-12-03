@@ -14,7 +14,9 @@ import (
 // time). The rules, by subject kind:
 //
 //   - Events with a visibility scope go to owners and admins only, or for
-//     agent_owner also to the owner of the agent they are about.
+//     agent_owner also to the owner of the agent they are about. person
+//     events go only to the human they name, acting for themselves, and
+//     only while the rules below let them see the event.
 //   - project, status, label and cycle events need the project to be
 //     visible.
 //   - item events need the item to be visible; item.access_* events also
@@ -87,10 +89,15 @@ func (q *visibility) eventVisible(e string) string {
 	if !q.admin() {
 		agentOwner = `EXISTS (SELECT 1 FROM agents g WHERE g.actor_id = ` + e + `.subject_id AND g.owner_actor_id IN ` + q.actors() + `)`
 	}
+	person := "false"
+	if q.v.ActorID != "" && q.v.principal() == q.v.ActorID {
+		person = e + ".audience_actor_id = " + q.arg(q.v.ActorID) + "::uuid"
+	}
 	return `(CASE
 		WHEN ` + e + `.visibility_scope = '` + VisibilityAdmins + `' THEN ` + admin + `
 		WHEN ` + e + `.visibility_scope = '` + VisibilityAgentOwner + `' THEN ` + agentOwner + `
-		WHEN ` + e + `.visibility_scope IS NOT NULL THEN false
+		WHEN ` + e + `.visibility_scope = '` + VisibilityPerson + `' AND NOT ` + person + ` THEN false
+		WHEN ` + e + `.visibility_scope IS NOT NULL AND ` + e + `.visibility_scope <> '` + VisibilityPerson + `' THEN false
 		WHEN ` + e + `.subject_kind = 'project' THEN ` + gate(has("projects:read", "items:read"), func() string { return projectOf(e + ".subject_id") }) + `
 		WHEN ` + e + `.subject_kind IN ('status', 'label', 'cycle') THEN ` + projectEvents + `
 		WHEN ` + e + `.subject_kind = 'item' THEN ` + itemEvents + `

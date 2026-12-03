@@ -163,7 +163,22 @@ func (m *Mutation) EmitToAdmins(ctx context.Context, eventType string, subject s
 	return m.emitScoped(ctx, eventType, subject, payload, store.VisibilityAdmins)
 }
 
+// EmitToPerson is Emit for events only one person may see, such as
+// item.watch_changed.
+func (m *Mutation) EmitToPerson(ctx context.Context, eventType string, subject store.Subject, personID string, payload any) error {
+	if !slices.Contains(m.Spec.Events, eventType) {
+		return fmt.Errorf("mutate: %s may not emit %s", m.Request.Name, eventType)
+	}
+	return m.emitTo(ctx, eventType, subject, payload, store.VisibilityPerson, personID)
+}
+
 func (m *Mutation) emitScoped(ctx context.Context, eventType string, subject store.Subject, payload any, visibility string) error {
+	return m.emitTo(ctx, eventType, subject, payload, visibility, "")
+}
+
+// emitTo appends an event, then applies the rules that react to it, such
+// as automatic watching, in the same transaction.
+func (m *Mutation) emitTo(ctx context.Context, eventType string, subject store.Subject, payload any, visibility, audience string) error {
 	ref := m.ref
 	if ref == nil {
 		ref = &store.MutationRef{Name: m.Request.Name, ClientMutationID: m.Request.ClientMutationID}
@@ -182,6 +197,7 @@ func (m *Mutation) emitScoped(ctx context.Context, eventType string, subject sto
 		Mutation:      ref,
 		Payload:       raw,
 		Visibility:    visibility,
+		Audience:      audience,
 		Evidence:      m.evidence,
 		OccurredAt:    m.Now,
 	})
@@ -189,7 +205,7 @@ func (m *Mutation) emitScoped(ctx context.Context, eventType string, subject sto
 		return err
 	}
 	m.lastSeq = seq
-	return nil
+	return watchAutomatically(ctx, m, eventType, subject, raw)
 }
 
 // Executor runs mutations against one workspace database.

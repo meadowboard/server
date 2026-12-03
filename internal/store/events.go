@@ -36,6 +36,7 @@ type NewEvent struct {
 	Mutation      *MutationRef // nil when no client mutation caused the event
 	Payload       json.RawMessage
 	Visibility    string          // optional visibility scope
+	Audience      string          // the person a VisibilityPerson event is for
 	Evidence      json.RawMessage // optional evidence from the causing mutation
 	OccurredAt    time.Time
 	// Outbox lists the delivery targets (for example "webhook:<app>") that
@@ -51,6 +52,9 @@ const (
 	// VisibilityAgentOwner: the owner of the agent the event is about, and
 	// workspace owners and admins.
 	VisibilityAgentOwner = "agent_owner"
+	// VisibilityPerson: only the human named by the event's Audience, and
+	// only while they may see the event's subject.
+	VisibilityPerson = "person"
 )
 
 // Event is a stored event.
@@ -101,12 +105,12 @@ func (tx *Tx) AppendEvent(ctx context.Context, e NewEvent) (int64, error) {
 	err := tx.tx.QueryRow(ctx, `INSERT INTO events (
 			id, type, schema_version, actor_id, on_behalf_of_actor_id,
 			subject_kind, subject_id, subject_project_id,
-			mutation_name, client_mutation_id, payload, visibility_scope, occurred_at, evidence)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+			mutation_name, client_mutation_id, payload, visibility_scope, occurred_at, evidence, audience_actor_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
 		RETURNING seq`,
 		e.ID, e.Type, e.SchemaVersion, e.ActorID, e.OnBehalfOfID,
 		e.Subject.Kind, e.Subject.ID, nullIfEmpty(e.Subject.ProjectID),
-		mutationName, clientMutationID, []byte(e.Payload), nullIfEmpty(e.Visibility), e.OccurredAt, nullJSON(e.Evidence),
+		mutationName, clientMutationID, []byte(e.Payload), nullIfEmpty(e.Visibility), e.OccurredAt, nullJSON(e.Evidence), nullIfEmpty(e.Audience),
 	).Scan(&seq)
 	if err != nil {
 		return 0, fmt.Errorf("store: append %s event: %w", e.Type, err)
@@ -146,6 +150,9 @@ func validateEvent(e NewEvent) error {
 	}
 	if !json.Valid(e.Payload) {
 		return fmt.Errorf("%w: payload is not valid JSON", errInvalidEvent)
+	}
+	if (e.Visibility == VisibilityPerson) != (e.Audience != "") {
+		return fmt.Errorf("%w: an audience goes with the person visibility, and only with it", errInvalidEvent)
 	}
 	return nil
 }
