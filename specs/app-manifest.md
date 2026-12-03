@@ -1,6 +1,7 @@
 # App manifest (draft)
 
 Status: draft for maintainer review. The schema is `AppManifest` in `specs/openapi/v1.yaml` (JSON Schema 2020-12), with `AppUiSlot`, `AppUiNode` and `OAuthScope`.
+The iframe protocol is in `specs/app-bridge.md`.
 
 ```json
 {
@@ -35,7 +36,7 @@ Status: draft for maintainer review. The schema is `AppManifest` in `specs/opena
 
 - **Scopes** are least-privilege and shown to the admin at install time. Initial scopes: `items:read`, `items:write`, `items:propose`, `comments:read`, `comments:write`, `attachments:write`, `projects:read`, `projects:write`, `members:read`, `confidential:read` (needs an explicit admin grant).
 - **Declarative UI** endpoints return a JSON tree from the Meadowboard component set (card, field, text, list, button, link, badge, divider). The host renders it, validates it against the schema, and drops anything unknown.
-- **Iframe UI** runs with `sandbox="allow-scripts allow-forms allow-popups"` and talks only through the postMessage bridge (`@meadowboard/app-bridge`). The bridge enforces origin and scopes and exposes theme tokens and locale.
+- **Iframe UI** runs with `sandbox="allow-scripts allow-forms allow-popups"` and talks only through the postMessage bridge (`@meadowboard/app-bridge`), specified in `specs/app-bridge.md`.
 - **Attachment source:** the picker returns `{ url, name, mime_type, preview_url? }`. The core stores the link only.
 - **MCP tools** are proxied by the core MCP server under `<mcp_tool_prefix>__<name>`, for example `files__search_files`. Model APIs accept only letters, digits, `_` and `-` in tool names and limit their length, so the reverse-DNS app id can't be part of the name. The prefix is 2–16 lower-case letters or digits starting with a letter, and a tool name is at most 45 characters, so a full name stays within 64 characters. A manifest with `mcp_tools` must declare `mcp_tool_prefix`. The prefix is unique among the apps installed in a workspace: installing an app whose prefix another installed app already uses is refused, and an app update may not change its prefix. Calls are attributed to the agent, then the app.
 - **Custom fields** are namespaced by the app's manifest `id`. Values appear on `Item.custom_fields` by manifest id and key and are changed with [`setCustomFieldValue`](mutations/setCustomFieldValue.md). An app may change only its own fields. Uninstalling an app keeps the values read-only. A manifest update that removes a field or changes its type keeps old values readable, and they can only be cleared.
