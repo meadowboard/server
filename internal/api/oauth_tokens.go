@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/meadowboard/server/internal/auth"
+	"github.com/meadowboard/server/internal/clientmeta"
 )
 
 func (a *API) grants(ws Workspace) auth.Grants {
@@ -104,13 +105,18 @@ func (a *API) listConnections(w http.ResponseWriter, r *http.Request) {
 		Connections []oauthGrantJSON `json:"connections"`
 	}{Connections: []oauthGrantJSON{}}
 	for _, g := range grants {
-		summary := oauthClientSummaryJSON{ClientID: g.Client, Kind: "registered"}
+		client := authorizeClient{ID: g.Client, Kind: "registered"}
+		if clientmeta.IsClientIDURL(g.Client) {
+			// A document that can't be fetched now still names its host.
+			client.Kind = "metadata_document"
+		}
 		if c, ok, err := a.lookupAuthorizeClient(r.Context(), ws, g.Client); err != nil {
 			a.internalError(w, r, "list connections", err)
 			return
 		} else if ok {
-			summary.Name, summary.Kind = c.Name, c.Kind
+			client = c
 		}
+		summary := client.summary()
 		j := oauthGrantJSON{ID: g.ID, Client: summary, ActorID: g.ActorID, Scopes: g.Scopes, CreatedAt: g.CreatedAt.UTC(), LastUsedAt: g.LastUsedAt}
 		if j.LastUsedAt != nil {
 			t := j.LastUsedAt.UTC()
@@ -159,7 +165,7 @@ func (a *API) authorizationServerMetadata(w http.ResponseWriter, r *http.Request
 		"revocation_endpoint_auth_methods_supported":     []string{"none"},
 		"scopes_supported":                               auth.Scopes,
 		"authorization_response_iss_parameter_supported": true,
-		"client_id_metadata_document_supported":          false,
+		"client_id_metadata_document_supported":          true,
 	})
 }
 

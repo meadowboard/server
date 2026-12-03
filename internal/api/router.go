@@ -2,12 +2,14 @@ package api
 
 import (
 	"bytes"
+	"context"
 	"log/slog"
 	"net/http"
 	"net/netip"
 	"runtime/debug"
 	"time"
 
+	"github.com/meadowboard/server/internal/clientmeta"
 	"github.com/meadowboard/server/internal/domain"
 	"github.com/meadowboard/server/internal/mail"
 	"github.com/meadowboard/server/internal/push"
@@ -54,6 +56,15 @@ type Options struct {
 	// InvitationEmails says whether invitations are emailed, which needs
 	// a mail server and the workspaces' public URLs.
 	InvitationEmails bool
+	// ClientMetadata fetches client ID metadata documents;
+	// &clientmeta.Fetcher{} when nil.
+	ClientMetadata ClientMetadataFetcher
+}
+
+// ClientMetadataFetcher fetches the metadata document of a client whose
+// client_id is a URL.
+type ClientMetadataFetcher interface {
+	Fetch(ctx context.Context, id string, now time.Time) (clientmeta.Document, error)
 }
 
 // API is the public HTTP API: /v1 and the OAuth endpoints under /oauth.
@@ -71,6 +82,9 @@ type API struct {
 // New returns the API with no endpoints registered yet. Endpoints are
 // registered with Handle; every one runs inside a resolved workspace.
 func New(opts Options) *API {
+	if opts.ClientMetadata == nil {
+		opts.ClientMetadata = &clientmeta.Fetcher{}
+	}
 	a := &API{opts: opts, mux: http.NewServeMux(), limits: newRateLimiter(opts.Clock, opts.Limits), streams: newStreamHub()}
 	a.limits.metrics = opts.Metrics
 	a.mux.HandleFunc("/v1/", func(w http.ResponseWriter, r *http.Request) {
