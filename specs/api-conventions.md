@@ -12,7 +12,7 @@ Status: draft for maintainer review. Rules that apply to every operation in `spe
 
 ## Lists and pagination
 
-- List operations return a page of results and `next_cursor`, which is `null` on the last page. Pass it back as `cursor` to get the next page, with the same filters. A cursor is opaque. Clients never build or parse one.
+- List operations return a page of results and `next_cursor`, which is `null` on the last page. The few lists that are never long (such as `listApps`) say on the operation that they are not paged. Pass it back as `cursor` to get the next page, with the same filters. A cursor is opaque. Clients never build or parse one.
 - `limit` defaults to 50 and is at most 200 unless the operation says otherwise.
 - Each list has a fixed, documented order with a unique tie-breaker (usually the id), so paging never skips or repeats an entry that didn't change.
 - A cursor stays valid for at least 24 hours. An unknown, malformed or expired cursor, or one used with different filters, gets `400` with `problem.cursor_invalid`.

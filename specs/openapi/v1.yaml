@@ -31,7 +31,7 @@ paths:
         - { name: archived, in: query, description: 'Include archived projects', schema: { type: boolean, default: false } }
         - $ref: '#/components/parameters/cursor'
         - $ref: '#/components/parameters/limit'
-      responses: { '200': { $ref: '#/components/responses/ProjectList' } }
+      responses: { '200': { $ref: '#/components/responses/ProjectList' }, '400': { $ref: '#/components/responses/Problem' } }
   /projects/{projectId}:
     get: { operationId: getProject, x-meadowboard-mcp-tool: get_project, summary: 'Get a project with its statuses, labels and cycles', tags: [projects], parameters: [ { $ref: '#/components/parameters/projectId' } ], responses: { '200': { $ref: '#/components/responses/ProjectDetail' }, '404': { $ref: '#/components/responses/Problem' } } }
   /projects/{projectId}/items:
@@ -49,7 +49,7 @@ paths:
         - { name: cycle, in: query, description: 'Cycle id', schema: { type: string, format: uuid } }
         - $ref: '#/components/parameters/cursor'
         - $ref: '#/components/parameters/limit'
-      responses: { '200': { $ref: '#/components/responses/ItemList' }, '404': { $ref: '#/components/responses/Problem' } }
+      responses: { '200': { $ref: '#/components/responses/ItemList' }, '400': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } }
   /search/items:
     get:
       operationId: searchItems
@@ -122,9 +122,9 @@ paths:
         - { name: ref, in: path, required: true, description: 'Project key, a hyphen and the item number', schema: { type: string, pattern: '^[A-Za-z][A-Za-z0-9]{1,9}-[1-9][0-9]{0,8}$', examples: [MDW-12] } }
       responses: { '200': { $ref: '#/components/responses/ItemDetail' }, '404': { $ref: '#/components/responses/Problem' } }
   /items/{itemId}/comments:
-    get: { operationId: listComments, x-meadowboard-mcp-tool: list_comments, summary: 'List the comments of an item, oldest first', tags: [items], parameters: [ { $ref: '#/components/parameters/itemId' }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/CommentList' }, '404': { $ref: '#/components/responses/Problem' } } }
+    get: { operationId: listComments, x-meadowboard-mcp-tool: list_comments, summary: 'List the comments of an item, oldest first', tags: [items], parameters: [ { $ref: '#/components/parameters/itemId' }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/CommentList' }, '400': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } } }
   /items/{itemId}/events:
-    get: { operationId: getItemTimeline, x-meadowboard-mcp-tool: get_item_timeline, summary: 'Get the audit timeline of an item', tags: [audit], parameters: [ { $ref: '#/components/parameters/itemId' }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/Timeline' }, '404': { $ref: '#/components/responses/Problem' } } }
+    get: { operationId: getItemTimeline, x-meadowboard-mcp-tool: get_item_timeline, summary: 'Get the audit timeline of an item', tags: [audit], parameters: [ { $ref: '#/components/parameters/itemId' }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/Timeline' }, '400': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } } }
   /proposals:
     get: { operationId: listProposals, x-meadowboard-mcp-tool: list_proposals, summary: 'List proposals, newest first', tags: [supervision], parameters: [ { name: status, in: query, schema: { type: string, enum: [open, approved, rejected, conflict, superseded] } }, { name: item, in: query, description: 'Item id', schema: { type: string, format: uuid } }, { name: proposer, in: query, description: 'Actor id of the proposer, for example an agent listing its own proposals', schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/ProposalList' }, '400': { $ref: '#/components/responses/Problem' } } }
   /proposals/{proposalId}:
@@ -188,7 +188,7 @@ paths:
         '410': { description: 'Cursor too old; re-bootstrap from a snapshot' }
 
   /apps:
-    get: { operationId: listApps, summary: 'List installed apps', tags: [apps], responses: { '200': { description: Installed apps, content: { application/json: { schema: { type: object, required: [apps], properties: { apps: { type: array, items: { $ref: '#/components/schemas/App' } } } } } } } } }
+    get: { operationId: listApps, summary: 'List installed apps', description: 'Not paged: returns every installed app, since a workspace has few.', tags: [apps], responses: { '200': { description: Installed apps, content: { application/json: { schema: { type: object, required: [apps], properties: { apps: { type: array, items: { $ref: '#/components/schemas/App' } } } } } } } } }
     post: { operationId: installApp, summary: 'Install an app', tags: [apps], requestBody: { required: true, content: { application/json: { schema: { type: object, required: [manifest_url, granted_scopes], properties: { manifest_url: { type: string, format: uri }, granted_scopes: { type: array, items: { $ref: '#/components/schemas/OAuthScope' } } } } } } }, responses: { '201': { description: 'Installed. The webhook secret is returned only here and on rotation.', content: { application/json: { schema: { $ref: '#/components/schemas/AppInstallation' } } } } } }
   /apps/{appId}:
     delete: { operationId: uninstallApp, summary: 'Uninstall an app', tags: [apps], parameters: [ { name: appId, in: path, required: true, schema: { type: string } } ], responses: { '204': { description: Uninstalled } } }
@@ -236,6 +236,7 @@ paths:
       parameters: [ { name: status, in: query, schema: { type: string, enum: [active, disabled] } }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ]
       responses:
         '200': { description: Agents, content: { application/json: { schema: { type: object, required: [agents, next_cursor], properties: { agents: { type: array, items: { $ref: '#/components/schemas/Agent' } }, next_cursor: { type: [string, 'null'] } } } } } }
+        '400': { $ref: '#/components/responses/Problem' }
   /agents/{agentId}:
     get:
       operationId: getAgent
@@ -4471,7 +4472,6 @@ components:
           enum:
           - gone
           - failing
-          - manual
       description: Payload of `app.webhook_disabled`.
     AppWebhookEnabledPayload:
       type: object

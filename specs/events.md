@@ -24,6 +24,7 @@ Rules:
 - `seq` is strictly increasing per workspace and is the only cursor. Consumers resume from their last `seq`.
 - `payload.changes` holds field-level before/after values (`{ "from": …, "to": … }`); a set such as `label_ids` records `{ "added": […], "removed": […] }` instead. That serves the audit timeline, three-way merge and client sync.
 - `item.updated`, `item.confidentiality_changed`, `item.link_added` and `item.link_removed` carry `payload.version`, the item's version after the change, so clients can track the version they send as `base.item_version`. `item.created` carries the whole item, which has `version` 1. `item.access_granted` and `item.access_revoked` change who may see the item, not the item, so they leave its version alone and carry none.
+- `on_behalf_of` is present only when the actor acted for someone else. An actor acting for itself (a human, or an agent or app with its own token) has no `on_behalf_of`.
 - `mutation` is present when the event came from a named client mutation, so a client can confirm its own optimistic change. Events about proposals (`proposal.*`) carry it too but never confirm it; the mutation's result does (see `specs/mutations-and-sync.md`, Confirm).
 - Events are immutable. Corrections are new events.
 - Visibility: an event is delivered only to recipients allowed to see its subject *at delivery time*. Losing access produces a `access.revoked` event for that recipient, and its client purges the subject.
