@@ -102,5 +102,8 @@
   "status.not_in_project": "This status belongs to a different project.",
   "mutation.not_implemented": "This change isn't available on this server yet.",
   "app_tool.args_invalid": "The tool's arguments don't match what the app expects.",
-  "app_tool.failed": "The app couldn't complete the tool call. Try again later."
+  "app_tool.failed": "The app couldn't complete the tool call. Try again later.",
+  "push.not_configured": "Push notifications are not set up on this server.",
+  "push.subscription_invalid": "This device can't receive push notifications: its subscription keys are not valid.",
+  "push.subscription_not_found": "This device isn't registered for push notifications."
 }

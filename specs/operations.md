@@ -44,6 +44,8 @@ The server reads its settings from environment variables.
 | `MB_BASE_DOMAIN` | (none) | Requests to `<slug>.<MB_BASE_DOMAIN>` go to the workspace with that slug. |
 | `MB_SMTP_URL` | (none) | Mail server for sign-in codes and invitations, as `smtp://user:password@host:port` (STARTTLS required) or `smtps://…`. Without it the server can't send email, and only passkeys and OIDC work. |
 | `MB_MAIL_FROM` | (none) | Sender address of the emails, for example `Meadowboard <no-reply@example.com>`. Required with `MB_SMTP_URL`. |
+| `MB_VAPID_PRIVATE_KEY` | (none) | The deployment's VAPID key for Web Push (RFC 8292): a P-256 private key as 32 bytes, base64url without padding. Generate one with `meadowboard vapid-key`. Without it the server sends no push notifications, and the push endpoints answer `404` with `push.not_configured`. Keep it secret, and keep it stable: changing it invalidates every registered device. |
+| `MB_VAPID_SUBJECT` | (none) | Contact for push services about this deployment, a `mailto:` or `https:` URL. Required with `MB_VAPID_PRIVATE_KEY`. |
 | `MB_MODEL_PROVIDER_ALLOW_HTTP` | `false` | Allow `http` base URLs for model providers, for local models on a trusted network (see `specs/model-providers.md`). |
 | `MB_MODEL_PROVIDER_ALLOWED_HOSTS` | (none) | Comma-separated hosts that model providers may use. When set, other hosts are rejected. |
 | `MB_ANONYMOUS_READS` | `true` | Allow reading `public` projects without signing in (`specs/permissions.md`). |

@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/meadowboard/server/internal/api"
+	"github.com/meadowboard/server/internal/push"
 )
 
 // config holds the server settings described in specs/operations.md.
@@ -23,6 +24,7 @@ type config struct {
 	TrustedProxies   []netip.Prefix
 	LogLevel         slog.Level
 	MetricsAddr      string
+	VAPID            *push.VAPID // nil when Web Push is not configured
 }
 
 func loadConfig(getenv func(string) string) (config, error) {
@@ -95,6 +97,20 @@ func loadConfig(getenv func(string) string) (config, error) {
 		default:
 			return config{}, fmt.Errorf("MB_LOG_LEVEL: %q is not debug, info, warn or error", v)
 		}
+	}
+	key, subject := getenv("MB_VAPID_PRIVATE_KEY"), getenv("MB_VAPID_SUBJECT")
+	switch {
+	case key != "" && subject == "":
+		return config{}, errors.New("MB_VAPID_SUBJECT is required with MB_VAPID_PRIVATE_KEY")
+	case key == "" && subject != "":
+		return config{}, errors.New("MB_VAPID_SUBJECT is set without MB_VAPID_PRIVATE_KEY")
+	case key != "":
+		v, err := push.ParseVAPID(key, subject)
+		if err != nil {
+			// The error never contains the key.
+			return config{}, fmt.Errorf("MB_VAPID_PRIVATE_KEY, MB_VAPID_SUBJECT: %w", err)
+		}
+		cfg.VAPID = v
 	}
 	return cfg, nil
 }

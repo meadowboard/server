@@ -4,9 +4,11 @@ import (
 	"log/slog"
 	"net/netip"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/meadowboard/server/internal/api"
+	"github.com/meadowboard/server/internal/push"
 )
 
 func TestLoadConfig(t *testing.T) {
@@ -52,5 +54,36 @@ func TestLoadConfig(t *testing.T) {
 				t.Fatalf("config = %+v, want %+v", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestLoadConfig_VAPID(t *testing.T) {
+	key, err := push.NewPrivateKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	env := func(set map[string]string) func(string) string {
+		return func(k string) string {
+			if k == "MB_CONTROL_PLANE_URL" {
+				return "postgres://cp"
+			}
+			return set[k]
+		}
+	}
+	cfg, err := loadConfig(env(map[string]string{"MB_VAPID_PRIVATE_KEY": key, "MB_VAPID_SUBJECT": "mailto:ops@example.org"}))
+	if err != nil || cfg.VAPID == nil || cfg.VAPID.Subject != "mailto:ops@example.org" {
+		t.Fatalf("config = %+v, %v", cfg, err)
+	}
+	for name, getenv := range map[string]func(string) string{
+		"key without subject": env(map[string]string{"MB_VAPID_PRIVATE_KEY": key}),
+		"subject without key": env(map[string]string{"MB_VAPID_SUBJECT": "mailto:ops@example.org"}),
+		"bad key":             env(map[string]string{"MB_VAPID_PRIVATE_KEY": "c2VjcmV0", "MB_VAPID_SUBJECT": "mailto:ops@example.org"}),
+	} {
+		_, err := loadConfig(getenv)
+		if err == nil {
+			t.Errorf("%s: accepted", name)
+		} else if strings.Contains(err.Error(), "c2VjcmV0") || strings.Contains(err.Error(), key) {
+			t.Errorf("%s: the error shows the key: %v", name, err)
+		}
 	}
 }
