@@ -14,6 +14,7 @@ import (
 // *store.DB (control plane) implements it.
 type MemberDirectory interface {
 	ApplyMemberChange(ctx context.Context, workspaceID, accountID, role string, seq int64, at time.Time) error
+	AddMember(ctx context.Context, workspaceID, accountID, role string, seq int64, at time.Time) error
 }
 
 // ApplyMemberChanges applies a workspace's pending membership changes to
@@ -26,8 +27,18 @@ func ApplyMemberChanges(ctx context.Context, db *store.DB, dir MemberDirectory, 
 			return err
 		}
 		for _, c := range changes {
-			role := ""
+			role, add := "", false
 			switch c.Type {
+			case "member.added":
+				var p struct {
+					Role string `json:"role"`
+				}
+				if err := json.Unmarshal(c.Payload, &p); err != nil || p.Role == "" {
+					return fmt.Errorf("events: member change %d has no role", c.Seq)
+				}
+				// A removal disables the actor. If it already happened,
+				// this addition is stale and must not undo it.
+				role, add = p.Role, c.ActorStatus == "active"
 			case "member.role_changed":
 				var p struct {
 					Changes struct {
@@ -44,7 +55,15 @@ func ApplyMemberChanges(ctx context.Context, db *store.DB, dir MemberDirectory, 
 			default:
 				return fmt.Errorf("events: %s is not a member change", c.Type)
 			}
-			if c.AccountID != "" {
+			switch {
+			case c.AccountID == "":
+			case c.Type == "member.added":
+				if add {
+					if err := dir.AddMember(ctx, workspaceID, c.AccountID, role, c.Seq, now); err != nil {
+						return err
+					}
+				}
+			default:
 				if err := dir.ApplyMemberChange(ctx, workspaceID, c.AccountID, role, c.Seq, now); err != nil {
 					return err
 				}

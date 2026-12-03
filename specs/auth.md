@@ -113,7 +113,8 @@ Only an account that is a member of the workspace (`workspace_members`), or that
 - At most 5 codes are sent per address per hour. Requests over that limit still get `202`, and no email is sent.
 - A wrong, used, expired or exhausted code gets `400` with `auth.code_invalid`, and the response never says which case applies.
 - The email is localised in the account's locale, or the request's `Accept-Language` for an invitation (`email.sign_in_code.*` in `locales/`).
-- Until invitations can be accepted, codes are sent only to members, and a server without `MB_SMTP_URL` sends none (`specs/operations.md`).
+- A server without `MB_SMTP_URL` sends no codes (`specs/operations.md`).
+- A code for someone who is not a member signs them in only by accepting their pending invitation. If it was revoked or expired meanwhile, the code gets `auth.code_invalid`.
 
 ### Passkeys
 

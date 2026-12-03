@@ -192,3 +192,37 @@ func TestApplyMemberChange(t *testing.T) {
 		t.Fatalf("owners = %d, %v", n, err)
 	}
 }
+
+func TestAddMemberAndEnsureAccount(t *testing.T) {
+	ctx := context.Background()
+	db := migratedControlPlane(t)
+	const ws, kai = "0193a5e0-0000-7000-8000-0000000c0001", "0193a5e0-0000-7000-8000-0000000c0103"
+	insertWorkspace(t, db, ws, "acme", "active")
+
+	acc, err := db.EnsureAccount(ctx, NewAccount{ID: kai, Email: "Kai@Example.com", DisplayName: "Kai", Locale: "de", TimeZone: "UTC", CreatedAt: testTime})
+	if err != nil || acc.ID != kai || acc.Email != "Kai@Example.com" || acc.Locale != "de" {
+		t.Fatalf("EnsureAccount = %+v, %v", acc, err)
+	}
+	// An existing account is returned as it is.
+	again, err := db.EnsureAccount(ctx, NewAccount{ID: "0193a5e0-0000-7000-8000-0000000c0104", Email: "kai@example.com", DisplayName: "Other", Locale: "en", TimeZone: "UTC", CreatedAt: testTime})
+	if err != nil || again != acc {
+		t.Fatalf("EnsureAccount again = %+v, %v", again, err)
+	}
+
+	if err := db.AddMember(ctx, ws, kai, "guest", 20, testTime); err != nil {
+		t.Fatal(err)
+	}
+	if role, err := db.GetMemberRole(ctx, ws, kai); err != nil || role != "guest" {
+		t.Fatalf("role = %q, %v", role, err)
+	}
+	// Applied again or late, an addition doesn't undo a newer change.
+	if err := db.ApplyMemberChange(ctx, ws, kai, "admin", 21, testTime); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.AddMember(ctx, ws, kai, "guest", 20, testTime); err != nil {
+		t.Fatal(err)
+	}
+	if role, err := db.GetMemberRole(ctx, ws, kai); err != nil || role != "admin" {
+		t.Fatalf("role after a stale addition = %q, %v", role, err)
+	}
+}
