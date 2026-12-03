@@ -13,9 +13,8 @@ import (
 // than specs/openapi/v1.yaml: run go generate ./internal/apiclient.
 func TestClientCoversEveryOperation(t *testing.T) {
 	var doc struct {
-		Paths map[string]map[string]struct {
-			OperationID string `yaml:"operationId"`
-		} `yaml:"paths"`
+		// A path item also holds non-operation keys such as parameters.
+		Paths map[string]map[string]any `yaml:"paths"`
 	}
 	if err := yaml.Unmarshal(server.OpenAPI, &doc); err != nil {
 		t.Fatal(err)
@@ -23,12 +22,14 @@ func TestClientCoversEveryOperation(t *testing.T) {
 	client := reflect.TypeFor[ClientInterface]()
 	n := 0
 	for path, ops := range doc.Paths {
-		for method, op := range ops {
-			if op.OperationID == "" {
+		for method, item := range ops {
+			op, _ := item.(map[string]any)
+			id, _ := op["operationId"].(string)
+			if id == "" {
 				continue
 			}
 			n++
-			name := string(op.OperationID[0]-'a'+'A') + op.OperationID[1:]
+			name := string(id[0]-'a'+'A') + id[1:]
 			if _, ok := client.MethodByName(name); !ok {
 				if _, ok := client.MethodByName(name + "WithBody"); !ok {
 					t.Errorf("%s %s: no client method %s; regenerate with go generate ./internal/apiclient", method, path, name)

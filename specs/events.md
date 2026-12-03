@@ -110,4 +110,6 @@ Consumers skip event types they do not know: new types are added in minor specs 
 | `export.created` | export | `ExportCreatedPayload` | Visible to the exporting actor, owners and admins only. See `specs/export.md`. |
 | `export.ready` | export | `ExportReadyPayload` | Visible to the exporting actor, owners and admins only. |
 | `import.completed` | import | `ImportCompletedPayload` | After every creation event of the import. Visible to owners and admins only. |
+| `model_provider.updated` | model_provider | `ModelProviderUpdatedPayload` | Never contains the API key. Visible to owners and admins only. See `specs/model-providers.md`. |
+| `model_provider.removed` | model_provider | `ModelProviderRemovedPayload` | Visible to owners and admins only. |
 | presence | item | not stored | Not an event: `presence` frames on the sync socket (`specs/sync/stream.md`), never stored in `events` or delivered by webhook. |
