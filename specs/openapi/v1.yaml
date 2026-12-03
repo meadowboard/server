@@ -149,14 +149,18 @@ paths:
         answers (401, 429 with Retry-After, 501 and other 5xx), which store
         nothing; see specs/mutations/README.md. A client_mutation_id older than
         90 days without a stored result is rejected with mutation.too_old
-        (400). On the sync socket the same rejection is a result with status
-        rejected.
+        (400). A body over 1 MiB gets 413 problem.too_large and a body that is
+        not JSON 415 problem.unsupported_media_type; neither is stored, and the
+        client drops the mutation. On the sync socket the same rejection is a
+        result with status rejected.
       responses:
         '200': { description: 'Applied, proposed or conflict', content: { application/json: { schema: { $ref: '#/components/schemas/MutationResult' } } } }
         '400': { $ref: '#/components/responses/Problem' }
         '401': { $ref: '#/components/responses/Problem' }
         '403': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
+        '413': { $ref: '#/components/responses/Problem' }
+        '415': { $ref: '#/components/responses/Problem' }
         '422': { $ref: '#/components/responses/Problem' }
         '429': { $ref: '#/components/responses/Problem' }
         '501': { $ref: '#/components/responses/Problem' }
