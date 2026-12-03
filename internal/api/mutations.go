@@ -64,6 +64,8 @@ func (a *API) submitMutation(w http.ResponseWriter, r *http.Request) {
 		a.internalError(w, r, "submit mutation", err)
 		return
 	}
+	_, known := catalog.Lookup(req.Name)
+	a.opts.Metrics.mutation(req.Name, res.Status, known)
 	if res.Status == "rejected" {
 		writeProblemDetail(w, r, a.opts.Messages, res.HTTPStatus, res.ReasonKey, res.Detail)
 		return

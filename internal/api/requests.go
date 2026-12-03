@@ -28,8 +28,9 @@ func RequestIDFrom(ctx context.Context) string {
 // UUIDv7, returns it in the Meadowboard-Request-Id header, and logs the
 // finished request with its route: route returns the matched route
 // pattern, such as /v1/items/{itemId}, or "other". A request id sent by
-// the client is ignored.
-func Observe(next http.Handler, ids domain.IDGenerator, clock domain.Clock, log *slog.Logger, route func(*http.Request) string) http.Handler {
+// the client is ignored. m, when not nil, counts and times the requests;
+// upgraded connections such as the sync stream are not counted.
+func Observe(next http.Handler, ids domain.IDGenerator, clock domain.Clock, log *slog.Logger, m *Metrics, route func(*http.Request) string) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := clock.Now()
 		id := ids.NewID().String()
@@ -37,11 +38,15 @@ func Observe(next http.Handler, ids domain.IDGenerator, clock domain.Clock, log 
 		sw := &statusWriter{ResponseWriter: w, status: http.StatusOK}
 		routeName := route(r)
 		next.ServeHTTP(sw, r.WithContext(context.WithValue(r.Context(), requestIDKey{}, id)))
+		elapsed := clock.Now().Sub(start)
+		if sw.status != http.StatusSwitchingProtocols {
+			m.request(r.Method, routeName, sw.status, elapsed.Seconds())
+		}
 		log.LogAttrs(r.Context(), slog.LevelInfo, "request",
 			slog.String("method", r.Method),
 			slog.String("route", routeName),
 			slog.Int("status", sw.status),
-			slog.Int64("duration_ms", clock.Now().Sub(start).Milliseconds()),
+			slog.Int64("duration_ms", elapsed.Milliseconds()),
 			slog.String("request_id", id))
 	})
 }
