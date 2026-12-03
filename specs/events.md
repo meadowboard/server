@@ -21,14 +21,15 @@ Status: draft for maintainer review. This file defines the envelope and the cata
 ```
 
 Rules:
-- `seq` is strictly increasing per workspace and is the only cursor. Consumers resume from their last `seq`.
+- `seq` is strictly increasing per workspace and is the only cursor. Consumers resume from their last `seq`. The only events that share a `seq` are the `access.revoked` events derived from one stored event (below), which are always delivered together.
 - `payload.changes` holds field-level before/after values (`{ "from": …, "to": … }`); a set such as `label_ids` records `{ "added": […], "removed": […] }` instead. That serves the audit timeline, three-way merge and client sync.
 - `item.updated`, `item.confidentiality_changed`, `item.link_added` and `item.link_removed` carry `payload.version`, the item's version after the change, so clients can track the version they send as `base.item_version`. `item.created` carries the whole item, which has `version` 1. `item.access_granted` and `item.access_revoked` change who may see the item, not the item, so they leave its version alone and carry none.
 - Likewise `project.updated`, `project.archived`, `project.unarchived`, `status.updated`, `label.updated` and `cycle.updated` carry `payload.version`, the subject's version after the change, and the `*.created` events carry the whole object at version 1. A subject's `updated_at` is the `occurred_at` of the last event that changed it. A client following the events therefore holds the same values as a new snapshot.
 - `on_behalf_of` is present only when the actor acted for someone else. An actor acting for itself (a human, or an agent or app with its own token) has no `on_behalf_of`.
 - `mutation` is present when the event came from a named client mutation, so a client can confirm its own optimistic change. The events an `approveProposal` applies have the proposer as `actor` (and its principal as `on_behalf_of`), because the change is theirs, and the approver's `approveProposal` as `mutation`, because that request made it happen. They confirm the approver's `approveProposal`, as its result does. Events about proposals (`proposal.*`) carry it too but never confirm it; the mutation's result does (see `specs/mutations-and-sync.md`, Confirm).
 - Events are immutable. Corrections are new events.
-- Visibility: an event is delivered only to recipients allowed to see its subject *at delivery time*. Losing access produces a `access.revoked` event for that recipient, and its client purges the subject.
+- Visibility: an event is delivered only to recipients allowed to see its subject *at delivery time*. Losing access produces an `access.revoked` event for that recipient, and its client purges the subject.
+- `access.revoked` is never written to the event log and no mutation declares it. When the server delivers an event after which a recipient can no longer see a subject it could see before, it gives that recipient an `access.revoked` for the subject instead, with the `id`, `seq`, `occurred_at`, `actor` and `on_behalf_of` of the event that caused it. The sync stream, the pull feed and webhooks derive it the same way, so a consumer that resumes from an older `seq` gets it too. One event can produce several, one per subject the recipient lost (for example a project and the items in it that the client holds), all with the same `seq`.
 - Additive payload changes don't bump `schema_version`. Breaking changes do, and both versions are served during a deprecation window.
 
 ## Retention
@@ -101,5 +102,5 @@ Consumers skip event types they do not know: new types are added in minor specs 
 | `app.webhook_secret_rotated` | app | `AppWebhookSecretRotatedPayload` | Never contains a secret. |
 | `app.webhook_disabled` | app | `AppWebhookDisabledPayload` |  |
 | `app.webhook_enabled` | app | `AppWebhookEnabledPayload` |  |
-| `access.revoked` | any | `AccessRevokedPayload` | Per recipient. The recipient deletes the subject and everything under it from local state. |
+| `access.revoked` | any | `AccessRevokedPayload` | Per recipient, derived at delivery and never stored (see the rules above). The recipient deletes the subject and everything under it from local state. |
 | presence | item | not stored | Not an event: `presence` frames on the sync socket (`specs/sync/stream.md`), never stored in `events` or delivered by webhook. |

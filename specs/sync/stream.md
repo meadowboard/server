@@ -26,7 +26,7 @@ Every message is one JSON text frame with a `type`. Unknown message types are ig
 | `type` | Fields | Meaning |
 |---|---|---|
 | `ready` | `head_seq`, `heartbeat_seconds` | Sent first. `head_seq` is the latest seq the server has; events after `after` up to it follow. |
-| `event` | `event` | One `Event`, in strictly increasing `seq` order, filtered to what the caller may see. Includes `access.revoked` for this caller. |
+| `event` | `event` | One `Event`, in increasing `seq` order, filtered to what the caller may see. Includes `access.revoked` for this caller, derived as described in `specs/events.md`. Several `access.revoked` can share one `seq` and arrive together. |
 | `result` | `client_mutation_id`, `result` | The `MutationResult` of a mutation the client sent. |
 | `presence` | `presence` | Another viewer's presence on an item (see below). |
 | `pong` | `nonce` | Answer to `ping`. |

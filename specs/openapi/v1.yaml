@@ -2238,7 +2238,6 @@ components:
         - 'confidential:read'
         events:
         - item.access_revoked
-        - access.revoked
         risk: high
         commutative: true
         reasons:
@@ -2440,7 +2439,6 @@ components:
         - 'projects:write'
         events:
         - project.member_removed
-        - access.revoked
         risk: high
         commutative: true
         reasons:
@@ -4709,7 +4707,7 @@ components:
           - membership
           - scope
           - deleted
-      description: Payload of `access.revoked`. Per recipient. The recipient deletes the subject and everything under it from local state.
+      description: Payload of `access.revoked`. Per recipient, derived at delivery and never stored (specs/events.md). The recipient deletes the subject and everything under it from local state.
     ActorRef:
       type: object
       required:
@@ -4772,7 +4770,7 @@ components:
         seq:
           type: integer
           format: int64
-          description: Strictly increasing per workspace; the only cursor.
+          description: Strictly increasing per workspace; the only cursor. Derived access.revoked events share the seq of the event that caused them.
         id:
           type: string
           format: uuid
