@@ -1,6 +1,8 @@
 package main
 
 import (
+	"net/netip"
+	"reflect"
 	"testing"
 
 	"github.com/meadowboard/server/internal/api"
@@ -24,6 +26,13 @@ func TestLoadConfig(t *testing.T) {
 				"MB_RATE_LIMIT_REQUESTS": "600", "MB_RATE_LIMIT_MUTATIONS": "0", "MB_SYNC_REPLAY_DAYS": "7"},
 			want: config{ListenAddr: "127.0.0.1:9000", ControlPlaneURL: "postgres://cp", MigrateOnStart: false, RateLimits: api.RateLimits{Requests: 600}, ReplayDays: 7},
 		},
+		{
+			name: "trusted proxies",
+			env:  map[string]string{"MB_CONTROL_PLANE_URL": "postgres://cp", "MB_TRUSTED_PROXIES": "10.0.0.0/8, 192.168.1.7,fd00::/8, 172.16.5.9/12"},
+			want: config{ListenAddr: ":8080", ControlPlaneURL: "postgres://cp", MigrateOnStart: true, RateLimits: api.RateLimits{Requests: 1200, Mutations: 300}, ReplayDays: 30,
+				TrustedProxies: []netip.Prefix{netip.MustParsePrefix("10.0.0.0/8"), netip.MustParsePrefix("192.168.1.7/32"), netip.MustParsePrefix("fd00::/8"), netip.MustParsePrefix("172.16.0.0/12")}},
+		},
+		{name: "bad trusted proxy", env: map[string]string{"MB_CONTROL_PLANE_URL": "postgres://cp", "MB_TRUSTED_PROXIES": "10.0.0.0/8,proxy.local"}, wantErr: true},
 		{name: "missing control plane", env: map[string]string{}, wantErr: true},
 		{name: "bad rate limit", env: map[string]string{"MB_CONTROL_PLANE_URL": "postgres://cp", "MB_RATE_LIMIT_MUTATIONS": "-1"}, wantErr: true},
 		{name: "replay window under a day", env: map[string]string{"MB_CONTROL_PLANE_URL": "postgres://cp", "MB_SYNC_REPLAY_DAYS": "0"}, wantErr: true},
@@ -35,7 +44,7 @@ func TestLoadConfig(t *testing.T) {
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("err = %v, wantErr %v", err, tt.wantErr)
 			}
-			if got != tt.want {
+			if !reflect.DeepEqual(got, tt.want) {
 				t.Fatalf("config = %+v, want %+v", got, tt.want)
 			}
 		})

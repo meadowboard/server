@@ -63,7 +63,7 @@ func (a *API) authenticate(next http.Handler) http.Handler {
 				writeProblem(w, r, a.opts.Messages, http.StatusInternalServerError, "problem.internal")
 				return
 			}
-			if !a.limits.allow(w, r, a.opts.Messages, "ip:"+clientIP(r), a.limits.requests) {
+			if !a.limits.allow(w, r, a.opts.Messages, "ip:"+a.clientIP(r), a.limits.requests) {
 				return
 			}
 			w.Header().Set("WWW-Authenticate", `Bearer realm="meadowboard"`)

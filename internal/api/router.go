@@ -3,6 +3,7 @@ package api
 import (
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"runtime/debug"
 	"time"
 
@@ -19,6 +20,9 @@ type Options struct {
 	Clock     domain.Clock
 	IDs       domain.IDGenerator
 	Limits    RateLimits
+	// TrustedProxies are the reverse proxies whose X-Forwarded-For header
+	// is believed when finding a client's address (MB_TRUSTED_PROXIES).
+	TrustedProxies []netip.Prefix
 	// ReplayWindow is how far back the sync feed replays events; zero
 	// means the default of 30 days.
 	ReplayWindow time.Duration
@@ -40,7 +44,7 @@ func New(opts Options) *API {
 	})
 	a.HandleAuthenticated("GET /v1/me", http.HandlerFunc(a.getMe))
 	a.Handle("POST /oauth/token", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if a.limits.allow(w, r, a.opts.Messages, "ip:"+clientIP(r), a.limits.requests) {
+		if a.limits.allow(w, r, a.opts.Messages, "ip:"+a.clientIP(r), a.limits.requests) {
 			a.postToken(w, r)
 		}
 	}))
