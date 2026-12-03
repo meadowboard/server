@@ -110,10 +110,35 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 }
 
 // migrate brings the control plane and every workspace to the current
-// schema. A failing control plane stops the server. Failing workspaces are
-// logged and the server starts anyway, so one broken workspace doesn't take
-// every other workspace down.
+// schema before serving. A failing control plane stops the server. Failing
+// workspaces are logged and the server starts anyway, so one broken
+// workspace doesn't take every other workspace down.
 func migrate(ctx context.Context, controlPlane *store.DB, getenv func(string) string, log *slog.Logger) error {
+	err := runMigrations(ctx, controlPlane, getenv, log)
+	var failed *tenancy.WorkspacesFailedError
+	if err != nil && !errors.As(err, &failed) {
+		return fmt.Errorf("migrate: %w", err)
+	}
+	return nil
+}
+
+// migrateOnly is the migrate command: it migrates the control plane and
+// every workspace, and fails if any of them failed.
+func migrateOnly(ctx context.Context, controlPlaneURL string, getenv func(string) string, log *slog.Logger) error {
+	controlPlane, err := store.Open(ctx, controlPlaneURL)
+	if err != nil {
+		return fmt.Errorf("open control-plane database: %w", err)
+	}
+	defer controlPlane.Close()
+	if err := runMigrations(ctx, controlPlane, getenv, log); err != nil {
+		return fmt.Errorf("migrate: %w", err)
+	}
+	return nil
+}
+
+// runMigrations runs the migrator and logs what it did. It returns a
+// *tenancy.WorkspacesFailedError when only workspaces failed.
+func runMigrations(ctx context.Context, controlPlane *store.DB, getenv func(string) string, log *slog.Logger) error {
 	m := &tenancy.Migrator{
 		ControlPlane:           controlPlane,
 		ControlPlaneMigrations: store.ControlPlaneMigrations,
@@ -135,11 +160,7 @@ func migrate(ctx context.Context, controlPlane *store.DB, getenv func(string) st
 			log.Info("migrated workspace", "workspace", w.ID, "applied", w.Applied)
 		}
 	}
-	var failed *tenancy.WorkspacesFailedError
-	if err != nil && !errors.As(err, &failed) {
-		return fmt.Errorf("migrate: %w", err)
-	}
-	return nil
+	return err
 }
 
 // serveMetrics serves GET /metrics on its own listener at addr, never on

@@ -16,6 +16,7 @@ func TestRun(t *testing.T) {
 	}{
 		{name: "version prints the build version", args: []string{"version"}, wantCode: 0, wantStdout: "meadowboard dev\n"},
 		{name: "no command prints usage", args: nil, wantCode: 2, wantStderr: "usage: meadowboard"},
+		{name: "migrate needs the control-plane URL", args: []string{"migrate"}, wantCode: 2, wantStderr: "MB_CONTROL_PLANE_URL"},
 		{name: "unknown command prints usage", args: []string{"nope"}, wantCode: 2, wantStderr: "unknown command \"nope\""},
 	}
 	for _, tt := range tests {

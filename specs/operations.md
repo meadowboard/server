@@ -40,7 +40,7 @@ The server reads its settings from environment variables.
 |---|---|---|
 | `MB_LISTEN_ADDR` | `:8080` | Address the HTTP server listens on. |
 | `MB_CONTROL_PLANE_URL` | (required) | PostgreSQL connection string of the control-plane database. |
-| `MB_MIGRATE_ON_START` | `true` | Migrate the control-plane and every workspace database before serving. |
+| `MB_MIGRATE_ON_START` | `true` | Migrate the control-plane and every workspace database before serving. Set it to `false` when migrations run as a separate step with `meadowboard migrate`, which migrates the same databases, then exits, with status `1` if any of them failed. |
 | `MB_BASE_DOMAIN` | (none) | Requests to `<slug>.<MB_BASE_DOMAIN>` go to the workspace with that slug. |
 | `MB_RATE_LIMIT_REQUESTS` | `1200` | Requests per minute per actor (`specs/api-conventions.md`). `0` disables the limit. |
 | `MB_RATE_LIMIT_MUTATIONS` | `300` | Mutations per minute per actor. `0` disables the limit. |

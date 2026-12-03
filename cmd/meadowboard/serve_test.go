@@ -87,3 +87,24 @@ func TestServe_FailsWhenControlPlaneIsUnreachable(t *testing.T) {
 		t.Fatal("serve succeeded, want an error")
 	}
 }
+
+func TestMigrateCommand_MigratesAndExits(t *testing.T) {
+	dsn := storetest.NewDatabase(t)
+	ctx := context.Background()
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	if err := migrateOnly(ctx, dsn, func(string) string { return "" }, log); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	db, err := store.Open(ctx, dsn)
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer db.Close()
+	if _, err := db.ListMigratableWorkspaces(ctx); err != nil {
+		t.Fatalf("control plane not migrated: %v", err)
+	}
+	// Running it again changes nothing and succeeds.
+	if err := migrateOnly(ctx, dsn, func(string) string { return "" }, log); err != nil {
+		t.Fatalf("second migrate: %v", err)
+	}
+}
