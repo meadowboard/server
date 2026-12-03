@@ -1696,6 +1696,7 @@ const (
 	EventSubjectKindItem          EventSubjectKind = "item"
 	EventSubjectKindLabel         EventSubjectKind = "label"
 	EventSubjectKindModelProvider EventSubjectKind = "model_provider"
+	EventSubjectKindNotification  EventSubjectKind = "notification"
 	EventSubjectKindProject       EventSubjectKind = "project"
 	EventSubjectKindProposal      EventSubjectKind = "proposal"
 	EventSubjectKindStatus        EventSubjectKind = "status"
@@ -1726,6 +1727,8 @@ func (e EventSubjectKind) Valid() bool {
 		return true
 	case EventSubjectKindModelProvider:
 		return true
+	case EventSubjectKindNotification:
+		return true
 	case EventSubjectKindProject:
 		return true
 	case EventSubjectKindProposal:
@@ -1739,64 +1742,68 @@ func (e EventSubjectKind) Valid() bool {
 
 // Defines values for EventType.
 const (
-	AccessRevoked              EventType = "access.revoked"
-	ActorCreated               EventType = "actor.created"
-	ActorDisabled              EventType = "actor.disabled"
-	ActorEnabled               EventType = "actor.enabled"
-	AgentClientSecretCreated   EventType = "agent.client_secret_created"
-	AgentUpdated               EventType = "agent.updated"
-	AppInstalled               EventType = "app.installed"
-	AppScopesChanged           EventType = "app.scopes_changed"
-	AppUninstalled             EventType = "app.uninstalled"
-	AppWebhookDisabled         EventType = "app.webhook_disabled"
-	AppWebhookEnabled          EventType = "app.webhook_enabled"
-	AppWebhookSecretRotated    EventType = "app.webhook_secret_rotated"
-	AttachmentAdded            EventType = "attachment.added"
-	AttachmentRemoved          EventType = "attachment.removed"
-	CommentCreated             EventType = "comment.created"
-	CommentDeleted             EventType = "comment.deleted"
-	CommentEdited              EventType = "comment.edited"
-	CycleCreated               EventType = "cycle.created"
-	CycleDeleted               EventType = "cycle.deleted"
-	CycleUpdated               EventType = "cycle.updated"
-	ExportCreated              EventType = "export.created"
-	ExportReady                EventType = "export.ready"
-	ImportCompleted            EventType = "import.completed"
-	InvitationAccepted         EventType = "invitation.accepted"
-	InvitationCreated          EventType = "invitation.created"
-	InvitationRevoked          EventType = "invitation.revoked"
-	ItemAccessGranted          EventType = "item.access_granted"
-	ItemAccessRevoked          EventType = "item.access_revoked"
-	ItemConfidentialityChanged EventType = "item.confidentiality_changed"
-	ItemCreated                EventType = "item.created"
-	ItemDeleted                EventType = "item.deleted"
-	ItemLinkAdded              EventType = "item.link_added"
-	ItemLinkRemoved            EventType = "item.link_removed"
-	ItemUpdated                EventType = "item.updated"
-	LabelCreated               EventType = "label.created"
-	LabelDeleted               EventType = "label.deleted"
-	LabelUpdated               EventType = "label.updated"
-	MemberAdded                EventType = "member.added"
-	MemberRemoved              EventType = "member.removed"
-	MemberRoleChanged          EventType = "member.role_changed"
-	ModelProviderRemoved       EventType = "model_provider.removed"
-	ModelProviderUpdated       EventType = "model_provider.updated"
-	ProjectArchived            EventType = "project.archived"
-	ProjectCreated             EventType = "project.created"
-	ProjectMemberAdded         EventType = "project.member_added"
-	ProjectMemberRemoved       EventType = "project.member_removed"
-	ProjectUnarchived          EventType = "project.unarchived"
-	ProjectUpdated             EventType = "project.updated"
-	ProposalApproved           EventType = "proposal.approved"
-	ProposalConflict           EventType = "proposal.conflict"
-	ProposalCreated            EventType = "proposal.created"
-	ProposalRejected           EventType = "proposal.rejected"
-	ProposalSuperseded         EventType = "proposal.superseded"
-	StatusCreated              EventType = "status.created"
-	StatusDeleted              EventType = "status.deleted"
-	StatusUpdated              EventType = "status.updated"
-	TokenIssued                EventType = "token.issued"
-	TokenRevoked               EventType = "token.revoked"
+	AccessRevoked                  EventType = "access.revoked"
+	ActorCreated                   EventType = "actor.created"
+	ActorDisabled                  EventType = "actor.disabled"
+	ActorEnabled                   EventType = "actor.enabled"
+	AgentClientSecretCreated       EventType = "agent.client_secret_created"
+	AgentUpdated                   EventType = "agent.updated"
+	AppInstalled                   EventType = "app.installed"
+	AppScopesChanged               EventType = "app.scopes_changed"
+	AppUninstalled                 EventType = "app.uninstalled"
+	AppWebhookDisabled             EventType = "app.webhook_disabled"
+	AppWebhookEnabled              EventType = "app.webhook_enabled"
+	AppWebhookSecretRotated        EventType = "app.webhook_secret_rotated"
+	AttachmentAdded                EventType = "attachment.added"
+	AttachmentRemoved              EventType = "attachment.removed"
+	CommentCreated                 EventType = "comment.created"
+	CommentDeleted                 EventType = "comment.deleted"
+	CommentEdited                  EventType = "comment.edited"
+	CycleCreated                   EventType = "cycle.created"
+	CycleDeleted                   EventType = "cycle.deleted"
+	CycleUpdated                   EventType = "cycle.updated"
+	ExportCreated                  EventType = "export.created"
+	ExportReady                    EventType = "export.ready"
+	ImportCompleted                EventType = "import.completed"
+	InvitationAccepted             EventType = "invitation.accepted"
+	InvitationCreated              EventType = "invitation.created"
+	InvitationRevoked              EventType = "invitation.revoked"
+	ItemAccessGranted              EventType = "item.access_granted"
+	ItemAccessRevoked              EventType = "item.access_revoked"
+	ItemConfidentialityChanged     EventType = "item.confidentiality_changed"
+	ItemCreated                    EventType = "item.created"
+	ItemDeleted                    EventType = "item.deleted"
+	ItemLinkAdded                  EventType = "item.link_added"
+	ItemLinkRemoved                EventType = "item.link_removed"
+	ItemUpdated                    EventType = "item.updated"
+	ItemWatchChanged               EventType = "item.watch_changed"
+	LabelCreated                   EventType = "label.created"
+	LabelDeleted                   EventType = "label.deleted"
+	LabelUpdated                   EventType = "label.updated"
+	MemberAdded                    EventType = "member.added"
+	MemberRemoved                  EventType = "member.removed"
+	MemberRoleChanged              EventType = "member.role_changed"
+	ModelProviderRemoved           EventType = "model_provider.removed"
+	ModelProviderUpdated           EventType = "model_provider.updated"
+	NotificationCreated            EventType = "notification.created"
+	NotificationPreferencesChanged EventType = "notification.preferences_changed"
+	NotificationRead               EventType = "notification.read"
+	ProjectArchived                EventType = "project.archived"
+	ProjectCreated                 EventType = "project.created"
+	ProjectMemberAdded             EventType = "project.member_added"
+	ProjectMemberRemoved           EventType = "project.member_removed"
+	ProjectUnarchived              EventType = "project.unarchived"
+	ProjectUpdated                 EventType = "project.updated"
+	ProposalApproved               EventType = "proposal.approved"
+	ProposalConflict               EventType = "proposal.conflict"
+	ProposalCreated                EventType = "proposal.created"
+	ProposalRejected               EventType = "proposal.rejected"
+	ProposalSuperseded             EventType = "proposal.superseded"
+	StatusCreated                  EventType = "status.created"
+	StatusDeleted                  EventType = "status.deleted"
+	StatusUpdated                  EventType = "status.updated"
+	TokenIssued                    EventType = "token.issued"
+	TokenRevoked                   EventType = "token.revoked"
 )
 
 // Valid indicates whether the value is a known member of the EventType enum.
@@ -1870,6 +1877,8 @@ func (e EventType) Valid() bool {
 		return true
 	case ItemUpdated:
 		return true
+	case ItemWatchChanged:
+		return true
 	case LabelCreated:
 		return true
 	case LabelDeleted:
@@ -1885,6 +1894,12 @@ func (e EventType) Valid() bool {
 	case ModelProviderRemoved:
 		return true
 	case ModelProviderUpdated:
+		return true
+	case NotificationCreated:
+		return true
+	case NotificationPreferencesChanged:
+		return true
+	case NotificationRead:
 		return true
 	case ProjectArchived:
 		return true
@@ -2463,6 +2478,36 @@ func (e LinkItemsMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for MarkNotificationsReadMutationName.
+const (
+	MarkNotificationsReadMutationNameMarkNotificationsRead MarkNotificationsReadMutationName = "markNotificationsRead"
+)
+
+// Valid indicates whether the value is a known member of the MarkNotificationsReadMutationName enum.
+func (e MarkNotificationsReadMutationName) Valid() bool {
+	switch e {
+	case MarkNotificationsReadMutationNameMarkNotificationsRead:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MarkNotificationsReadMutationVersion.
+const (
+	MarkNotificationsReadMutationVersionN1 MarkNotificationsReadMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the MarkNotificationsReadMutationVersion enum.
+func (e MarkNotificationsReadMutationVersion) Valid() bool {
+	switch e {
+	case MarkNotificationsReadMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MeAutonomyLevel.
 const (
 	MeAutonomyLevelAuto        MeAutonomyLevel = "auto"
@@ -2744,51 +2789,55 @@ func (e MoveItemMutationVersion) Valid() bool {
 
 // Defines values for MutationName.
 const (
-	MutationNameAddAttachment       MutationName = "addAttachment"
-	MutationNameAddComment          MutationName = "addComment"
-	MutationNameAddLabel            MutationName = "addLabel"
-	MutationNameAddProjectMember    MutationName = "addProjectMember"
-	MutationNameApproveProposal     MutationName = "approveProposal"
-	MutationNameArchiveProject      MutationName = "archiveProject"
-	MutationNameAssign              MutationName = "assign"
-	MutationNameChangeMemberRole    MutationName = "changeMemberRole"
-	MutationNameCreateAgent         MutationName = "createAgent"
-	MutationNameCreateCycle         MutationName = "createCycle"
-	MutationNameCreateItem          MutationName = "createItem"
-	MutationNameCreateLabel         MutationName = "createLabel"
-	MutationNameCreateProject       MutationName = "createProject"
-	MutationNameCreateProposal      MutationName = "createProposal"
-	MutationNameCreateStatus        MutationName = "createStatus"
-	MutationNameDeleteComment       MutationName = "deleteComment"
-	MutationNameDeleteCycle         MutationName = "deleteCycle"
-	MutationNameDeleteItem          MutationName = "deleteItem"
-	MutationNameDeleteLabel         MutationName = "deleteLabel"
-	MutationNameDeleteStatus        MutationName = "deleteStatus"
-	MutationNameDisableAgent        MutationName = "disableAgent"
-	MutationNameEditComment         MutationName = "editComment"
-	MutationNameEnableAgent         MutationName = "enableAgent"
-	MutationNameGrantItemAccess     MutationName = "grantItemAccess"
-	MutationNameInviteMember        MutationName = "inviteMember"
-	MutationNameLinkItems           MutationName = "linkItems"
-	MutationNameMoveItem            MutationName = "moveItem"
-	MutationNameRejectProposal      MutationName = "rejectProposal"
-	MutationNameRemoveAttachment    MutationName = "removeAttachment"
-	MutationNameRemoveLabel         MutationName = "removeLabel"
-	MutationNameRemoveMember        MutationName = "removeMember"
-	MutationNameRemoveProjectMember MutationName = "removeProjectMember"
-	MutationNameRevokeInvitation    MutationName = "revokeInvitation"
-	MutationNameRevokeItemAccess    MutationName = "revokeItemAccess"
-	MutationNameSetConfidential     MutationName = "setConfidential"
-	MutationNameSetCustomFieldValue MutationName = "setCustomFieldValue"
-	MutationNameSetStatus           MutationName = "setStatus"
-	MutationNameUnarchiveProject    MutationName = "unarchiveProject"
-	MutationNameUnlinkItems         MutationName = "unlinkItems"
-	MutationNameUpdateAgent         MutationName = "updateAgent"
-	MutationNameUpdateCycle         MutationName = "updateCycle"
-	MutationNameUpdateItemFields    MutationName = "updateItemFields"
-	MutationNameUpdateLabel         MutationName = "updateLabel"
-	MutationNameUpdateProject       MutationName = "updateProject"
-	MutationNameUpdateStatus        MutationName = "updateStatus"
+	MutationNameAddAttachment              MutationName = "addAttachment"
+	MutationNameAddComment                 MutationName = "addComment"
+	MutationNameAddLabel                   MutationName = "addLabel"
+	MutationNameAddProjectMember           MutationName = "addProjectMember"
+	MutationNameApproveProposal            MutationName = "approveProposal"
+	MutationNameArchiveProject             MutationName = "archiveProject"
+	MutationNameAssign                     MutationName = "assign"
+	MutationNameChangeMemberRole           MutationName = "changeMemberRole"
+	MutationNameCreateAgent                MutationName = "createAgent"
+	MutationNameCreateCycle                MutationName = "createCycle"
+	MutationNameCreateItem                 MutationName = "createItem"
+	MutationNameCreateLabel                MutationName = "createLabel"
+	MutationNameCreateProject              MutationName = "createProject"
+	MutationNameCreateProposal             MutationName = "createProposal"
+	MutationNameCreateStatus               MutationName = "createStatus"
+	MutationNameDeleteComment              MutationName = "deleteComment"
+	MutationNameDeleteCycle                MutationName = "deleteCycle"
+	MutationNameDeleteItem                 MutationName = "deleteItem"
+	MutationNameDeleteLabel                MutationName = "deleteLabel"
+	MutationNameDeleteStatus               MutationName = "deleteStatus"
+	MutationNameDisableAgent               MutationName = "disableAgent"
+	MutationNameEditComment                MutationName = "editComment"
+	MutationNameEnableAgent                MutationName = "enableAgent"
+	MutationNameGrantItemAccess            MutationName = "grantItemAccess"
+	MutationNameInviteMember               MutationName = "inviteMember"
+	MutationNameLinkItems                  MutationName = "linkItems"
+	MutationNameMarkNotificationsRead      MutationName = "markNotificationsRead"
+	MutationNameMoveItem                   MutationName = "moveItem"
+	MutationNameRejectProposal             MutationName = "rejectProposal"
+	MutationNameRemoveAttachment           MutationName = "removeAttachment"
+	MutationNameRemoveLabel                MutationName = "removeLabel"
+	MutationNameRemoveMember               MutationName = "removeMember"
+	MutationNameRemoveProjectMember        MutationName = "removeProjectMember"
+	MutationNameRevokeInvitation           MutationName = "revokeInvitation"
+	MutationNameRevokeItemAccess           MutationName = "revokeItemAccess"
+	MutationNameSetConfidential            MutationName = "setConfidential"
+	MutationNameSetCustomFieldValue        MutationName = "setCustomFieldValue"
+	MutationNameSetNotificationPreferences MutationName = "setNotificationPreferences"
+	MutationNameSetStatus                  MutationName = "setStatus"
+	MutationNameUnarchiveProject           MutationName = "unarchiveProject"
+	MutationNameUnlinkItems                MutationName = "unlinkItems"
+	MutationNameUnwatchItem                MutationName = "unwatchItem"
+	MutationNameUpdateAgent                MutationName = "updateAgent"
+	MutationNameUpdateCycle                MutationName = "updateCycle"
+	MutationNameUpdateItemFields           MutationName = "updateItemFields"
+	MutationNameUpdateLabel                MutationName = "updateLabel"
+	MutationNameUpdateProject              MutationName = "updateProject"
+	MutationNameUpdateStatus               MutationName = "updateStatus"
+	MutationNameWatchItem                  MutationName = "watchItem"
 )
 
 // Valid indicates whether the value is a known member of the MutationName enum.
@@ -2846,6 +2895,8 @@ func (e MutationName) Valid() bool {
 		return true
 	case MutationNameLinkItems:
 		return true
+	case MutationNameMarkNotificationsRead:
+		return true
 	case MutationNameMoveItem:
 		return true
 	case MutationNameRejectProposal:
@@ -2866,11 +2917,15 @@ func (e MutationName) Valid() bool {
 		return true
 	case MutationNameSetCustomFieldValue:
 		return true
+	case MutationNameSetNotificationPreferences:
+		return true
 	case MutationNameSetStatus:
 		return true
 	case MutationNameUnarchiveProject:
 		return true
 	case MutationNameUnlinkItems:
+		return true
+	case MutationNameUnwatchItem:
 		return true
 	case MutationNameUpdateAgent:
 		return true
@@ -2883,6 +2938,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameUpdateProject:
 		return true
 	case MutationNameUpdateStatus:
+		return true
+	case MutationNameWatchItem:
 		return true
 	default:
 		return false
@@ -2907,6 +2964,36 @@ func (e MutationResultStatus) Valid() bool {
 	case MutationResultStatusProposed:
 		return true
 	case MutationResultStatusRejected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NotificationReason.
+const (
+	Assigned        NotificationReason = "assigned"
+	Commented       NotificationReason = "commented"
+	Mentioned       NotificationReason = "mentioned"
+	ProposalDecided NotificationReason = "proposal_decided"
+	ReviewRequested NotificationReason = "review_requested"
+	StatusChanged   NotificationReason = "status_changed"
+)
+
+// Valid indicates whether the value is a known member of the NotificationReason enum.
+func (e NotificationReason) Valid() bool {
+	switch e {
+	case Assigned:
+		return true
+	case Commented:
+		return true
+	case Mentioned:
+		return true
+	case ProposalDecided:
+		return true
+	case ReviewRequested:
+		return true
+	case StatusChanged:
 		return true
 	default:
 		return false
@@ -3123,6 +3210,21 @@ func (e ProposedMutationName) Valid() bool {
 	case ProposedMutationNameUnlinkItems:
 		return true
 	case ProposedMutationNameUpdateItemFields:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PushSubscriptionChannel.
+const (
+	PushSubscriptionChannelWebPush PushSubscriptionChannel = "web_push"
+)
+
+// Valid indicates whether the value is a known member of the PushSubscriptionChannel enum.
+func (e PushSubscriptionChannel) Valid() bool {
+	switch e {
+	case PushSubscriptionChannelWebPush:
 		return true
 	default:
 		return false
@@ -3414,6 +3516,36 @@ const (
 func (e SetCustomFieldValueMutationVersion) Valid() bool {
 	switch e {
 	case SetCustomFieldValueMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SetNotificationPreferencesMutationName.
+const (
+	SetNotificationPreferencesMutationNameSetNotificationPreferences SetNotificationPreferencesMutationName = "setNotificationPreferences"
+)
+
+// Valid indicates whether the value is a known member of the SetNotificationPreferencesMutationName enum.
+func (e SetNotificationPreferencesMutationName) Valid() bool {
+	switch e {
+	case SetNotificationPreferencesMutationNameSetNotificationPreferences:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SetNotificationPreferencesMutationVersion.
+const (
+	SetNotificationPreferencesMutationVersionN1 SetNotificationPreferencesMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the SetNotificationPreferencesMutationVersion enum.
+func (e SetNotificationPreferencesMutationVersion) Valid() bool {
+	switch e {
+	case SetNotificationPreferencesMutationVersionN1:
 		return true
 	default:
 		return false
@@ -3783,6 +3915,36 @@ func (e UnlinkItemsMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for UnwatchItemMutationName.
+const (
+	UnwatchItemMutationNameUnwatchItem UnwatchItemMutationName = "unwatchItem"
+)
+
+// Valid indicates whether the value is a known member of the UnwatchItemMutationName enum.
+func (e UnwatchItemMutationName) Valid() bool {
+	switch e {
+	case UnwatchItemMutationNameUnwatchItem:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UnwatchItemMutationVersion.
+const (
+	UnwatchItemMutationVersionN1 UnwatchItemMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the UnwatchItemMutationVersion enum.
+func (e UnwatchItemMutationVersion) Valid() bool {
+	switch e {
+	case UnwatchItemMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for UpdateAgentArgsFieldsAutonomyLevel.
 const (
 	UpdateAgentArgsFieldsAutonomyLevelAuto        UpdateAgentArgsFieldsAutonomyLevel = "auto"
@@ -4071,6 +4233,36 @@ func (e UpdateStatusMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for WatchItemMutationName.
+const (
+	WatchItemMutationNameWatchItem WatchItemMutationName = "watchItem"
+)
+
+// Valid indicates whether the value is a known member of the WatchItemMutationName enum.
+func (e WatchItemMutationName) Valid() bool {
+	switch e {
+	case WatchItemMutationNameWatchItem:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WatchItemMutationVersion.
+const (
+	WatchItemMutationVersionN1 WatchItemMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the WatchItemMutationVersion enum.
+func (e WatchItemMutationVersion) Valid() bool {
+	switch e {
+	case WatchItemMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListActorsParamsKind.
 const (
 	ListActorsParamsKindAgent ListActorsParamsKind = "agent"
@@ -4200,6 +4392,21 @@ func (e ListProposalsParamsStatus) Valid() bool {
 	case ListProposalsParamsStatusRejected:
 		return true
 	case ListProposalsParamsStatusSuperseded:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreatePushSubscriptionJSONBodyChannel.
+const (
+	CreatePushSubscriptionJSONBodyChannelWebPush CreatePushSubscriptionJSONBodyChannel = "web_push"
+)
+
+// Valid indicates whether the value is a known member of the CreatePushSubscriptionJSONBodyChannel enum.
+func (e CreatePushSubscriptionJSONBodyChannel) Valid() bool {
+	switch e {
+	case CreatePushSubscriptionJSONBodyChannelWebPush:
 		return true
 	default:
 		return false
@@ -6398,6 +6605,11 @@ type ItemUpdatedPayload struct {
 	Version int `json:"version"`
 }
 
+// ItemWatchChangedPayload Payload of `item.watch_changed`. Delivered only to the person whose watch state changed.
+type ItemWatchChangedPayload struct {
+	Watching bool `json:"watching"`
+}
+
 // Label defines model for Label.
 type Label struct {
 	Color     LabelColor         `json:"color"`
@@ -6485,6 +6697,44 @@ type LinkItemsMutationName string
 
 // LinkItemsMutationVersion defines model for LinkItemsMutation.Version.
 type LinkItemsMutationVersion int
+
+// MarkNotificationsReadArgs Mark the caller's notifications as read. See specs/mutations/markNotificationsRead.md.
+type MarkNotificationsReadArgs struct {
+	// NotificationIds Notifications to mark. Ids that are unknown, not the caller's or already read are ignored.
+	NotificationIds *[]openapi_types.UUID `json:"notification_ids,omitempty"`
+
+	// UpTo Mark every notification created at or before this time. Use instead of `notification_ids`.
+	UpTo *time.Time `json:"up_to,omitempty"`
+}
+
+// MarkNotificationsReadMutation defines model for MarkNotificationsReadMutation.
+type MarkNotificationsReadMutation struct {
+	// Args Mark the caller's notifications as read. See specs/mutations/markNotificationsRead.md.
+	Args MarkNotificationsReadArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                           `json:"issued_at,omitempty"`
+	Name     MarkNotificationsReadMutationName    `json:"name"`
+	Version  MarkNotificationsReadMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// MarkNotificationsReadMutationName defines model for MarkNotificationsReadMutation.Name.
+type MarkNotificationsReadMutationName string
+
+// MarkNotificationsReadMutationVersion defines model for MarkNotificationsReadMutation.Version.
+type MarkNotificationsReadMutationVersion int
 
 // Me defines model for Me.
 type Me struct {
@@ -6709,6 +6959,39 @@ type MutationResult struct {
 // MutationResultStatus defines model for MutationResult.Status.
 type MutationResultStatus string
 
+// Notification One inbox entry. See specs/notifications.md. Text is built by the client from reason and event.
+type Notification struct {
+	CreatedAt time.Time `json:"created_at"`
+
+	// Event One event. `type` selects the payload schema, listed in x-meadowboard-event-payloads; see specs/events.md. Consumers skip types they do not know.
+	Event  Event                                 `json:"event"`
+	Id     openapi_types.UUID                    `json:"id"`
+	ItemId nullable.Nullable[openapi_types.UUID] `json:"item_id"`
+	ReadAt nullable.Nullable[time.Time]          `json:"read_at"`
+	Reason NotificationReason                    `json:"reason"`
+}
+
+// NotificationReason defines model for Notification.Reason.
+type NotificationReason string
+
+// NotificationCreatedPayload Payload of `notification.created`. Delivered only to the recipient. Never sent to apps or webhooks.
+type NotificationCreatedPayload struct {
+	// Notification One inbox entry. See specs/notifications.md. Text is built by the client from reason and event.
+	Notification Notification `json:"notification"`
+}
+
+// NotificationPreferencesChangedPayload Payload of `notification.preferences_changed`. Delivered only to the person.
+type NotificationPreferencesChangedPayload struct {
+	// Push The full push setting per reason after the change.
+	Push map[string]bool `json:"push"`
+}
+
+// NotificationReadPayload Payload of `notification.read`. Delivered only to the recipient. The subject is the first notification in the list.
+type NotificationReadPayload struct {
+	NotificationIds []openapi_types.UUID `json:"notification_ids"`
+	ReadAt          time.Time            `json:"read_at"`
+}
+
 // OAuthScope OAuth scope for agents and apps. See specs/app-manifest.md.
 type OAuthScope string
 
@@ -6885,6 +7168,18 @@ type ProposedMutation struct {
 
 // ProposedMutationName defines model for ProposedMutation.Name.
 type ProposedMutationName string
+
+// PushSubscription defines model for PushSubscription.
+type PushSubscription struct {
+	Channel     PushSubscriptionChannel      `json:"channel"`
+	CreatedAt   time.Time                    `json:"created_at"`
+	DeviceLabel nullable.Nullable[string]    `json:"device_label,omitempty"`
+	Id          openapi_types.UUID           `json:"id"`
+	LastUsedAt  nullable.Nullable[time.Time] `json:"last_used_at,omitempty"`
+}
+
+// PushSubscriptionChannel defines model for PushSubscription.Channel.
+type PushSubscriptionChannel string
 
 // RejectProposalArgs Reject an open proposal. See specs/mutations/rejectProposal.md.
 type RejectProposalArgs struct {
@@ -7245,6 +7540,48 @@ type SetCustomFieldValueMutationName string
 // SetCustomFieldValueMutationVersion defines model for SetCustomFieldValueMutation.Version.
 type SetCustomFieldValueMutationVersion int
 
+// SetNotificationPreferencesArgs Choose which notifications are also pushed to the caller's devices. See specs/mutations/setNotificationPreferences.md.
+type SetNotificationPreferencesArgs struct {
+	// Push Per reason, whether to push. Reasons not given keep their current setting.
+	Push struct {
+		Assigned        *bool `json:"assigned,omitempty"`
+		Commented       *bool `json:"commented,omitempty"`
+		Mentioned       *bool `json:"mentioned,omitempty"`
+		ProposalDecided *bool `json:"proposal_decided,omitempty"`
+		ReviewRequested *bool `json:"review_requested,omitempty"`
+		StatusChanged   *bool `json:"status_changed,omitempty"`
+	} `json:"push"`
+}
+
+// SetNotificationPreferencesMutation defines model for SetNotificationPreferencesMutation.
+type SetNotificationPreferencesMutation struct {
+	// Args Choose which notifications are also pushed to the caller's devices. See specs/mutations/setNotificationPreferences.md.
+	Args SetNotificationPreferencesArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                                `json:"issued_at,omitempty"`
+	Name     SetNotificationPreferencesMutationName    `json:"name"`
+	Version  SetNotificationPreferencesMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// SetNotificationPreferencesMutationName defines model for SetNotificationPreferencesMutation.Name.
+type SetNotificationPreferencesMutationName string
+
+// SetNotificationPreferencesMutationVersion defines model for SetNotificationPreferencesMutation.Version.
+type SetNotificationPreferencesMutationVersion int
+
 // SetStatusArgs Move an item to another status of its project. See specs/mutations/setStatus.md.
 type SetStatusArgs struct {
 	// ItemId The item.
@@ -7571,6 +7908,41 @@ type UnlinkItemsMutationName string
 // UnlinkItemsMutationVersion defines model for UnlinkItemsMutation.Version.
 type UnlinkItemsMutationVersion int
 
+// UnwatchItemArgs Stop watching an item. See specs/mutations/unwatchItem.md.
+type UnwatchItemArgs struct {
+	// ItemId The item.
+	ItemId openapi_types.UUID `json:"item_id"`
+}
+
+// UnwatchItemMutation defines model for UnwatchItemMutation.
+type UnwatchItemMutation struct {
+	// Args Stop watching an item. See specs/mutations/unwatchItem.md.
+	Args UnwatchItemArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                 `json:"issued_at,omitempty"`
+	Name     UnwatchItemMutationName    `json:"name"`
+	Version  UnwatchItemMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// UnwatchItemMutationName defines model for UnwatchItemMutation.Name.
+type UnwatchItemMutationName string
+
+// UnwatchItemMutationVersion defines model for UnwatchItemMutation.Version.
+type UnwatchItemMutationVersion int
+
 // UpdateAgentArgs Change an agent's name, description, owner, autonomy or scopes. See specs/mutations/updateAgent.md.
 type UpdateAgentArgs struct {
 	// AgentId The agent's actor id.
@@ -7858,6 +8230,41 @@ type UpdateStatusMutationName string
 // UpdateStatusMutationVersion defines model for UpdateStatusMutation.Version.
 type UpdateStatusMutationVersion int
 
+// WatchItemArgs Watch an item to be notified about its comments and status changes. See specs/mutations/watchItem.md.
+type WatchItemArgs struct {
+	// ItemId The item.
+	ItemId openapi_types.UUID `json:"item_id"`
+}
+
+// WatchItemMutation defines model for WatchItemMutation.
+type WatchItemMutation struct {
+	// Args Watch an item to be notified about its comments and status changes. See specs/mutations/watchItem.md.
+	Args WatchItemArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time               `json:"issued_at,omitempty"`
+	Name     WatchItemMutationName    `json:"name"`
+	Version  WatchItemMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// WatchItemMutationName defines model for WatchItemMutation.Name.
+type WatchItemMutationName string
+
+// WatchItemMutationVersion defines model for WatchItemMutation.Version.
+type WatchItemMutationVersion int
+
 // WebAuthnChallenge defines model for WebAuthnChallenge.
 type WebAuthnChallenge struct {
 	// ChallengeId Valid for 5 minutes and one use.
@@ -7912,6 +8319,9 @@ type ItemDetail struct {
 
 	// Links Links from and to the item that the caller may see
 	Links []ItemLink `json:"links"`
+
+	// Watching Whether the caller watches the item (specs/notifications.md). Present for humans only.
+	Watching *bool `json:"watching,omitempty"`
 }
 
 // ItemList defines model for ItemList.
@@ -8123,6 +8533,16 @@ type ListMembersParams struct {
 // ListMembersParamsRole defines parameters for ListMembers.
 type ListMembersParamsRole string
 
+// ListNotificationsParams defines parameters for ListNotifications.
+type ListNotificationsParams struct {
+	// Unread Only unread notifications
+	Unread *bool `form:"unread,omitempty" json:"unread,omitempty"`
+
+	// Cursor Opaque cursor from a previous next_cursor
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // ListProjectsParams defines parameters for ListProjects.
 type ListProjectsParams struct {
 	// Archived Include archived projects
@@ -8171,6 +8591,28 @@ type ListProposalsParams struct {
 
 // ListProposalsParamsStatus defines parameters for ListProposals.
 type ListProposalsParamsStatus string
+
+// CreatePushSubscriptionJSONBody defines body for CreatePushSubscription for application/json ContentType.
+type CreatePushSubscriptionJSONBody struct {
+	// Channel apns and fcm are added later
+	Channel CreatePushSubscriptionJSONBodyChannel `json:"channel"`
+
+	// DeviceLabel Shown in the person's device list, e.g. a browser and OS name
+	DeviceLabel *string `json:"device_label,omitempty"`
+
+	// WebPush The browser's PushSubscription.toJSON()
+	WebPush struct {
+		Endpoint       string                     `json:"endpoint"`
+		ExpirationTime nullable.Nullable[float32] `json:"expirationTime,omitempty"`
+		Keys           struct {
+			Auth   string `json:"auth"`
+			P256dh string `json:"p256dh"`
+		} `json:"keys"`
+	} `json:"web_push"`
+}
+
+// CreatePushSubscriptionJSONBodyChannel defines model for CreatePushSubscriptionJSONBody.Channel.
+type CreatePushSubscriptionJSONBodyChannel string
 
 // SearchItemsParams defines parameters for SearchItems.
 type SearchItemsParams struct {
@@ -8276,6 +8718,9 @@ type SetModelProviderJSONRequestBody = ModelProviderInput
 
 // SubmitMutationJSONRequestBody defines body for SubmitMutation for application/json ContentType.
 type SubmitMutationJSONRequestBody = Mutation
+
+// CreatePushSubscriptionJSONRequestBody defines body for CreatePushSubscription for application/json ContentType.
+type CreatePushSubscriptionJSONRequestBody CreatePushSubscriptionJSONBody
 
 // FindSimilarItemsJSONRequestBody defines body for FindSimilarItems for application/json ContentType.
 type FindSimilarItemsJSONRequestBody FindSimilarItemsJSONBody
@@ -10662,6 +11107,142 @@ func (t *Mutation) MergeRemoveMemberMutation(v RemoveMemberMutation) error {
 	return err
 }
 
+// AsWatchItemMutation returns the union data inside the Mutation as a WatchItemMutation
+func (t Mutation) AsWatchItemMutation() (WatchItemMutation, error) {
+	var body WatchItemMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromWatchItemMutation overwrites any union data inside the Mutation as the provided WatchItemMutation
+func (t *Mutation) FromWatchItemMutation(v WatchItemMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"watchItem"}`))
+	t.union = b
+	return err
+}
+
+// MergeWatchItemMutation performs a merge with any union data inside the Mutation, using the provided WatchItemMutation
+func (t *Mutation) MergeWatchItemMutation(v WatchItemMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"watchItem"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsUnwatchItemMutation returns the union data inside the Mutation as a UnwatchItemMutation
+func (t Mutation) AsUnwatchItemMutation() (UnwatchItemMutation, error) {
+	var body UnwatchItemMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromUnwatchItemMutation overwrites any union data inside the Mutation as the provided UnwatchItemMutation
+func (t *Mutation) FromUnwatchItemMutation(v UnwatchItemMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"unwatchItem"}`))
+	t.union = b
+	return err
+}
+
+// MergeUnwatchItemMutation performs a merge with any union data inside the Mutation, using the provided UnwatchItemMutation
+func (t *Mutation) MergeUnwatchItemMutation(v UnwatchItemMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"unwatchItem"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsMarkNotificationsReadMutation returns the union data inside the Mutation as a MarkNotificationsReadMutation
+func (t Mutation) AsMarkNotificationsReadMutation() (MarkNotificationsReadMutation, error) {
+	var body MarkNotificationsReadMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromMarkNotificationsReadMutation overwrites any union data inside the Mutation as the provided MarkNotificationsReadMutation
+func (t *Mutation) FromMarkNotificationsReadMutation(v MarkNotificationsReadMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"markNotificationsRead"}`))
+	t.union = b
+	return err
+}
+
+// MergeMarkNotificationsReadMutation performs a merge with any union data inside the Mutation, using the provided MarkNotificationsReadMutation
+func (t *Mutation) MergeMarkNotificationsReadMutation(v MarkNotificationsReadMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"markNotificationsRead"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSetNotificationPreferencesMutation returns the union data inside the Mutation as a SetNotificationPreferencesMutation
+func (t Mutation) AsSetNotificationPreferencesMutation() (SetNotificationPreferencesMutation, error) {
+	var body SetNotificationPreferencesMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSetNotificationPreferencesMutation overwrites any union data inside the Mutation as the provided SetNotificationPreferencesMutation
+func (t *Mutation) FromSetNotificationPreferencesMutation(v SetNotificationPreferencesMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"setNotificationPreferences"}`))
+	t.union = b
+	return err
+}
+
+// MergeSetNotificationPreferencesMutation performs a merge with any union data inside the Mutation, using the provided SetNotificationPreferencesMutation
+func (t *Mutation) MergeSetNotificationPreferencesMutation(v SetNotificationPreferencesMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"setNotificationPreferences"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 func (t Mutation) Discriminator() (string, error) {
 	var discriminator struct {
 		Discriminator string `json:"name"`
@@ -10728,6 +11309,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsInviteMemberMutation()
 	case "linkItems":
 		return t.AsLinkItemsMutation()
+	case "markNotificationsRead":
+		return t.AsMarkNotificationsReadMutation()
 	case "moveItem":
 		return t.AsMoveItemMutation()
 	case "rejectProposal":
@@ -10748,12 +11331,16 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsSetConfidentialMutation()
 	case "setCustomFieldValue":
 		return t.AsSetCustomFieldValueMutation()
+	case "setNotificationPreferences":
+		return t.AsSetNotificationPreferencesMutation()
 	case "setStatus":
 		return t.AsSetStatusMutation()
 	case "unarchiveProject":
 		return t.AsUnarchiveProjectMutation()
 	case "unlinkItems":
 		return t.AsUnlinkItemsMutation()
+	case "unwatchItem":
+		return t.AsUnwatchItemMutation()
 	case "updateAgent":
 		return t.AsUpdateAgentMutation()
 	case "updateCycle":
@@ -10766,6 +11353,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsUpdateProjectMutation()
 	case "updateStatus":
 		return t.AsUpdateStatusMutation()
+	case "watchItem":
+		return t.AsWatchItemMutation()
 	default:
 		return nil, errors.New("unknown discriminator value: " + discriminator)
 	}
@@ -11542,6 +12131,18 @@ type ClientInterface interface {
 	// Corresponds with POST /mutations (the `SubmitMutation` operationId).
 	SubmitMutation(ctx context.Context, body SubmitMutationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListNotifications List the caller's notifications, newest first
+	//
+	// Humans only. See specs/notifications.md.
+	//
+	// Corresponds with GET /notifications (the `ListNotifications` operationId).
+	ListNotifications(ctx context.Context, params *ListNotificationsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetUnreadNotificationCount Count the caller's unread notifications
+	//
+	// Corresponds with GET /notifications/unread-count (the `GetUnreadNotificationCount` operationId).
+	GetUnreadNotificationCount(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListProjects List the projects the caller can see
 	//
 	// Ordered by key, which is unique in the workspace.
@@ -11574,6 +12175,39 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /proposals/{proposalId} (the `GetProposal` operationId).
 	GetProposal(ctx context.Context, proposalId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListPushSubscriptions List the caller's registered devices
+	//
+	// Corresponds with GET /push-subscriptions (the `ListPushSubscriptions` operationId).
+	ListPushSubscriptions(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreatePushSubscriptionWithBody Register a device for push notifications
+	//
+	// Humans with a session only. See specs/notifications.md.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /push-subscriptions (the `CreatePushSubscription` operationId).
+	CreatePushSubscriptionWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreatePushSubscription Register a device for push notifications
+	//
+	// Humans with a session only. See specs/notifications.md.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /push-subscriptions (the `CreatePushSubscription` operationId).
+	CreatePushSubscription(ctx context.Context, body CreatePushSubscriptionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeletePushSubscription Remove a registered device
+	//
+	// Corresponds with DELETE /push-subscriptions/{subscriptionId} (the `DeletePushSubscription` operationId).
+	DeletePushSubscription(ctx context.Context, subscriptionId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetVapidPublicKey Get the deployment's VAPID public key for Web Push
+	//
+	// Corresponds with GET /push/vapid-public-key (the `GetVapidPublicKey` operationId).
+	GetVapidPublicKey(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// SearchItems Search or filter items across the projects the caller can see
 	//
@@ -12556,6 +13190,38 @@ func (c *Client) SubmitMutation(ctx context.Context, body SubmitMutationJSONRequ
 	return c.Client.Do(req)
 }
 
+// ListNotifications List the caller's notifications, newest first
+//
+// Humans only. See specs/notifications.md.
+//
+// Corresponds with GET /notifications (the `ListNotifications` operationId).
+func (c *Client) ListNotifications(ctx context.Context, params *ListNotificationsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListNotificationsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetUnreadNotificationCount Count the caller's unread notifications
+//
+// Corresponds with GET /notifications/unread-count (the `GetUnreadNotificationCount` operationId).
+func (c *Client) GetUnreadNotificationCount(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetUnreadNotificationCountRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListProjects List the projects the caller can see
 //
 // Ordered by key, which is unique in the workspace.
@@ -12629,6 +13295,89 @@ func (c *Client) ListProposals(ctx context.Context, params *ListProposalsParams,
 // Corresponds with GET /proposals/{proposalId} (the `GetProposal` operationId).
 func (c *Client) GetProposal(ctx context.Context, proposalId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetProposalRequest(c.Server, proposalId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListPushSubscriptions List the caller's registered devices
+//
+// Corresponds with GET /push-subscriptions (the `ListPushSubscriptions` operationId).
+func (c *Client) ListPushSubscriptions(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListPushSubscriptionsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreatePushSubscriptionWithBody Register a device for push notifications
+//
+// Humans with a session only. See specs/notifications.md.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /push-subscriptions (the `CreatePushSubscription` operationId).
+func (c *Client) CreatePushSubscriptionWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreatePushSubscriptionRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreatePushSubscription Register a device for push notifications
+//
+// Humans with a session only. See specs/notifications.md.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /push-subscriptions (the `CreatePushSubscription` operationId).
+func (c *Client) CreatePushSubscription(ctx context.Context, body CreatePushSubscriptionJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreatePushSubscriptionRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeletePushSubscription Remove a registered device
+//
+// Corresponds with DELETE /push-subscriptions/{subscriptionId} (the `DeletePushSubscription` operationId).
+func (c *Client) DeletePushSubscription(ctx context.Context, subscriptionId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeletePushSubscriptionRequest(c.Server, subscriptionId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetVapidPublicKey Get the deployment's VAPID public key for Web Push
+//
+// Corresponds with GET /push/vapid-public-key (the `GetVapidPublicKey` operationId).
+func (c *Client) GetVapidPublicKey(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetVapidPublicKeyRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -14569,6 +15318,111 @@ func NewSubmitMutationRequestWithBody(server string, contentType string, body io
 	return req, nil
 }
 
+// NewListNotificationsRequest constructs an http.Request for the ListNotifications method
+func NewListNotificationsRequest(server string, params *ListNotificationsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/notifications"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Unread != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "unread", *params.Unread, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetUnreadNotificationCountRequest constructs an http.Request for the GetUnreadNotificationCount method
+func NewGetUnreadNotificationCountRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/notifications/unread-count"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListProjectsRequest constructs an http.Request for the ListProjects method
 func NewListProjectsRequest(server string, params *ListProjectsParams) (*http.Request, error) {
 	var err error
@@ -14933,6 +15787,134 @@ func NewGetProposalRequest(server string, proposalId openapi_types.UUID) (*http.
 	}
 
 	operationPath := "/proposals/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListPushSubscriptionsRequest constructs an http.Request for the ListPushSubscriptions method
+func NewListPushSubscriptionsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/push-subscriptions"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreatePushSubscriptionRequest calls the generic CreatePushSubscription builder with application/json body
+func NewCreatePushSubscriptionRequest(server string, body CreatePushSubscriptionJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreatePushSubscriptionRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewCreatePushSubscriptionRequestWithBody constructs an http.Request for the CreatePushSubscription method, with any body, and a specified content type
+func NewCreatePushSubscriptionRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/push-subscriptions"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDeletePushSubscriptionRequest constructs an http.Request for the DeletePushSubscription method
+func NewDeletePushSubscriptionRequest(server string, subscriptionId openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "subscriptionId", subscriptionId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/push-subscriptions/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetVapidPublicKeyRequest constructs an http.Request for the GetVapidPublicKey method
+func NewGetVapidPublicKeyRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/push/vapid-public-key"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -15801,6 +16783,22 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /mutations (the `SubmitMutation` operationId).
 	SubmitMutationWithResponse(ctx context.Context, body SubmitMutationJSONRequestBody, reqEditors ...RequestEditorFn) (*SubmitMutationResponse, error)
 
+	// ListNotificationsWithResponse List the caller's notifications, newest first
+	//
+	// Humans only. See specs/notifications.md.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /notifications (the `ListNotifications` operationId).
+	ListNotificationsWithResponse(ctx context.Context, params *ListNotificationsParams, reqEditors ...RequestEditorFn) (*ListNotificationsResponse, error)
+
+	// GetUnreadNotificationCountWithResponse Count the caller's unread notifications
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /notifications/unread-count (the `GetUnreadNotificationCount` operationId).
+	GetUnreadNotificationCountWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetUnreadNotificationCountResponse, error)
+
 	// ListProjectsWithResponse List the projects the caller can see
 	//
 	// Ordered by key, which is unique in the workspace.
@@ -15843,6 +16841,45 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /proposals/{proposalId} (the `GetProposal` operationId).
 	GetProposalWithResponse(ctx context.Context, proposalId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetProposalResponse, error)
+
+	// ListPushSubscriptionsWithResponse List the caller's registered devices
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /push-subscriptions (the `ListPushSubscriptions` operationId).
+	ListPushSubscriptionsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListPushSubscriptionsResponse, error)
+
+	// CreatePushSubscriptionWithBodyWithResponse Register a device for push notifications
+	//
+	// Humans with a session only. See specs/notifications.md.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /push-subscriptions (the `CreatePushSubscription` operationId).
+	CreatePushSubscriptionWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreatePushSubscriptionResponse, error)
+
+	// CreatePushSubscriptionWithResponse Register a device for push notifications
+	//
+	// Humans with a session only. See specs/notifications.md.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /push-subscriptions (the `CreatePushSubscription` operationId).
+	CreatePushSubscriptionWithResponse(ctx context.Context, body CreatePushSubscriptionJSONRequestBody, reqEditors ...RequestEditorFn) (*CreatePushSubscriptionResponse, error)
+
+	// DeletePushSubscriptionWithResponse Remove a registered device
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /push-subscriptions/{subscriptionId} (the `DeletePushSubscription` operationId).
+	DeletePushSubscriptionWithResponse(ctx context.Context, subscriptionId openapi_types.UUID, reqEditors ...RequestEditorFn) (*DeletePushSubscriptionResponse, error)
+
+	// GetVapidPublicKeyWithResponse Get the deployment's VAPID public key for Web Push
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /push/vapid-public-key (the `GetVapidPublicKey` operationId).
+	GetVapidPublicKeyWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetVapidPublicKeyResponse, error)
 
 	// SearchItemsWithResponse Search or filter items across the projects the caller can see
 	//
@@ -17963,6 +19000,112 @@ func (r SubmitMutationResponse) ContentType() string {
 	return ""
 }
 
+type ListNotificationsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		NextCursor    nullable.Nullable[string] `json:"next_cursor"`
+		Notifications []Notification            `json:"notifications"`
+	}
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListNotificationsResponse) GetJSON200() *struct {
+	NextCursor    nullable.Nullable[string] `json:"next_cursor"`
+	Notifications []Notification            `json:"notifications"`
+} {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ListNotificationsResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r ListNotificationsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListNotificationsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListNotificationsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListNotificationsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetUnreadNotificationCountResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Unread int `json:"unread"`
+	}
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetUnreadNotificationCountResponse) GetJSON200() *struct {
+	Unread int `json:"unread"`
+} {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r GetUnreadNotificationCountResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r GetUnreadNotificationCountResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetUnreadNotificationCountResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetUnreadNotificationCountResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetUnreadNotificationCountResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListProjectsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -18208,6 +19351,187 @@ func (r GetProposalResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetProposalResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListPushSubscriptionsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Subscriptions []PushSubscription `json:"subscriptions"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListPushSubscriptionsResponse) GetJSON200() *struct {
+	Subscriptions []PushSubscription `json:"subscriptions"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r ListPushSubscriptionsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListPushSubscriptionsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListPushSubscriptionsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListPushSubscriptionsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreatePushSubscriptionResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *PushSubscription
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreatePushSubscriptionResponse) GetJSON201() *PushSubscription {
+	return r.JSON201
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r CreatePushSubscriptionResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r CreatePushSubscriptionResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreatePushSubscriptionResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreatePushSubscriptionResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreatePushSubscriptionResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DeletePushSubscriptionResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r DeletePushSubscriptionResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r DeletePushSubscriptionResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeletePushSubscriptionResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeletePushSubscriptionResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeletePushSubscriptionResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetVapidPublicKeyResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		// Key Uncompressed P-256 public key, base64url without padding, as PushManager.subscribe expects for applicationServerKey
+		Key string `json:"key"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetVapidPublicKeyResponse) GetJSON200() *struct {
+	// Key Uncompressed P-256 public key, base64url without padding, as PushManager.subscribe expects for applicationServerKey
+	Key string `json:"key"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetVapidPublicKeyResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetVapidPublicKeyResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetVapidPublicKeyResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetVapidPublicKeyResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -19260,6 +20584,34 @@ func (c *ClientWithResponses) SubmitMutationWithResponse(ctx context.Context, bo
 	return ParseSubmitMutationResponse(rsp)
 }
 
+// ListNotificationsWithResponse List the caller's notifications, newest first
+//
+// Humans only. See specs/notifications.md.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /notifications (the `ListNotifications` operationId).
+func (c *ClientWithResponses) ListNotificationsWithResponse(ctx context.Context, params *ListNotificationsParams, reqEditors ...RequestEditorFn) (*ListNotificationsResponse, error) {
+	rsp, err := c.ListNotifications(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListNotificationsResponse(rsp)
+}
+
+// GetUnreadNotificationCountWithResponse Count the caller's unread notifications
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /notifications/unread-count (the `GetUnreadNotificationCount` operationId).
+func (c *ClientWithResponses) GetUnreadNotificationCountWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetUnreadNotificationCountResponse, error) {
+	rsp, err := c.GetUnreadNotificationCount(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetUnreadNotificationCountResponse(rsp)
+}
+
 // ListProjectsWithResponse List the projects the caller can see
 //
 // Ordered by key, which is unique in the workspace.
@@ -19331,6 +20683,75 @@ func (c *ClientWithResponses) GetProposalWithResponse(ctx context.Context, propo
 		return nil, err
 	}
 	return ParseGetProposalResponse(rsp)
+}
+
+// ListPushSubscriptionsWithResponse List the caller's registered devices
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /push-subscriptions (the `ListPushSubscriptions` operationId).
+func (c *ClientWithResponses) ListPushSubscriptionsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListPushSubscriptionsResponse, error) {
+	rsp, err := c.ListPushSubscriptions(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListPushSubscriptionsResponse(rsp)
+}
+
+// CreatePushSubscriptionWithBodyWithResponse Register a device for push notifications
+//
+// Humans with a session only. See specs/notifications.md.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /push-subscriptions (the `CreatePushSubscription` operationId).
+func (c *ClientWithResponses) CreatePushSubscriptionWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreatePushSubscriptionResponse, error) {
+	rsp, err := c.CreatePushSubscriptionWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreatePushSubscriptionResponse(rsp)
+}
+
+// CreatePushSubscriptionWithResponse Register a device for push notifications
+//
+// Humans with a session only. See specs/notifications.md.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /push-subscriptions (the `CreatePushSubscription` operationId).
+func (c *ClientWithResponses) CreatePushSubscriptionWithResponse(ctx context.Context, body CreatePushSubscriptionJSONRequestBody, reqEditors ...RequestEditorFn) (*CreatePushSubscriptionResponse, error) {
+	rsp, err := c.CreatePushSubscription(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreatePushSubscriptionResponse(rsp)
+}
+
+// DeletePushSubscriptionWithResponse Remove a registered device
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /push-subscriptions/{subscriptionId} (the `DeletePushSubscription` operationId).
+func (c *ClientWithResponses) DeletePushSubscriptionWithResponse(ctx context.Context, subscriptionId openapi_types.UUID, reqEditors ...RequestEditorFn) (*DeletePushSubscriptionResponse, error) {
+	rsp, err := c.DeletePushSubscription(ctx, subscriptionId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeletePushSubscriptionResponse(rsp)
+}
+
+// GetVapidPublicKeyWithResponse Get the deployment's VAPID public key for Web Push
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /push/vapid-public-key (the `GetVapidPublicKey` operationId).
+func (c *ClientWithResponses) GetVapidPublicKeyWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetVapidPublicKeyResponse, error) {
+	rsp, err := c.GetVapidPublicKey(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetVapidPublicKeyResponse(rsp)
 }
 
 // SearchItemsWithResponse Search or filter items across the projects the caller can see
@@ -20906,6 +22327,77 @@ func ParseSubmitMutationResponse(rsp *http.Response) (*SubmitMutationResponse, e
 	return response, nil
 }
 
+// ParseListNotificationsResponse parses an HTTP response from a ListNotificationsWithResponse call
+func ParseListNotificationsResponse(rsp *http.Response) (*ListNotificationsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListNotificationsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			NextCursor    nullable.Nullable[string] `json:"next_cursor"`
+			Notifications []Notification            `json:"notifications"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetUnreadNotificationCountResponse parses an HTTP response from a GetUnreadNotificationCountWithResponse call
+func ParseGetUnreadNotificationCountResponse(rsp *http.Response) (*GetUnreadNotificationCountResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetUnreadNotificationCountResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Unread int `json:"unread"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseListProjectsResponse parses an HTTP response from a ListProjectsWithResponse call
 func ParseListProjectsResponse(rsp *http.Response) (*ListProjectsResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -21074,6 +22566,125 @@ func ParseGetProposalResponse(rsp *http.Response) (*GetProposalResponse, error) 
 			return nil, err
 		}
 		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListPushSubscriptionsResponse parses an HTTP response from a ListPushSubscriptionsWithResponse call
+func ParseListPushSubscriptionsResponse(rsp *http.Response) (*ListPushSubscriptionsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListPushSubscriptionsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Subscriptions []PushSubscription `json:"subscriptions"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreatePushSubscriptionResponse parses an HTTP response from a CreatePushSubscriptionWithResponse call
+func ParseCreatePushSubscriptionResponse(rsp *http.Response) (*CreatePushSubscriptionResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreatePushSubscriptionResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest PushSubscription
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDeletePushSubscriptionResponse parses an HTTP response from a DeletePushSubscriptionWithResponse call
+func ParseDeletePushSubscriptionResponse(rsp *http.Response) (*DeletePushSubscriptionResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeletePushSubscriptionResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetVapidPublicKeyResponse parses an HTTP response from a GetVapidPublicKeyWithResponse call
+func ParseGetVapidPublicKeyResponse(rsp *http.Response) (*GetVapidPublicKeyResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetVapidPublicKeyResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			// Key Uncompressed P-256 public key, base64url without padding, as PushManager.subscribe expects for applicationServerKey
+			Key string `json:"key"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
 
 	}
 

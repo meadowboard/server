@@ -55,7 +55,7 @@ func mutationReasons(t *testing.T) []string {
 		Components struct {
 			Schemas map[string]struct {
 				Ext *struct {
-					Reasons map[string]int `yaml:"reasons"`
+					Reasons *map[string]int `yaml:"reasons"`
 				} `yaml:"x-meadowboard-mutation"`
 			} `yaml:"schemas"`
 		} `yaml:"components"`
@@ -69,10 +69,13 @@ func mutationReasons(t *testing.T) []string {
 		if s.Ext == nil {
 			continue
 		}
-		if len(s.Ext.Reasons) == 0 {
-			t.Errorf("%s: x-meadowboard-mutation lists no reasons", name)
+		// Every mutation must declare its reasons. The map may be empty
+		// when the mutation can only fail with the common reasons.
+		if s.Ext.Reasons == nil {
+			t.Errorf("%s: x-meadowboard-mutation has no reasons map", name)
+			continue
 		}
-		for k, status := range s.Ext.Reasons {
+		for k, status := range *s.Ext.Reasons {
 			if !strings.Contains(k, ".") {
 				t.Errorf("%s: reason %q has no namespace", name, k)
 			}

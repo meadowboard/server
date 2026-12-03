@@ -595,6 +595,82 @@ paths:
         '204': { description: Cleared }
         '403': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
+  /notifications:
+    get:
+      operationId: listNotifications
+      summary: List the caller's notifications, newest first
+      description: Humans only. See specs/notifications.md.
+      tags: [notifications]
+      parameters:
+        - { name: unread, in: query, description: 'Only unread notifications', schema: { type: boolean, default: false } }
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limit'
+      responses:
+        '200': { description: Notifications, content: { application/json: { schema: { type: object, required: [notifications, next_cursor], properties: { notifications: { type: array, items: { $ref: '#/components/schemas/Notification' } }, next_cursor: { type: [string, 'null'] } } } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+  /notifications/unread-count:
+    get:
+      operationId: getUnreadNotificationCount
+      summary: Count the caller's unread notifications
+      tags: [notifications]
+      responses:
+        '200': { description: The count, content: { application/json: { schema: { type: object, required: [unread], properties: { unread: { type: integer, minimum: 0 } } } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+  /push/vapid-public-key:
+    get:
+      operationId: getVapidPublicKey
+      summary: Get the deployment's VAPID public key for Web Push
+      tags: [notifications]
+      responses:
+        '200': { description: The key, content: { application/json: { schema: { type: object, required: [key], properties: { key: { type: string, description: 'Uncompressed P-256 public key, base64url without padding, as PushManager.subscribe expects for applicationServerKey' } } } } } }
+  /push-subscriptions:
+    post:
+      operationId: createPushSubscription
+      summary: Register a device for push notifications
+      description: Humans with a session only. See specs/notifications.md.
+      tags: [notifications]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [channel, web_push]
+              properties:
+                channel: { type: string, enum: [web_push], description: 'apns and fcm are added later' }
+                web_push:
+                  type: object
+                  description: The browser's PushSubscription.toJSON()
+                  required: [endpoint, keys]
+                  properties:
+                    endpoint: { type: string, format: uri, pattern: '^https://', maxLength: 2048 }
+                    expirationTime: { type: [number, 'null'] }
+                    keys:
+                      type: object
+                      required: [p256dh, auth]
+                      properties:
+                        p256dh: { type: string, maxLength: 200 }
+                        auth: { type: string, maxLength: 100 }
+                device_label: { type: string, maxLength: 100, description: 'Shown in the person''s device list, e.g. a browser and OS name' }
+      responses:
+        '201': { description: Registered, content: { application/json: { schema: { $ref: '#/components/schemas/PushSubscription' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+    get:
+      operationId: listPushSubscriptions
+      summary: List the caller's registered devices
+      tags: [notifications]
+      responses:
+        '200': { description: Devices, content: { application/json: { schema: { type: object, required: [subscriptions], properties: { subscriptions: { type: array, items: { $ref: '#/components/schemas/PushSubscription' } } } } } } }
+  /push-subscriptions/{subscriptionId}:
+    delete:
+      operationId: deletePushSubscription
+      summary: Remove a registered device
+      tags: [notifications]
+      parameters: [ { name: subscriptionId, in: path, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '204': { description: Removed }
+        '404': { $ref: '#/components/responses/Problem' }
   /me:
     get:
       operationId: getMe
@@ -797,6 +873,15 @@ components:
       properties:
         item: { $ref: '#/components/schemas/Item' }
         score: { type: number, minimum: 0, maximum: 1, description: 'Cosine similarity mapped to 0..1; higher is closer' }
+    PushSubscription:
+      type: object
+      required: [id, channel, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        channel: { type: string, enum: [web_push] }
+        device_label: { type: [string, 'null'] }
+        created_at: { type: string, format: date-time }
+        last_used_at: { type: [string, 'null'], format: date-time }
     CustomFieldValue:
       type: [string, number, boolean, 'null']
       description: 'A custom field value. Its type follows the field in the app manifest: string, url, date (YYYY-MM-DD) and enum are strings, number is a number and boolean is a boolean.'
@@ -848,6 +933,10 @@ components:
       - revokeInvitation
       - changeMemberRole
       - removeMember
+      - watchItem
+      - unwatchItem
+      - markNotificationsRead
+      - setNotificationPreferences
       description: Every mutation the server accepts. See specs/mutations/<name>.md.
     CreateItemArgs:
       type: object
@@ -1865,6 +1954,74 @@ components:
           type: string
           format: uuid
           description: The human actor.
+    WatchItemArgs:
+      type: object
+      description: Watch an item to be notified about its comments and status changes. See specs/mutations/watchItem.md.
+      additionalProperties: false
+      required:
+      - item_id
+      properties:
+        item_id:
+          type: string
+          format: uuid
+          description: The item.
+    UnwatchItemArgs:
+      type: object
+      description: Stop watching an item. See specs/mutations/unwatchItem.md.
+      additionalProperties: false
+      required:
+      - item_id
+      properties:
+        item_id:
+          type: string
+          format: uuid
+          description: The item.
+    MarkNotificationsReadArgs:
+      type: object
+      description: Mark the caller's notifications as read. See specs/mutations/markNotificationsRead.md.
+      additionalProperties: false
+      required: []
+      properties:
+        notification_ids:
+          type: array
+          minItems: 1
+          maxItems: 500
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+          description: Notifications to mark. Ids that are unknown, not the caller's or already read are ignored.
+        up_to:
+          type: string
+          format: date-time
+          description: Mark every notification created at or before this time. Use instead of `notification_ids`.
+      minProperties: 1
+      maxProperties: 1
+    SetNotificationPreferencesArgs:
+      type: object
+      description: Choose which notifications are also pushed to the caller's devices. See specs/mutations/setNotificationPreferences.md.
+      additionalProperties: false
+      required:
+      - push
+      properties:
+        push:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          description: Per reason, whether to push. Reasons not given keep their current setting.
+          properties:
+            mentioned:
+              type: boolean
+            assigned:
+              type: boolean
+            review_requested:
+              type: boolean
+            proposal_decided:
+              type: boolean
+            commented:
+              type: boolean
+            status_changed:
+              type: boolean
     CreateItemMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -3402,6 +3559,126 @@ components:
         proposable: false
         actors:
         - human
+    WatchItemMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - watchItem
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/WatchItemArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'items:read'
+        events:
+        - item.watch_changed
+        risk: high
+        commutative: true
+        reasons:
+          item.not_found: 404
+        proposable: false
+        actors:
+        - human
+    UnwatchItemMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - unwatchItem
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/UnwatchItemArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'items:read'
+        events:
+        - item.watch_changed
+        risk: high
+        commutative: true
+        reasons:
+          item.not_found: 404
+        proposable: false
+        actors:
+        - human
+    MarkNotificationsReadMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - markNotificationsRead
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/MarkNotificationsReadArgs'
+      x-meadowboard-mutation:
+        scopes: []
+        events:
+        - notification.read
+        risk: high
+        commutative: true
+        reasons: {}
+        proposable: false
+        actors:
+        - human
+    SetNotificationPreferencesMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - setNotificationPreferences
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/SetNotificationPreferencesArgs'
+      x-meadowboard-mutation:
+        scopes: []
+        events:
+        - notification.preferences_changed
+        risk: high
+        commutative: false
+        reasons: {}
+        proposable: false
+        actors:
+        - human
     MutationEnvelope:
       type: object
       additionalProperties: false
@@ -3615,6 +3892,10 @@ components:
       - $ref: '#/components/schemas/RevokeInvitationMutation'
       - $ref: '#/components/schemas/ChangeMemberRoleMutation'
       - $ref: '#/components/schemas/RemoveMemberMutation'
+      - $ref: '#/components/schemas/WatchItemMutation'
+      - $ref: '#/components/schemas/UnwatchItemMutation'
+      - $ref: '#/components/schemas/MarkNotificationsReadMutation'
+      - $ref: '#/components/schemas/SetNotificationPreferencesMutation'
       discriminator:
         propertyName: name
         mapping:
@@ -3663,6 +3944,10 @@ components:
           revokeInvitation: '#/components/schemas/RevokeInvitationMutation'
           changeMemberRole: '#/components/schemas/ChangeMemberRoleMutation'
           removeMember: '#/components/schemas/RemoveMemberMutation'
+          watchItem: '#/components/schemas/WatchItemMutation'
+          unwatchItem: '#/components/schemas/UnwatchItemMutation'
+          markNotificationsRead: '#/components/schemas/MarkNotificationsReadMutation'
+          setNotificationPreferences: '#/components/schemas/SetNotificationPreferencesMutation'
     MutationResult:
       type: object
       required: [status]
@@ -3986,6 +4271,44 @@ components:
         created_at:
           type: string
           format: date-time
+    Notification:
+      type: object
+      description: One inbox entry. See specs/notifications.md. Text is built by the client from reason and event.
+      required:
+      - id
+      - reason
+      - event
+      - item_id
+      - created_at
+      - read_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          enum:
+          - mentioned
+          - assigned
+          - review_requested
+          - proposal_decided
+          - commented
+          - status_changed
+        event:
+          $ref: '#/components/schemas/Event'
+        item_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+        read_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
     EventType:
       type: string
       enum:
@@ -4046,6 +4369,10 @@ components:
       - import.completed
       - model_provider.updated
       - model_provider.removed
+      - item.watch_changed
+      - notification.created
+      - notification.read
+      - notification.preferences_changed
       - access.revoked
       description: Every stored event type. Consumers ignore types they do not know.
     ProjectCreatedPayload:
@@ -5251,6 +5578,52 @@ components:
           - chat
           - embeddings
       description: Payload of `model_provider.removed`. Visible to owners and admins only.
+    ItemWatchChangedPayload:
+      type: object
+      required:
+      - watching
+      additionalProperties: false
+      properties:
+        watching:
+          type: boolean
+      description: Payload of `item.watch_changed`. Delivered only to the person whose watch state changed.
+    NotificationCreatedPayload:
+      type: object
+      required:
+      - notification
+      additionalProperties: false
+      properties:
+        notification:
+          $ref: '#/components/schemas/Notification'
+      description: Payload of `notification.created`. Delivered only to the recipient. Never sent to apps or webhooks.
+    NotificationReadPayload:
+      type: object
+      required:
+      - notification_ids
+      - read_at
+      additionalProperties: false
+      properties:
+        notification_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        read_at:
+          type: string
+          format: date-time
+      description: Payload of `notification.read`. Delivered only to the recipient. The subject is the first notification in the list.
+    NotificationPreferencesChangedPayload:
+      type: object
+      required:
+      - push
+      additionalProperties: false
+      properties:
+        push:
+          type: object
+          additionalProperties:
+            type: boolean
+          description: The full push setting per reason after the change.
+      description: Payload of `notification.preferences_changed`. Delivered only to the person.
     AccessRevokedPayload:
       type: object
       required:
@@ -5305,6 +5678,7 @@ components:
           - export
           - import
           - model_provider
+          - notification
         id:
           type: string
           format: uuid
@@ -5433,6 +5807,10 @@ components:
         import.completed: '#/components/schemas/ImportCompletedPayload'
         model_provider.updated: '#/components/schemas/ModelProviderUpdatedPayload'
         model_provider.removed: '#/components/schemas/ModelProviderRemovedPayload'
+        item.watch_changed: '#/components/schemas/ItemWatchChangedPayload'
+        notification.created: '#/components/schemas/NotificationCreatedPayload'
+        notification.read: '#/components/schemas/NotificationReadPayload'
+        notification.preferences_changed: '#/components/schemas/NotificationPreferencesChangedPayload'
         access.revoked: '#/components/schemas/AccessRevokedPayload'
     Agent:
       type: object
@@ -5923,6 +6301,7 @@ components:
               item: { $ref: '#/components/schemas/Item' }
               links: { type: array, items: { $ref: '#/components/schemas/ItemLink' }, description: 'Links from and to the item that the caller may see' }
               attachments: { type: array, items: { $ref: '#/components/schemas/Attachment' } }
+              watching: { type: boolean, description: 'Whether the caller watches the item (specs/notifications.md). Present for humans only.' }
     ItemList: { description: 'Items, ordered by rank', content: { application/json: { schema: { type: object, required: [items, next_cursor], properties: { items: { type: array, items: { $ref: '#/components/schemas/Item' } }, next_cursor: { type: [string, 'null'] } } } } } }
     ItemSearchResults: { description: 'Items in the order searchItems describes', content: { application/json: { schema: { type: object, required: [items, next_cursor], properties: { items: { type: array, items: { $ref: '#/components/schemas/Item' } }, next_cursor: { type: [string, 'null'] } } } } } }
     CommentList: { description: Comments, content: { application/json: { schema: { type: object, required: [comments, next_cursor], properties: { comments: { type: array, items: { $ref: '#/components/schemas/Comment' } }, next_cursor: { type: [string, 'null'] } } } } } }

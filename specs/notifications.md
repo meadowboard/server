@@ -1,0 +1,53 @@
+# Notifications (draft)
+
+Status: draft for maintainer review. Notifications tell a person that something they care about happened. They are created by the server from events, kept in a per-person inbox, synced to that person's clients, and optionally pushed to their devices. Only humans get notifications. Agents and apps follow the event stream and webhooks instead.
+
+## When a notification is created
+
+When the server stores an event, it works out the recipients for each rule below and creates at most one notification per recipient and event, with the first matching `reason`:
+
+| `reason` | Event | Recipients |
+|---|---|---|
+| `mentioned` | `comment.created`, `comment.edited` (newly added mentions only), `item.created`, `item.updated` of `body_md` (newly added mentions only) | Humans mentioned in the text |
+| `assigned` | `item.created` or `item.updated` that sets `assignee_actor_id` | The new assignee |
+| `review_requested` | `proposal.created` | The proposer's principal (the human who owns the agent or app), and owners and admins when the principal is not a human |
+| `proposal_decided` | `proposal.approved`, `proposal.rejected`, `proposal.conflict` | The proposer's principal |
+| `commented` | `comment.created` | Watchers of the item |
+| `status_changed` | `item.updated` of `status_id` | Watchers of the item |
+
+A person is never notified about a change they made themselves, or one made on their behalf by their own agent or app (`actor` or `on_behalf_of` is the recipient). A notification is created only when the recipient may see the event's subject at that moment (`specs/permissions.md`). It is shown only while they still may, and it disappears from the inbox when they lose access.
+
+## Watching
+
+A person watches an item when they created it, are or were its assignee, commented on it, or were mentioned in it, unless they explicitly unwatched it. `watchItem` and `unwatchItem` set the choice explicitly. An explicit choice wins over the automatic rules. `Item` doesn't carry watchers. A person's own watch state is in `ItemDetail.watching`.
+
+## Mentions
+
+A mention in Markdown (an item body or a comment) is a link whose target is `mention:` followed by the actor id, for example `[@Jana Nováková](mention:0193a5e0-…)`. Clients insert mentions with an actor picker and render them as mention chips. Other renderers show the link text. The server ignores the link text and resolves the actor by id, and a mention of an actor that doesn't exist or can't see the item notifies no one. Mentions of agents and apps are allowed for display but never create notifications.
+
+## Inbox
+
+`GET /v1/notifications` lists the caller's notifications, newest first, with `unread` and `cursor`/`limit` filters. Each `Notification` holds the `reason`, the `event` that caused it (as the caller may see it), and `read_at`. `GET /v1/notifications/unread-count` returns the badge number.
+
+Reading state changes through mutations, so it syncs across a person's devices:
+
+- `markNotificationsRead` marks notifications as read, by ids or everything up to a time.
+- `setNotificationPreferences` chooses, per reason, whether a notification is also pushed.
+
+Notifications and their read state reach the person's own clients on the sync stream as `notification.created` and `notification.read` events. These events are delivered only to the recipient, never to anyone else, never to apps and never by webhook.
+
+## Push delivery
+
+Push goes through a delivery abstraction with one channel per platform. v0 has `web_push` (RFC 8030 with VAPID, RFC 8292, and payload encryption, RFC 8291). `apns` and `fcm` are added for native apps later, with no API change.
+
+- `GET /v1/push/vapid-public-key` returns the deployment's VAPID public key, for `PushManager.subscribe`.
+- `POST /v1/push-subscriptions` registers a device, using the browser's `PushSubscription` JSON. `DELETE /v1/push-subscriptions/{id}` removes it. A subscription belongs to the signed-in person and needs a session. The server deletes a subscription when the push service answers `404` or `410`.
+- A push is sent for a new notification when the person's preferences allow it for that reason. Defaults: push on for `mentioned`, `assigned` and `review_requested`, and off for the rest.
+- The push payload is encrypted end to end, and holds the notification id, the item reference and a title and body localised in the person's locale. For an item that is confidential or under embargo, the payload holds only the notification id and the generic text "You have a new notification", because device lock screens are not private. The client fetches the details after the person opens it.
+- Pushes are collapsed per item with the `Topic` header, so a burst of changes shows as one notification on the device.
+
+## Rules
+
+- Notification text is never stored. Clients and push build it from the reason, the event and the message catalogue at display time, so it follows the reader's locale.
+- Notifications are kept for 90 days, read or not.
+- Every rule here is tested with a confidential item, proving that a person without access gets no notification, no push and no event.
