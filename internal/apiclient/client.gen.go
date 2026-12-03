@@ -10017,6 +10017,8 @@ type ClientInterface interface {
 
 	// GetItemTimeline Get the audit timeline of an item
 	//
+	// Events about the item, newest first. 404 when the caller cannot see the item, and for every caller once the item is deleted (specs/events.md, Retention).
+	//
 	// Corresponds with GET /items/{itemId}/events (the `GetItemTimeline` operationId).
 	GetItemTimeline(ctx context.Context, itemId ItemId, params *GetItemTimelineParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -10681,6 +10683,8 @@ func (c *Client) ListComments(ctx context.Context, itemId ItemId, params *ListCo
 }
 
 // GetItemTimeline Get the audit timeline of an item
+//
+// Events about the item, newest first. 404 when the caller cannot see the item, and for every caller once the item is deleted (specs/events.md, Retention).
 //
 // Corresponds with GET /items/{itemId}/events (the `GetItemTimeline` operationId).
 func (c *Client) GetItemTimeline(ctx context.Context, itemId ItemId, params *GetItemTimelineParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -13334,6 +13338,8 @@ type ClientWithResponsesInterface interface {
 	ListCommentsWithResponse(ctx context.Context, itemId ItemId, params *ListCommentsParams, reqEditors ...RequestEditorFn) (*ListCommentsResponse, error)
 
 	// GetItemTimelineWithResponse Get the audit timeline of an item
+	//
+	// Events about the item, newest first. 404 when the caller cannot see the item, and for every caller once the item is deleted (specs/events.md, Retention).
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -15994,6 +16000,8 @@ func (c *ClientWithResponses) ListCommentsWithResponse(ctx context.Context, item
 }
 
 // GetItemTimelineWithResponse Get the audit timeline of an item
+//
+// Events about the item, newest first. 404 when the caller cannot see the item, and for every caller once the item is deleted (specs/events.md, Retention).
 //
 // Returns a wrapper object for the known response body format(s).
 //

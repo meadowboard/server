@@ -167,3 +167,16 @@ func TestListProposals_FiltersAndVisibility(t *testing.T) {
 	assertProblem(t, env.get("/v1/proposals/0193a5e0-0000-7000-8000-00000000f999", "Bearer "+env.token), http.StatusNotFound, "proposal.not_found")
 	assertProblem(t, env.get("/v1/proposals/not-a-uuid", "Bearer "+env.token), http.StatusNotFound, "proposal.not_found")
 }
+
+// A deleted item's history stays in the log, but no caller can read it
+// through the timeline, not even an owner (specs/events.md, Retention).
+func TestItemTimeline_DeletedItemIsGone(t *testing.T) {
+	env := newItemsEnv(t)
+	decodeResult(t, env.send(t, "createItem", map[string]any{"item_id": item1, "project_id": newProject, "title": "secret", "confidential": true}))
+	decodeResult(t, env.send(t, "updateItemFields", map[string]any{"item_id": item1, "fields": map[string]any{"priority": 2}}))
+	if rec := env.get("/v1/items/"+item1+"/events", "Bearer "+env.token); rec.Code != 200 {
+		t.Fatalf("timeline before delete = %d", rec.Code)
+	}
+	decodeResult(t, env.send(t, "deleteItem", map[string]any{"item_id": item1}))
+	assertProblem(t, env.get("/v1/items/"+item1+"/events", "Bearer "+env.token), 404, "item.not_found")
+}
