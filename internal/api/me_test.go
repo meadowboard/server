@@ -159,7 +159,8 @@ func TestMe_RejectsMissingAndInvalidCredentials(t *testing.T) {
 			env.clock.Advance(tt.advance)
 			rec := env.get("/v1/me", tt.authorization)
 			assertProblem(t, rec, http.StatusUnauthorized, "problem.unauthorized")
-			if got := rec.Header().Get("WWW-Authenticate"); got != `Bearer realm="meadowboard"` {
+			want := `Bearer realm="meadowboard", resource_metadata="https://example.com/.well-known/oauth-protected-resource/v1"`
+			if got := rec.Header().Get("WWW-Authenticate"); got != want {
 				t.Fatalf("WWW-Authenticate = %q", got)
 			}
 		})

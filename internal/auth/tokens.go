@@ -40,6 +40,8 @@ type IssueTokenRequest struct {
 	ActorID      string
 	OnBehalfOfID string // the actor the token acts for; ActorID when acting for itself
 	ClientID     string // optional OAuth client
+	GrantID      string // the grant of the authorization code flow, if any
+	Resource     string // the resource the token was requested for, if any
 	Scopes       []string
 	TTL          time.Duration
 }
@@ -56,6 +58,17 @@ type IssuedToken struct {
 // IssueToken creates an access token and records a token.issued event in
 // the same transaction. The event never contains the token.
 func IssueToken(ctx context.Context, db *store.DB, clock domain.Clock, ids domain.IDGenerator, req IssueTokenRequest) (IssuedToken, error) {
+	var tok IssuedToken
+	err := db.InTx(ctx, func(tx *store.Tx) error {
+		var err error
+		tok, err = issueToken(ctx, tx, clock.Now(), ids, req)
+		return err
+	})
+	return tok, err
+}
+
+// issueToken is IssueToken inside a transaction.
+func issueToken(ctx context.Context, tx *store.Tx, now time.Time, ids domain.IDGenerator, req IssueTokenRequest) (IssuedToken, error) {
 	if req.ActorID == "" || req.TTL <= 0 {
 		return IssuedToken{}, errors.New("auth: a token needs an actor and a positive TTL")
 	}
@@ -67,11 +80,12 @@ func IssueToken(ctx context.Context, db *store.DB, clock domain.Clock, ids domai
 	if err != nil {
 		return IssuedToken{}, err
 	}
-	now := clock.Now()
 	tok := store.NewToken{
 		ID:        ids.NewID().String(),
 		ActorID:   req.ActorID,
 		ClientID:  req.ClientID,
+		GrantID:   req.GrantID,
+		Resource:  req.Resource,
 		Hash:      HashSecret(secret),
 		Scopes:    req.Scopes,
 		CreatedAt: now,
@@ -84,22 +98,19 @@ func IssueToken(ctx context.Context, db *store.DB, clock domain.Clock, ids domai
 	if err != nil {
 		return IssuedToken{}, err
 	}
-	err = db.InTx(ctx, func(tx *store.Tx) error {
-		if err := tx.InsertToken(ctx, tok); err != nil {
-			return err
-		}
-		_, err := tx.AppendEvent(ctx, store.NewEvent{
-			ID:            ids.NewID().String(),
-			Type:          "token.issued",
-			SchemaVersion: 1,
-			ActorID:       req.ActorID,
-			OnBehalfOfID:  onBehalfOf,
-			Subject:       store.Subject{Kind: "actor", ID: req.ActorID},
-			Payload:       payload,
-			Visibility:    store.VisibilityAdmins,
-			OccurredAt:    now,
-		})
-		return err
+	if err := tx.InsertToken(ctx, tok); err != nil {
+		return IssuedToken{}, err
+	}
+	_, err = tx.AppendEvent(ctx, store.NewEvent{
+		ID:            ids.NewID().String(),
+		Type:          "token.issued",
+		SchemaVersion: 1,
+		ActorID:       req.ActorID,
+		OnBehalfOfID:  onBehalfOf,
+		Subject:       store.Subject{Kind: "actor", ID: req.ActorID},
+		Payload:       payload,
+		Visibility:    store.VisibilityAdmins,
+		OccurredAt:    now,
 	})
 	if err != nil {
 		return IssuedToken{}, err

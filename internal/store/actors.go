@@ -80,6 +80,8 @@ type NewToken struct {
 	ActorID      string
 	OnBehalfOfID string // empty when the token acts for its own actor
 	ClientID     string // empty when not issued to an OAuth client
+	GrantID      string // empty when not issued from a grant
+	Resource     string // empty when not issued for a resource
 	Hash         []byte
 	Scopes       []string
 	CreatedAt    time.Time
@@ -93,9 +95,9 @@ func (tx *Tx) InsertToken(ctx context.Context, t NewToken) error {
 	if scopes == nil {
 		scopes = []string{}
 	}
-	_, err := tx.tx.Exec(ctx, `INSERT INTO tokens (id, actor_id, on_behalf_of_actor_id, client_id, token_hash, scopes, created_at, expires_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-		t.ID, t.ActorID, nullIfEmpty(t.OnBehalfOfID), nullIfEmpty(t.ClientID), t.Hash, scopes, t.CreatedAt, t.ExpiresAt)
+	_, err := tx.tx.Exec(ctx, `INSERT INTO tokens (id, actor_id, on_behalf_of_actor_id, client_id, grant_id, resource, token_hash, scopes, created_at, expires_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+		t.ID, t.ActorID, nullIfEmpty(t.OnBehalfOfID), nullIfEmpty(t.ClientID), nullIfEmpty(t.GrantID), nullIfEmpty(t.Resource), t.Hash, scopes, t.CreatedAt, t.ExpiresAt)
 	if err != nil {
 		return fmt.Errorf("store: insert token: %w", err)
 	}

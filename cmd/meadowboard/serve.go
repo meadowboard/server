@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"runtime/debug"
+	"strings"
 	"time"
 
 	server "github.com/meadowboard/server"
@@ -101,6 +102,8 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 	})
 	mux.Handle("/v1/", publicAPI)
 	mux.Handle("/oauth/", publicAPI)
+	mux.Handle("/.well-known/oauth-authorization-server", publicAPI)
+	mux.Handle("/.well-known/oauth-protected-resource/", publicAPI)
 	mcpServer, err := mcp.New(publicAPI, server.OpenAPI, buildVersion())
 	if err != nil {
 		return err
@@ -109,7 +112,7 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 
 	route := func(r *http.Request) string {
 		_, pattern := mux.Handler(r)
-		if pattern == "/v1/" || pattern == "/oauth/" {
+		if pattern == "/v1/" || pattern == "/oauth/" || strings.HasPrefix(pattern, "/.well-known/") {
 			return publicAPI.Route(r)
 		}
 		return api.RoutePattern(pattern)

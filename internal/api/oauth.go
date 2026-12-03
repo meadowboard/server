@@ -17,17 +17,30 @@ type oauthError struct {
 }
 
 type tokenResponse struct {
-	AccessToken string `json:"access_token"`
-	TokenType   string `json:"token_type"`
-	ExpiresIn   int    `json:"expires_in"`
-	Scope       string `json:"scope"`
+	AccessToken  string `json:"access_token"`
+	TokenType    string `json:"token_type"`
+	ExpiresIn    int    `json:"expires_in"`
+	Scope        string `json:"scope"`
+	RefreshToken string `json:"refresh_token,omitempty"`
 }
 
 const maxTokenRequestBytes = 16 << 10
 
+// isMemberOf reports whether an account is a member of the workspace.
+func (a *API) isMemberOf(ws Workspace) auth.IsMember {
+	return func(ctx context.Context, accountID string) (bool, error) {
+		_, err := a.opts.Directory.GetMemberRole(ctx, ws.ID, accountID)
+		if errors.Is(err, store.ErrNotFound) {
+			return false, nil
+		}
+		return err == nil, err
+	}
+}
+
 // postToken is the OAuth 2.1 token endpoint. It supports the client
-// credentials grant for agents; the client authenticates with HTTP Basic
-// or with client_id and client_secret in the form, never both.
+// credentials grant for agents, where the client authenticates with HTTP
+// Basic or with client_id and client_secret in the form, never both, and
+// the authorization code and refresh token grants for public clients.
 func (a *API) postToken(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	r.Body = http.MaxBytesReader(w, r.Body, maxTokenRequestBytes)
@@ -36,7 +49,7 @@ func (a *API) postToken(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	form := r.PostForm
-	for _, k := range []string{"grant_type", "client_id", "client_secret", "scope"} {
+	for _, k := range []string{"grant_type", "client_id", "client_secret", "scope", "code", "redirect_uri", "code_verifier", "resource", "refresh_token"} {
 		if len(form[k]) > 1 {
 			writeJSON(w, http.StatusBadRequest, oauthError{"invalid_request"})
 			return
@@ -50,21 +63,24 @@ func (a *API) postToken(w http.ResponseWriter, r *http.Request) {
 	if !basic {
 		id, secret = form.Get("client_id"), form.Get("client_secret")
 	}
-	if form.Get("grant_type") != "client_credentials" {
-		code := "unsupported_grant_type"
-		if !form.Has("grant_type") {
-			code = "invalid_request"
-		}
-		writeJSON(w, http.StatusBadRequest, oauthError{code})
-		return
-	}
 	ws, _ := WorkspaceFrom(r.Context())
-	isMember := func(ctx context.Context, accountID string) (bool, error) {
-		_, err := a.opts.Directory.GetMemberRole(ctx, ws.ID, accountID)
-		if errors.Is(err, store.ErrNotFound) {
-			return false, nil
+	isMember := a.isMemberOf(ws)
+	switch form.Get("grant_type") {
+	case "client_credentials":
+	case "authorization_code", "refresh_token":
+		if basic || form.Has("client_secret") {
+			// Only public clients use these grants for now.
+			writeJSON(w, http.StatusUnauthorized, oauthError{"invalid_client"})
+			return
 		}
-		return err == nil, err
+		a.grantTokens(w, r, ws, form)
+		return
+	case "":
+		writeJSON(w, http.StatusBadRequest, oauthError{"invalid_request"})
+		return
+	default:
+		writeJSON(w, http.StatusBadRequest, oauthError{"unsupported_grant_type"})
+		return
 	}
 	tok, err := auth.ClientCredentials(r.Context(), ws.DB, a.opts.Clock, a.opts.IDs, isMember, id, secret, strings.Fields(form.Get("scope")))
 	switch {

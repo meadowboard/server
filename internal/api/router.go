@@ -83,6 +83,11 @@ func New(opts Options) *API {
 		}
 	}))
 	a.Handle("POST /oauth/register", http.HandlerFunc(a.registerClient))
+	a.Handle("POST /oauth/revoke", http.HandlerFunc(a.revokeToken))
+	a.Handle("GET /.well-known/oauth-authorization-server", http.HandlerFunc(a.authorizationServerMetadata))
+	a.Handle("GET /.well-known/oauth-protected-resource/{resource}", http.HandlerFunc(a.protectedResourceMetadata))
+	a.HandleAuthenticated("GET /v1/me/connections", http.HandlerFunc(a.listConnections))
+	a.HandleAuthenticated("DELETE /v1/me/connections/{grantId}", http.HandlerFunc(a.revokeConnection))
 	a.Handle("GET /oauth/authorize", http.HandlerFunc(a.authorize))
 	a.HandleAuthenticated("GET /v1/oauth/requests/{requestId}", http.HandlerFunc(a.getOAuthRequest))
 	a.HandleAuthenticated("POST /v1/oauth/requests/{requestId}/approve", http.HandlerFunc(a.approveOAuthRequest))
