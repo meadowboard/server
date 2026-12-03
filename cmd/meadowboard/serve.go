@@ -12,8 +12,10 @@ import (
 
 	server "github.com/meadowboard/server"
 	"github.com/meadowboard/server/internal/api"
+	"github.com/meadowboard/server/internal/events"
 	"github.com/meadowboard/server/internal/mcp"
 	"github.com/meadowboard/server/internal/metrics"
+	"github.com/meadowboard/server/internal/push"
 	"github.com/meadowboard/server/internal/store"
 	"github.com/meadowboard/server/internal/system"
 	"github.com/meadowboard/server/internal/tenancy"
@@ -25,6 +27,9 @@ const shutdownTimeout = 20 * time.Second
 // sweepInterval is how often expired data is deleted (specs/operations.md,
 // Retention).
 const sweepInterval = time.Hour
+
+// pushInterval is how often the outbox is checked for pushes to send.
+const pushInterval = 5 * time.Second
 
 // serve runs the server on ln until ctx is cancelled, then shuts down
 // gracefully.
@@ -101,6 +106,11 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 	sweepCtx, stopSweeping := context.WithCancel(ctx)
 	defer stopSweeping()
 	go sweeper.Run(sweepCtx, sweepInterval)
+	if cfg.VAPID != nil {
+		deliverer := &events.PushDeliverer{Routes: controlPlane, Pools: pools, Members: controlPlane, Messages: catalog,
+			Sender: &push.Sender{VAPID: cfg.VAPID, Now: system.Clock{}.Now}, Now: system.Clock{}.Now, Log: log}
+		go deliverer.Run(sweepCtx, pushInterval)
+	}
 
 	errc := make(chan error, 1)
 	go func() { errc <- srv.Serve(ln) }()

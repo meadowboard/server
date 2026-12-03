@@ -92,3 +92,24 @@ func (db *DB) GetMemberRole(ctx context.Context, workspaceID, accountID string) 
 	}
 	return role, nil
 }
+
+// MemberLocale is a workspace member's role and preferred locale.
+type MemberLocale struct {
+	Role   string
+	Locale string // a BCP 47 tag
+}
+
+// GetMemberLocale returns an account's role in a workspace and its locale,
+// or ErrNotFound when the account is not a member.
+func (db *DB) GetMemberLocale(ctx context.Context, workspaceID, accountID string) (MemberLocale, error) {
+	var m MemberLocale
+	err := db.pool.QueryRow(ctx, `SELECT m.role, a.locale FROM workspace_members m JOIN accounts a ON a.id = m.account_id
+		WHERE m.workspace_id = $1 AND m.account_id = $2`, workspaceID, accountID).Scan(&m.Role, &m.Locale)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return MemberLocale{}, ErrNotFound
+	}
+	if err != nil {
+		return MemberLocale{}, fmt.Errorf("store: get member locale: %w", err)
+	}
+	return m, nil
+}

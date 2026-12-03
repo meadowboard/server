@@ -103,7 +103,14 @@
   "mutation.not_implemented": "This change isn't available on this server yet.",
   "app_tool.args_invalid": "The tool's arguments don't match what the app expects.",
   "app_tool.failed": "The app couldn't complete the tool call. Try again later.",
+  "push.generic": "You have a new notification",
   "push.not_configured": "Push notifications are not set up on this server.",
   "push.subscription_invalid": "This device can't receive push notifications: its subscription keys are not valid.",
+  "push.reason.assigned": "Assigned to you",
+  "push.reason.commented": "New comment",
+  "push.reason.mentioned": "You were mentioned",
+  "push.reason.proposal_decided": "Your proposal was decided",
+  "push.reason.review_requested": "Review requested",
+  "push.reason.status_changed": "Status changed",
   "push.subscription_not_found": "This device isn't registered for push notifications."
 }

@@ -179,7 +179,7 @@ func (m *Mutation) emitScoped(ctx context.Context, eventType string, subject sto
 
 // emitTo appends an event, then applies the rules that react to it, such
 // as automatic watching, in the same transaction.
-func (m *Mutation) emitTo(ctx context.Context, eventType string, subject store.Subject, payload any, visibility, audience string) error {
+func (m *Mutation) emitTo(ctx context.Context, eventType string, subject store.Subject, payload any, visibility, audience string, outbox ...string) error {
 	ref := m.ref
 	if ref == nil {
 		ref = &store.MutationRef{Name: m.Request.Name, ClientMutationID: m.Request.ClientMutationID}
@@ -201,6 +201,7 @@ func (m *Mutation) emitTo(ctx context.Context, eventType string, subject store.S
 		Audience:      audience,
 		Evidence:      m.evidence,
 		OccurredAt:    m.Now,
+		Outbox:        outbox,
 	})
 	if err != nil {
 		return err
@@ -236,6 +237,9 @@ type Executor struct {
 	// Admins returns the active human owners and admins of the workspace,
 	// who are asked to review proposals that no human asked for.
 	Admins func(ctx context.Context) ([]string, error)
+	// Push says whether this deployment sends push notifications, so new
+	// notifications get an outbox row for each of the person's devices.
+	Push bool
 }
 
 // Submit runs a mutation and returns its result. Errors are internal

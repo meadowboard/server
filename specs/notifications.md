@@ -46,6 +46,22 @@ Push goes through a delivery abstraction with one channel per platform. v0 has `
 - A push is sent for a new notification when the person's preferences allow it for that reason. Defaults: push on for `mentioned`, `assigned` and `review_requested`, and off for the rest.
 - The push payload is encrypted end to end, and holds the notification id, the item reference and a title and body localised in the person's locale. For an item that is confidential or under embargo, the payload holds only the notification id and the generic text "You have a new notification", because device lock screens are not private. The client fetches the details after the person opens it.
 - Pushes are collapsed per item with the `Topic` header, so a burst of changes shows as one notification on the device.
+- The payload is a JSON object:
+
+  ```json
+  {
+    "notification_id": "0193…",
+    "workspace_id": "0193…",
+    "reason": "mentioned",
+    "item": { "id": "0193…", "ref": "WEB-12", "title": "Fix the export button" },
+    "title": "WEB-12 Fix the export button",
+    "body": "You were mentioned"
+  }
+  ```
+
+  For a confidential or embargoed item (or one that was deleted), only `notification_id`, `workspace_id` and `title` (the generic text) are present. `title` and `body` are ready to show; `reason` and `item` let the client build its own text.
+- Delivery goes through the outbox: the `notification.created` event gets one outbox row per device, written in the same transaction. A worker sends them, and checks again just before sending that the person may still see the notification, so access revoked in the meantime means no push. `mentioned`, `assigned` and `review_requested` are sent with `Urgency: high`, the rest with `normal`, and with a `TTL` of 24 hours.
+- A failed attempt (a network error, `408`, `429` or `5xx`) is retried after 30 seconds, doubling up to an hour, for at most 8 attempts. Other `4xx` answers are not retried. Push services are only contacted on public addresses: an endpoint that resolves to a loopback, private or link-local address is never called, and redirects are not followed.
 
 ## Rules
 
