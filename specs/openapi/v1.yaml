@@ -443,6 +443,34 @@ paths:
         '403': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
         '422': { $ref: '#/components/responses/Problem' }
+  /members:
+    get:
+      operationId: listMembers
+      x-meadowboard-mcp-tool: list_members
+      summary: List the workspace's human members
+      description: Needs members:read. Not available to guests. email is present only for owners and admins. See specs/members.md.
+      tags: [members]
+      security: [ { oauth2: [members:read] }, { session: [] } ]
+      parameters:
+        - { name: role, in: query, schema: { type: string, enum: [owner, admin, member, guest] } }
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limit'
+      responses:
+        '200': { description: Members, content: { application/json: { schema: { type: object, required: [members, next_cursor], properties: { members: { type: array, items: { $ref: '#/components/schemas/Member' } }, next_cursor: { type: [string, 'null'] } } } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+  /invitations:
+    get:
+      operationId: listInvitations
+      summary: List pending invitations
+      description: Owners and admins only. Create and revoke invitations with the inviteMember and revokeInvitation mutations.
+      tags: [members]
+      security: [ { session: [] } ]
+      parameters:
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limit'
+      responses:
+        '200': { description: Pending invitations, content: { application/json: { schema: { type: object, required: [invitations, next_cursor], properties: { invitations: { type: array, items: { $ref: '#/components/schemas/Invitation' } }, next_cursor: { type: [string, 'null'] } } } } } }
+        '403': { $ref: '#/components/responses/Problem' }
   /me:
     get:
       operationId: getMe
@@ -554,6 +582,24 @@ components:
         name: { type: string }
         created_at: { type: string, format: date-time }
         last_used_at: { type: [string, 'null'], format: date-time }
+    Member:
+      type: object
+      required: [actor, role, joined_at]
+      properties:
+        actor: { $ref: '#/components/schemas/Actor' }
+        role: { type: string, enum: [owner, admin, member, guest] }
+        joined_at: { type: string, format: date-time }
+        email: { type: string, format: email, description: 'Present only when the caller is an owner or admin.' }
+    Invitation:
+      type: object
+      required: [id, email, role, invited_by_actor_id, created_at, expires_at]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        role: { type: string, enum: [owner, admin, member, guest] }
+        invited_by_actor_id: { type: string, format: uuid }
+        created_at: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time }
     Me:
       type: object
       required: [actor, scopes, role]
@@ -639,6 +685,10 @@ components:
       - updateAgent
       - disableAgent
       - enableAgent
+      - inviteMember
+      - revokeInvitation
+      - changeMemberRole
+      - removeMember
       description: Every mutation the server accepts. See specs/mutations/<name>.md.
     CreateItemArgs:
       type: object
@@ -1590,6 +1640,72 @@ components:
           type: string
           format: uuid
           description: The agent's actor id.
+    InviteMemberArgs:
+      type: object
+      description: Invite a person to the workspace by email. See specs/mutations/inviteMember.md.
+      additionalProperties: false
+      required:
+      - invitation_id
+      - email
+      - role
+      properties:
+        invitation_id:
+          type: string
+          format: uuid
+          description: Id of the new invitation, a client-generated UUIDv7.
+        email:
+          type: string
+          format: email
+          maxLength: 320
+          description: Compared case-insensitively.
+        role:
+          type: string
+          enum:
+          - owner
+          - admin
+          - member
+          - guest
+    RevokeInvitationArgs:
+      type: object
+      description: Withdraw a pending invitation. See specs/mutations/revokeInvitation.md.
+      additionalProperties: false
+      required:
+      - invitation_id
+      properties:
+        invitation_id:
+          type: string
+          format: uuid
+          description: The invitation.
+    ChangeMemberRoleArgs:
+      type: object
+      description: Change a member's workspace role. See specs/mutations/changeMemberRole.md.
+      additionalProperties: false
+      required:
+      - actor_id
+      - role
+      properties:
+        actor_id:
+          type: string
+          format: uuid
+          description: The human actor.
+        role:
+          type: string
+          enum:
+          - owner
+          - admin
+          - member
+          - guest
+    RemoveMemberArgs:
+      type: object
+      description: Remove a person from the workspace. See specs/mutations/removeMember.md.
+      additionalProperties: false
+      required:
+      - actor_id
+      properties:
+        actor_id:
+          type: string
+          format: uuid
+          description: The human actor.
     CreateItemMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -3002,6 +3118,131 @@ components:
         proposable: false
         actors:
         - human
+    InviteMemberMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - inviteMember
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/InviteMemberArgs'
+      x-meadowboard-mutation:
+        scopes: []
+        events:
+        - invitation.created
+        risk: high
+        commutative: false
+        reasons:
+          member.already_member: 422
+          invitation.already_pending: 422
+        proposable: false
+        actors:
+        - human
+    RevokeInvitationMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - revokeInvitation
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/RevokeInvitationArgs'
+      x-meadowboard-mutation:
+        scopes: []
+        events:
+        - invitation.revoked
+        risk: high
+        commutative: true
+        reasons:
+          invitation.not_found: 404
+          invitation.already_accepted: 422
+        proposable: false
+        actors:
+        - human
+    ChangeMemberRoleMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - changeMemberRole
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/ChangeMemberRoleArgs'
+      x-meadowboard-mutation:
+        scopes: []
+        events:
+        - member.role_changed
+        risk: high
+        commutative: false
+        reasons:
+          actor.not_found: 404
+          member.last_owner: 422
+        proposable: false
+        actors:
+        - human
+    RemoveMemberMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - removeMember
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/RemoveMemberArgs'
+      x-meadowboard-mutation:
+        scopes: []
+        events:
+        - member.removed
+        - actor.disabled
+        risk: high
+        commutative: true
+        reasons:
+          actor.not_found: 404
+          member.last_owner: 422
+        proposable: false
+        actors:
+        - human
     MutationEnvelope:
       type: object
       additionalProperties: false
@@ -3211,6 +3452,10 @@ components:
       - $ref: '#/components/schemas/UpdateAgentMutation'
       - $ref: '#/components/schemas/DisableAgentMutation'
       - $ref: '#/components/schemas/EnableAgentMutation'
+      - $ref: '#/components/schemas/InviteMemberMutation'
+      - $ref: '#/components/schemas/RevokeInvitationMutation'
+      - $ref: '#/components/schemas/ChangeMemberRoleMutation'
+      - $ref: '#/components/schemas/RemoveMemberMutation'
       discriminator:
         propertyName: name
         mapping:
@@ -3255,6 +3500,10 @@ components:
           updateAgent: '#/components/schemas/UpdateAgentMutation'
           disableAgent: '#/components/schemas/DisableAgentMutation'
           enableAgent: '#/components/schemas/EnableAgentMutation'
+          inviteMember: '#/components/schemas/InviteMemberMutation'
+          revokeInvitation: '#/components/schemas/RevokeInvitationMutation'
+          changeMemberRole: '#/components/schemas/ChangeMemberRoleMutation'
+          removeMember: '#/components/schemas/RemoveMemberMutation'
     MutationResult:
       type: object
       required: [status]
@@ -3622,6 +3871,9 @@ components:
       - member.added
       - member.role_changed
       - member.removed
+      - invitation.created
+      - invitation.revoked
+      - invitation.accepted
       - token.issued
       - token.revoked
       - app.installed
@@ -4589,6 +4841,43 @@ components:
       description: Payload of `member.removed`.
       additionalProperties: false
       properties: {}
+    InvitationCreatedPayload:
+      type: object
+      required:
+      - email
+      - role
+      - expires_at
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum:
+          - owner
+          - admin
+          - member
+          - guest
+        expires_at:
+          type: string
+          format: date-time
+      description: Payload of `invitation.created`. Visible to owners and admins only, because it contains an email address.
+    InvitationRevokedPayload:
+      type: object
+      description: Payload of `invitation.revoked`. Visible to owners and admins only.
+      additionalProperties: false
+      properties: {}
+    InvitationAcceptedPayload:
+      type: object
+      required:
+      - actor_id
+      additionalProperties: false
+      properties:
+        actor_id:
+          type: string
+          format: uuid
+      description: Payload of `invitation.accepted`. The actor is the person who accepted. Visible to owners and admins only.
     TokenIssuedPayload:
       type: object
       required:
@@ -4748,6 +5037,7 @@ components:
           - proposal
           - actor
           - app
+          - invitation
         id:
           type: string
           format: uuid
@@ -4856,6 +5146,9 @@ components:
         member.added: '#/components/schemas/MemberAddedPayload'
         member.role_changed: '#/components/schemas/MemberRoleChangedPayload'
         member.removed: '#/components/schemas/MemberRemovedPayload'
+        invitation.created: '#/components/schemas/InvitationCreatedPayload'
+        invitation.revoked: '#/components/schemas/InvitationRevokedPayload'
+        invitation.accepted: '#/components/schemas/InvitationAcceptedPayload'
         token.issued: '#/components/schemas/TokenIssuedPayload'
         token.revoked: '#/components/schemas/TokenRevokedPayload'
         app.installed: '#/components/schemas/AppInstalledPayload'

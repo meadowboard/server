@@ -94,6 +94,9 @@ Consumers skip event types they do not know: new types are added in minor specs 
 | `member.added` | actor | `MemberAddedPayload` |  |
 | `member.role_changed` | actor | `MemberRoleChangedPayload` |  |
 | `member.removed` | actor | `MemberRemovedPayload` |  |
+| `invitation.created` | invitation | `InvitationCreatedPayload` | Visible to owners and admins only, because it contains an email address. See `specs/members.md`. |
+| `invitation.revoked` | invitation | `InvitationRevokedPayload` | Visible to owners and admins only. |
+| `invitation.accepted` | invitation | `InvitationAcceptedPayload` | The actor is the person who accepted. Visible to owners and admins only. |
 | `token.issued` | actor | `TokenIssuedPayload` | Never contains the token. Visible to admins only. |
 | `token.revoked` | actor | `TokenRevokedPayload` | Visible to admins only. |
 | `app.installed` | app | `AppInstalledPayload` |  |

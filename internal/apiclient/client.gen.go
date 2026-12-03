@@ -1032,6 +1032,60 @@ func (e AssignMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for ChangeMemberRoleArgsRole.
+const (
+	ChangeMemberRoleArgsRoleAdmin  ChangeMemberRoleArgsRole = "admin"
+	ChangeMemberRoleArgsRoleGuest  ChangeMemberRoleArgsRole = "guest"
+	ChangeMemberRoleArgsRoleMember ChangeMemberRoleArgsRole = "member"
+	ChangeMemberRoleArgsRoleOwner  ChangeMemberRoleArgsRole = "owner"
+)
+
+// Valid indicates whether the value is a known member of the ChangeMemberRoleArgsRole enum.
+func (e ChangeMemberRoleArgsRole) Valid() bool {
+	switch e {
+	case ChangeMemberRoleArgsRoleAdmin:
+		return true
+	case ChangeMemberRoleArgsRoleGuest:
+		return true
+	case ChangeMemberRoleArgsRoleMember:
+		return true
+	case ChangeMemberRoleArgsRoleOwner:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ChangeMemberRoleMutationName.
+const (
+	ChangeMemberRoleMutationNameChangeMemberRole ChangeMemberRoleMutationName = "changeMemberRole"
+)
+
+// Valid indicates whether the value is a known member of the ChangeMemberRoleMutationName enum.
+func (e ChangeMemberRoleMutationName) Valid() bool {
+	switch e {
+	case ChangeMemberRoleMutationNameChangeMemberRole:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ChangeMemberRoleMutationVersion.
+const (
+	ChangeMemberRoleMutationVersionN1 ChangeMemberRoleMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the ChangeMemberRoleMutationVersion enum.
+func (e ChangeMemberRoleMutationVersion) Valid() bool {
+	switch e {
+	case ChangeMemberRoleMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CreateAgentArgsAutonomyLevel.
 const (
 	CreateAgentArgsAutonomyLevelAuto        CreateAgentArgsAutonomyLevel = "auto"
@@ -1597,6 +1651,7 @@ const (
 	EventSubjectKindAttachment EventSubjectKind = "attachment"
 	EventSubjectKindComment    EventSubjectKind = "comment"
 	EventSubjectKindCycle      EventSubjectKind = "cycle"
+	EventSubjectKindInvitation EventSubjectKind = "invitation"
 	EventSubjectKindItem       EventSubjectKind = "item"
 	EventSubjectKindLabel      EventSubjectKind = "label"
 	EventSubjectKindProject    EventSubjectKind = "project"
@@ -1616,6 +1671,8 @@ func (e EventSubjectKind) Valid() bool {
 	case EventSubjectKindComment:
 		return true
 	case EventSubjectKindCycle:
+		return true
+	case EventSubjectKindInvitation:
 		return true
 	case EventSubjectKindItem:
 		return true
@@ -1654,6 +1711,9 @@ const (
 	CycleCreated               EventType = "cycle.created"
 	CycleDeleted               EventType = "cycle.deleted"
 	CycleUpdated               EventType = "cycle.updated"
+	InvitationAccepted         EventType = "invitation.accepted"
+	InvitationCreated          EventType = "invitation.created"
+	InvitationRevoked          EventType = "invitation.revoked"
 	ItemAccessGranted          EventType = "item.access_granted"
 	ItemAccessRevoked          EventType = "item.access_revoked"
 	ItemConfidentialityChanged EventType = "item.confidentiality_changed"
@@ -1728,6 +1788,12 @@ func (e EventType) Valid() bool {
 	case CycleDeleted:
 		return true
 	case CycleUpdated:
+		return true
+	case InvitationAccepted:
+		return true
+	case InvitationCreated:
+		return true
+	case InvitationRevoked:
 		return true
 	case ItemAccessGranted:
 		return true
@@ -1860,6 +1926,108 @@ const (
 func (e GrantItemAccessMutationVersion) Valid() bool {
 	switch e {
 	case GrantItemAccessMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InvitationRole.
+const (
+	InvitationRoleAdmin  InvitationRole = "admin"
+	InvitationRoleGuest  InvitationRole = "guest"
+	InvitationRoleMember InvitationRole = "member"
+	InvitationRoleOwner  InvitationRole = "owner"
+)
+
+// Valid indicates whether the value is a known member of the InvitationRole enum.
+func (e InvitationRole) Valid() bool {
+	switch e {
+	case InvitationRoleAdmin:
+		return true
+	case InvitationRoleGuest:
+		return true
+	case InvitationRoleMember:
+		return true
+	case InvitationRoleOwner:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InvitationCreatedPayloadRole.
+const (
+	InvitationCreatedPayloadRoleAdmin  InvitationCreatedPayloadRole = "admin"
+	InvitationCreatedPayloadRoleGuest  InvitationCreatedPayloadRole = "guest"
+	InvitationCreatedPayloadRoleMember InvitationCreatedPayloadRole = "member"
+	InvitationCreatedPayloadRoleOwner  InvitationCreatedPayloadRole = "owner"
+)
+
+// Valid indicates whether the value is a known member of the InvitationCreatedPayloadRole enum.
+func (e InvitationCreatedPayloadRole) Valid() bool {
+	switch e {
+	case InvitationCreatedPayloadRoleAdmin:
+		return true
+	case InvitationCreatedPayloadRoleGuest:
+		return true
+	case InvitationCreatedPayloadRoleMember:
+		return true
+	case InvitationCreatedPayloadRoleOwner:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InviteMemberArgsRole.
+const (
+	InviteMemberArgsRoleAdmin  InviteMemberArgsRole = "admin"
+	InviteMemberArgsRoleGuest  InviteMemberArgsRole = "guest"
+	InviteMemberArgsRoleMember InviteMemberArgsRole = "member"
+	InviteMemberArgsRoleOwner  InviteMemberArgsRole = "owner"
+)
+
+// Valid indicates whether the value is a known member of the InviteMemberArgsRole enum.
+func (e InviteMemberArgsRole) Valid() bool {
+	switch e {
+	case InviteMemberArgsRoleAdmin:
+		return true
+	case InviteMemberArgsRoleGuest:
+		return true
+	case InviteMemberArgsRoleMember:
+		return true
+	case InviteMemberArgsRoleOwner:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InviteMemberMutationName.
+const (
+	InviteMemberMutationNameInviteMember InviteMemberMutationName = "inviteMember"
+)
+
+// Valid indicates whether the value is a known member of the InviteMemberMutationName enum.
+func (e InviteMemberMutationName) Valid() bool {
+	switch e {
+	case InviteMemberMutationNameInviteMember:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InviteMemberMutationVersion.
+const (
+	InviteMemberMutationVersionN1 InviteMemberMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the InviteMemberMutationVersion enum.
+func (e InviteMemberMutationVersion) Valid() bool {
+	switch e {
+	case InviteMemberMutationVersionN1:
 		return true
 	default:
 		return false
@@ -2142,6 +2310,30 @@ func (e MeRole) Valid() bool {
 	}
 }
 
+// Defines values for MemberRole.
+const (
+	MemberRoleAdmin  MemberRole = "admin"
+	MemberRoleGuest  MemberRole = "guest"
+	MemberRoleMember MemberRole = "member"
+	MemberRoleOwner  MemberRole = "owner"
+)
+
+// Valid indicates whether the value is a known member of the MemberRole enum.
+func (e MemberRole) Valid() bool {
+	switch e {
+	case MemberRoleAdmin:
+		return true
+	case MemberRoleGuest:
+		return true
+	case MemberRoleMember:
+		return true
+	case MemberRoleOwner:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MemberAddedPayloadRole.
 const (
 	MemberAddedPayloadRoleAdmin  MemberAddedPayloadRole = "admin"
@@ -2253,6 +2445,7 @@ const (
 	MutationNameApproveProposal     MutationName = "approveProposal"
 	MutationNameArchiveProject      MutationName = "archiveProject"
 	MutationNameAssign              MutationName = "assign"
+	MutationNameChangeMemberRole    MutationName = "changeMemberRole"
 	MutationNameCreateAgent         MutationName = "createAgent"
 	MutationNameCreateCycle         MutationName = "createCycle"
 	MutationNameCreateItem          MutationName = "createItem"
@@ -2269,12 +2462,15 @@ const (
 	MutationNameEditComment         MutationName = "editComment"
 	MutationNameEnableAgent         MutationName = "enableAgent"
 	MutationNameGrantItemAccess     MutationName = "grantItemAccess"
+	MutationNameInviteMember        MutationName = "inviteMember"
 	MutationNameLinkItems           MutationName = "linkItems"
 	MutationNameMoveItem            MutationName = "moveItem"
 	MutationNameRejectProposal      MutationName = "rejectProposal"
 	MutationNameRemoveAttachment    MutationName = "removeAttachment"
 	MutationNameRemoveLabel         MutationName = "removeLabel"
+	MutationNameRemoveMember        MutationName = "removeMember"
 	MutationNameRemoveProjectMember MutationName = "removeProjectMember"
+	MutationNameRevokeInvitation    MutationName = "revokeInvitation"
 	MutationNameRevokeItemAccess    MutationName = "revokeItemAccess"
 	MutationNameSetConfidential     MutationName = "setConfidential"
 	MutationNameSetCustomFieldValue MutationName = "setCustomFieldValue"
@@ -2305,6 +2501,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameArchiveProject:
 		return true
 	case MutationNameAssign:
+		return true
+	case MutationNameChangeMemberRole:
 		return true
 	case MutationNameCreateAgent:
 		return true
@@ -2338,6 +2536,8 @@ func (e MutationName) Valid() bool {
 		return true
 	case MutationNameGrantItemAccess:
 		return true
+	case MutationNameInviteMember:
+		return true
 	case MutationNameLinkItems:
 		return true
 	case MutationNameMoveItem:
@@ -2348,7 +2548,11 @@ func (e MutationName) Valid() bool {
 		return true
 	case MutationNameRemoveLabel:
 		return true
+	case MutationNameRemoveMember:
+		return true
 	case MutationNameRemoveProjectMember:
+		return true
+	case MutationNameRevokeInvitation:
 		return true
 	case MutationNameRevokeItemAccess:
 		return true
@@ -2709,6 +2913,36 @@ func (e RemoveLabelMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for RemoveMemberMutationName.
+const (
+	RemoveMemberMutationNameRemoveMember RemoveMemberMutationName = "removeMember"
+)
+
+// Valid indicates whether the value is a known member of the RemoveMemberMutationName enum.
+func (e RemoveMemberMutationName) Valid() bool {
+	switch e {
+	case RemoveMemberMutationNameRemoveMember:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RemoveMemberMutationVersion.
+const (
+	RemoveMemberMutationVersionN1 RemoveMemberMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the RemoveMemberMutationVersion enum.
+func (e RemoveMemberMutationVersion) Valid() bool {
+	switch e {
+	case RemoveMemberMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RemoveProjectMemberMutationName.
 const (
 	RemoveProjectMemberMutationNameRemoveProjectMember RemoveProjectMemberMutationName = "removeProjectMember"
@@ -2733,6 +2967,36 @@ const (
 func (e RemoveProjectMemberMutationVersion) Valid() bool {
 	switch e {
 	case RemoveProjectMemberMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RevokeInvitationMutationName.
+const (
+	RevokeInvitationMutationNameRevokeInvitation RevokeInvitationMutationName = "revokeInvitation"
+)
+
+// Valid indicates whether the value is a known member of the RevokeInvitationMutationName enum.
+func (e RevokeInvitationMutationName) Valid() bool {
+	switch e {
+	case RevokeInvitationMutationNameRevokeInvitation:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RevokeInvitationMutationVersion.
+const (
+	RevokeInvitationMutationVersionN1 RevokeInvitationMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the RevokeInvitationMutationVersion enum.
+func (e RevokeInvitationMutationVersion) Valid() bool {
+	switch e {
+	case RevokeInvitationMutationVersionN1:
 		return true
 	default:
 		return false
@@ -3513,6 +3777,30 @@ func (e ListAgentsParamsStatus) Valid() bool {
 	case ListAgentsParamsStatusActive:
 		return true
 	case ListAgentsParamsStatusDisabled:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListMembersParamsRole.
+const (
+	ListMembersParamsRoleAdmin  ListMembersParamsRole = "admin"
+	ListMembersParamsRoleGuest  ListMembersParamsRole = "guest"
+	ListMembersParamsRoleMember ListMembersParamsRole = "member"
+	ListMembersParamsRoleOwner  ListMembersParamsRole = "owner"
+)
+
+// Valid indicates whether the value is a known member of the ListMembersParamsRole enum.
+func (e ListMembersParamsRole) Valid() bool {
+	switch e {
+	case ListMembersParamsRoleAdmin:
+		return true
+	case ListMembersParamsRoleGuest:
+		return true
+	case ListMembersParamsRoleMember:
+		return true
+	case ListMembersParamsRoleOwner:
 		return true
 	default:
 		return false
@@ -4537,6 +4825,45 @@ type AttachmentRemovedPayload struct {
 	ItemId openapi_types.UUID `json:"item_id"`
 }
 
+// ChangeMemberRoleArgs Change a member's workspace role. See specs/mutations/changeMemberRole.md.
+type ChangeMemberRoleArgs struct {
+	// ActorId The human actor.
+	ActorId openapi_types.UUID       `json:"actor_id"`
+	Role    ChangeMemberRoleArgsRole `json:"role"`
+}
+
+// ChangeMemberRoleArgsRole defines model for ChangeMemberRoleArgs.Role.
+type ChangeMemberRoleArgsRole string
+
+// ChangeMemberRoleMutation defines model for ChangeMemberRoleMutation.
+type ChangeMemberRoleMutation struct {
+	// Args Change a member's workspace role. See specs/mutations/changeMemberRole.md.
+	Args ChangeMemberRoleArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                      `json:"issued_at,omitempty"`
+	Name     ChangeMemberRoleMutationName    `json:"name"`
+	Version  ChangeMemberRoleMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// ChangeMemberRoleMutationName defines model for ChangeMemberRoleMutation.Name.
+type ChangeMemberRoleMutationName string
+
+// ChangeMemberRoleMutationVersion defines model for ChangeMemberRoleMutation.Version.
+type ChangeMemberRoleMutationVersion int
+
 // Comment defines model for Comment.
 type Comment struct {
 	AuthorActorId     openapi_types.UUID                    `json:"author_actor_id"`
@@ -5347,6 +5674,79 @@ type GrantItemAccessMutationName string
 // GrantItemAccessMutationVersion defines model for GrantItemAccessMutation.Version.
 type GrantItemAccessMutationVersion int
 
+// Invitation defines model for Invitation.
+type Invitation struct {
+	CreatedAt        time.Time           `json:"created_at"`
+	Email            openapi_types.Email `json:"email"`
+	ExpiresAt        time.Time           `json:"expires_at"`
+	Id               openapi_types.UUID  `json:"id"`
+	InvitedByActorId openapi_types.UUID  `json:"invited_by_actor_id"`
+	Role             InvitationRole      `json:"role"`
+}
+
+// InvitationRole defines model for Invitation.Role.
+type InvitationRole string
+
+// InvitationAcceptedPayload Payload of `invitation.accepted`. The actor is the person who accepted. Visible to owners and admins only.
+type InvitationAcceptedPayload struct {
+	ActorId openapi_types.UUID `json:"actor_id"`
+}
+
+// InvitationCreatedPayload Payload of `invitation.created`. Visible to owners and admins only, because it contains an email address.
+type InvitationCreatedPayload struct {
+	Email     openapi_types.Email          `json:"email"`
+	ExpiresAt time.Time                    `json:"expires_at"`
+	Role      InvitationCreatedPayloadRole `json:"role"`
+}
+
+// InvitationCreatedPayloadRole defines model for InvitationCreatedPayload.Role.
+type InvitationCreatedPayloadRole string
+
+// InvitationRevokedPayload Payload of `invitation.revoked`. Visible to owners and admins only.
+type InvitationRevokedPayload = map[string]any
+
+// InviteMemberArgs Invite a person to the workspace by email. See specs/mutations/inviteMember.md.
+type InviteMemberArgs struct {
+	// Email Compared case-insensitively.
+	Email openapi_types.Email `json:"email"`
+
+	// InvitationId Id of the new invitation, a client-generated UUIDv7.
+	InvitationId openapi_types.UUID   `json:"invitation_id"`
+	Role         InviteMemberArgsRole `json:"role"`
+}
+
+// InviteMemberArgsRole defines model for InviteMemberArgs.Role.
+type InviteMemberArgsRole string
+
+// InviteMemberMutation defines model for InviteMemberMutation.
+type InviteMemberMutation struct {
+	// Args Invite a person to the workspace by email. See specs/mutations/inviteMember.md.
+	Args InviteMemberArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                  `json:"issued_at,omitempty"`
+	Name     InviteMemberMutationName    `json:"name"`
+	Version  InviteMemberMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// InviteMemberMutationName defines model for InviteMemberMutation.Name.
+type InviteMemberMutationName string
+
+// InviteMemberMutationVersion defines model for InviteMemberMutation.Version.
+type InviteMemberMutationVersion int
+
 // Item defines model for Item.
 type Item struct {
 	AssigneeActorId  nullable.Nullable[openapi_types.UUID] `json:"assignee_actor_id"`
@@ -5619,6 +6019,19 @@ type MeAutonomyLevel string
 
 // MeRole The workspace role the request acts with (specs/permissions.md, The caller)
 type MeRole string
+
+// Member defines model for Member.
+type Member struct {
+	Actor Actor `json:"actor"`
+
+	// Email Present only when the caller is an owner or admin.
+	Email    *openapi_types.Email `json:"email,omitempty"`
+	JoinedAt time.Time            `json:"joined_at"`
+	Role     MemberRole           `json:"role"`
+}
+
+// MemberRole defines model for Member.Role.
+type MemberRole string
 
 // MemberAddedPayload Payload of `member.added`.
 type MemberAddedPayload struct {
@@ -6033,6 +6446,41 @@ type RemoveLabelMutationName string
 // RemoveLabelMutationVersion defines model for RemoveLabelMutation.Version.
 type RemoveLabelMutationVersion int
 
+// RemoveMemberArgs Remove a person from the workspace. See specs/mutations/removeMember.md.
+type RemoveMemberArgs struct {
+	// ActorId The human actor.
+	ActorId openapi_types.UUID `json:"actor_id"`
+}
+
+// RemoveMemberMutation defines model for RemoveMemberMutation.
+type RemoveMemberMutation struct {
+	// Args Remove a person from the workspace. See specs/mutations/removeMember.md.
+	Args RemoveMemberArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                  `json:"issued_at,omitempty"`
+	Name     RemoveMemberMutationName    `json:"name"`
+	Version  RemoveMemberMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// RemoveMemberMutationName defines model for RemoveMemberMutation.Name.
+type RemoveMemberMutationName string
+
+// RemoveMemberMutationVersion defines model for RemoveMemberMutation.Version.
+type RemoveMemberMutationVersion int
+
 // RemoveProjectMemberArgs Remove an actor from a project's members. See specs/mutations/removeProjectMember.md.
 type RemoveProjectMemberArgs struct {
 	// ActorId A human, agent or app of the workspace.
@@ -6070,6 +6518,41 @@ type RemoveProjectMemberMutationName string
 
 // RemoveProjectMemberMutationVersion defines model for RemoveProjectMemberMutation.Version.
 type RemoveProjectMemberMutationVersion int
+
+// RevokeInvitationArgs Withdraw a pending invitation. See specs/mutations/revokeInvitation.md.
+type RevokeInvitationArgs struct {
+	// InvitationId The invitation.
+	InvitationId openapi_types.UUID `json:"invitation_id"`
+}
+
+// RevokeInvitationMutation defines model for RevokeInvitationMutation.
+type RevokeInvitationMutation struct {
+	// Args Withdraw a pending invitation. See specs/mutations/revokeInvitation.md.
+	Args RevokeInvitationArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                      `json:"issued_at,omitempty"`
+	Name     RevokeInvitationMutationName    `json:"name"`
+	Version  RevokeInvitationMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// RevokeInvitationMutationName defines model for RevokeInvitationMutation.Name.
+type RevokeInvitationMutationName string
+
+// RevokeInvitationMutationVersion defines model for RevokeInvitationMutation.Version.
+type RevokeInvitationMutationVersion int
 
 // RevokeItemAccessArgs Take an actor's explicit access to an item away. See specs/mutations/revokeItemAccess.md.
 type RevokeItemAccessArgs struct {
@@ -6997,6 +7480,13 @@ type VerifyPasskeySignInJSONBody struct {
 	Credential map[string]any `json:"credential"`
 }
 
+// ListInvitationsParams defines parameters for ListInvitations.
+type ListInvitationsParams struct {
+	// Cursor Opaque cursor from a previous next_cursor
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // ListCommentsParams defines parameters for ListComments.
 type ListCommentsParams struct {
 	// Cursor Opaque cursor from a previous next_cursor
@@ -7019,6 +7509,18 @@ type AddPasskeyJSONBody struct {
 	Credential map[string]any `json:"credential"`
 	Name       string         `json:"name"`
 }
+
+// ListMembersParams defines parameters for ListMembers.
+type ListMembersParams struct {
+	Role *ListMembersParamsRole `form:"role,omitempty" json:"role,omitempty"`
+
+	// Cursor Opaque cursor from a previous next_cursor
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListMembersParamsRole defines parameters for ListMembers.
+type ListMembersParamsRole string
 
 // ListProjectsParams defines parameters for ListProjects.
 type ListProjectsParams struct {
@@ -9411,6 +9913,142 @@ func (t *Mutation) MergeEnableAgentMutation(v EnableAgentMutation) error {
 	return err
 }
 
+// AsInviteMemberMutation returns the union data inside the Mutation as a InviteMemberMutation
+func (t Mutation) AsInviteMemberMutation() (InviteMemberMutation, error) {
+	var body InviteMemberMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromInviteMemberMutation overwrites any union data inside the Mutation as the provided InviteMemberMutation
+func (t *Mutation) FromInviteMemberMutation(v InviteMemberMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"inviteMember"}`))
+	t.union = b
+	return err
+}
+
+// MergeInviteMemberMutation performs a merge with any union data inside the Mutation, using the provided InviteMemberMutation
+func (t *Mutation) MergeInviteMemberMutation(v InviteMemberMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"inviteMember"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsRevokeInvitationMutation returns the union data inside the Mutation as a RevokeInvitationMutation
+func (t Mutation) AsRevokeInvitationMutation() (RevokeInvitationMutation, error) {
+	var body RevokeInvitationMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromRevokeInvitationMutation overwrites any union data inside the Mutation as the provided RevokeInvitationMutation
+func (t *Mutation) FromRevokeInvitationMutation(v RevokeInvitationMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"revokeInvitation"}`))
+	t.union = b
+	return err
+}
+
+// MergeRevokeInvitationMutation performs a merge with any union data inside the Mutation, using the provided RevokeInvitationMutation
+func (t *Mutation) MergeRevokeInvitationMutation(v RevokeInvitationMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"revokeInvitation"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsChangeMemberRoleMutation returns the union data inside the Mutation as a ChangeMemberRoleMutation
+func (t Mutation) AsChangeMemberRoleMutation() (ChangeMemberRoleMutation, error) {
+	var body ChangeMemberRoleMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromChangeMemberRoleMutation overwrites any union data inside the Mutation as the provided ChangeMemberRoleMutation
+func (t *Mutation) FromChangeMemberRoleMutation(v ChangeMemberRoleMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"changeMemberRole"}`))
+	t.union = b
+	return err
+}
+
+// MergeChangeMemberRoleMutation performs a merge with any union data inside the Mutation, using the provided ChangeMemberRoleMutation
+func (t *Mutation) MergeChangeMemberRoleMutation(v ChangeMemberRoleMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"changeMemberRole"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsRemoveMemberMutation returns the union data inside the Mutation as a RemoveMemberMutation
+func (t Mutation) AsRemoveMemberMutation() (RemoveMemberMutation, error) {
+	var body RemoveMemberMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromRemoveMemberMutation overwrites any union data inside the Mutation as the provided RemoveMemberMutation
+func (t *Mutation) FromRemoveMemberMutation(v RemoveMemberMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"removeMember"}`))
+	t.union = b
+	return err
+}
+
+// MergeRemoveMemberMutation performs a merge with any union data inside the Mutation, using the provided RemoveMemberMutation
+func (t *Mutation) MergeRemoveMemberMutation(v RemoveMemberMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"removeMember"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 func (t Mutation) Discriminator() (string, error) {
 	var discriminator struct {
 		Discriminator string `json:"name"`
@@ -9439,6 +10077,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsArchiveProjectMutation()
 	case "assign":
 		return t.AsAssignMutation()
+	case "changeMemberRole":
+		return t.AsChangeMemberRoleMutation()
 	case "createAgent":
 		return t.AsCreateAgentMutation()
 	case "createCycle":
@@ -9471,6 +10111,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsEnableAgentMutation()
 	case "grantItemAccess":
 		return t.AsGrantItemAccessMutation()
+	case "inviteMember":
+		return t.AsInviteMemberMutation()
 	case "linkItems":
 		return t.AsLinkItemsMutation()
 	case "moveItem":
@@ -9481,8 +10123,12 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsRemoveAttachmentMutation()
 	case "removeLabel":
 		return t.AsRemoveLabelMutation()
+	case "removeMember":
+		return t.AsRemoveMemberMutation()
 	case "removeProjectMember":
 		return t.AsRemoveProjectMemberMutation()
+	case "revokeInvitation":
+		return t.AsRevokeInvitationMutation()
 	case "revokeItemAccess":
 		return t.AsRevokeItemAccessMutation()
 	case "setConfidential":
@@ -10055,6 +10701,13 @@ type ClientInterface interface {
 	// Corresponds with POST /auth/sign-out (the `SignOut` operationId).
 	SignOut(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListInvitations List pending invitations
+	//
+	// Owners and admins only. Create and revoke invitations with the inviteMember and revokeInvitation mutations.
+	//
+	// Corresponds with GET /invitations (the `ListInvitations` operationId).
+	ListInvitations(ctx context.Context, params *ListInvitationsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetItemByRef Get an item by its reference, such as `MDW-12`, with its links and attachments
 	//
 	// Resolves the item that holds the reference now: the project with this key, case-insensitively, and the item with this number in it. A reference that is malformed, names no item, or names an item the caller cannot see is `item.not_found`. See specs/data-model.md.
@@ -10129,6 +10782,13 @@ type ClientInterface interface {
 	//
 	// Corresponds with DELETE /me/sessions/{sessionId} (the `EndSession` operationId).
 	EndSession(ctx context.Context, sessionId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListMembers List the workspace's human members
+	//
+	// Needs members:read. Not available to guests. email is present only for owners and admins. See specs/members.md.
+	//
+	// Corresponds with GET /members (the `ListMembers` operationId).
+	ListMembers(ctx context.Context, params *ListMembersParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// SubmitMutationWithBody Submit one named mutation (all writes go through here)
 	//
@@ -10694,6 +11354,23 @@ func (c *Client) SignOut(ctx context.Context, reqEditors ...RequestEditorFn) (*h
 	return c.Client.Do(req)
 }
 
+// ListInvitations List pending invitations
+//
+// Owners and admins only. Create and revoke invitations with the inviteMember and revokeInvitation mutations.
+//
+// Corresponds with GET /invitations (the `ListInvitations` operationId).
+func (c *Client) ListInvitations(ctx context.Context, params *ListInvitationsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListInvitationsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // GetItemByRef Get an item by its reference, such as `MDW-12`, with its links and attachments
 //
 // Resolves the item that holds the reference now: the project with this key, case-insensitively, and the item with this number in it. A reference that is malformed, names no item, or names an item the caller cannot see is `item.not_found`. See specs/data-model.md.
@@ -10879,6 +11556,23 @@ func (c *Client) ListSessions(ctx context.Context, reqEditors ...RequestEditorFn
 // Corresponds with DELETE /me/sessions/{sessionId} (the `EndSession` operationId).
 func (c *Client) EndSession(ctx context.Context, sessionId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewEndSessionRequest(c.Server, sessionId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListMembers List the workspace's human members
+//
+// Needs members:read. Not available to guests. email is present only for owners and admins. See specs/members.md.
+//
+// Corresponds with GET /members (the `ListMembers` operationId).
+func (c *Client) ListMembers(ctx context.Context, params *ListMembersParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListMembersRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -11935,6 +12629,72 @@ func NewSignOutRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewListInvitationsRequest constructs an http.Request for the ListInvitations method
+func NewListInvitationsRequest(server string, params *ListInvitationsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/invitations"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewGetItemByRefRequest constructs an http.Request for the GetItemByRef method
 func NewGetItemByRefRequest(server string, ref string) (*http.Request, error) {
 	var err error
@@ -12358,6 +13118,84 @@ func NewEndSessionRequest(server string, sessionId openapi_types.UUID) (*http.Re
 	}
 
 	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListMembersRequest constructs an http.Request for the ListMembers method
+func NewListMembersRequest(server string, params *ListMembersParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/members"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Role != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "role", *params.Role, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -13375,6 +14213,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /auth/sign-out (the `SignOut` operationId).
 	SignOutWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SignOutResponse, error)
 
+	// ListInvitationsWithResponse List pending invitations
+	//
+	// Owners and admins only. Create and revoke invitations with the inviteMember and revokeInvitation mutations.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /invitations (the `ListInvitations` operationId).
+	ListInvitationsWithResponse(ctx context.Context, params *ListInvitationsParams, reqEditors ...RequestEditorFn) (*ListInvitationsResponse, error)
+
 	// GetItemByRefWithResponse Get an item by its reference, such as `MDW-12`, with its links and attachments
 	//
 	// Resolves the item that holds the reference now: the project with this key, case-insensitively, and the item with this number in it. A reference that is malformed, names no item, or names an item the caller cannot see is `item.not_found`. See specs/data-model.md.
@@ -13469,6 +14316,15 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with DELETE /me/sessions/{sessionId} (the `EndSession` operationId).
 	EndSessionWithResponse(ctx context.Context, sessionId openapi_types.UUID, reqEditors ...RequestEditorFn) (*EndSessionResponse, error)
+
+	// ListMembersWithResponse List the workspace's human members
+	//
+	// Needs members:read. Not available to guests. email is present only for owners and admins. See specs/members.md.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /members (the `ListMembers` operationId).
+	ListMembersWithResponse(ctx context.Context, params *ListMembersParams, reqEditors ...RequestEditorFn) (*ListMembersResponse, error)
 
 	// SubmitMutationWithBodyWithResponse Submit one named mutation (all writes go through here)
 	//
@@ -14459,6 +15315,60 @@ func (r SignOutResponse) ContentType() string {
 	return ""
 }
 
+type ListInvitationsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Invitations []Invitation              `json:"invitations"`
+		NextCursor  nullable.Nullable[string] `json:"next_cursor"`
+	}
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListInvitationsResponse) GetJSON200() *struct {
+	Invitations []Invitation              `json:"invitations"`
+	NextCursor  nullable.Nullable[string] `json:"next_cursor"`
+} {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ListInvitationsResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r ListInvitationsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListInvitationsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListInvitationsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListInvitationsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type GetItemByRefResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -15038,6 +15948,60 @@ func (r EndSessionResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r EndSessionResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListMembersResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Members    []Member                  `json:"members"`
+		NextCursor nullable.Nullable[string] `json:"next_cursor"`
+	}
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListMembersResponse) GetJSON200() *struct {
+	Members    []Member                  `json:"members"`
+	NextCursor nullable.Nullable[string] `json:"next_cursor"`
+} {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ListMembersResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r ListMembersResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListMembersResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListMembersResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListMembersResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -16021,6 +16985,21 @@ func (c *ClientWithResponses) SignOutWithResponse(ctx context.Context, reqEditor
 	return ParseSignOutResponse(rsp)
 }
 
+// ListInvitationsWithResponse List pending invitations
+//
+// Owners and admins only. Create and revoke invitations with the inviteMember and revokeInvitation mutations.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /invitations (the `ListInvitations` operationId).
+func (c *ClientWithResponses) ListInvitationsWithResponse(ctx context.Context, params *ListInvitationsParams, reqEditors ...RequestEditorFn) (*ListInvitationsResponse, error) {
+	rsp, err := c.ListInvitations(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListInvitationsResponse(rsp)
+}
+
 // GetItemByRefWithResponse Get an item by its reference, such as `MDW-12`, with its links and attachments
 //
 // Resolves the item that holds the reference now: the project with this key, case-insensitively, and the item with this number in it. A reference that is malformed, names no item, or names an item the caller cannot see is `item.not_found`. See specs/data-model.md.
@@ -16186,6 +17165,21 @@ func (c *ClientWithResponses) EndSessionWithResponse(ctx context.Context, sessio
 		return nil, err
 	}
 	return ParseEndSessionResponse(rsp)
+}
+
+// ListMembersWithResponse List the workspace's human members
+//
+// Needs members:read. Not available to guests. email is present only for owners and admins. See specs/members.md.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /members (the `ListMembers` operationId).
+func (c *ClientWithResponses) ListMembersWithResponse(ctx context.Context, params *ListMembersParams, reqEditors ...RequestEditorFn) (*ListMembersResponse, error) {
+	rsp, err := c.ListMembers(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListMembersResponse(rsp)
 }
 
 // SubmitMutationWithBodyWithResponse Submit one named mutation (all writes go through here)
@@ -17010,6 +18004,42 @@ func ParseSignOutResponse(rsp *http.Response) (*SignOutResponse, error) {
 	return response, nil
 }
 
+// ParseListInvitationsResponse parses an HTTP response from a ListInvitationsWithResponse call
+func ParseListInvitationsResponse(rsp *http.Response) (*ListInvitationsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListInvitationsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Invitations []Invitation              `json:"invitations"`
+			NextCursor  nullable.Nullable[string] `json:"next_cursor"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseGetItemByRefResponse parses an HTTP response from a GetItemByRefWithResponse call
 func ParseGetItemByRefResponse(rsp *http.Response) (*GetItemByRefResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -17426,6 +18456,42 @@ func ParseEndSessionResponse(rsp *http.Response) (*EndSessionResponse, error) {
 			return nil, err
 		}
 		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListMembersResponse parses an HTTP response from a ListMembersWithResponse call
+func ParseListMembersResponse(rsp *http.Response) (*ListMembersResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListMembersResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Members    []Member                  `json:"members"`
+			NextCursor nullable.Nullable[string] `json:"next_cursor"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
 
 	}
 
