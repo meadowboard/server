@@ -64,7 +64,7 @@ jobs:
         env:
           TAG: ${{ steps.tag.outputs.tag }}
         run: |
-          tar -czf "$TAG.tar.gz" specs
+          tar -czf "$TAG.tar.gz" specs locales/en.json
           flags=()
           [[ "$TAG" == *-* ]] && flags+=(--prerelease)
           gh release create "$TAG" "$TAG.tar.gz" --target "$GITHUB_SHA" \
