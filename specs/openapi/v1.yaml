@@ -3462,6 +3462,7 @@ components:
       type: object
       required:
       - changes
+      - version
       additionalProperties: false
       properties:
         changes:
@@ -3499,22 +3500,34 @@ components:
                   - workspace
                   - private
                   - public
+        version:
+          type: integer
+          description: The project version after this change.
       description: Payload of `project.updated`.
     ProjectArchivedPayload:
       type: object
       required:
       - archived_at
+      - version
       additionalProperties: false
       properties:
         archived_at:
           type: string
           format: date-time
+        version:
+          type: integer
+          description: The project version after this change.
       description: Payload of `project.archived`.
     ProjectUnarchivedPayload:
       type: object
       description: Payload of `project.unarchived`.
+      required:
+      - version
       additionalProperties: false
-      properties: {}
+      properties:
+        version:
+          type: integer
+          description: The project version after this change.
     ProjectMemberAddedPayload:
       type: object
       required:
@@ -3548,6 +3561,7 @@ components:
       type: object
       required:
       - changes
+      - version
       additionalProperties: false
       properties:
         changes:
@@ -3619,6 +3633,9 @@ components:
                   type: integer
                 to:
                   type: integer
+        version:
+          type: integer
+          description: The status version after this change.
       description: Payload of `status.updated`.
     StatusDeletedPayload:
       type: object
@@ -3643,6 +3660,7 @@ components:
       type: object
       required:
       - changes
+      - version
       additionalProperties: false
       properties:
         changes:
@@ -3692,6 +3710,9 @@ components:
                   - blue
                   - purple
                   - pink
+        version:
+          type: integer
+          description: The label version after this change.
       description: Payload of `label.updated`.
     LabelDeletedPayload:
       type: object
@@ -3711,6 +3732,7 @@ components:
       type: object
       required:
       - changes
+      - version
       additionalProperties: false
       properties:
         changes:
@@ -3755,6 +3777,9 @@ components:
                 to:
                   type: string
                   format: date
+        version:
+          type: integer
+          description: The cycle version after this change.
       description: Payload of `cycle.updated`.
     CycleDeletedPayload:
       type: object

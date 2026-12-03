@@ -65,15 +65,17 @@ func (tx *Tx) InsertCycle(ctx context.Context, c Cycle, at time.Time) error {
 
 // SetProjectArchived archives a project at the given time, or unarchives it
 // when at is nil, and bumps its version.
-func (tx *Tx) SetProjectArchived(ctx context.Context, id string, at *time.Time, now time.Time) error {
-	tag, err := tx.tx.Exec(ctx, `UPDATE projects SET archived_at = $2, updated_at = $3, version = version + 1 WHERE id = $1`, id, at, now)
+func (tx *Tx) SetProjectArchived(ctx context.Context, id string, at *time.Time, now time.Time) (int64, error) {
+	var version int64
+	err := tx.tx.QueryRow(ctx, `UPDATE projects SET archived_at = $2, updated_at = $3, version = version + 1 WHERE id = $1 RETURNING version`,
+		id, at, now).Scan(&version)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, ErrNotFound
+	}
 	if err != nil {
-		return fmt.Errorf("store: set project archived: %w", err)
+		return 0, fmt.Errorf("store: set project archived: %w", err)
 	}
-	if tag.RowsAffected() == 0 {
-		return ErrNotFound
-	}
-	return nil
+	return version, nil
 }
 
 // TakeItemNumber returns the next item number of a project and advances

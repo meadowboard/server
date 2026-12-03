@@ -79,7 +79,8 @@ func updateProject(ctx context.Context, m *Mutation) error {
 	if len(changes) == 0 {
 		return nil
 	}
-	if err := m.Tx.UpdateProject(ctx, p.ID, a.Fields.Name, a.Fields.Visibility, m.Now); err != nil {
+	version, err := m.Tx.UpdateProject(ctx, p.ID, a.Fields.Name, a.Fields.Visibility, m.Now)
+	if err != nil {
 		return err
 	}
 	if v := a.Fields.Visibility; v != nil && *v == "private" {
@@ -89,9 +90,7 @@ func updateProject(ctx context.Context, m *Mutation) error {
 	}
 	// Viewers that lose access through a new visibility get access.revoked
 	// from the event stream, which checks visibility at delivery time.
-	return m.Emit(ctx, "project.updated", projectSubject(p.ID), struct {
-		Changes map[string]fieldChange `json:"changes"`
-	}{changes})
+	return m.Emit(ctx, "project.updated", projectSubject(p.ID), versionedChanges{Changes: changes, Version: version})
 }
 
 func projectSubject(id string) store.Subject {
@@ -128,15 +127,19 @@ func setArchived(ctx context.Context, m *Mutation, archive bool) error {
 	if archive {
 		at = &m.Now
 	}
-	if err := m.Tx.SetProjectArchived(ctx, p.ID, at, m.Now); err != nil {
+	version, err := m.Tx.SetProjectArchived(ctx, p.ID, at, m.Now)
+	if err != nil {
 		return err
 	}
 	if archive {
 		return m.Emit(ctx, "project.archived", projectSubject(p.ID), struct {
 			ArchivedAt time.Time `json:"archived_at"`
-		}{m.Now})
+			Version    int64     `json:"version"`
+		}{m.Now, version})
 	}
-	return m.Emit(ctx, "project.unarchived", projectSubject(p.ID), struct{}{})
+	return m.Emit(ctx, "project.unarchived", projectSubject(p.ID), struct {
+		Version int64 `json:"version"`
+	}{version})
 }
 
 type projectMemberArgs struct {

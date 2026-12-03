@@ -49,7 +49,8 @@ func (e *testEnv) withProjects(t *testing.T) {
 			StartsOn: time.Date(2027, 1, 4, 0, 0, 0, 0, time.UTC), EndsOn: time.Date(2027, 1, 10, 0, 0, 0, 0, time.UTC)}, now); err != nil {
 			return err
 		}
-		return tx.SetProjectArchived(ctx, testProjectOld, &now, now)
+		_, err := tx.SetProjectArchived(ctx, testProjectOld, &now, now)
+		return err
 	})
 	if err != nil {
 		t.Fatal(err)
