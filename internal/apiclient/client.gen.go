@@ -3000,6 +3000,27 @@ func (e NotificationReason) Valid() bool {
 	}
 }
 
+// Defines values for OAuthClientSummaryKind.
+const (
+	OAuthClientSummaryKindApp              OAuthClientSummaryKind = "app"
+	OAuthClientSummaryKindMetadataDocument OAuthClientSummaryKind = "metadata_document"
+	OAuthClientSummaryKindRegistered       OAuthClientSummaryKind = "registered"
+)
+
+// Valid indicates whether the value is a known member of the OAuthClientSummaryKind enum.
+func (e OAuthClientSummaryKind) Valid() bool {
+	switch e {
+	case OAuthClientSummaryKindApp:
+		return true
+	case OAuthClientSummaryKindMetadataDocument:
+		return true
+	case OAuthClientSummaryKindRegistered:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for OAuthScope.
 const (
 	AttachmentsWrite OAuthScope = "attachments:write"
@@ -5003,6 +5024,14 @@ type AppInstallation struct {
 	// AppId The app actor id (App.id)
 	AppId openapi_types.UUID `json:"app_id"`
 
+	// OauthClient The app's OAuth client (specs/auth.md). The secret is returned only here.
+	OauthClient struct {
+		ClientId openapi_types.UUID `json:"client_id"`
+
+		// ClientSecret Starts with mbcs_.
+		ClientSecret string `json:"client_secret"`
+	} `json:"oauth_client"`
+
 	// WebhookSecret The app's signing secret, for webhooks, MCP tool calls and UI action posts. Every app gets one, with or without a webhook.
 	WebhookSecret WebhookSecret `json:"webhook_secret"`
 }
@@ -6992,6 +7021,51 @@ type NotificationReadPayload struct {
 	ReadAt          time.Time            `json:"read_at"`
 }
 
+// OAuthClientSummary defines model for OAuthClientSummary.
+type OAuthClientSummary struct {
+	// AppId Present for installed apps.
+	AppId *string `json:"app_id,omitempty"`
+
+	// ClientHost Host of a metadata document client_id; null for other clients.
+	ClientHost nullable.Nullable[string] `json:"client_host,omitempty"`
+
+	// ClientId A UUID, or the URL of a client ID metadata document.
+	ClientId string                    `json:"client_id"`
+	Kind     OAuthClientSummaryKind    `json:"kind"`
+	LogoUri  nullable.Nullable[string] `json:"logo_uri,omitempty"`
+
+	// Name Supplied by the client. Show it together with client_host, never alone.
+	Name string `json:"name"`
+}
+
+// OAuthClientSummaryKind defines model for OAuthClientSummary.Kind.
+type OAuthClientSummaryKind string
+
+// OAuthGrant defines model for OAuthGrant.
+type OAuthGrant struct {
+	// ActorId The agent or app the client acts as.
+	ActorId    openapi_types.UUID           `json:"actor_id"`
+	Client     OAuthClientSummary           `json:"client"`
+	CreatedAt  time.Time                    `json:"created_at"`
+	Id         openapi_types.UUID           `json:"id"`
+	LastUsedAt nullable.Nullable[time.Time] `json:"last_used_at"`
+	Scopes     []OAuthScope                 `json:"scopes"`
+}
+
+// OAuthRequest defines model for OAuthRequest.
+type OAuthRequest struct {
+	Client    OAuthClientSummary `json:"client"`
+	ExpiresAt time.Time          `json:"expires_at"`
+	Id        openapi_types.UUID `json:"id"`
+
+	// RedirectHost Host of the redirect_uri, or "localhost" for loopback and the scheme for private-use schemes.
+	RedirectHost string `json:"redirect_host"`
+	Resource     string `json:"resource"`
+
+	// Scopes Requested scopes, or every scope when the client asked for none.
+	Scopes []OAuthScope `json:"scopes"`
+}
+
 // OAuthScope OAuth scope for agents and apps. See specs/app-manifest.md.
 type OAuthScope string
 
@@ -8298,6 +8372,9 @@ type Limit = int
 // ProjectId defines model for projectId.
 type ProjectId = openapi_types.UUID
 
+// RequestId defines model for requestId.
+type RequestId = openapi_types.UUID
+
 // CommentList defines model for CommentList.
 type CommentList struct {
 	Comments   []Comment                 `json:"comments"`
@@ -8334,6 +8411,11 @@ type ItemList struct {
 type ItemSearchResults struct {
 	Items      []Item                    `json:"items"`
 	NextCursor nullable.Nullable[string] `json:"next_cursor"`
+}
+
+// OAuthRedirect defines model for OAuthRedirect.
+type OAuthRedirect struct {
+	RedirectTo string `json:"redirect_to"`
 }
 
 // ProjectDetail defines model for ProjectDetail.
@@ -8543,6 +8625,22 @@ type ListNotificationsParams struct {
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// ApproveOAuthRequestJSONBody defines body for ApproveOAuthRequest for application/json ContentType.
+type ApproveOAuthRequestJSONBody struct {
+	// AgentId One of your agents to act as.
+	AgentId *openapi_types.UUID `json:"agent_id,omitempty"`
+
+	// NewAgent Create an agent owned by you, with autonomy_level propose and the approved scopes, and act as it.
+	NewAgent *struct {
+		// AgentId Client-generated UUIDv7.
+		AgentId     *openapi_types.UUID `json:"agent_id,omitempty"`
+		DisplayName string              `json:"display_name"`
+	} `json:"new_agent,omitempty"`
+
+	// Scopes At most the requested scopes. The token gets the ones the agent or app is also granted.
+	Scopes []OAuthScope `json:"scopes"`
+}
+
 // ListProjectsParams defines parameters for ListProjects.
 type ListProjectsParams struct {
 	// Archived Include archived projects
@@ -8718,6 +8816,9 @@ type SetModelProviderJSONRequestBody = ModelProviderInput
 
 // SubmitMutationJSONRequestBody defines body for SubmitMutation for application/json ContentType.
 type SubmitMutationJSONRequestBody = Mutation
+
+// ApproveOAuthRequestJSONRequestBody defines body for ApproveOAuthRequest for application/json ContentType.
+type ApproveOAuthRequestJSONRequestBody ApproveOAuthRequestJSONBody
 
 // CreatePushSubscriptionJSONRequestBody defines body for CreatePushSubscription for application/json ContentType.
 type CreatePushSubscriptionJSONRequestBody CreatePushSubscriptionJSONBody
@@ -12003,6 +12104,16 @@ type ClientInterface interface {
 	// Corresponds with GET /me (the `GetMe` operationId).
 	GetMe(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListConnections List the clients you allowed to act for you
+	//
+	// Corresponds with GET /me/connections (the `ListConnections` operationId).
+	ListConnections(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RevokeConnection Revoke a client's access and all its tokens
+	//
+	// Corresponds with DELETE /me/connections/{grantId} (the `RevokeConnection` operationId).
+	RevokeConnection(ctx context.Context, grantId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListPasskeys List your passkeys
 	//
 	// Corresponds with GET /me/passkeys (the `ListPasskeys` operationId).
@@ -12142,6 +12253,36 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /notifications/unread-count (the `GetUnreadNotificationCount` operationId).
 	GetUnreadNotificationCount(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetOAuthRequest Read a pending authorization request for the consent screen
+	//
+	// Session only. See specs/auth.md (Authorization code with PKCE).
+	//
+	// Corresponds with GET /oauth/requests/{requestId} (the `GetOAuthRequest` operationId).
+	GetOAuthRequest(ctx context.Context, requestId RequestId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ApproveOAuthRequestWithBody Approve an authorization request
+	//
+	// Session only. For a client that is not an app, exactly one of agent_id and new_agent is required. Returns where to send the browser.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /oauth/requests/{requestId}/approve (the `ApproveOAuthRequest` operationId).
+	ApproveOAuthRequestWithBody(ctx context.Context, requestId RequestId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ApproveOAuthRequest Approve an authorization request
+	//
+	// Session only. For a client that is not an app, exactly one of agent_id and new_agent is required. Returns where to send the browser.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /oauth/requests/{requestId}/approve (the `ApproveOAuthRequest` operationId).
+	ApproveOAuthRequest(ctx context.Context, requestId RequestId, body ApproveOAuthRequestJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DenyOAuthRequest Deny an authorization request
+	//
+	// Corresponds with POST /oauth/requests/{requestId}/deny (the `DenyOAuthRequest` operationId).
+	DenyOAuthRequest(ctx context.Context, requestId RequestId, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListProjects List the projects the caller can see
 	//
@@ -12922,6 +13063,36 @@ func (c *Client) GetMe(ctx context.Context, reqEditors ...RequestEditorFn) (*htt
 	return c.Client.Do(req)
 }
 
+// ListConnections List the clients you allowed to act for you
+//
+// Corresponds with GET /me/connections (the `ListConnections` operationId).
+func (c *Client) ListConnections(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListConnectionsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RevokeConnection Revoke a client's access and all its tokens
+//
+// Corresponds with DELETE /me/connections/{grantId} (the `RevokeConnection` operationId).
+func (c *Client) RevokeConnection(ctx context.Context, grantId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRevokeConnectionRequest(c.Server, grantId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListPasskeys List your passkeys
 //
 // Corresponds with GET /me/passkeys (the `ListPasskeys` operationId).
@@ -13212,6 +13383,76 @@ func (c *Client) ListNotifications(ctx context.Context, params *ListNotification
 // Corresponds with GET /notifications/unread-count (the `GetUnreadNotificationCount` operationId).
 func (c *Client) GetUnreadNotificationCount(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetUnreadNotificationCountRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetOAuthRequest Read a pending authorization request for the consent screen
+//
+// Session only. See specs/auth.md (Authorization code with PKCE).
+//
+// Corresponds with GET /oauth/requests/{requestId} (the `GetOAuthRequest` operationId).
+func (c *Client) GetOAuthRequest(ctx context.Context, requestId RequestId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetOAuthRequestRequest(c.Server, requestId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ApproveOAuthRequestWithBody Approve an authorization request
+//
+// Session only. For a client that is not an app, exactly one of agent_id and new_agent is required. Returns where to send the browser.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /oauth/requests/{requestId}/approve (the `ApproveOAuthRequest` operationId).
+func (c *Client) ApproveOAuthRequestWithBody(ctx context.Context, requestId RequestId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApproveOAuthRequestRequestWithBody(c.Server, requestId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ApproveOAuthRequest Approve an authorization request
+//
+// Session only. For a client that is not an app, exactly one of agent_id and new_agent is required. Returns where to send the browser.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /oauth/requests/{requestId}/approve (the `ApproveOAuthRequest` operationId).
+func (c *Client) ApproveOAuthRequest(ctx context.Context, requestId RequestId, body ApproveOAuthRequestJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApproveOAuthRequestRequest(c.Server, requestId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DenyOAuthRequest Deny an authorization request
+//
+// Corresponds with POST /oauth/requests/{requestId}/deny (the `DenyOAuthRequest` operationId).
+func (c *Client) DenyOAuthRequest(ctx context.Context, requestId RequestId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDenyOAuthRequestRequest(c.Server, requestId)
 	if err != nil {
 		return nil, err
 	}
@@ -14903,6 +15144,67 @@ func NewGetMeRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewListConnectionsRequest constructs an http.Request for the ListConnections method
+func NewListConnectionsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/me/connections"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewRevokeConnectionRequest constructs an http.Request for the RevokeConnection method
+func NewRevokeConnectionRequest(server string, grantId openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "grantId", grantId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/me/connections/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListPasskeysRequest constructs an http.Request for the ListPasskeys method
 func NewListPasskeysRequest(server string) (*http.Request, error) {
 	var err error
@@ -15416,6 +15718,121 @@ func NewGetUnreadNotificationCountRequest(server string) (*http.Request, error) 
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetOAuthRequestRequest constructs an http.Request for the GetOAuthRequest method
+func NewGetOAuthRequestRequest(server string, requestId RequestId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "requestId", requestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/oauth/requests/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewApproveOAuthRequestRequest calls the generic ApproveOAuthRequest builder with application/json body
+func NewApproveOAuthRequestRequest(server string, requestId RequestId, body ApproveOAuthRequestJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewApproveOAuthRequestRequestWithBody(server, requestId, "application/json", bodyReader)
+}
+
+// NewApproveOAuthRequestRequestWithBody constructs an http.Request for the ApproveOAuthRequest method, with any body, and a specified content type
+func NewApproveOAuthRequestRequestWithBody(server string, requestId RequestId, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "requestId", requestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/oauth/requests/" + pathParam0 + "/approve"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDenyOAuthRequestRequest constructs an http.Request for the DenyOAuthRequest method
+func NewDenyOAuthRequestRequest(server string, requestId RequestId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "requestId", requestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/oauth/requests/" + pathParam0 + "/deny"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -16639,6 +17056,20 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /me (the `GetMe` operationId).
 	GetMeWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetMeResponse, error)
 
+	// ListConnectionsWithResponse List the clients you allowed to act for you
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /me/connections (the `ListConnections` operationId).
+	ListConnectionsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListConnectionsResponse, error)
+
+	// RevokeConnectionWithResponse Revoke a client's access and all its tokens
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /me/connections/{grantId} (the `RevokeConnection` operationId).
+	RevokeConnectionWithResponse(ctx context.Context, grantId openapi_types.UUID, reqEditors ...RequestEditorFn) (*RevokeConnectionResponse, error)
+
 	// ListPasskeysWithResponse List your passkeys
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -16798,6 +17229,40 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /notifications/unread-count (the `GetUnreadNotificationCount` operationId).
 	GetUnreadNotificationCountWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetUnreadNotificationCountResponse, error)
+
+	// GetOAuthRequestWithResponse Read a pending authorization request for the consent screen
+	//
+	// Session only. See specs/auth.md (Authorization code with PKCE).
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /oauth/requests/{requestId} (the `GetOAuthRequest` operationId).
+	GetOAuthRequestWithResponse(ctx context.Context, requestId RequestId, reqEditors ...RequestEditorFn) (*GetOAuthRequestResponse, error)
+
+	// ApproveOAuthRequestWithBodyWithResponse Approve an authorization request
+	//
+	// Session only. For a client that is not an app, exactly one of agent_id and new_agent is required. Returns where to send the browser.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /oauth/requests/{requestId}/approve (the `ApproveOAuthRequest` operationId).
+	ApproveOAuthRequestWithBodyWithResponse(ctx context.Context, requestId RequestId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ApproveOAuthRequestResponse, error)
+
+	// ApproveOAuthRequestWithResponse Approve an authorization request
+	//
+	// Session only. For a client that is not an app, exactly one of agent_id and new_agent is required. Returns where to send the browser.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /oauth/requests/{requestId}/approve (the `ApproveOAuthRequest` operationId).
+	ApproveOAuthRequestWithResponse(ctx context.Context, requestId RequestId, body ApproveOAuthRequestJSONRequestBody, reqEditors ...RequestEditorFn) (*ApproveOAuthRequestResponse, error)
+
+	// DenyOAuthRequestWithResponse Deny an authorization request
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /oauth/requests/{requestId}/deny (the `DenyOAuthRequest` operationId).
+	DenyOAuthRequestWithResponse(ctx context.Context, requestId RequestId, reqEditors ...RequestEditorFn) (*DenyOAuthRequestResponse, error)
 
 	// ListProjectsWithResponse List the projects the caller can see
 	//
@@ -18354,6 +18819,106 @@ func (r GetMeResponse) ContentType() string {
 	return ""
 }
 
+type ListConnectionsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Connections []OAuthGrant `json:"connections"`
+	}
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListConnectionsResponse) GetJSON200() *struct {
+	Connections []OAuthGrant `json:"connections"`
+} {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r ListConnectionsResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetBody returns the raw response body bytes
+func (r ListConnectionsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListConnectionsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListConnectionsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListConnectionsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RevokeConnectionResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r RevokeConnectionResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r RevokeConnectionResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r RevokeConnectionResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RevokeConnectionResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RevokeConnectionResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RevokeConnectionResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListPasskeysResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -19100,6 +19665,178 @@ func (r GetUnreadNotificationCountResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetUnreadNotificationCountResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetOAuthRequestResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *OAuthRequest
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetOAuthRequestResponse) GetJSON200() *OAuthRequest {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r GetOAuthRequestResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r GetOAuthRequestResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetOAuthRequestResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetOAuthRequestResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetOAuthRequestResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetOAuthRequestResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ApproveOAuthRequestResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *OAuthRedirect
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+	// ApplicationproblemJSON422 the response for an HTTP 422 `application/problem+json` response
+	ApplicationproblemJSON422 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ApproveOAuthRequestResponse) GetJSON200() *OAuthRedirect {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r ApproveOAuthRequestResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r ApproveOAuthRequestResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON422 returns the response for an HTTP 422 `application/problem+json` response
+func (r ApproveOAuthRequestResponse) GetApplicationproblemJSON422() *Problem {
+	return r.ApplicationproblemJSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r ApproveOAuthRequestResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ApproveOAuthRequestResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ApproveOAuthRequestResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ApproveOAuthRequestResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DenyOAuthRequestResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *OAuthRedirect
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r DenyOAuthRequestResponse) GetJSON200() *OAuthRedirect {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r DenyOAuthRequestResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r DenyOAuthRequestResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r DenyOAuthRequestResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DenyOAuthRequestResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DenyOAuthRequestResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DenyOAuthRequestResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -20356,6 +21093,32 @@ func (c *ClientWithResponses) GetMeWithResponse(ctx context.Context, reqEditors 
 	return ParseGetMeResponse(rsp)
 }
 
+// ListConnectionsWithResponse List the clients you allowed to act for you
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /me/connections (the `ListConnections` operationId).
+func (c *ClientWithResponses) ListConnectionsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListConnectionsResponse, error) {
+	rsp, err := c.ListConnections(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListConnectionsResponse(rsp)
+}
+
+// RevokeConnectionWithResponse Revoke a client's access and all its tokens
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /me/connections/{grantId} (the `RevokeConnection` operationId).
+func (c *ClientWithResponses) RevokeConnectionWithResponse(ctx context.Context, grantId openapi_types.UUID, reqEditors ...RequestEditorFn) (*RevokeConnectionResponse, error) {
+	rsp, err := c.RevokeConnection(ctx, grantId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRevokeConnectionResponse(rsp)
+}
+
 // ListPasskeysWithResponse List your passkeys
 //
 // Returns a wrapper object for the known response body format(s).
@@ -20610,6 +21373,64 @@ func (c *ClientWithResponses) GetUnreadNotificationCountWithResponse(ctx context
 		return nil, err
 	}
 	return ParseGetUnreadNotificationCountResponse(rsp)
+}
+
+// GetOAuthRequestWithResponse Read a pending authorization request for the consent screen
+//
+// Session only. See specs/auth.md (Authorization code with PKCE).
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /oauth/requests/{requestId} (the `GetOAuthRequest` operationId).
+func (c *ClientWithResponses) GetOAuthRequestWithResponse(ctx context.Context, requestId RequestId, reqEditors ...RequestEditorFn) (*GetOAuthRequestResponse, error) {
+	rsp, err := c.GetOAuthRequest(ctx, requestId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetOAuthRequestResponse(rsp)
+}
+
+// ApproveOAuthRequestWithBodyWithResponse Approve an authorization request
+//
+// Session only. For a client that is not an app, exactly one of agent_id and new_agent is required. Returns where to send the browser.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /oauth/requests/{requestId}/approve (the `ApproveOAuthRequest` operationId).
+func (c *ClientWithResponses) ApproveOAuthRequestWithBodyWithResponse(ctx context.Context, requestId RequestId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ApproveOAuthRequestResponse, error) {
+	rsp, err := c.ApproveOAuthRequestWithBody(ctx, requestId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseApproveOAuthRequestResponse(rsp)
+}
+
+// ApproveOAuthRequestWithResponse Approve an authorization request
+//
+// Session only. For a client that is not an app, exactly one of agent_id and new_agent is required. Returns where to send the browser.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /oauth/requests/{requestId}/approve (the `ApproveOAuthRequest` operationId).
+func (c *ClientWithResponses) ApproveOAuthRequestWithResponse(ctx context.Context, requestId RequestId, body ApproveOAuthRequestJSONRequestBody, reqEditors ...RequestEditorFn) (*ApproveOAuthRequestResponse, error) {
+	rsp, err := c.ApproveOAuthRequest(ctx, requestId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseApproveOAuthRequestResponse(rsp)
+}
+
+// DenyOAuthRequestWithResponse Deny an authorization request
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /oauth/requests/{requestId}/deny (the `DenyOAuthRequest` operationId).
+func (c *ClientWithResponses) DenyOAuthRequestWithResponse(ctx context.Context, requestId RequestId, reqEditors ...RequestEditorFn) (*DenyOAuthRequestResponse, error) {
+	rsp, err := c.DenyOAuthRequest(ctx, requestId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDenyOAuthRequestResponse(rsp)
 }
 
 // ListProjectsWithResponse List the projects the caller can see
@@ -21847,6 +22668,77 @@ func ParseGetMeResponse(rsp *http.Response) (*GetMeResponse, error) {
 	return response, nil
 }
 
+// ParseListConnectionsResponse parses an HTTP response from a ListConnectionsWithResponse call
+func ParseListConnectionsResponse(rsp *http.Response) (*ListConnectionsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListConnectionsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Connections []OAuthGrant `json:"connections"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseRevokeConnectionResponse parses an HTTP response from a RevokeConnectionWithResponse call
+func ParseRevokeConnectionResponse(rsp *http.Response) (*RevokeConnectionResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RevokeConnectionResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseListPasskeysResponse parses an HTTP response from a ListPasskeysWithResponse call
 func ParseListPasskeysResponse(rsp *http.Response) (*ListPasskeysResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -22392,6 +23284,133 @@ func ParseGetUnreadNotificationCountResponse(rsp *http.Response) (*GetUnreadNoti
 			return nil, err
 		}
 		response.ApplicationproblemJSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetOAuthRequestResponse parses an HTTP response from a GetOAuthRequestWithResponse call
+func ParseGetOAuthRequestResponse(rsp *http.Response) (*GetOAuthRequestResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetOAuthRequestResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest OAuthRequest
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseApproveOAuthRequestResponse parses an HTTP response from a ApproveOAuthRequestWithResponse call
+func ParseApproveOAuthRequestResponse(rsp *http.Response) (*ApproveOAuthRequestResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ApproveOAuthRequestResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest OAuthRedirect
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDenyOAuthRequestResponse parses an HTTP response from a DenyOAuthRequestWithResponse call
+func ParseDenyOAuthRequestResponse(rsp *http.Response) (*DenyOAuthRequestResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DenyOAuthRequestResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest OAuthRedirect
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
 
 	}
 

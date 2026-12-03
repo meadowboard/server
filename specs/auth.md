@@ -7,7 +7,7 @@ Every request to `/v1` is made by an **actor** (a human, an agent or an app) and
 - Agents and apps send `Authorization: Bearer <token>`.
 - Tokens are opaque strings starting with `mbt_`. The server stores only their SHA-256 hash.
 - A token has an actor, an optional on-behalf-of actor, scopes, an expiry, and optionally the OAuth client that obtained it.
-- A malformed, unknown, expired or revoked token gets `401` with a `problem.unauthorized` problem and `WWW-Authenticate: Bearer realm="meadowboard"`. So does a token whose actor or principal is disabled, or whose principal is a human who is no longer a member of the workspace. The response doesn't say which case applies.
+- A malformed, unknown, expired or revoked token gets `401` with a `problem.unauthorized` problem and `WWW-Authenticate: Bearer realm="meadowboard"` with `resource_metadata` (see Discovery). So does a token whose actor or principal is disabled, or whose principal is a human who is no longer a member of the workspace. The response doesn't say which case applies.
 - A request with no credentials at all, to an operation that allows anonymous reads, is served as the anonymous viewer (`specs/permissions.md`). Without credentials, every other operation gets the same `401`.
 - Issuing a token records `token.issued`. Revoking it records `token.revoked`. Neither event contains the token.
 - `GET /v1/me` returns the token's actor, the actor it acts for, and its scopes.
@@ -29,15 +29,15 @@ The scopes are listed under `components.securitySchemes.oauth2` in `openapi/v1.y
 - Responses carry `Cache-Control: no-store`.
 - Errors use the OAuth error format `{"error": "<code>"}` (RFC 6749 §5.2), not a problem document, because OAuth client libraries expect it.
 
-### Client credentials (agents)
+### Client credentials (agents and apps)
 
 | Parameter | |
 |---|---|
 | `grant_type` | `client_credentials` |
-| `client_id`, `client_secret` | The agent's OAuth client, created with `POST /v1/agents/{agentId}/client-secret` (which returns the secret once and revokes the previous client). They go in HTTP Basic or in the form, never both. Client secrets start with `mbcs_`. |
-| `scope` | Optional, space-separated. Defaults to all scopes granted to the agent. |
+| `client_id`, `client_secret` | The agent's OAuth client, created with `POST /v1/agents/{agentId}/client-secret` (which returns the secret once and revokes the previous client), or an installed app's client, returned once by `installApp`. They go in HTTP Basic or in the form, never both. Client secrets start with `mbcs_`. |
+| `scope` | Optional, space-separated. Defaults to all scopes granted to the agent or app. |
 
-The token acts for the agent, **on behalf of the agent's owner** (`agents.owner_actor_id`), and expires after one hour. The response is:
+An agent's token acts for the agent, **on behalf of the agent's owner** (`agents.owner_actor_id`). An agent never acts for itself. An app's token acts for **the app itself**, with no `on_behalf_of`, at most with `apps.granted_scopes`; an app acting for a person uses the authorization code flow below. Tokens expire after one hour. The response is:
 
 ```json
 { "access_token": "mbt_…", "token_type": "Bearer", "expires_in": 3600, "scope": "items:propose items:read" }
@@ -48,14 +48,52 @@ The token acts for the agent, **on behalf of the agent's owner** (`agents.owner_
 | Error | Status | When |
 |---|---|---|
 | `invalid_request` | 400 | Wrong content type, missing `grant_type`, a repeated parameter, or credentials in both Basic and the form |
-| `unsupported_grant_type` | 400 | Any grant other than `client_credentials` |
+| `unsupported_grant_type` | 400 | A grant the server doesn't support (`client_credentials`, `authorization_code` and `refresh_token` are supported) |
 | `invalid_client` | 401 | Unknown or revoked client, wrong secret, the agent or its owner is disabled, or the owner is no longer a member of the workspace |
-| `unauthorized_client` | 400 | The client belongs to an actor that is not an agent |
-| `invalid_scope` | 400 | A requested scope is not granted to the agent |
+| `unauthorized_client` | 400 | The client belongs to an actor that is neither an agent nor an app |
+| `invalid_scope` | 400 | A requested scope is not granted to the agent or app |
 
-### Authorization code with PKCE (apps)
+### Authorization code with PKCE (apps and MCP clients)
 
-Not specified yet.
+Status: draft for maintainer review.
+
+A person lets a client act for them with the authorization code flow of OAuth 2.1. This is how MCP clients (for example a desktop assistant connecting to `/mcp`) and apps acting on a user's behalf get tokens.
+
+**Who the token acts as.** A token always has an agent or app as its actor and the consenting human as `on_behalf_of`:
+
+- For an **app**, the actor is the installed app. The scopes are at most the app's `granted_scopes`.
+- For any other client, the person picks one of their own agents on the consent screen, or creates one there (`createAgent`, with the client's name). The actor is that agent. Its `autonomy_level` and `granted_scopes` apply as usual, so an MCP client can't do more than the agent the person chose.
+
+**Clients.** A client is identified in one of three ways:
+
+| Client | `client_id` | Authentication at the token endpoint |
+|---|---|---|
+| Installed app | The UUID returned by `installApp` | `client_secret_basic` with the secret returned once by `installApp` |
+| Client ID metadata document | An `https` URL that serves the client's metadata as JSON (`client_name`, `redirect_uris`, optional `logo_uri`, `client_uri`) | None (public client) |
+| Dynamically registered (RFC 7591) | The UUID returned by `POST /oauth/register` | None (public client). Only `token_endpoint_auth_method: none` is accepted |
+
+The server fetches a metadata document only over `https`, to a public address (no loopback, private or link-local ranges), with a 5-second timeout and a 5 KB limit, and caches it for at most 24 hours. Dynamic registration is rate limited per client IP address, and a registered client that issues no token for 30 days is deleted.
+
+**Redirect URIs** are compared exactly, with one exception from RFC 8252: a loopback URI `http://127.0.0.1:<port>/…` or `http://[::1]:<port>/…` matches any port. Every other redirect URI must use `https`, or a private-use scheme (`com.example.app:/…`) for native apps.
+
+**The flow.**
+
+1. The client sends the person to `GET /oauth/authorize` on the workspace host with `response_type=code`, `client_id`, `redirect_uri`, `code_challenge` and `code_challenge_method=S256` (required), `state`, optional `scope`, and `resource` (RFC 8707, required): `https://<workspace host>/v1` or `https://<workspace host>/mcp`.
+2. The server validates the request. If the client or `redirect_uri` is invalid, it shows an error page and never redirects. Otherwise it stores the request and redirects the browser to the web client's consent page, `/authorize?request=<id>`.
+3. The consent page, signed in with a session, reads the request with `GET /v1/oauth/requests/{requestId}`. It shows the client's name, its `client_id` host, the redirect host and the requested scopes, and lets the person pick or create the agent. It then calls `POST /v1/oauth/requests/{requestId}/approve` or `/deny`. Both return the URL to send the browser to: the `redirect_uri` with `code` and `state`, or with `error=access_denied`. A request is valid for 10 minutes and can be decided once.
+4. The client exchanges the code at `POST /oauth/token` with `grant_type=authorization_code`, `code`, `redirect_uri`, `code_verifier` and the same `resource`. A code is valid for 60 seconds and for one use. Using it a second time revokes every token issued from it.
+
+**Tokens.** The access token expires after one hour. Its audience is the workspace: it is accepted by `/v1` and `/mcp` on that workspace host and nowhere else, whichever of the two the `resource` named, because the MCP server calls `/v1` with the caller's token. The response also carries a refresh token (`mbr_…`, stored as a hash), valid for 30 days without use. Refreshing (`grant_type=refresh_token`) returns a new refresh token and invalidates the old one. Presenting an invalidated refresh token revokes the whole grant. `POST /oauth/revoke` (RFC 7009) revokes a refresh or access token.
+
+**Grants.** Each approval creates a grant (client, agent or app, person, scopes). `GET /v1/me/connections` lists the person's grants on this workspace and `DELETE /v1/me/connections/{grantId}` revokes one with all its tokens. Revoking also happens when the agent is disabled, the app is uninstalled, the person is removed, or the person's sessions are all ended. Issuing a token records `token.issued` and revoking it records `token.revoked`, as for client credentials.
+
+### Discovery
+
+- `GET /.well-known/oauth-authorization-server` (RFC 8414) on the workspace host describes the server: the `issuer` is `https://<workspace host>`, and it lists the authorize, token, revocation and registration endpoints, `code_challenge_methods_supported: ["S256"]`, `client_id_metadata_document_supported: true` and the scopes.
+- `GET /.well-known/oauth-protected-resource/v1` and `/.well-known/oauth-protected-resource/mcp` (RFC 9728) name the resource and its authorization server.
+- A `401` from `/v1` or `/mcp` carries `WWW-Authenticate: Bearer realm="meadowboard", resource_metadata="<that URL>"`, so MCP clients can discover how to sign in.
+
+Errors at `/oauth/authorize` that can be sent back to the client, and errors at `/oauth/token`, use the OAuth error codes: `invalid_request`, `invalid_client`, `invalid_grant` (wrong, expired or used code, wrong `code_verifier`, `redirect_uri` or `resource`, or an invalid refresh token), `invalid_scope`, `access_denied` and `unsupported_grant_type`.
 
 ## Humans
 

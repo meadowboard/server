@@ -678,6 +678,81 @@ paths:
       responses:
         '204': { description: Removed }
         '404': { $ref: '#/components/responses/Problem' }
+  /oauth/requests/{requestId}:
+    get:
+      operationId: getOAuthRequest
+      summary: Read a pending authorization request for the consent screen
+      description: Session only. See specs/auth.md (Authorization code with PKCE).
+      tags: [auth]
+      security: [ { session: [] } ]
+      parameters: [ { $ref: '#/components/parameters/requestId' } ]
+      responses:
+        '200': { description: The request, content: { application/json: { schema: { $ref: '#/components/schemas/OAuthRequest' } } } }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /oauth/requests/{requestId}/approve:
+    post:
+      operationId: approveOAuthRequest
+      summary: Approve an authorization request
+      description: Session only. For a client that is not an app, exactly one of agent_id and new_agent is required. Returns where to send the browser.
+      tags: [auth]
+      security: [ { session: [] } ]
+      parameters: [ { $ref: '#/components/parameters/requestId' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [scopes]
+              properties:
+                scopes: { type: array, uniqueItems: true, items: { $ref: '#/components/schemas/OAuthScope' }, description: 'At most the requested scopes. The token gets the ones the agent or app is also granted.' }
+                agent_id: { type: string, format: uuid, description: 'One of your agents to act as.' }
+                new_agent:
+                  type: object
+                  additionalProperties: false
+                  required: [display_name]
+                  description: 'Create an agent owned by you, with autonomy_level propose and the approved scopes, and act as it.'
+                  properties:
+                    agent_id: { type: string, format: uuid, description: 'Client-generated UUIDv7.' }
+                    display_name: { type: string, minLength: 1, maxLength: 100 }
+      responses:
+        '200': { $ref: '#/components/responses/OAuthRedirect' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /oauth/requests/{requestId}/deny:
+    post:
+      operationId: denyOAuthRequest
+      summary: Deny an authorization request
+      tags: [auth]
+      security: [ { session: [] } ]
+      parameters: [ { $ref: '#/components/parameters/requestId' } ]
+      responses:
+        '200': { $ref: '#/components/responses/OAuthRedirect' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /me/connections:
+    get:
+      operationId: listConnections
+      summary: List the clients you allowed to act for you
+      tags: [auth]
+      security: [ { session: [] } ]
+      responses:
+        '200': { description: Grants, content: { application/json: { schema: { type: object, required: [connections], properties: { connections: { type: array, items: { $ref: '#/components/schemas/OAuthGrant' } } } } } } }
+        '401': { $ref: '#/components/responses/Problem' }
+  /me/connections/{grantId}:
+    delete:
+      operationId: revokeConnection
+      summary: Revoke a client's access and all its tokens
+      tags: [auth]
+      security: [ { session: [] } ]
+      parameters: [ { name: grantId, in: path, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '204': { description: Revoked }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
   /me:
     get:
       operationId: getMe
@@ -748,6 +823,7 @@ components:
     projectId: { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
     itemId: { name: itemId, in: path, required: true, schema: { type: string, format: uuid } }
     appId: { name: appId, in: path, required: true, description: 'The app actor id (App.id)', schema: { type: string, format: uuid } }
+    requestId: { name: requestId, in: path, required: true, schema: { type: string, format: uuid } }
     cursor: { name: cursor, in: query, description: 'Opaque cursor from a previous next_cursor', schema: { type: string } }
     limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
   schemas:
@@ -814,6 +890,36 @@ components:
           required: [status]
           properties:
             status: { type: string, enum: [active, disabled] }
+    OAuthClientSummary:
+      type: object
+      required: [client_id, name, kind]
+      properties:
+        client_id: { type: string, description: 'A UUID, or the URL of a client ID metadata document.' }
+        name: { type: string, description: 'Supplied by the client. Show it together with client_host, never alone.' }
+        client_host: { type: [string, 'null'], description: 'Host of a metadata document client_id; null for other clients.' }
+        logo_uri: { type: [string, 'null'], format: uri }
+        kind: { type: string, enum: [app, metadata_document, registered] }
+        app_id: { type: string, description: 'Present for installed apps.' }
+    OAuthRequest:
+      type: object
+      required: [id, client, redirect_host, scopes, resource, expires_at]
+      properties:
+        id: { type: string, format: uuid }
+        client: { $ref: '#/components/schemas/OAuthClientSummary' }
+        redirect_host: { type: string, description: 'Host of the redirect_uri, or "localhost" for loopback and the scheme for private-use schemes.' }
+        scopes: { type: array, items: { $ref: '#/components/schemas/OAuthScope' }, description: 'Requested scopes, or every scope when the client asked for none.' }
+        resource: { type: string, format: uri }
+        expires_at: { type: string, format: date-time }
+    OAuthGrant:
+      type: object
+      required: [id, client, actor_id, scopes, created_at, last_used_at]
+      properties:
+        id: { type: string, format: uuid }
+        client: { $ref: '#/components/schemas/OAuthClientSummary' }
+        actor_id: { type: string, format: uuid, description: 'The agent or app the client acts as.' }
+        scopes: { type: array, items: { $ref: '#/components/schemas/OAuthScope' } }
+        created_at: { type: string, format: date-time }
+        last_used_at: { type: [string, 'null'], format: date-time }
     Me:
       type: object
       required: [actor, scopes, role]
@@ -6196,10 +6302,17 @@ components:
         previous_secret_expires_at: { type: [string, 'null'], format: date-time, description: 'When the previous secret stops being valid; null if there was none' }
     AppInstallation:
       type: object
-      required: [app_id, webhook_secret]
+      required: [app_id, webhook_secret, oauth_client]
       properties:
         app_id: { type: string, format: uuid, description: 'The app actor id (App.id)' }
         webhook_secret: { $ref: '#/components/schemas/WebhookSecret', description: 'The app''s signing secret, for webhooks, MCP tool calls and UI action posts. Every app gets one, with or without a webhook.' }
+        oauth_client:
+          type: object
+          required: [client_id, client_secret]
+          description: 'The app''s OAuth client (specs/auth.md). The secret is returned only here.'
+          properties:
+            client_id: { type: string, format: uuid }
+            client_secret: { type: string, description: 'Starts with mbcs_.' }
     ExportDocument:
       type: object
       description: A lossless, versioned export of what one caller could see. See specs/export.md.
@@ -6283,6 +6396,9 @@ components:
       headers:
         Set-Cookie: { schema: { type: string } }
       content: { application/json: { schema: { $ref: '#/components/schemas/Me' } } }
+    OAuthRedirect:
+      description: Where to send the browser next
+      content: { application/json: { schema: { type: object, required: [redirect_to], properties: { redirect_to: { type: string, format: uri } } } } }
     Problem: { description: Error, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
     ProjectDetail:
       description: A project with its workflow

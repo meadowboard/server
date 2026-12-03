@@ -19,7 +19,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 
 ## Permissions
 
-Scopes: none; only humans signed in with a session may use it. A human's access token is rejected with `permission.denied`. The actor must also be allowed to see every entity the args name; one it may not see is reported as not found.
+Scopes: none; only humans signed in with a session may use it. A token acting on behalf of a human is rejected with `permission.denied`. The actor must also be allowed to see every entity the args name; one it may not see is reported as not found.
 
 This mutation cannot be proposed. Only humans may manage agents: agents and apps are rejected with `permission.denied`.
 

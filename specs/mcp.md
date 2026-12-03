@@ -1,6 +1,6 @@
 # MCP server (draft)
 
-Status: draft for maintainer review. The server's built-in MCP server lets agents use Meadowboard as tools. It calls the system only through the public API (AGENTS.md rule 2), so every tool is a thin wrapper over an operation or mutation in `specs/openapi/v1.yaml`, and the tool list is generated from that document. Authentication (OAuth 2.1, protected resource metadata and discovery) is described in `specs/auth.md`.
+Status: draft for maintainer review. The server's built-in MCP server lets agents use Meadowboard as tools. It calls the system only through the public API (AGENTS.md rule 2), so every tool is a thin wrapper over an operation or mutation in `specs/openapi/v1.yaml`, and the tool list is generated from that document. Authentication (OAuth 2.1, protected resource metadata and discovery) is described in `specs/auth.md`: MCP clients get tokens with the authorization code flow, acting as an agent the person picks, for the resource `https://<workspace host>/mcp`.
 
 ## Transport
 
