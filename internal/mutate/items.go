@@ -70,6 +70,12 @@ func lockItem(ctx context.Context, m *Mutation, itemID string) (store.Item, erro
 	return it, nil
 }
 
+// author is who this mutation's changes are recorded as, so the three-way
+// checks can ignore the client's own earlier changes.
+func author(m *Mutation) store.Author {
+	return store.Author{ActorID: m.Caller.Actor.ID, OnBehalfOfID: m.Caller.Viewer.PrincipalID}
+}
+
 // checkConflict returns a Conflict when field changed after the client's
 // base version of the item.
 func checkConflict(ctx context.Context, m *Mutation, it store.Item, field string, current any) error {
@@ -77,7 +83,8 @@ func checkConflict(ctx context.Context, m *Mutation, it store.Item, field string
 }
 
 // checkConflicts returns a Conflict carrying the current values of the
-// fields (keys of current) that changed after the client's base version.
+// fields (keys of current) that someone else changed after the client's
+// base version.
 func checkConflicts(ctx context.Context, m *Mutation, it store.Item, current map[string]any) error {
 	base := m.Request.Base
 	if base == nil || base.ItemVersion == nil || *base.ItemVersion >= it.Version {
@@ -85,7 +92,7 @@ func checkConflicts(ctx context.Context, m *Mutation, it store.Item, current map
 	}
 	conflict := &Conflict{Current: map[string]any{}}
 	for field, value := range current {
-		changed, err := m.Tx.ItemFieldChangedSince(ctx, it.ID, *base.ItemVersion, field)
+		changed, err := m.Tx.ItemFieldChangedSince(ctx, it.ID, *base.ItemVersion, field, author(m))
 		if err != nil {
 			return err
 		}

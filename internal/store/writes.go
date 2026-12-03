@@ -266,16 +266,45 @@ func (tx *Tx) LastRank(ctx context.Context, projectID string) (string, error) {
 	return *r, nil
 }
 
-// ItemFieldChangedSince reports whether an item.updated event changed field
+// Author identifies who made a change: the actor and the principal it
+// acted for. The three-way checks ignore an author's own changes, so a
+// client's queued mutations never conflict with each other.
+type Author struct {
+	ActorID      string
+	OnBehalfOfID string
+}
+
+// notByAuthor is the events filter that leaves out the author's own
+// changes; its placeholders are $a and $b.
+func notByAuthor(a, b int) string {
+	return fmt.Sprintf(" AND NOT (actor_id = $%d AND on_behalf_of_actor_id = $%d)", a, b)
+}
+
+// ItemFieldChangedSince reports whether someone other than by changed field
 // on the item after version base. It answers the three-way check of
 // non-commutative mutations.
-func (tx *Tx) ItemFieldChangedSince(ctx context.Context, itemID string, base int64, field string) (bool, error) {
+func (tx *Tx) ItemFieldChangedSince(ctx context.Context, itemID string, base int64, field string, by Author) (bool, error) {
 	var changed bool
 	err := tx.tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM events
 		WHERE subject_kind = 'item' AND subject_id = $1 AND type IN ('item.updated', 'item.confidentiality_changed')
-		AND (payload->>'version')::bigint > $2 AND payload->'changes' ? $3)`, itemID, base, field).Scan(&changed)
+		AND (payload->>'version')::bigint > $2 AND payload->'changes' ? $3`+notByAuthor(4, 5)+`)`,
+		itemID, base, field, by.ActorID, by.OnBehalfOfID).Scan(&changed)
 	if err != nil {
 		return false, fmt.Errorf("store: item field changed: %w", err)
+	}
+	return changed, nil
+}
+
+// ItemChangedSince reports whether anyone other than by changed the item
+// in any way after version base.
+func (tx *Tx) ItemChangedSince(ctx context.Context, itemID string, base int64, by Author) (bool, error) {
+	var changed bool
+	err := tx.tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM events
+		WHERE subject_kind = 'item' AND subject_id = $1
+		AND (payload->>'version')::bigint > $2`+notByAuthor(3, 4)+`)`,
+		itemID, base, by.ActorID, by.OnBehalfOfID).Scan(&changed)
+	if err != nil {
+		return false, fmt.Errorf("store: item changed: %w", err)
 	}
 	return changed, nil
 }

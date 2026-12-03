@@ -2843,7 +2843,7 @@ components:
         item_version:
           type: integer
           minimum: 1
-          description: The `version` of the target item the client saw.
+          description: The `version` of the target item the client saw. Changes the same actor made for the same principal since then never conflict.
     Evidence:
       type: object
       additionalProperties: false

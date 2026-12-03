@@ -66,8 +66,10 @@ func TestSetConfidential_NeedsExplicitAccess(t *testing.T) {
 	assertProblem(t, env.as(t, reviewer, "grantItemAccess", map[string]any{"item_id": item1, "actor_id": reviewerID}), 403, "item.confidential_not_allowed")
 	assertProblem(t, env.send(t, "grantItemAccess", map[string]any{"item_id": item1, "actor_id": "0193a5e0-0000-7000-8000-00000000a0ff"}), 404, "actor.not_found")
 
-	// Without base the change applies; based on the old version it conflicts.
-	decodeResult(t, env.send(t, "setConfidential", args))
+	// Without base the change applies; based on a version from before
+	// someone else's change it conflicts.
+	decodeResult(t, env.send(t, "grantItemAccess", map[string]any{"item_id": item1, "actor_id": reviewerID}))
+	decodeResult(t, env.as(t, reviewer, "setConfidential", args))
 	res := decodeResult(t, env.send(t, "setConfidential", map[string]any{"item_id": item1, "confidential": false, "embargo_until": nil}, 1))
 	if res.Status != "conflict" {
 		t.Fatalf("result = %+v", res)

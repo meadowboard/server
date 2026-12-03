@@ -32,7 +32,7 @@ The delete is permanent. The item's comments, attachments, label assignments and
 
 ## Concurrency
 
-Conflicts if the item changed in any way after `base.item_version`, so nobody deletes an item that changed since they looked at it. Without `base` the delete always applies.
+Conflicts if someone else changed the item in any way after `base.item_version`, so nobody deletes an item that changed since they looked at it. Without `base` the delete always applies.
 
 ## Optimistic client effect
 

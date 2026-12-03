@@ -82,13 +82,14 @@ func (tx *Tx) SetCustomFieldValue(ctx context.Context, itemID, namespace, key st
 	return nil
 }
 
-// CustomFieldChangedSince reports whether an item.updated event after
-// version base changed the custom field namespace/key.
-func (tx *Tx) CustomFieldChangedSince(ctx context.Context, itemID string, base int64, namespace, key string) (bool, error) {
+// CustomFieldChangedSince reports whether someone other than by changed
+// the custom field namespace/key after version base.
+func (tx *Tx) CustomFieldChangedSince(ctx context.Context, itemID string, base int64, namespace, key string, by Author) (bool, error) {
 	var changed bool
 	err := tx.tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM events
 		WHERE subject_kind = 'item' AND subject_id = $1 AND type = 'item.updated'
-		AND (payload->>'version')::bigint > $2 AND payload->'changes'->'custom_fields'->$3 ? $4)`, itemID, base, namespace, key).Scan(&changed)
+		AND (payload->>'version')::bigint > $2 AND payload->'changes'->'custom_fields'->$3 ? $4`+notByAuthor(5, 6)+`)`,
+		itemID, base, namespace, key, by.ActorID, by.OnBehalfOfID).Scan(&changed)
 	if err != nil {
 		return false, fmt.Errorf("store: custom field changed: %w", err)
 	}
