@@ -1,6 +1,6 @@
 # Data model (draft)
 
-Status: draft for maintainer review. All IDs are UUIDv7. All timestamps are UTC `timestamptz`. Every table carries `created_at`. Mutable tables also carry `updated_at` and `version` (an integer, incremented on every change, used for optimistic concurrency and three-way merge).
+Status: draft for maintainer review. All IDs are UUIDv7. All timestamps are UTC `timestamptz`. Every table carries `created_at`, except `custom_field_values` and `outbox`. The tables of entities that clients sync or that mutations change (`actors`, `agents`, `apps`, `projects`, `statuses`, `labels`, `cycles`, `items`, `comments`, `proposals`) also carry `updated_at` and `version` (an integer, incremented on every change, used for optimistic concurrency and three-way merge). Credential and delivery tables (`account_credentials`, `sessions`, `oauth_clients`, `tokens`, `outbox`) change only through their own timestamps (`last_used_at`, `revoked_at`, `delivered_at`) and have no `version`. `custom_field_values` has `updated_at` but no `version`; a change to one is detected through the item's events (see `setCustomFieldValue`).
 
 ## Control-plane database (one per deployment)
 
@@ -57,11 +57,24 @@ Agent statistics (`getAgentStats`) are not stored. They are counted per request 
 
 | Table | Purpose | Key columns |
 |---|---|---|
-| `events` | Append-only audit log and sync stream | seq (identity, the global cursor), id, type, schema_version, actor_id, on_behalf_of_actor_id, subject_kind, subject_id, subject_project_id, mutation_name and client_mutation_id (both set or both null), payload (JSONB, validated against the event schemas in specs/openapi/v1.yaml), visibility_scope, occurred_at |
+| `events` | Append-only audit log and sync stream | seq (identity, the global cursor), id, type, schema_version, actor_id, on_behalf_of_actor_id, subject_kind, subject_id, subject_project_id, mutation_name and client_mutation_id (both set or both null), payload (JSONB, validated against the event schemas in specs/openapi/v1.yaml), visibility_scope, occurred_at, evidence (JSONB, what an agent or app attached to the mutation) |
 | `outbox` | Delivery queue | event_seq, target (`webhook:<app>` \| …), attempts, next_attempt_at, delivered_at |
-| `webhook_subscriptions` | App subscriptions | app_actor_id, event_types, url, secret_ref |
-| `embeddings` | Duplicate detection | item_id, model_id, dims, vector (pgvector), created_at |
-| `model_providers` | BYO LLM config | id, role (`chat` \| `embeddings`), kind (`openai_compatible` \| `anthropic`), base_url, model, api_key_ref |
+| `mutation_results` | The result of every submitted mutation, kept 90 days, so a resent mutation returns its original result (see `specs/mutations/README.md`, Idempotency) | client_mutation_id (primary key, unique in the workspace; a different actor reusing it gets `mutation.id_conflict`), actor_id, name, version, status, seq, proposal_id, reason_key (set exactly when rejected), detail, http_status, current_values (JSONB, for conflicts), created_at |
+| `webhook_subscriptions` | App subscriptions (planned, no migration yet) | app_actor_id, event_types, url, secret_ref, enabled, disabled_reason (`gone` \| `failing`), previous_secret_ref and its expiry (see `specs/webhooks.md`) |
+| `embeddings` | Duplicate detection (planned, no migration yet) | item_id, model_id, dims, vector (pgvector), created_at |
+| `model_providers` | BYO LLM config (planned, no migration yet) | id, role (`chat` \| `embeddings`), kind (`openai_compatible` \| `anthropic`), base_url, model, api_key_ref |
+
+## Constraints and deletes
+
+The schema enforces these, and the code relies on them:
+
+- `actors.account_id` is unique, and set exactly when `kind` is `human`.
+- `projects.key` matches `^[A-Z][A-Z0-9]{1,9}$` and is unique. `items.title` is 1–500 characters. A custom status `name` is 1–100 characters and a label `name` at most 50; label names are unique per project ignoring case.
+- `cycles.ends_on >= starts_on`. An item is never its own parent, and a link never joins an item to itself.
+- An item's status and cycle belong to the item's project (composite foreign keys on `(project_id, status_id)` and `(project_id, cycle_id)`).
+- `events.on_behalf_of_actor_id` and `comments.on_behalf_of_actor_id` are always set: an actor acting for itself is its own principal. On `tokens`, `on_behalf_of_actor_id` and `client_id` may be null (see `specs/auth.md` for which tokens act for whom).
+- `events` is append-only: the database refuses updates, deletes and truncation. Events refer to actors, so an actor row is never deleted; it is disabled instead.
+- Deleting an item deletes its labels, links (both directions), comments, attachments, custom field values, `item_access` rows and the proposals about it. Deleting a label removes it from every item. Projects, statuses, cycles and actors still referenced elsewhere cannot be deleted: mutations move or clear those references first (for example `deleteStatus` and `deleteCycle`).
 
 ## Rules
 
