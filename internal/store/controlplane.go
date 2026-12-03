@@ -143,3 +143,15 @@ func (db *DB) ApplyMemberChange(ctx context.Context, workspaceID, accountID, rol
 	}
 	return nil
 }
+
+// IsMemberEmail reports whether a member of the workspace has the email
+// address, compared case-insensitively.
+func (db *DB) IsMemberEmail(ctx context.Context, workspaceID, email string) (bool, error) {
+	var ok bool
+	err := db.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM workspace_members m JOIN accounts a ON a.id = m.account_id
+		WHERE m.workspace_id = $1 AND a.email = $2::citext)`, workspaceID, email).Scan(&ok)
+	if err != nil {
+		return false, fmt.Errorf("store: find member by email: %w", err)
+	}
+	return ok, nil
+}

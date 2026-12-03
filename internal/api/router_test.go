@@ -57,6 +57,13 @@ func (f fakeDirectory) CountWorkspaceOwners(ctx context.Context, ws string) (int
 	return len(owners), err
 }
 
+// IsMemberEmail matches <account id>@example.org of the "role:" entries.
+func (f fakeDirectory) IsMemberEmail(_ context.Context, _, email string) (bool, error) {
+	id, ok := strings.CutSuffix(strings.ToLower(email), "@example.org")
+	_, member := f["role:"+id]
+	return ok && member, nil
+}
+
 // ApplyMemberChange changes the "role:" entry, ignoring seq. It fails
 // while the key "down" exists.
 func (f fakeDirectory) ApplyMemberChange(_ context.Context, _, accountID, role string, _ int64, _ time.Time) error {

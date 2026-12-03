@@ -15,6 +15,8 @@ func Handlers() map[string]Handler {
 		"createProject":              createProject,
 		"changeMemberRole":           changeMemberRole,
 		"removeMember":               removeMember,
+		"inviteMember":               inviteMember,
+		"revokeInvitation":           revokeInvitation,
 		"updateProject":              updateProject,
 		"archiveProject":             archiveProject,
 		"unarchiveProject":           unarchiveProject,
