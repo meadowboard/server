@@ -132,23 +132,9 @@ func watchAutomatically(ctx context.Context, m *Mutation, eventType string, subj
 // personSeesItem reports whether actorID is an active human member who may
 // see the item now. Unknown actors, agents and apps give false.
 func personSeesItem(ctx context.Context, m *Mutation, actorID, itemID string) (bool, error) {
-	a, err := m.DB.GetActor(ctx, actorID)
-	if errors.Is(err, store.ErrNotFound) {
-		return false, nil
-	}
-	if err != nil {
+	v, ok, err := personViewer(ctx, m, actorID)
+	if err != nil || !ok {
 		return false, err
 	}
-	if a.Kind != "human" || a.Status != "active" {
-		return false, nil
-	}
-	role, err := m.RoleOf(ctx, a)
-	if errors.Is(err, store.ErrNotFound) {
-		return false, nil
-	}
-	if err != nil {
-		return false, err
-	}
-	v := store.Viewer{ActorID: a.ID, PrincipalID: a.ID, Role: role, AllScopes: true, Now: m.Now}
 	return m.Tx.CanSeeItem(ctx, v, itemID)
 }

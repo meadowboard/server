@@ -15,7 +15,7 @@ When the server stores an event, it works out the recipients for each rule below
 | `commented` | `comment.created` | Watchers of the item |
 | `status_changed` | `item.updated` of `status_id` | Watchers of the item |
 
-A person is never notified about a change they made themselves, or one made on their behalf by their own agent or app (`actor` or `on_behalf_of` is the recipient). A notification is created only when the recipient may see the event's subject at that moment (`specs/permissions.md`). It is shown only while they still may, and it disappears from the inbox when they lose access.
+A person is never notified about a change they made themselves, or one made on their behalf by their own agent or app (`actor` or `on_behalf_of` is the recipient). The one exception is `review_requested`: a person is asked to review what their own agent or app proposes. A notification is created only when the recipient may see the event's subject at that moment (`specs/permissions.md`). It is shown only while they still may, and it disappears from the inbox when they lose access.
 
 ## Watching
 

@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -204,8 +205,19 @@ func (m *Mutation) emitTo(ctx context.Context, eventType string, subject store.S
 	if err != nil {
 		return err
 	}
+	if eventType == "notification.created" {
+		// A side effect for someone else; the mutation's result keeps
+		// pointing at its own last event.
+		return nil
+	}
 	m.lastSeq = seq
-	return watchAutomatically(ctx, m, eventType, subject, raw)
+	if strings.HasPrefix(eventType, "notification.") {
+		return nil
+	}
+	if err := watchAutomatically(ctx, m, eventType, subject, raw); err != nil {
+		return err
+	}
+	return notify(ctx, m, seq, eventType, subject, raw)
 }
 
 // Executor runs mutations against one workspace database.
@@ -218,6 +230,12 @@ type Executor struct {
 	// RoleOf returns the workspace role an actor acts with on its own
 	// behalf, or store.ErrNotFound when it is not a member.
 	RoleOf func(ctx context.Context, a store.Actor) (string, error)
+	// WorkspaceID is the workspace the database belongs to, for events
+	// embedded in notifications.
+	WorkspaceID string
+	// Admins returns the active human owners and admins of the workspace,
+	// who are asked to review proposals that no human asked for.
+	Admins func(ctx context.Context) ([]string, error)
 }
 
 // Submit runs a mutation and returns its result. Errors are internal

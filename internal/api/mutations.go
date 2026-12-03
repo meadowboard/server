@@ -74,5 +74,43 @@ func (a *API) executor(ws Workspace, catalog *spec.Catalog) mutate.Executor {
 			}
 			return role, err
 		},
+		WorkspaceID: ws.ID,
+		Admins: func(ctx context.Context) ([]string, error) {
+			return a.workspaceAdmins(ctx, ws)
+		},
 	}
+}
+
+// workspaceAdmins returns the actor ids of the workspace's active human
+// owners and admins.
+func (a *API) workspaceAdmins(ctx context.Context, ws Workspace) ([]string, error) {
+	var accounts []string
+	for _, role := range []string{"owner", "admin"} {
+		var after *store.MemberCursor
+		for {
+			page, err := a.opts.Directory.ListWorkspaceMembers(ctx, ws.ID, role, after, 500)
+			if err != nil {
+				return nil, err
+			}
+			for _, m := range page {
+				accounts = append(accounts, m.AccountID)
+			}
+			if len(page) < 500 {
+				break
+			}
+			last := page[len(page)-1]
+			after = &store.MemberCursor{JoinedAt: last.JoinedAt, AccountID: last.AccountID}
+		}
+	}
+	actors, err := ws.DB.HumanActorsByAccount(ctx, accounts)
+	if err != nil {
+		return nil, err
+	}
+	var ids []string
+	for _, account := range accounts {
+		if actor, ok := actors[account]; ok && actor.Status == "active" {
+			ids = append(ids, actor.ID)
+		}
+	}
+	return ids, nil
 }

@@ -302,3 +302,22 @@ func utcPtr(t *time.Time) *time.Time {
 	u := t.UTC()
 	return &u
 }
+
+// Notification is the Notification schema.
+type Notification struct {
+	ID        string     `json:"id"`
+	Reason    string     `json:"reason"`
+	Event     Event      `json:"event"`
+	ItemID    *string    `json:"item_id"`
+	CreatedAt time.Time  `json:"created_at"`
+	ReadAt    *time.Time `json:"read_at"`
+}
+
+// FromNotification converts a stored notification and its event.
+func FromNotification(workspaceID string, n store.Notification) Notification {
+	out := Notification{ID: n.ID, Reason: n.Reason, Event: FromEvent(workspaceID, n.Event), CreatedAt: n.CreatedAt.UTC(), ReadAt: utcPtr(n.ReadAt)}
+	if n.ItemID != "" {
+		out.ItemID = &n.ItemID
+	}
+	return out
+}

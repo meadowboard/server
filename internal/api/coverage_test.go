@@ -41,8 +41,6 @@ var pendingOperations = []string{
 	"GET /model-providers",                        //
 	"PUT /model-providers/{role}",                 //
 	"DELETE /push-subscriptions/{subscriptionId}", // notifications and web push
-	"GET /notifications",                          //
-	"GET /notifications/unread-count",             //
 	"GET /push-subscriptions",                     //
 	"GET /push/vapid-public-key",                  //
 	"POST /push-subscriptions",                    //
