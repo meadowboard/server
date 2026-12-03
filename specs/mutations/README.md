@@ -27,7 +27,7 @@ Each mutation also has a page here (`<name>.md`) with its permissions, validatio
 | [`setCustomFieldValue`](setCustomFieldValue.md) | `items:write` | `item.updated` | no, per field |
 | [`linkItems`](linkItems.md) / [`unlinkItems`](unlinkItems.md) | `items:write` | `item.link_added` / `item.link_removed` | yes |
 | [`moveItem`](moveItem.md) | `items:write` | `item.updated` | no |
-| [`deleteItem`](deleteItem.md) | `items:write` | `item.deleted` | no |
+| [`deleteItem`](deleteItem.md) | `items:write` | `item.deleted`, `item.updated` | no |
 | [`addComment`](addComment.md) | `comments:write` | `comment.created` | yes |
 | [`editComment`](editComment.md) | `comments:write` | `comment.edited` | last writer wins |
 | [`deleteComment`](deleteComment.md) | `comments:write` | `comment.deleted` | yes |
@@ -88,7 +88,7 @@ Every mutation can be rejected with these `reason_key`s, in addition to the ones
 |---|---|
 | `mutation.unknown` | `name` is not a known mutation. |
 | `mutation.version_unsupported` | The server does not accept this `version` of the mutation. |
-| `mutation.not_implemented` | The mutation is in the spec but this server does not implement it yet. Answered with `501` and not stored, so the client may retry after an upgrade. |
+| `mutation.not_implemented` | The mutation is in the spec but this server does not implement it yet. Answered with `501` and not stored (see [Transient answers](#transient-answers)). |
 | `mutation.args_invalid` | The args do not match the mutation's args schema. The Problem's `detail` names the first failing field. |
 | `mutation.id_conflict` | A client-generated id is already used by another entity. |
 | `mutation.too_old` | The `client_mutation_id` was created more than 90 days ago and the server no longer has its result. The client drops the mutation. |
@@ -97,6 +97,19 @@ Every mutation can be rejected with these `reason_key`s, in addition to the ones
 | `project.archived` | The mutation would change an archived project or anything in it (only `unarchiveProject` is allowed). |
 | `<kind>.not_found` | A referenced entity (`item`, `project`, `status`, `label`, `cycle`, `comment`, `attachment`, `proposal`) does not exist or is not visible to the actor. |
 
-Over HTTP (`POST /v1/mutations`) a rejection is an RFC 9457 problem document with the `reason_key`: `400` for the `mutation.*` reasons and `project.archived`, `403` for permission reasons, `404` for `<kind>.not_found` and `422` for other validation reasons. The status for each mutation-specific reason is listed in `x-meadowboard-mutation.reasons`. On the sync socket it is a `result` with status `rejected`. Either way, resending the mutation gives the same answer.
+Over HTTP (`POST /v1/mutations`) a rejection is an RFC 9457 problem document with the `reason_key`: `400` for the `mutation.*` reasons and `project.archived`, `403` for permission reasons, `404` for `<kind>.not_found` and `422` for other validation reasons. The status for each mutation-specific reason is listed in `x-meadowboard-mutation.reasons`. On the sync socket it is a `result` with status `rejected`. Either way, resending the mutation gives the same answer, except for the transient answers below.
 
 `conflict` is a result status, not a rejection: the result then carries the current values of the conflicting fields in `current`.
+
+## Transient answers
+
+Some answers say nothing about the mutation itself. The server stores no result for them, so resending the mutation later with the same `client_mutation_id` can be applied.
+
+| Answer | The client… |
+|---|---|
+| `429` `problem.rate_limited` over HTTP, or a `rejected` result with that `reason_key` and `retry_after_seconds` on the sync socket | keeps the mutation queued with its optimistic effect, and resends it after `Retry-After` (or `retry_after_seconds`). |
+| `401` `problem.unauthorized` over HTTP, or close code `4001` on the socket | keeps the queue and resends it once the user has signed in again. |
+| `5xx` other than `501`, `workspace_unavailable`, a timeout or a lost connection | keeps the queue and resends it with backoff (`specs/sync/stream.md`, Keepalive and closing). |
+| `501` `mutation.not_implemented` | rolls the mutation back like a rejection and tells the user this server can't do it yet, since an upgrade may take a long time. It may offer to send it again later. |
+
+Queue order survives a deferral. Over HTTP the client sends one mutation at a time, so it simply stops at the deferred one. On the sync socket, once the server defers a mutation with `problem.rate_limited`, it answers every later mutation on that connection the same way, with the same or a later `retry_after_seconds`, until the client resends the deferred one. So a mutation never runs before an earlier one in the same queue, for example a `setStatus` before the `createItem` it depends on.
