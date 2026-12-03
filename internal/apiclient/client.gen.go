@@ -12202,7 +12202,7 @@ type ClientInterface interface {
 
 	// GetItemTimeline Get the audit timeline of an item
 	//
-	// Events about the item, newest first. 404 when the caller cannot see the item, and for every caller once the item is deleted (specs/events.md, Retention).
+	// The events about the item, its comments, attachments, proposals and links, newest first. Each event is included only if the caller may receive it in the pull feed (specs/permissions.md and specs/events.md): comment events need comments:read, item.access_* events need explicit access, and link events need the other item to be visible. 404 when the caller cannot see the item, and for every caller once the item is deleted (specs/events.md, Retention).
 	//
 	// Corresponds with GET /items/{itemId}/events (the `GetItemTimeline` operationId).
 	GetItemTimeline(ctx context.Context, itemId ItemId, params *GetItemTimelineParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -13206,7 +13206,7 @@ func (c *Client) ListComments(ctx context.Context, itemId ItemId, params *ListCo
 
 // GetItemTimeline Get the audit timeline of an item
 //
-// Events about the item, newest first. 404 when the caller cannot see the item, and for every caller once the item is deleted (specs/events.md, Retention).
+// The events about the item, its comments, attachments, proposals and links, newest first. Each event is included only if the caller may receive it in the pull feed (specs/permissions.md and specs/events.md): comment events need comments:read, item.access_* events need explicit access, and link events need the other item to be visible. 404 when the caller cannot see the item, and for every caller once the item is deleted (specs/events.md, Retention).
 //
 // Corresponds with GET /items/{itemId}/events (the `GetItemTimeline` operationId).
 func (c *Client) GetItemTimeline(ctx context.Context, itemId ItemId, params *GetItemTimelineParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -17333,7 +17333,7 @@ type ClientWithResponsesInterface interface {
 
 	// GetItemTimelineWithResponse Get the audit timeline of an item
 	//
-	// Events about the item, newest first. 404 when the caller cannot see the item, and for every caller once the item is deleted (specs/events.md, Retention).
+	// The events about the item, its comments, attachments, proposals and links, newest first. Each event is included only if the caller may receive it in the pull feed (specs/permissions.md and specs/events.md): comment events need comments:read, item.access_* events need explicit access, and link events need the other item to be visible. 404 when the caller cannot see the item, and for every caller once the item is deleted (specs/events.md, Retention).
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -21656,7 +21656,7 @@ func (c *ClientWithResponses) ListCommentsWithResponse(ctx context.Context, item
 
 // GetItemTimelineWithResponse Get the audit timeline of an item
 //
-// Events about the item, newest first. 404 when the caller cannot see the item, and for every caller once the item is deleted (specs/events.md, Retention).
+// The events about the item, its comments, attachments, proposals and links, newest first. Each event is included only if the caller may receive it in the pull feed (specs/permissions.md and specs/events.md): comment events need comments:read, item.access_* events need explicit access, and link events need the other item to be visible. 404 when the caller cannot see the item, and for every caller once the item is deleted (specs/events.md, Retention).
 //
 // Returns a wrapper object for the known response body format(s).
 //
