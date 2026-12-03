@@ -121,6 +121,13 @@ func (tx *Tx) AppendEvent(ctx context.Context, e NewEvent) (int64, error) {
 			return 0, fmt.Errorf("store: add outbox row for %s: %w", target, err)
 		}
 	}
+	// Every app whose enabled webhook subscription lists the type gets the
+	// event; whether the app may see it is decided at delivery.
+	if _, err := tx.tx.Exec(ctx, `INSERT INTO outbox (event_seq, target)
+		SELECT $1, '`+WebhookTargetPrefix+`' || app_actor_id::text FROM webhook_subscriptions WHERE enabled AND $2 = ANY (event_types)
+		ON CONFLICT DO NOTHING`, seq, e.Type); err != nil {
+		return 0, fmt.Errorf("store: add webhook outbox rows: %w", err)
+	}
 	return seq, nil
 }
 

@@ -1,10 +1,12 @@
 package store
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -224,4 +226,92 @@ func (tx *Tx) RevokeOAuthGrantsOf(ctx context.Context, actorID string, at time.T
 		return fmt.Errorf("store: revoke oauth grants: %w", err)
 	}
 	return nil
+}
+
+// WebhookTargetPrefix starts the outbox target of a webhook delivery to an
+// app: "webhook:<app actor id>".
+const WebhookTargetPrefix = "webhook:"
+
+// WebhookDelivery is a pending delivery of one event to one app.
+type WebhookDelivery struct {
+	EventSeq int64
+	Target   string
+	AppID    string
+	Attempts int // including this one
+}
+
+// ClaimWebhookDeliveries returns up to limit webhook deliveries that are
+// due, and leases them until now+lease, so that another server instance
+// doesn't send them too. A claimed delivery counts as an attempt.
+func (db *DB) ClaimWebhookDeliveries(ctx context.Context, now time.Time, lease time.Duration, limit int) ([]WebhookDelivery, error) {
+	rows, err := db.pool.Query(ctx, `WITH due AS (
+			SELECT event_seq, target FROM outbox
+			WHERE delivered_at IS NULL AND target LIKE '`+WebhookTargetPrefix+`%' AND (next_attempt_at IS NULL OR next_attempt_at <= $1)
+			ORDER BY next_attempt_at NULLS FIRST, event_seq
+			LIMIT $3 FOR UPDATE SKIP LOCKED
+		)
+		UPDATE outbox o SET attempts = o.attempts + 1, next_attempt_at = $2
+		FROM due WHERE o.event_seq = due.event_seq AND o.target = due.target
+		RETURNING o.event_seq, o.target, o.attempts`, now, now.Add(lease), limit)
+	if err != nil {
+		return nil, fmt.Errorf("store: claim webhook deliveries: %w", err)
+	}
+	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (WebhookDelivery, error) {
+		var d WebhookDelivery
+		err := r.Scan(&d.EventSeq, &d.Target, &d.Attempts)
+		d.AppID = d.Target[len(WebhookTargetPrefix):]
+		return d, err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("store: claim webhook deliveries: %w", err)
+	}
+	slices.SortFunc(list, func(a, b WebhookDelivery) int { return cmp.Compare(a.EventSeq, b.EventSeq) })
+	return list, nil
+}
+
+// FinishOutboxRow records that a claimed outbox row was delivered (or
+// dropped), or is to be tried again at retryAt when done is false.
+func (tx *Tx) FinishOutboxRow(ctx context.Context, seq int64, target string, done bool, at, retryAt time.Time) error {
+	var err error
+	if done {
+		_, err = tx.tx.Exec(ctx, `UPDATE outbox SET delivered_at = $3, next_attempt_at = NULL WHERE event_seq = $1 AND target = $2`, seq, target, at)
+	} else {
+		_, err = tx.tx.Exec(ctx, `UPDATE outbox SET next_attempt_at = $3 WHERE event_seq = $1 AND target = $2 AND delivered_at IS NULL`, seq, target, retryAt)
+	}
+	if err != nil {
+		return fmt.Errorf("store: finish outbox row: %w", err)
+	}
+	return nil
+}
+
+// RecordWebhookAttempt records whether an attempt to an app's subscription
+// succeeded, and returns when its current run of failures started (nil
+// after a success).
+func (tx *Tx) RecordWebhookAttempt(ctx context.Context, appID string, ok bool, at time.Time) (*time.Time, error) {
+	var since *time.Time
+	err := tx.tx.QueryRow(ctx, `UPDATE webhook_subscriptions SET failing_since = CASE WHEN $2 THEN NULL ELSE coalesce(failing_since, $3) END
+		WHERE app_actor_id = $1 RETURNING failing_since`, appID, ok, at).Scan(&since)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("store: record webhook attempt: %w", err)
+	}
+	return since, nil
+}
+
+// GetEvent returns the event with seq, or ErrNotFound.
+func (db *DB) GetEvent(ctx context.Context, seq int64) (Event, error) {
+	rows, err := db.pool.Query(ctx, `SELECT `+eventColumns+` FROM events e WHERE e.seq = $1`, seq)
+	if err != nil {
+		return Event{}, fmt.Errorf("store: get event: %w", err)
+	}
+	e, err := pgx.CollectExactlyOneRow(rows, scanEvent)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Event{}, ErrNotFound
+	}
+	if err != nil {
+		return Event{}, fmt.Errorf("store: get event: %w", err)
+	}
+	return e, nil
 }
