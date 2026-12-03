@@ -25,6 +25,8 @@
   "agent.not_allowed": "Only the agent's owner or a workspace admin can change this agent.",
   "agent.not_found": "This agent doesn't exist.",
   "agent.owner_not_human": "An agent's owner must be an active person in this workspace.",
+  "app.not_found": "This app isn't installed.",
+  "app.no_webhook": "This app doesn't receive webhooks.",
   "assignee.cannot_see_item": "This item can't be assigned to someone who can't see it.",
   "assignee.not_member": "This item can only be assigned to an active member of the workspace.",
   "attachment.not_found": "This attachment doesn't exist or you can't see it.",

@@ -213,8 +213,8 @@ paths:
                 previous_secret_ttl_seconds: { type: integer, minimum: 0, maximum: 604800, default: 86400, description: 'How long the previous secret stays valid. 0 revokes it at once.' }
       responses:
         '200': { description: New secret, content: { application/json: { schema: { $ref: '#/components/schemas/WebhookSecret' } } } }
-        '403': { $ref: '#/components/responses/Problem' }
-        '404': { $ref: '#/components/responses/Problem' }
+        '403': { description: 'permission.denied: neither a workspace admin nor the app itself', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+        '404': { description: 'app.not_found', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
   /apps/{appId}/webhook/enable:
     post:
       operationId: enableWebhook
@@ -223,9 +223,9 @@ paths:
       tags: [apps]
       parameters: [ { $ref: '#/components/parameters/appId' } ]
       responses:
-        '204': { description: Enabled }
-        '403': { $ref: '#/components/responses/Problem' }
-        '404': { $ref: '#/components/responses/Problem' }
+        '204': { description: 'Enabled, or already enabled' }
+        '403': { description: 'permission.denied: neither a workspace admin nor the app itself', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+        '404': { description: 'app.not_found, or app.no_webhook when the manifest declares no webhook', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
 
   /agents:
     get:
