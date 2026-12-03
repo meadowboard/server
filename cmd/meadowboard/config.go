@@ -3,7 +3,9 @@ package main
 import (
 	"errors"
 	"fmt"
+	"net/netip"
 	"strconv"
+	"strings"
 
 	"github.com/meadowboard/server/internal/api"
 )
@@ -17,6 +19,7 @@ type config struct {
 	DefaultWorkspace string
 	RateLimits       api.RateLimits
 	ReplayDays       int
+	TrustedProxies   []netip.Prefix
 }
 
 func loadConfig(getenv func(string) string) (config, error) {
@@ -60,6 +63,20 @@ func loadConfig(getenv func(string) string) (config, error) {
 			return config{}, fmt.Errorf("MB_SYNC_REPLAY_DAYS: %q is not a whole number of at least 1", v)
 		}
 		cfg.ReplayDays = n
+	}
+	if v := getenv("MB_TRUSTED_PROXIES"); v != "" {
+		for _, f := range strings.Split(v, ",") {
+			f = strings.TrimSpace(f)
+			p, err := netip.ParsePrefix(f)
+			if err != nil {
+				a, aerr := netip.ParseAddr(f)
+				if aerr != nil {
+					return config{}, fmt.Errorf("MB_TRUSTED_PROXIES: %q is not an IP address or CIDR range", f)
+				}
+				p = netip.PrefixFrom(a.Unmap(), a.Unmap().BitLen())
+			}
+			cfg.TrustedProxies = append(cfg.TrustedProxies, p.Masked())
+		}
 	}
 	return cfg, nil
 }

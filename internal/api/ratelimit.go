@@ -3,9 +3,10 @@ package api
 import (
 	"fmt"
 	"math"
-	"net"
 	"net/http"
+	"net/netip"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -127,10 +128,48 @@ func setRateLimitHeaders(w http.ResponseWriter, l *limit, left int, wait time.Du
 }
 
 // clientIP returns the address unauthenticated requests are limited by.
-func clientIP(r *http.Request) string {
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		return r.RemoteAddr
+func (a *API) clientIP(r *http.Request) string {
+	return clientAddr(r.RemoteAddr, r.Header.Values("X-Forwarded-For"), a.opts.TrustedProxies)
+}
+
+// clientAddr finds the client's address as specs/operations.md describes:
+// the peer's address, unless the peer is a trusted proxy, in which case the
+// X-Forwarded-For entries are read from right to left, skipping trusted
+// proxies, and the first other address is the client. An entry that is not
+// an IP address stops the walk at the last address read.
+func clientAddr(remoteAddr string, forwardedFor []string, trusted []netip.Prefix) string {
+	peer, err := netip.ParseAddrPort(remoteAddr)
+	var addr netip.Addr
+	if err == nil {
+		addr = peer.Addr().Unmap()
+	} else if addr, err = netip.ParseAddr(remoteAddr); err != nil {
+		return remoteAddr
 	}
-	return host
+	if !isTrusted(addr, trusted) {
+		return addr.String()
+	}
+	var hops []string
+	for _, v := range forwardedFor {
+		hops = append(hops, strings.Split(v, ",")...)
+	}
+	for i := len(hops) - 1; i >= 0; i-- {
+		hop, err := netip.ParseAddr(strings.TrimSpace(hops[i]))
+		if err != nil {
+			break
+		}
+		addr = hop.Unmap()
+		if !isTrusted(addr, trusted) {
+			break
+		}
+	}
+	return addr.String()
+}
+
+func isTrusted(a netip.Addr, trusted []netip.Prefix) bool {
+	for _, p := range trusted {
+		if p.Contains(a) {
+			return true
+		}
+	}
+	return false
 }
