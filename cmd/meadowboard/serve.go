@@ -7,9 +7,12 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"runtime/debug"
 	"time"
 
+	server "github.com/meadowboard/server"
 	"github.com/meadowboard/server/internal/api"
+	"github.com/meadowboard/server/internal/mcp"
 	"github.com/meadowboard/server/internal/metrics"
 	"github.com/meadowboard/server/internal/store"
 	"github.com/meadowboard/server/internal/system"
@@ -67,6 +70,11 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 	})
 	mux.Handle("/v1/", publicAPI)
 	mux.Handle("/oauth/", publicAPI)
+	mcpServer, err := mcp.New(publicAPI, server.OpenAPI, buildVersion())
+	if err != nil {
+		return err
+	}
+	mux.Handle("/mcp", mcpServer)
 
 	route := func(r *http.Request) string {
 		_, pattern := mux.Handler(r)
@@ -191,4 +199,13 @@ func serveMetrics(ctx context.Context, addr string, reg *metrics.Registry, log *
 	}()
 	log.Info("serving metrics", "addr", ln.Addr().String())
 	return srv, nil
+}
+
+// buildVersion is the module version the binary was built from, or
+// "devel" for a local build.
+func buildVersion() string {
+	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" && info.Main.Version != "(devel)" {
+		return info.Main.Version
+	}
+	return "devel"
 }
