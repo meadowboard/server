@@ -4750,7 +4750,7 @@ components:
         A manifest_version the host does not know is rejected.
       additionalProperties: false
       required: [manifest_version, id, name_key, publisher, version, license, base_url, locales, scopes]
-      dependentRequired: { mcp_tools: [mcp_tool_prefix] }
+      dependentRequired: { mcp_tools: [mcp_tool_prefix], events: [webhook] }
       properties:
         manifest_version: { type: integer, enum: [1] }
         id: { type: string, maxLength: 200, pattern: '^[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*)+$', description: 'Reverse-DNS id, e.g. com.example.files' }
@@ -4768,7 +4768,7 @@ components:
         license: { type: string, maxLength: 100, description: SPDX license expression }
         base_url: { type: string, format: uri, pattern: '^https://', description: 'Relative URLs in the manifest resolve against it' }
         icon_url: { $ref: '#/components/schemas/AppUrl' }
-        locales: { type: array, minItems: 1, uniqueItems: true, items: { type: string, pattern: '^[a-z]{2,3}(-[A-Z]{2})?$' }, description: 'Catalogues served at base_url/locales/<locale>.json. Must include en.' }
+        locales: { type: array, minItems: 1, uniqueItems: true, contains: { const: en }, items: { type: string, pattern: '^[a-z]{2,3}(-[A-Z]{2})?$' }, description: 'Catalogues served at base_url/locales/<locale>.json. Must include en.' }
         scopes: { type: array, uniqueItems: true, items: { $ref: '#/components/schemas/OAuthScope' } }
         events: { type: array, uniqueItems: true, items: { $ref: '#/components/schemas/EventType' }, description: 'Event types delivered to the webhook' }
         webhook:
@@ -4824,6 +4824,9 @@ components:
             type: object
             additionalProperties: false
             required: [key, type, label_key]
+            if: { properties: { type: { const: enum } } }
+            then: { required: [options] }
+            else: { not: { required: [options] } }
             properties:
               key: { type: string, pattern: '^[a-z][a-z0-9_]{0,63}$' }
               type: { type: string, enum: [string, number, boolean, date, url, enum] }
@@ -4836,6 +4839,9 @@ components:
         returned AppUiNode tree. iframe: the host loads url in a sandboxed
         iframe that talks only through the app bridge.
       required: [mode]
+      oneOf:
+        - { properties: { mode: { const: declarative } }, required: [endpoint], not: { anyOf: [ { required: [url] }, { required: [size] }, { required: [allow_same_origin] } ] } }
+        - { properties: { mode: { const: iframe } }, required: [url], not: { required: [endpoint] } }
       properties:
         mode: { type: string, enum: [declarative, iframe] }
         endpoint: { $ref: '#/components/schemas/AppUrl' }
