@@ -13,6 +13,8 @@ import (
 func Handlers() map[string]Handler {
 	return map[string]Handler{
 		"createProject":              createProject,
+		"changeMemberRole":           changeMemberRole,
+		"removeMember":               removeMember,
 		"updateProject":              updateProject,
 		"archiveProject":             archiveProject,
 		"unarchiveProject":           unarchiveProject,

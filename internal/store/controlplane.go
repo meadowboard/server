@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 )
@@ -112,4 +113,33 @@ func (db *DB) GetMemberLocale(ctx context.Context, workspaceID, accountID string
 		return MemberLocale{}, fmt.Errorf("store: get member locale: %w", err)
 	}
 	return m, nil
+}
+
+// CountWorkspaceOwners returns how many owners a workspace has.
+func (db *DB) CountWorkspaceOwners(ctx context.Context, workspaceID string) (int, error) {
+	var n int
+	err := db.pool.QueryRow(ctx, `SELECT count(*) FROM workspace_members WHERE workspace_id = $1 AND role = 'owner'`, workspaceID).Scan(&n)
+	if err != nil {
+		return 0, fmt.Errorf("store: count owners: %w", err)
+	}
+	return n, nil
+}
+
+// ApplyMemberChange applies a membership change recorded by the workspace
+// event with seq: it sets the account's role, or removes the membership
+// when role is empty. It is skipped when an event after seq already
+// changed the membership, so applying it again is harmless.
+func (db *DB) ApplyMemberChange(ctx context.Context, workspaceID, accountID, role string, seq int64, at time.Time) error {
+	var err error
+	if role == "" {
+		_, err = db.pool.Exec(ctx, `DELETE FROM workspace_members WHERE workspace_id = $1 AND account_id = $2
+			AND (event_seq IS NULL OR event_seq < $3)`, workspaceID, accountID, seq)
+	} else {
+		_, err = db.pool.Exec(ctx, `UPDATE workspace_members SET role = $3, event_seq = $4, updated_at = $5, version = version + 1
+			WHERE workspace_id = $1 AND account_id = $2 AND (event_seq IS NULL OR event_seq < $4)`, workspaceID, accountID, role, seq, at)
+	}
+	if err != nil {
+		return fmt.Errorf("store: apply member change: %w", err)
+	}
+	return nil
 }

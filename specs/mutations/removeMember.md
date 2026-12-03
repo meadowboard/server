@@ -22,14 +22,14 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 
 | `reason_key` | When |
 |---|---|
-| `actor.not_found` | The actor does not exist or is not a human member of the workspace. |
+| `actor.not_found` | The actor does not exist or is not a human. A human who is not (or no longer) a member is removed without an event. |
 | `member.last_owner` | The person is the workspace's last owner. |
 
 ## Effects
 
 Events: `member.removed`, `actor.disabled`.
 
-Any member may remove themselves, unless they are the last owner. The person's human actor stays, so history keeps its author, but it is disabled (`actor.disabled`), their sessions on the workspace end, and tokens acting on their behalf stop working. Agents they own stop working until an admin gives them a new owner with `updateAgent`. Removing someone who is not a member is applied without an event.
+Any member may remove themselves, unless they are the last owner. An owner may only be removed by an owner or by themselves. The person's human actor stays, so history keeps its author, but it is disabled (`actor.disabled`), their sessions on the workspace end, and tokens acting on their behalf stop working. Agents they own stop working until an admin gives them a new owner with `updateAgent`. Removing someone who is not a member is applied without an event.
 
 ## Concurrency
 

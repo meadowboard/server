@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/meadowboard/server/internal/store"
 )
@@ -33,6 +34,8 @@ type WorkspaceDirectory interface {
 	GetWorkspaceBySlug(ctx context.Context, slug string) (store.WorkspaceBySlug, error)
 	GetMemberRole(ctx context.Context, workspaceID, accountID string) (string, error)
 	ListWorkspaceMembers(ctx context.Context, workspaceID, role string, after *store.MemberCursor, limit int) ([]store.WorkspaceMember, error)
+	CountWorkspaceOwners(ctx context.Context, workspaceID string) (int, error)
+	ApplyMemberChange(ctx context.Context, workspaceID, accountID, role string, seq int64, at time.Time) error
 }
 
 // WorkspacePools opens workspace databases. *tenancy.Pools implements it.

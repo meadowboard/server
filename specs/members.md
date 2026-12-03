@@ -31,7 +31,9 @@ Status: draft for maintainer review. A person joins a workspace by accepting an 
 The role lives in the control plane's `workspace_members` row, because a person signs in before any workspace database is chosen. The invitation and every event live in the workspace database. Since one transaction can't span both databases, a membership change runs in this order:
 
 1. The workspace transaction stores the invitation or event, together with an outbox row targeting the control plane (`target = control_plane`).
-2. In the same request, after that transaction commits, the server applies the outbox row to `workspace_members`. It is idempotent, keyed by the event id.
-3. If the server stops between the two, the outbox delivers the change on its next run, before the server serves requests for that workspace again.
+2. In the same request, after that transaction commits, the server applies the outbox row to `workspace_members`. It is idempotent: `workspace_members.event_seq` records the `seq` of the last event applied, and an older change is skipped, so applying one again or late never undoes a newer one.
+3. If the server stops between the two, the outbox delivers the change on its next run: when it starts, before it serves requests, and every 30 seconds after. If the control plane can't be reached in step 2, the mutation's result is stored as applied but the request answers `500`; the change is applied by the retry, and resending the mutation returns its stored result.
 
 So a change is never applied without its event. A removal or downgrade is written to the control plane before the mutation's result is returned, so it takes effect for the next request.
+
+Membership changes in a workspace are serialised: each one first applies any change still pending, so the last-owner check counts every committed change.

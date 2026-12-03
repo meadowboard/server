@@ -143,3 +143,47 @@ func TestGetMemberRole(t *testing.T) {
 		t.Fatalf("GetMemberLocale(outsider) error = %v, want ErrNotFound", err)
 	}
 }
+
+func TestApplyMemberChange(t *testing.T) {
+	ctx := context.Background()
+	db := migratedControlPlane(t)
+	const ws, ada, grace = "0193a5e0-0000-7000-8000-0000000c0001", "0193a5e0-0000-7000-8000-0000000c0101", "0193a5e0-0000-7000-8000-0000000c0102"
+	insertWorkspace(t, db, ws, "acme", "active")
+	insertAccount(t, db, ada, "ada@example.com")
+	insertAccount(t, db, grace, "grace@example.com")
+	for _, a := range []string{ada, grace} {
+		if _, err := db.pool.Exec(ctx, `INSERT INTO workspace_members (workspace_id, account_id, role, created_at, updated_at) VALUES ($1, $2, 'owner', $3, $3)`, ws, a, testTime); err != nil {
+			t.Fatal(err)
+		}
+	}
+	role := func(account string) string {
+		t.Helper()
+		r, err := db.GetMemberRole(ctx, ws, account)
+		if errors.Is(err, ErrNotFound) {
+			return ""
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		return r
+	}
+	if n, err := db.CountWorkspaceOwners(ctx, ws); err != nil || n != 2 {
+		t.Fatalf("owners = %d, %v", n, err)
+	}
+	if err := db.ApplyMemberChange(ctx, ws, grace, "admin", 10, testTime); err != nil || role(grace) != "admin" {
+		t.Fatalf("after seq 10: %q, %v", role(grace), err)
+	}
+	// An older change, applied late or again, doesn't undo a newer one.
+	if err := db.ApplyMemberChange(ctx, ws, grace, "guest", 9, testTime); err != nil || role(grace) != "admin" {
+		t.Fatalf("after seq 9: %q, %v", role(grace), err)
+	}
+	if err := db.ApplyMemberChange(ctx, ws, grace, "", 8, testTime); err != nil || role(grace) != "admin" {
+		t.Fatalf("after an older removal: %q, %v", role(grace), err)
+	}
+	if err := db.ApplyMemberChange(ctx, ws, grace, "", 11, testTime); err != nil || role(grace) != "" {
+		t.Fatalf("after the removal: %q, %v", role(grace), err)
+	}
+	if n, err := db.CountWorkspaceOwners(ctx, ws); err != nil || n != 1 {
+		t.Fatalf("owners = %d, %v", n, err)
+	}
+}
