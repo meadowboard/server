@@ -1,0 +1,42 @@
+# updateProject (version 1)
+
+Rename a project or change its visibility.
+
+Status: draft for maintainer review. Shared rules are in [`README.md`](README.md). The args schema is `UpdateProjectArgs` in `specs/openapi/v1.yaml`.
+
+## Args
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `project_id` | string (uuid) | yes | The project. |
+| `fields` | object | yes | Only the fields to change. |
+| `fields.name` | string | no | (1–200 characters) |
+| `fields.visibility` | `workspace` \| `private` \| `public` | no | `workspace`: every member. `private`: members added to the project. `public`: also readable without signing in. |
+
+## Permissions
+
+Scopes: `projects:write`. The actor must also be allowed to see every entity the args name; one it may not see is reported as not found. Guests cannot use it. On a `private` project the actor must be a member of the project, unless its role is `owner` or `admin` (they can see every project).
+
+This mutation cannot be proposed. Agents and apps need autonomy level `auto` to use it; below that they are rejected with `permission.denied`.
+
+## Validation
+
+Besides the [common reasons](README.md#rejections), the server rejects with:
+
+| `reason_key` | When |
+|---|---|
+| `project.not_found` | The project does not exist or the actor cannot see it. |
+
+## Effects
+
+Events: `project.updated`, `project.member_added`.
+
+The key cannot be changed in this version, so item references stay stable. Making a project `private` adds the actor's principal and the actor itself as project members when they are not members yet, the same way `createProject` does, with one `project.member_added` event for each, so the caller keeps access. It removes access for everyone else who is not a project member, an owner or an admin: they get `access.revoked` for the project and purge it.
+
+## Concurrency
+
+Last writer wins. `base` is ignored.
+
+## Optimistic client effect
+
+Set the given fields.

@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"embed"
+	"errors"
 	"fmt"
 	"io/fs"
 
@@ -52,4 +53,42 @@ func (db *DB) ListMigratableWorkspaces(ctx context.Context) ([]WorkspaceRoute, e
 		return nil, fmt.Errorf("store: list workspaces: %w", err)
 	}
 	return routes, nil
+}
+
+// ErrNotFound is returned when a requested row does not exist.
+var ErrNotFound = errors.New("store: not found")
+
+// WorkspaceBySlug is a workspace's routing entry with its status.
+type WorkspaceBySlug struct {
+	WorkspaceRoute
+	Status string
+}
+
+// GetWorkspaceBySlug returns the routing entry of the workspace with the
+// given slug, or ErrNotFound.
+func (db *DB) GetWorkspaceBySlug(ctx context.Context, slug string) (WorkspaceBySlug, error) {
+	var w WorkspaceBySlug
+	err := db.pool.QueryRow(ctx, `SELECT id::text, slug, db_dsn_ref, status FROM workspaces WHERE slug = $1`, slug).
+		Scan(&w.ID, &w.Slug, &w.DSNRef, &w.Status)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return WorkspaceBySlug{}, ErrNotFound
+	}
+	if err != nil {
+		return WorkspaceBySlug{}, fmt.Errorf("store: get workspace: %w", err)
+	}
+	return w, nil
+}
+
+// GetMemberRole returns an account's role in a workspace (owner, admin,
+// member or guest), or ErrNotFound when the account is not a member.
+func (db *DB) GetMemberRole(ctx context.Context, workspaceID, accountID string) (string, error) {
+	var role string
+	err := db.pool.QueryRow(ctx, `SELECT role FROM workspace_members WHERE workspace_id = $1 AND account_id = $2`, workspaceID, accountID).Scan(&role)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", ErrNotFound
+	}
+	if err != nil {
+		return "", fmt.Errorf("store: get member role: %w", err)
+	}
+	return role, nil
 }

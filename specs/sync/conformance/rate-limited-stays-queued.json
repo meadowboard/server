@@ -1,0 +1,891 @@
+{
+  "name": "rate-limited-stays-queued",
+  "description": "The server defers a createItem with problem.rate_limited, and then the setStatus queued after it. Both stay queued in order with their effects, nothing is reported to the user, and both are resent and confirmed later.",
+  "actor_id": "0193c9e2-0000-7000-8000-000000000101",
+  "snapshot": {
+    "seq": 100,
+    "projects": [
+      {
+        "id": "0193c9e2-0000-7000-8000-000000000201",
+        "key": "MDW",
+        "name": "Meadowboard",
+        "visibility": "workspace",
+        "archived_at": null,
+        "version": 1,
+        "created_at": "2026-12-02T10:00:00Z",
+        "updated_at": "2026-12-02T10:00:00Z"
+      }
+    ],
+    "statuses": [
+      {
+        "id": "0193c9e2-0000-7000-8000-000000000301",
+        "project_id": "0193c9e2-0000-7000-8000-000000000201",
+        "name_key": "status.backlog",
+        "name": null,
+        "category": "backlog",
+        "position": 0,
+        "version": 1
+      },
+      {
+        "id": "0193c9e2-0000-7000-8000-000000000302",
+        "project_id": "0193c9e2-0000-7000-8000-000000000201",
+        "name_key": "status.todo",
+        "name": null,
+        "category": "todo",
+        "position": 1,
+        "version": 1
+      },
+      {
+        "id": "0193c9e2-0000-7000-8000-000000000303",
+        "project_id": "0193c9e2-0000-7000-8000-000000000201",
+        "name_key": "status.in_progress",
+        "name": null,
+        "category": "in_progress",
+        "position": 2,
+        "version": 1
+      },
+      {
+        "id": "0193c9e2-0000-7000-8000-000000000304",
+        "project_id": "0193c9e2-0000-7000-8000-000000000201",
+        "name_key": "status.done",
+        "name": null,
+        "category": "done",
+        "position": 3,
+        "version": 1
+      },
+      {
+        "id": "0193c9e2-0000-7000-8000-000000000305",
+        "project_id": "0193c9e2-0000-7000-8000-000000000201",
+        "name_key": "status.cancelled",
+        "name": null,
+        "category": "cancelled",
+        "position": 4,
+        "version": 1
+      }
+    ],
+    "labels": [
+      {
+        "id": "0193c9e2-0000-7000-8000-000000000401",
+        "project_id": "0193c9e2-0000-7000-8000-000000000201",
+        "name": "bug",
+        "color": "red",
+        "version": 1
+      },
+      {
+        "id": "0193c9e2-0000-7000-8000-000000000402",
+        "project_id": "0193c9e2-0000-7000-8000-000000000201",
+        "name": "ui",
+        "color": "blue",
+        "version": 1
+      }
+    ],
+    "cycles": [],
+    "items": [
+      {
+        "id": "0193c9e2-0000-7000-8000-000000000501",
+        "project_id": "0193c9e2-0000-7000-8000-000000000201",
+        "number": 1,
+        "title": "Write the sync spec",
+        "body_md": "",
+        "status_id": "0193c9e2-0000-7000-8000-000000000302",
+        "priority": 0,
+        "assignee_actor_id": null,
+        "cycle_id": null,
+        "parent_item_id": null,
+        "label_ids": [],
+        "custom_fields": {},
+        "rank": "a1",
+        "confidential": false,
+        "embargo_until": null,
+        "version": 3,
+        "created_by_actor_id": "0193c9e2-0000-7000-8000-000000000101",
+        "created_at": "2026-12-02T10:00:00Z",
+        "updated_at": "2026-12-02T10:00:00Z"
+      },
+      {
+        "id": "0193c9e2-0000-7000-8000-000000000502",
+        "project_id": "0193c9e2-0000-7000-8000-000000000201",
+        "number": 2,
+        "title": "Draw the logo",
+        "body_md": "",
+        "status_id": "0193c9e2-0000-7000-8000-000000000303",
+        "priority": 0,
+        "assignee_actor_id": null,
+        "cycle_id": null,
+        "parent_item_id": null,
+        "label_ids": [],
+        "custom_fields": {},
+        "rank": "a2",
+        "confidential": false,
+        "embargo_until": null,
+        "version": 1,
+        "created_by_actor_id": "0193c9e2-0000-7000-8000-000000000101",
+        "created_at": "2026-12-02T10:00:00Z",
+        "updated_at": "2026-12-02T10:00:00Z"
+      }
+    ],
+    "item_links": [],
+    "comments": [],
+    "attachments": [],
+    "actors": [
+      {
+        "id": "0193c9e2-0000-7000-8000-000000000101",
+        "kind": "human",
+        "display_name": "Alex"
+      },
+      {
+        "id": "0193c9e2-0000-7000-8000-000000000102",
+        "kind": "human",
+        "display_name": "Sam"
+      }
+    ]
+  },
+  "steps": [
+    {
+      "local": {
+        "client_mutation_id": "0193c9e2-0000-7000-8000-000000000910",
+        "name": "createItem",
+        "version": 1,
+        "args": {
+          "item_id": "0193c9e2-0000-7000-8000-000000000504",
+          "project_id": "0193c9e2-0000-7000-8000-000000000201",
+          "title": "Rate limits"
+        }
+      }
+    },
+    {
+      "local": {
+        "client_mutation_id": "0193c9e2-0000-7000-8000-000000000911",
+        "name": "setStatus",
+        "version": 1,
+        "args": {
+          "item_id": "0193c9e2-0000-7000-8000-000000000504",
+          "status_id": "0193c9e2-0000-7000-8000-000000000302"
+        }
+      }
+    },
+    {
+      "expect": {
+        "cursor": 100,
+        "state": {
+          "projects": [
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000201",
+              "key": "MDW",
+              "name": "Meadowboard",
+              "visibility": "workspace",
+              "archived_at": null,
+              "version": 1,
+              "created_at": "2026-12-02T10:00:00Z",
+              "updated_at": "2026-12-02T10:00:00Z"
+            }
+          ],
+          "statuses": [
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000301",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "name_key": "status.backlog",
+              "name": null,
+              "category": "backlog",
+              "position": 0,
+              "version": 1
+            },
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000302",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "name_key": "status.todo",
+              "name": null,
+              "category": "todo",
+              "position": 1,
+              "version": 1
+            },
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000303",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "name_key": "status.in_progress",
+              "name": null,
+              "category": "in_progress",
+              "position": 2,
+              "version": 1
+            },
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000304",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "name_key": "status.done",
+              "name": null,
+              "category": "done",
+              "position": 3,
+              "version": 1
+            },
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000305",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "name_key": "status.cancelled",
+              "name": null,
+              "category": "cancelled",
+              "position": 4,
+              "version": 1
+            }
+          ],
+          "labels": [
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000401",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "name": "bug",
+              "color": "red",
+              "version": 1
+            },
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000402",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "name": "ui",
+              "color": "blue",
+              "version": 1
+            }
+          ],
+          "cycles": [],
+          "items": [
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000501",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "number": 1,
+              "title": "Write the sync spec",
+              "body_md": "",
+              "status_id": "0193c9e2-0000-7000-8000-000000000302",
+              "priority": 0,
+              "assignee_actor_id": null,
+              "cycle_id": null,
+              "parent_item_id": null,
+              "label_ids": [],
+              "custom_fields": {},
+              "rank": "a1",
+              "confidential": false,
+              "embargo_until": null,
+              "version": 3,
+              "created_by_actor_id": "0193c9e2-0000-7000-8000-000000000101",
+              "created_at": "2026-12-02T10:00:00Z",
+              "updated_at": "2026-12-02T10:00:00Z"
+            },
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000502",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "number": 2,
+              "title": "Draw the logo",
+              "body_md": "",
+              "status_id": "0193c9e2-0000-7000-8000-000000000303",
+              "priority": 0,
+              "assignee_actor_id": null,
+              "cycle_id": null,
+              "parent_item_id": null,
+              "label_ids": [],
+              "custom_fields": {},
+              "rank": "a2",
+              "confidential": false,
+              "embargo_until": null,
+              "version": 1,
+              "created_by_actor_id": "0193c9e2-0000-7000-8000-000000000101",
+              "created_at": "2026-12-02T10:00:00Z",
+              "updated_at": "2026-12-02T10:00:00Z"
+            },
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000504",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "title": "Rate limits",
+              "body_md": "",
+              "status_id": "0193c9e2-0000-7000-8000-000000000302",
+              "priority": 0,
+              "assignee_actor_id": null,
+              "cycle_id": null,
+              "parent_item_id": null,
+              "label_ids": [],
+              "custom_fields": {},
+              "confidential": false,
+              "embargo_until": null
+            }
+          ],
+          "item_links": [],
+          "comments": [],
+          "attachments": []
+        },
+        "pending": [
+          "0193c9e2-0000-7000-8000-000000000910",
+          "0193c9e2-0000-7000-8000-000000000911"
+        ],
+        "sent": [
+          "0193c9e2-0000-7000-8000-000000000910",
+          "0193c9e2-0000-7000-8000-000000000911"
+        ],
+        "outcomes": []
+      }
+    },
+    {
+      "result": {
+        "client_mutation_id": "0193c9e2-0000-7000-8000-000000000910",
+        "status": "rejected",
+        "reason_key": "problem.rate_limited",
+        "retry_after_seconds": 2
+      }
+    },
+    {
+      "result": {
+        "client_mutation_id": "0193c9e2-0000-7000-8000-000000000911",
+        "status": "rejected",
+        "reason_key": "problem.rate_limited",
+        "retry_after_seconds": 2
+      }
+    },
+    {
+      "expect": {
+        "cursor": 100,
+        "state": {
+          "projects": [
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000201",
+              "key": "MDW",
+              "name": "Meadowboard",
+              "visibility": "workspace",
+              "archived_at": null,
+              "version": 1,
+              "created_at": "2026-12-02T10:00:00Z",
+              "updated_at": "2026-12-02T10:00:00Z"
+            }
+          ],
+          "statuses": [
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000301",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "name_key": "status.backlog",
+              "name": null,
+              "category": "backlog",
+              "position": 0,
+              "version": 1
+            },
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000302",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "name_key": "status.todo",
+              "name": null,
+              "category": "todo",
+              "position": 1,
+              "version": 1
+            },
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000303",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "name_key": "status.in_progress",
+              "name": null,
+              "category": "in_progress",
+              "position": 2,
+              "version": 1
+            },
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000304",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "name_key": "status.done",
+              "name": null,
+              "category": "done",
+              "position": 3,
+              "version": 1
+            },
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000305",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "name_key": "status.cancelled",
+              "name": null,
+              "category": "cancelled",
+              "position": 4,
+              "version": 1
+            }
+          ],
+          "labels": [
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000401",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "name": "bug",
+              "color": "red",
+              "version": 1
+            },
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000402",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "name": "ui",
+              "color": "blue",
+              "version": 1
+            }
+          ],
+          "cycles": [],
+          "items": [
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000501",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "number": 1,
+              "title": "Write the sync spec",
+              "body_md": "",
+              "status_id": "0193c9e2-0000-7000-8000-000000000302",
+              "priority": 0,
+              "assignee_actor_id": null,
+              "cycle_id": null,
+              "parent_item_id": null,
+              "label_ids": [],
+              "custom_fields": {},
+              "rank": "a1",
+              "confidential": false,
+              "embargo_until": null,
+              "version": 3,
+              "created_by_actor_id": "0193c9e2-0000-7000-8000-000000000101",
+              "created_at": "2026-12-02T10:00:00Z",
+              "updated_at": "2026-12-02T10:00:00Z"
+            },
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000502",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "number": 2,
+              "title": "Draw the logo",
+              "body_md": "",
+              "status_id": "0193c9e2-0000-7000-8000-000000000303",
+              "priority": 0,
+              "assignee_actor_id": null,
+              "cycle_id": null,
+              "parent_item_id": null,
+              "label_ids": [],
+              "custom_fields": {},
+              "rank": "a2",
+              "confidential": false,
+              "embargo_until": null,
+              "version": 1,
+              "created_by_actor_id": "0193c9e2-0000-7000-8000-000000000101",
+              "created_at": "2026-12-02T10:00:00Z",
+              "updated_at": "2026-12-02T10:00:00Z"
+            },
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000504",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "title": "Rate limits",
+              "body_md": "",
+              "status_id": "0193c9e2-0000-7000-8000-000000000302",
+              "priority": 0,
+              "assignee_actor_id": null,
+              "cycle_id": null,
+              "parent_item_id": null,
+              "label_ids": [],
+              "custom_fields": {},
+              "confidential": false,
+              "embargo_until": null
+            }
+          ],
+          "item_links": [],
+          "comments": [],
+          "attachments": []
+        },
+        "pending": [
+          "0193c9e2-0000-7000-8000-000000000910",
+          "0193c9e2-0000-7000-8000-000000000911"
+        ],
+        "sent": [
+          "0193c9e2-0000-7000-8000-000000000910",
+          "0193c9e2-0000-7000-8000-000000000911"
+        ],
+        "outcomes": []
+      }
+    },
+    {
+      "disconnect": {}
+    },
+    {
+      "reconnect": {}
+    },
+    {
+      "expect": {
+        "cursor": 100,
+        "state": {
+          "projects": [
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000201",
+              "key": "MDW",
+              "name": "Meadowboard",
+              "visibility": "workspace",
+              "archived_at": null,
+              "version": 1,
+              "created_at": "2026-12-02T10:00:00Z",
+              "updated_at": "2026-12-02T10:00:00Z"
+            }
+          ],
+          "statuses": [
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000301",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "name_key": "status.backlog",
+              "name": null,
+              "category": "backlog",
+              "position": 0,
+              "version": 1
+            },
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000302",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "name_key": "status.todo",
+              "name": null,
+              "category": "todo",
+              "position": 1,
+              "version": 1
+            },
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000303",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "name_key": "status.in_progress",
+              "name": null,
+              "category": "in_progress",
+              "position": 2,
+              "version": 1
+            },
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000304",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "name_key": "status.done",
+              "name": null,
+              "category": "done",
+              "position": 3,
+              "version": 1
+            },
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000305",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "name_key": "status.cancelled",
+              "name": null,
+              "category": "cancelled",
+              "position": 4,
+              "version": 1
+            }
+          ],
+          "labels": [
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000401",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "name": "bug",
+              "color": "red",
+              "version": 1
+            },
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000402",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "name": "ui",
+              "color": "blue",
+              "version": 1
+            }
+          ],
+          "cycles": [],
+          "items": [
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000501",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "number": 1,
+              "title": "Write the sync spec",
+              "body_md": "",
+              "status_id": "0193c9e2-0000-7000-8000-000000000302",
+              "priority": 0,
+              "assignee_actor_id": null,
+              "cycle_id": null,
+              "parent_item_id": null,
+              "label_ids": [],
+              "custom_fields": {},
+              "rank": "a1",
+              "confidential": false,
+              "embargo_until": null,
+              "version": 3,
+              "created_by_actor_id": "0193c9e2-0000-7000-8000-000000000101",
+              "created_at": "2026-12-02T10:00:00Z",
+              "updated_at": "2026-12-02T10:00:00Z"
+            },
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000502",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "number": 2,
+              "title": "Draw the logo",
+              "body_md": "",
+              "status_id": "0193c9e2-0000-7000-8000-000000000303",
+              "priority": 0,
+              "assignee_actor_id": null,
+              "cycle_id": null,
+              "parent_item_id": null,
+              "label_ids": [],
+              "custom_fields": {},
+              "rank": "a2",
+              "confidential": false,
+              "embargo_until": null,
+              "version": 1,
+              "created_by_actor_id": "0193c9e2-0000-7000-8000-000000000101",
+              "created_at": "2026-12-02T10:00:00Z",
+              "updated_at": "2026-12-02T10:00:00Z"
+            },
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000504",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "title": "Rate limits",
+              "body_md": "",
+              "status_id": "0193c9e2-0000-7000-8000-000000000302",
+              "priority": 0,
+              "assignee_actor_id": null,
+              "cycle_id": null,
+              "parent_item_id": null,
+              "label_ids": [],
+              "custom_fields": {},
+              "confidential": false,
+              "embargo_until": null
+            }
+          ],
+          "item_links": [],
+          "comments": [],
+          "attachments": []
+        },
+        "pending": [
+          "0193c9e2-0000-7000-8000-000000000910",
+          "0193c9e2-0000-7000-8000-000000000911"
+        ],
+        "sent": [
+          "0193c9e2-0000-7000-8000-000000000910",
+          "0193c9e2-0000-7000-8000-000000000911",
+          "0193c9e2-0000-7000-8000-000000000910",
+          "0193c9e2-0000-7000-8000-000000000911"
+        ],
+        "outcomes": []
+      }
+    },
+    {
+      "event": {
+        "seq": 101,
+        "id": "0193c9e2-0000-7000-8000-000000000a12",
+        "type": "item.created",
+        "schema_version": 1,
+        "workspace_id": "0193c9e2-0000-7000-8000-000000000fff",
+        "occurred_at": "2026-12-02T10:00:00Z",
+        "actor": {
+          "id": "0193c9e2-0000-7000-8000-000000000101",
+          "kind": "human"
+        },
+        "subject": {
+          "kind": "item",
+          "id": "0193c9e2-0000-7000-8000-000000000504",
+          "project_id": "0193c9e2-0000-7000-8000-000000000201"
+        },
+        "payload": {
+          "item": {
+            "id": "0193c9e2-0000-7000-8000-000000000504",
+            "project_id": "0193c9e2-0000-7000-8000-000000000201",
+            "number": 3,
+            "title": "Rate limits",
+            "body_md": "",
+            "status_id": "0193c9e2-0000-7000-8000-000000000301",
+            "priority": 0,
+            "assignee_actor_id": null,
+            "cycle_id": null,
+            "parent_item_id": null,
+            "label_ids": [],
+            "custom_fields": {},
+            "rank": "a3",
+            "confidential": false,
+            "embargo_until": null,
+            "version": 1,
+            "created_by_actor_id": "0193c9e2-0000-7000-8000-000000000101",
+            "created_at": "2026-12-02T10:00:00Z",
+            "updated_at": "2026-12-02T10:00:00Z"
+          }
+        },
+        "mutation": {
+          "name": "createItem",
+          "client_mutation_id": "0193c9e2-0000-7000-8000-000000000910"
+        }
+      }
+    },
+    {
+      "event": {
+        "seq": 102,
+        "id": "0193c9e2-0000-7000-8000-000000000a13",
+        "type": "item.updated",
+        "schema_version": 1,
+        "workspace_id": "0193c9e2-0000-7000-8000-000000000fff",
+        "occurred_at": "2026-12-02T10:00:00Z",
+        "actor": {
+          "id": "0193c9e2-0000-7000-8000-000000000101",
+          "kind": "human"
+        },
+        "subject": {
+          "kind": "item",
+          "id": "0193c9e2-0000-7000-8000-000000000504",
+          "project_id": "0193c9e2-0000-7000-8000-000000000201"
+        },
+        "payload": {
+          "changes": {
+            "status_id": {
+              "from": "0193c9e2-0000-7000-8000-000000000301",
+              "to": "0193c9e2-0000-7000-8000-000000000302"
+            }
+          },
+          "version": 2
+        },
+        "mutation": {
+          "name": "setStatus",
+          "client_mutation_id": "0193c9e2-0000-7000-8000-000000000911"
+        }
+      }
+    },
+    {
+      "expect": {
+        "cursor": 102,
+        "state": {
+          "projects": [
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000201",
+              "key": "MDW",
+              "name": "Meadowboard",
+              "visibility": "workspace",
+              "archived_at": null,
+              "version": 1,
+              "created_at": "2026-12-02T10:00:00Z",
+              "updated_at": "2026-12-02T10:00:00Z"
+            }
+          ],
+          "statuses": [
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000301",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "name_key": "status.backlog",
+              "name": null,
+              "category": "backlog",
+              "position": 0,
+              "version": 1
+            },
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000302",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "name_key": "status.todo",
+              "name": null,
+              "category": "todo",
+              "position": 1,
+              "version": 1
+            },
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000303",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "name_key": "status.in_progress",
+              "name": null,
+              "category": "in_progress",
+              "position": 2,
+              "version": 1
+            },
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000304",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "name_key": "status.done",
+              "name": null,
+              "category": "done",
+              "position": 3,
+              "version": 1
+            },
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000305",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "name_key": "status.cancelled",
+              "name": null,
+              "category": "cancelled",
+              "position": 4,
+              "version": 1
+            }
+          ],
+          "labels": [
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000401",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "name": "bug",
+              "color": "red",
+              "version": 1
+            },
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000402",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "name": "ui",
+              "color": "blue",
+              "version": 1
+            }
+          ],
+          "cycles": [],
+          "items": [
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000501",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "number": 1,
+              "title": "Write the sync spec",
+              "body_md": "",
+              "status_id": "0193c9e2-0000-7000-8000-000000000302",
+              "priority": 0,
+              "assignee_actor_id": null,
+              "cycle_id": null,
+              "parent_item_id": null,
+              "label_ids": [],
+              "custom_fields": {},
+              "rank": "a1",
+              "confidential": false,
+              "embargo_until": null,
+              "version": 3,
+              "created_by_actor_id": "0193c9e2-0000-7000-8000-000000000101",
+              "created_at": "2026-12-02T10:00:00Z",
+              "updated_at": "2026-12-02T10:00:00Z"
+            },
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000502",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "number": 2,
+              "title": "Draw the logo",
+              "body_md": "",
+              "status_id": "0193c9e2-0000-7000-8000-000000000303",
+              "priority": 0,
+              "assignee_actor_id": null,
+              "cycle_id": null,
+              "parent_item_id": null,
+              "label_ids": [],
+              "custom_fields": {},
+              "rank": "a2",
+              "confidential": false,
+              "embargo_until": null,
+              "version": 1,
+              "created_by_actor_id": "0193c9e2-0000-7000-8000-000000000101",
+              "created_at": "2026-12-02T10:00:00Z",
+              "updated_at": "2026-12-02T10:00:00Z"
+            },
+            {
+              "id": "0193c9e2-0000-7000-8000-000000000504",
+              "project_id": "0193c9e2-0000-7000-8000-000000000201",
+              "number": 3,
+              "title": "Rate limits",
+              "body_md": "",
+              "status_id": "0193c9e2-0000-7000-8000-000000000302",
+              "priority": 0,
+              "assignee_actor_id": null,
+              "cycle_id": null,
+              "parent_item_id": null,
+              "label_ids": [],
+              "custom_fields": {},
+              "rank": "a3",
+              "confidential": false,
+              "embargo_until": null,
+              "version": 2,
+              "created_by_actor_id": "0193c9e2-0000-7000-8000-000000000101",
+              "created_at": "2026-12-02T10:00:00Z",
+              "updated_at": "2026-12-02T10:00:00Z"
+            }
+          ],
+          "item_links": [],
+          "comments": [],
+          "attachments": []
+        },
+        "pending": [],
+        "sent": [
+          "0193c9e2-0000-7000-8000-000000000910",
+          "0193c9e2-0000-7000-8000-000000000911",
+          "0193c9e2-0000-7000-8000-000000000910",
+          "0193c9e2-0000-7000-8000-000000000911"
+        ],
+        "outcomes": []
+      }
+    }
+  ]
+}

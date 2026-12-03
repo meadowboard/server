@@ -3,21 +3,38 @@ package main
 import (
 	"errors"
 	"fmt"
+	"log/slog"
+	"net/netip"
 	"strconv"
+	"strings"
+
+	"github.com/meadowboard/server/internal/api"
 )
 
 // config holds the server settings described in specs/operations.md.
 type config struct {
-	ListenAddr      string
-	ControlPlaneURL string
-	MigrateOnStart  bool
+	ListenAddr       string
+	ControlPlaneURL  string
+	MigrateOnStart   bool
+	BaseDomain       string
+	DefaultWorkspace string
+	RateLimits       api.RateLimits
+	ReplayDays       int
+	TrustedProxies   []netip.Prefix
+	LogLevel         slog.Level
+	MetricsAddr      string
 }
 
 func loadConfig(getenv func(string) string) (config, error) {
 	cfg := config{
-		ListenAddr:      getenv("MB_LISTEN_ADDR"),
-		ControlPlaneURL: getenv("MB_CONTROL_PLANE_URL"),
-		MigrateOnStart:  true,
+		ListenAddr:       getenv("MB_LISTEN_ADDR"),
+		ControlPlaneURL:  getenv("MB_CONTROL_PLANE_URL"),
+		MigrateOnStart:   true,
+		BaseDomain:       getenv("MB_BASE_DOMAIN"),
+		DefaultWorkspace: getenv("MB_DEFAULT_WORKSPACE"),
+		MetricsAddr:      getenv("MB_METRICS_ADDR"),
+		RateLimits:       api.RateLimits{Requests: 1200, Mutations: 300},
+		ReplayDays:       30,
 	}
 	if cfg.ListenAddr == "" {
 		cfg.ListenAddr = ":8080"
@@ -31,6 +48,53 @@ func loadConfig(getenv func(string) string) (config, error) {
 			return config{}, fmt.Errorf("MB_MIGRATE_ON_START: %q is not a boolean", v)
 		}
 		cfg.MigrateOnStart = b
+	}
+	for _, l := range []struct {
+		env string
+		to  *int
+	}{{"MB_RATE_LIMIT_REQUESTS", &cfg.RateLimits.Requests}, {"MB_RATE_LIMIT_MUTATIONS", &cfg.RateLimits.Mutations}} {
+		if v := getenv(l.env); v != "" {
+			n, err := strconv.Atoi(v)
+			if err != nil || n < 0 {
+				return config{}, fmt.Errorf("%s: %q is not a whole number of zero or more", l.env, v)
+			}
+			*l.to = n
+		}
+	}
+	if v := getenv("MB_SYNC_REPLAY_DAYS"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 {
+			return config{}, fmt.Errorf("MB_SYNC_REPLAY_DAYS: %q is not a whole number of at least 1", v)
+		}
+		cfg.ReplayDays = n
+	}
+	if v := getenv("MB_TRUSTED_PROXIES"); v != "" {
+		for _, f := range strings.Split(v, ",") {
+			f = strings.TrimSpace(f)
+			p, err := netip.ParsePrefix(f)
+			if err != nil {
+				a, aerr := netip.ParseAddr(f)
+				if aerr != nil {
+					return config{}, fmt.Errorf("MB_TRUSTED_PROXIES: %q is not an IP address or CIDR range", f)
+				}
+				p = netip.PrefixFrom(a.Unmap(), a.Unmap().BitLen())
+			}
+			cfg.TrustedProxies = append(cfg.TrustedProxies, p.Masked())
+		}
+	}
+	if v := getenv("MB_LOG_LEVEL"); v != "" {
+		switch strings.ToLower(v) {
+		case "debug":
+			cfg.LogLevel = slog.LevelDebug
+		case "info":
+			cfg.LogLevel = slog.LevelInfo
+		case "warn":
+			cfg.LogLevel = slog.LevelWarn
+		case "error":
+			cfg.LogLevel = slog.LevelError
+		default:
+			return config{}, fmt.Errorf("MB_LOG_LEVEL: %q is not debug, info, warn or error", v)
+		}
 	}
 	return cfg, nil
 }

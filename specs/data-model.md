@@ -24,7 +24,7 @@ The control-plane and workspace schemas are applied by forward-only migrations i
 | Table | Purpose | Key columns |
 |---|---|---|
 | `actors` | Everything that can act | id, kind (`human` \| `agent` \| `app`), account_id (humans), display_name, status (`active` \| `disabled`) |
-| `agents` | Agent details | actor_id, owner_actor_id (the human responsible), description, autonomy_level (`propose` \| `auto_low_risk` \| `auto`), model_hint |
+| `agents` | Agent details | actor_id, owner_actor_id (the human responsible), description, autonomy_level (`propose` \| `auto_low_risk` \| `auto`), model_hint, granted_scopes (text[], the most its tokens may carry) |
 | `apps` | Installed apps | actor_id, app_key (the manifest `id`, unique), manifest (JSONB, validated against specs/manifest), manifest_version, installed_by, granted_scopes (text[]) |
 | `oauth_clients` | Credentials agents and apps use to get tokens | id (the client_id), actor_id, secret_hash (the secret itself is never stored), revoked_at |
 | `tokens` | OAuth 2.1 tokens for agents and apps | id, actor_id, on_behalf_of_actor_id, client_id, token_hash (the token itself is never stored), scopes, expires_at, revoked_at |
@@ -35,8 +35,10 @@ The control-plane and workspace schemas are applied by forward-only migrations i
 |---|---|---|
 | `projects` | Containers of items | id, key (e.g. `MDW`; 2–10 upper-case letters or digits, starting with a letter), name, visibility (`workspace` \| `private` \| `public`), next_item_number (taken under the project row lock), archived_at |
 | `items` | Tasks, bugs, etc. | id, project_id, number (per-project sequence), title, body_md, status_id, priority (0–4, see Rules), assignee_actor_id, cycle_id, parent_item_id, rank (ordering within the project, see Rules), confidential (bool), embargo_until, created_by, version |
-| `statuses` | Workflow states, owned by one project | id, project_id, name_key, category (`backlog` \| `todo` \| `in_progress` \| `done` \| `cancelled`), position |
-| `labels`, `item_labels` | Labels | id, project_id, name, color_token |
+| `statuses` | Workflow states, owned by one project | id, project_id, name_key (default statuses, translated), name (custom name; exactly one of name_key and name is set), category (`backlog` \| `todo` \| `in_progress` \| `done` \| `cancelled`), position |
+| `labels`, `item_labels` | Labels | id, project_id, name (unique per project, case-insensitive), color_token (`gray` \| `red` \| `orange` \| `yellow` \| `green` \| `teal` \| `blue` \| `purple` \| `pink`) |
+| `project_members` | Who may see a `private` project, and which projects a guest may see (see specs/permissions.md) | project_id, actor_id, added_by |
+| `item_access` | Explicit access to a confidential or embargoed item (see specs/permissions.md) | item_id, actor_id, granted_by |
 | `item_links` | Relations | from_item_id, to_item_id, kind (`blocks` \| `relates` \| `duplicates`) |
 | `cycles` | Time boxes | id, project_id, name, starts_on, ends_on |
 | `comments` | Discussion | id, item_id, author_actor_id, on_behalf_of_actor_id, body_md, edited_at |
@@ -47,26 +49,27 @@ The control-plane and workspace schemas are applied by forward-only migrations i
 
 | Table | Purpose | Key columns |
 |---|---|---|
-| `proposals` | Changes awaiting review | id, item_id (nullable for new items), proposer_actor_id, on_behalf_of_actor_id, mutation_name, mutation_version, mutation_args (JSONB), evidence (JSONB: commits, PRs, test results, links), status (`open` \| `approved` \| `rejected` \| `superseded` \| `conflict`), reviewed_by, reviewed_at |
+| `proposals` | Changes awaiting review | id, project_id, item_id (nullable for new items), proposer_actor_id, on_behalf_of_actor_id, mutation_name, mutation_version, mutation_args (JSONB), base_item_version, evidence (JSONB: commits, PRs, test results, links), rationale_md, status (`open` \| `approved` \| `rejected` \| `superseded` \| `conflict`), reviewed_by, reviewed_at, review_note_md |
 | `agent_stats` | Approval rate per agent (materialised) | agent_actor_id, window, proposed, approved, rejected |
 
 ### Events and integration
 
 | Table | Purpose | Key columns |
 |---|---|---|
-| `events` | Append-only audit log and sync stream | seq (bigserial, the global cursor), id, type, actor_id, on_behalf_of_actor_id, subject_kind, subject_id, payload (JSONB, validated against specs/events), visibility_scope, occurred_at |
+| `events` | Append-only audit log and sync stream | seq (bigserial, the global cursor), id, type, actor_id, on_behalf_of_actor_id, subject_kind, subject_id, payload (JSONB, validated against the event schemas in specs/openapi/v1.yaml), visibility_scope, occurred_at |
 | `outbox` | Delivery queue | event_seq, target (`webhook:<app>` \| …), attempts, next_attempt_at, delivered_at |
 | `webhook_subscriptions` | App subscriptions | app_actor_id, event_types, url, secret_ref |
-| `sync_links` | Issue sync mapping | item_id, provider (`forgejo` \| `github`), remote_repo, remote_number, last_synced_snapshot (JSONB), last_synced_at |
 | `embeddings` | Duplicate detection | item_id, model_id, dims, vector (pgvector), created_at |
 | `model_providers` | BYO LLM config | id, role (`chat` \| `embeddings`), kind (`openai_compatible` \| `anthropic`), base_url, model, api_key_ref |
 
 ## Rules
 
 - `events.seq` is the only ordering clients and apps rely on. No consumer orders by timestamps.
+- Issue sync with forges (GitHub, Forgejo) is an app, not part of the server. It keeps its mapping between items and remote issues in its own storage, works only through the public API, and shows the remote issue on an item through its own app-namespaced custom fields. Changes made on the forge come back as proposals (`createProposal`). The server has no table or endpoint for it.
 - `items.body_md` and `comments.body_md` are CommonMark plus GFM tables and task lists. Raw HTML is stripped on write.
-- `confidential = true` or `embargo_until > now()` hides an item from every actor without explicit access. This is enforced in `store/` and covered by tests.
+- `confidential = true` or `embargo_until > now()` hides an item from every actor without explicit access, as defined in `specs/permissions.md`. This is enforced in `store/` and covered by tests.
 - Soft deletes are used only where the audit trail needs them. GDPR erasure is a hard delete with a tombstone event that holds no personal data.
-- Statuses belong to a project. A new project gets a copy of the default set, one status per category, which it can rename, reorder and extend. An item's status must belong to the item's project, so `moveItem` to another project maps the status to the target project's first status in the same category. Anything that works across projects (filters, reports, agents, apps, issue sync) relies on `category`, never on a status id or name.
+- Statuses belong to a project. A new project gets a copy of the default set, one status per category, named by the message keys `status.backlog`, `status.todo`, `status.in_progress`, `status.done` and `status.cancelled`, which it can rename, reorder and extend. Every project keeps at least one status in each category. Renaming a default status replaces its `name_key` with a custom `name`. An item's status must belong to the item's project, so `moveItem` to another project maps the status to the target project's first status in the same category. Anything that works across projects (filters, reports, agents, apps, issue sync) relies on `category`, never on a status id or name.
+- An item's reference is its project's key, a hyphen and its number, such as `MDW-12`. Commits, branches, pull requests and agents use it to name an item, and `GET /v1/item-refs/{ref}` resolves it, matching the key case-insensitively. A project's key cannot change, so a reference keeps naming the same item while it stays in its project. Moving an item to another project gives it a new number and a new reference, and its old reference stops resolving.
 - `priority` is a fixed scale, the same in every workspace: `0` none (the default), `1` urgent, `2` high, `3` medium, `4` low. It is not configurable. Clients show it through translated message keys. When sorting by priority, `0` sorts last. Workspaces that need other dimensions use labels or app-namespaced custom fields.
-- `items.rank` orders items within a project. It is a string compared byte by byte (a fractional index), so moving one item writes one row. Only the server computes ranks; clients may compute a provisional one for their optimistic effect, which the server's value replaces.
+- `items.rank` orders items within a project. It is a string compared byte by byte (a fractional index of base-62 digits `0-9A-Za-z`: a length-prefixed integer part such as `a0`, then an optional fraction that never ends in `0`; ties are ordered by `number`), so moving one item writes one row. Only the server computes ranks; clients may compute a provisional one for their optimistic effect, which the server's value replaces.

@@ -1,0 +1,131 @@
+package api
+
+import (
+	"bytes"
+	"log/slog"
+	"net/http"
+	"net/netip"
+	"runtime/debug"
+	"time"
+
+	"github.com/meadowboard/server/internal/domain"
+)
+
+// Options are the dependencies of the public API.
+type Options struct {
+	Messages  Messages
+	Routing   WorkspaceRouting
+	Directory WorkspaceDirectory
+	Pools     WorkspacePools
+	Log       *slog.Logger
+	Clock     domain.Clock
+	IDs       domain.IDGenerator
+	Limits    RateLimits
+	// TrustedProxies are the reverse proxies whose X-Forwarded-For header
+	// is believed when finding a client's address (MB_TRUSTED_PROXIES).
+	TrustedProxies []netip.Prefix
+	// ReplayWindow is how far back the sync feed replays events; zero
+	// means the default of 30 days.
+	ReplayWindow time.Duration
+	// Metrics, when set, records mutations and rate limiting.
+	Metrics *Metrics
+}
+
+// API is the public HTTP API: /v1 and the OAuth endpoints under /oauth.
+type API struct {
+	opts   Options
+	mux    *http.ServeMux
+	limits *rateLimiter
+
+	// observe, when set, sees every response the API writes. Tests use it
+	// to check responses against the OpenAPI document.
+	observe func(r *http.Request, status int, header http.Header, body []byte)
+}
+
+// New returns the API with no endpoints registered yet. Endpoints are
+// registered with Handle; every one runs inside a resolved workspace.
+func New(opts Options) *API {
+	a := &API{opts: opts, mux: http.NewServeMux(), limits: newRateLimiter(opts.Clock, opts.Limits)}
+	a.limits.metrics = opts.Metrics
+	a.mux.HandleFunc("/v1/", func(w http.ResponseWriter, r *http.Request) {
+		writeProblem(w, r, opts.Messages, http.StatusNotFound, "problem.not_found")
+	})
+	a.HandleAuthenticated("GET /v1/me", http.HandlerFunc(a.getMe))
+	a.Handle("POST /oauth/token", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if a.limits.allow(w, r, a.opts.Messages, "ip:"+a.clientIP(r), a.limits.requests) {
+			a.postToken(w, r)
+		}
+	}))
+	a.HandleAuthenticated("GET /v1/projects", http.HandlerFunc(a.listProjects))
+	a.HandleAuthenticated("GET /v1/projects/{projectId}", http.HandlerFunc(a.getProject))
+	a.HandleAuthenticated("GET /v1/projects/{projectId}/items", http.HandlerFunc(a.listItems))
+	a.HandleAuthenticated("GET /v1/items/{itemId}", http.HandlerFunc(a.getItem))
+	a.HandleAuthenticated("GET /v1/item-refs/{ref}", http.HandlerFunc(a.getItemByRef))
+	a.HandleAuthenticated("GET /v1/items/{itemId}/comments", http.HandlerFunc(a.listComments))
+	a.HandleAuthenticated("GET /v1/items/{itemId}/events", http.HandlerFunc(a.getItemTimeline))
+	a.HandleAuthenticated("GET /v1/proposals", http.HandlerFunc(a.listProposals))
+	a.HandleAuthenticated("GET /v1/proposals/{proposalId}", http.HandlerFunc(a.getProposal))
+	a.HandleAuthenticated("GET /v1/agents", http.HandlerFunc(a.listAgents))
+	a.HandleAuthenticated("GET /v1/agents/{agentId}", http.HandlerFunc(a.getAgent))
+	a.HandleAuthenticated("GET /v1/agents/{agentId}/stats", http.HandlerFunc(a.getAgentStats))
+	a.HandleAuthenticated("GET /v1/search/items", http.HandlerFunc(a.searchItems))
+	a.HandleAuthenticated("POST /v1/agents/{agentId}/client-secret", http.HandlerFunc(a.createAgentClientSecret))
+	a.HandleAuthenticated("GET /v1/sync/snapshot", http.HandlerFunc(a.syncSnapshot))
+	a.HandleAuthenticated("GET /v1/sync/events", http.HandlerFunc(a.syncEvents))
+	a.HandleAuthenticated("POST /v1/mutations", http.HandlerFunc(a.submitMutation))
+	return a
+}
+
+// Handle registers an endpoint. pattern uses net/http patterns and must
+// start with a method and /v1/, for example "GET /v1/me".
+func (a *API) Handle(pattern string, h http.Handler) {
+	a.mux.Handle(pattern, h)
+}
+
+// ServeHTTP serves the API.
+func (a *API) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	h := withWorkspace(a.mux, a.opts.Routing, a.opts.Directory, a.opts.Pools, a.opts.Messages, a.opts.Log)
+	if a.observe != nil && r.Header.Get("Upgrade") == "" {
+		c := &capture{ResponseWriter: w, status: http.StatusOK}
+		recoverAsProblem(h, a.opts.Messages, a.opts.Log).ServeHTTP(c, r)
+		a.observe(r, c.status, w.Header(), c.body.Bytes())
+		return
+	}
+	recoverAsProblem(h, a.opts.Messages, a.opts.Log).ServeHTTP(w, r)
+}
+
+// capture records a response while writing it.
+type capture struct {
+	http.ResponseWriter
+	status      int
+	wroteHeader bool
+	body        bytes.Buffer
+}
+
+func (c *capture) WriteHeader(status int) {
+	if !c.wroteHeader {
+		c.status, c.wroteHeader = status, true
+	}
+	c.ResponseWriter.WriteHeader(status)
+}
+
+func (c *capture) Write(b []byte) (int, error) {
+	c.wroteHeader = true
+	c.body.Write(b)
+	return c.ResponseWriter.Write(b)
+}
+
+func recoverAsProblem(next http.Handler, msgs Messages, log *slog.Logger) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer func() {
+			if v := recover(); v != nil {
+				if v == http.ErrAbortHandler { //nolint:errorlint // sentinel compared as net/http does
+					panic(v)
+				}
+				log.ErrorContext(r.Context(), "panic serving request", "panic", v, "stack", string(debug.Stack()))
+				writeProblem(w, r, msgs, http.StatusInternalServerError, "problem.internal")
+			}
+		}()
+		next.ServeHTTP(w, r)
+	})
+}

@@ -34,10 +34,11 @@ func TestServe_MigratesServesAndShutsDown(t *testing.T) {
 		t.Fatalf("new request: %v", err)
 	}
 	var status int
+	var requestID string
 	for range 100 {
 		resp, err := http.DefaultClient.Do(req)
 		if err == nil {
-			status = resp.StatusCode
+			status, requestID = resp.StatusCode, resp.Header.Get("Meadowboard-Request-Id")
 			_ = resp.Body.Close()
 			break
 		}
@@ -45,6 +46,9 @@ func TestServe_MigratesServesAndShutsDown(t *testing.T) {
 	}
 	if status != http.StatusOK {
 		t.Fatalf("GET /readyz status = %d, want 200", status)
+	}
+	if len(requestID) != 36 {
+		t.Fatalf("GET /readyz request id = %q, want a UUID", requestID)
 	}
 
 	// The control plane was migrated: its workspaces table can be read.

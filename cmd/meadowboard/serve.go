@@ -10,8 +10,11 @@ import (
 	"time"
 
 	"github.com/meadowboard/server/internal/api"
+	"github.com/meadowboard/server/internal/metrics"
 	"github.com/meadowboard/server/internal/store"
+	"github.com/meadowboard/server/internal/system"
 	"github.com/meadowboard/server/internal/tenancy"
+	"github.com/meadowboard/server/locales"
 )
 
 const shutdownTimeout = 20 * time.Second
@@ -31,11 +34,43 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 		}
 	}
 
+	catalog, err := locales.Load()
+	if err != nil {
+		return err
+	}
+	pools := &tenancy.Pools{ResolveDSN: tenancy.EnvDSNResolver{Getenv: getenv}.Resolve}
+	defer pools.Close()
+
 	mux := http.NewServeMux()
 	api.HealthHandlers(mux, controlPlane)
+	reg := metrics.NewRegistry()
+	reg.RegisterRuntime()
+	apiMetrics := api.NewMetrics(reg, version)
+	publicAPI := api.New(api.Options{
+		Messages:       catalog,
+		Routing:        api.WorkspaceRouting{BaseDomain: cfg.BaseDomain, DefaultSlug: cfg.DefaultWorkspace},
+		Directory:      controlPlane,
+		Pools:          pools,
+		Log:            log,
+		Clock:          system.Clock{},
+		IDs:            system.UUIDv7{},
+		Limits:         cfg.RateLimits,
+		TrustedProxies: cfg.TrustedProxies,
+		ReplayWindow:   time.Duration(cfg.ReplayDays) * 24 * time.Hour,
+		Metrics:        apiMetrics,
+	})
+	mux.Handle("/v1/", publicAPI)
+	mux.Handle("/oauth/", publicAPI)
 
+	route := func(r *http.Request) string {
+		_, pattern := mux.Handler(r)
+		if pattern == "/v1/" || pattern == "/oauth/" {
+			return publicAPI.Route(r)
+		}
+		return api.RoutePattern(pattern)
+	}
 	srv := &http.Server{
-		Handler:           mux,
+		Handler:           api.Observe(mux, system.UUIDv7{}, system.Clock{}, log, apiMetrics, route),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,
@@ -46,6 +81,15 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 	errc := make(chan error, 1)
 	go func() { errc <- srv.Serve(ln) }()
 	log.Info("serving", "addr", ln.Addr().String())
+
+	if cfg.MetricsAddr != "" {
+		metricsSrv, err := serveMetrics(ctx, cfg.MetricsAddr, reg, log)
+		if err != nil {
+			_ = srv.Close()
+			return err
+		}
+		defer func() { _ = metricsSrv.Close() }()
+	}
 
 	select {
 	case err := <-errc:
@@ -96,4 +140,28 @@ func migrate(ctx context.Context, controlPlane *store.DB, getenv func(string) st
 		return fmt.Errorf("migrate: %w", err)
 	}
 	return nil
+}
+
+// serveMetrics serves GET /metrics on its own listener at addr, never on
+// the public one (specs/operations.md, Metrics).
+func serveMetrics(ctx context.Context, addr string, reg *metrics.Registry, log *slog.Logger) (*http.Server, error) {
+	ln, err := new(net.ListenConfig).Listen(ctx, "tcp", addr)
+	if err != nil {
+		return nil, fmt.Errorf("metrics listener: %w", err)
+	}
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /metrics", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", metrics.ContentType)
+		if err := reg.WriteText(w); err != nil {
+			log.Warn("write metrics", "err", err)
+		}
+	})
+	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second, ErrorLog: slog.NewLogLogger(log.Handler(), slog.LevelWarn)}
+	go func() {
+		if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Error("metrics server", "err", err)
+		}
+	}()
+	log.Info("serving metrics", "addr", ln.Addr().String())
+	return srv, nil
 }

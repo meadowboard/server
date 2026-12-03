@@ -1,0 +1,152 @@
+package store
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+)
+
+// eventVisible returns a predicate that is true when the viewer may
+// receive event e now (specs/events.md: visibility is decided at delivery
+// time). The rules, by subject kind:
+//
+//   - Events with a visibility scope go to owners and admins only, or for
+//     agent_owner also to the owner of the agent they are about.
+//   - project, status, label and cycle events need the project to be
+//     visible.
+//   - item events need the item to be visible; item.access_* events also
+//     need explicit access, and link events need the other item to be
+//     visible too. Once an item is deleted, only its item.deleted
+//     tombstone is delivered, to viewers of its project, and for an item
+//     that was last confidential only to owners and admins.
+//   - comment and attachment events need their item to be visible, found
+//     through the comment.created or attachment.added event so that events
+//     about deleted comments and attachments are filtered the same way.
+//   - proposal events need the proposal to be visible.
+//   - actor events go to every member who isn't a guest.
+//   - Anything else goes to owners and admins only.
+//
+// Each kind also needs the scopes that reading that kind needs.
+func (q *visibility) eventVisible(e string) string {
+	admin := "false"
+	if q.admin() {
+		admin = "true"
+	}
+	has := func(scopes ...string) bool {
+		if q.v.AllScopes {
+			return true
+		}
+		for _, s := range scopes {
+			if slices.Contains(q.v.Scopes, s) {
+				return true
+			}
+		}
+		return false
+	}
+	gate := func(ok bool, predicate func() string) string {
+		if !ok {
+			return "false"
+		}
+		return predicate()
+	}
+	projectOf := func(id string) string {
+		return `EXISTS (SELECT 1 FROM projects p WHERE p.id = ` + id + ` AND ` + q.project("p") + `)`
+	}
+	itemVisible := func(id string) string {
+		return `EXISTS (SELECT 1 FROM items i JOIN projects p ON p.id = i.project_id WHERE i.id = ` + id + ` AND ` + q.item("i", "p") + `)`
+	}
+	projectEvents := gate(has("projects:read", "items:read"), func() string { return projectOf(e + ".subject_project_id") })
+	itemEvents := gate(has("items:read"), func() string {
+		return `(EXISTS (SELECT 1 FROM items i JOIN projects p ON p.id = i.project_id WHERE i.id = ` + e + `.subject_id AND ` + q.item("i", "p") + `
+				AND (` + e + `.type NOT IN ('item.access_granted', 'item.access_revoked') OR ` + q.explicit("i") + `)
+				AND (` + e + `.type NOT IN ('item.link_added', 'item.link_removed') OR ` + itemVisible("("+e+".payload->>'to_item_id')::uuid") + `))
+			OR (` + e + `.type = 'item.deleted' AND NOT EXISTS (SELECT 1 FROM items i WHERE i.id = ` + e + `.subject_id)
+				AND ` + projectOf(e+".subject_project_id") + `
+				AND (` + admin + ` OR NOT coalesce((SELECT coalesce((x.payload->'changes'->'confidential'->>'to')::boolean, (x.payload->'item'->>'confidential')::boolean)
+					FROM events x WHERE x.subject_kind = 'item' AND x.subject_id = ` + e + `.subject_id
+						AND (x.type = 'item.created' OR (x.type = 'item.confidentiality_changed' AND x.payload->'changes'->'confidential' IS NOT NULL))
+					ORDER BY x.seq DESC LIMIT 1), true))))`
+	})
+	childEvents := func(kind, created, key string, scopes ...string) string {
+		return gate(has("items:read") && (len(scopes) == 0 || has(scopes...)), func() string {
+			return `(` + e + `.subject_kind = '` + kind + `' AND EXISTS (SELECT 1 FROM events c WHERE c.subject_kind = '` + kind + `' AND c.subject_id = ` + e + `.subject_id
+				AND c.type = '` + created + `' AND ` + itemVisible("(c.payload->'"+key+"'->>'item_id')::uuid") + `))`
+		})
+	}
+	proposalEvents := gate(has("items:read"), func() string {
+		return `EXISTS (SELECT 1 FROM proposals pr WHERE pr.id = ` + e + `.subject_id AND ` + q.proposal("pr") + `)`
+	})
+	actorEvents := "false"
+	if q.v.Role != "guest" && has("members:read") {
+		actorEvents = "true"
+	}
+	agentOwner := admin
+	if !q.admin() {
+		agentOwner = `EXISTS (SELECT 1 FROM agents g WHERE g.actor_id = ` + e + `.subject_id AND g.owner_actor_id IN ` + q.actors() + `)`
+	}
+	return `(CASE
+		WHEN ` + e + `.visibility_scope = '` + VisibilityAdmins + `' THEN ` + admin + `
+		WHEN ` + e + `.visibility_scope = '` + VisibilityAgentOwner + `' THEN ` + agentOwner + `
+		WHEN ` + e + `.visibility_scope IS NOT NULL THEN false
+		WHEN ` + e + `.subject_kind = 'project' THEN ` + gate(has("projects:read", "items:read"), func() string { return projectOf(e + ".subject_id") }) + `
+		WHEN ` + e + `.subject_kind IN ('status', 'label', 'cycle') THEN ` + projectEvents + `
+		WHEN ` + e + `.subject_kind = 'item' THEN ` + itemEvents + `
+		WHEN ` + e + `.subject_kind = 'comment' THEN ` + childEvents("comment", "comment.created", "comment", "comments:read") + `
+		WHEN ` + e + `.subject_kind = 'attachment' THEN ` + childEvents("attachment", "attachment.added", "attachment") + `
+		WHEN ` + e + `.subject_kind = 'proposal' THEN ` + proposalEvents + `
+		WHEN ` + e + `.subject_kind = 'actor' THEN ` + actorEvents + `
+		ELSE ` + admin + `
+	END)`
+}
+
+// VisibleEventsAfter returns up to limit events with seq greater than
+// after that the viewer may receive now, in seq order, and the seq to
+// continue from: the last returned event's, or the head of the log when
+// there are no more visible events, so a caller skips past events it may
+// not see.
+func (db *DB) VisibleEventsAfter(ctx context.Context, v Viewer, after int64, limit int) ([]Event, int64, error) {
+	tx, err := db.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	if err != nil {
+		return nil, 0, fmt.Errorf("store: read events: %w", err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+
+	var head int64
+	if err := tx.QueryRow(ctx, `SELECT coalesce(max(seq), 0) FROM events`).Scan(&head); err != nil {
+		return nil, 0, fmt.Errorf("store: read event head: %w", err)
+	}
+	q := newVisibility(v, after, head)
+	rows, err := tx.Query(ctx, `SELECT `+eventColumns+` FROM events e
+		WHERE e.seq > $1 AND e.seq <= $2 AND `+q.eventVisible("e")+`
+		ORDER BY e.seq LIMIT `+q.arg(limit), q.args...)
+	if err != nil {
+		return nil, 0, fmt.Errorf("store: read visible events: %w", err)
+	}
+	events, err := pgx.CollectRows(rows, scanEvent)
+	if err != nil {
+		return nil, 0, fmt.Errorf("store: read visible events: %w", err)
+	}
+	next := max(head, after)
+	if len(events) == limit {
+		next = events[len(events)-1].Seq
+	}
+	return events, next, nil
+}
+
+// CursorOlderThan reports whether resuming the feed after the cursor would
+// replay events from before cutoff (specs/events.md, Retention). The
+// cursor's age is that of its event: the last event at or before it, or,
+// for a cursor before every event, the first event after it.
+func (db *DB) CursorOlderThan(ctx context.Context, after int64, cutoff time.Time) (bool, error) {
+	var old bool
+	err := db.pool.QueryRow(ctx, `SELECT coalesce(coalesce(
+			(SELECT occurred_at FROM events WHERE seq <= $1 ORDER BY seq DESC LIMIT 1),
+			(SELECT occurred_at FROM events WHERE seq > $1 ORDER BY seq LIMIT 1)) < $2, false)`, after, cutoff).Scan(&old)
+	if err != nil {
+		return false, fmt.Errorf("store: cursor age: %w", err)
+	}
+	return old, nil
+}

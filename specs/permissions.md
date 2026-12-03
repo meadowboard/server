@@ -1,0 +1,60 @@
+# Permissions
+
+Status: draft for maintainer review.
+
+The server decides what every request may see and do. The same rules filter API reads, the sync stream, webhooks and the MCP server. An entity the caller may not see is reported exactly like one that does not exist.
+
+## The caller
+
+Every request resolves to a **viewer**:
+
+| Field | Humans (session) | Agents (token) | Apps (token) |
+|---|---|---|---|
+| actor | the human | the agent | the app |
+| principal | the human | the human the token acts for (the agent's owner) | the human the token acts for, or the app itself |
+| role | the human's workspace role | the principal's workspace role; `member` when the agent acts for itself | the principal's role; `member` when the app acts for itself |
+| scopes | all scopes | the token's scopes | the token's scopes |
+
+Workspace roles (`owner`, `admin`, `member`, `guest`) live in the control plane's `workspace_members`, because they belong to the account's membership of the workspace. The API resolves the role once per request and passes the viewer to `store/`. A human without a `workspace_members` row, or whose actor is disabled, can't use the workspace. If the principal is disabled, a token acting for that principal is rejected too.
+
+A token never gives an agent or an app more than its principal could do. Scopes narrow it further.
+
+## Projects
+
+A viewer can see a project when one of these is true:
+
+- The role is `owner` or `admin`.
+- The project is `public`.
+- The project is `workspace` and the role is `member`.
+- The principal or the actor is in `project_members` for the project.
+
+So guests see only `public` projects and projects they were added to. A `private` project is visible only to its members, owners and admins. The creator of a `private` project is its first member.
+
+## Items
+
+A viewer can see an item when it can see the item's project and the item is not **restricted**, or the viewer has **explicit access** to it.
+
+An item is restricted while `confidential` is true or `embargo_until` is in the future (by the server clock at the time of the request).
+
+Explicit access to a restricted item needs both of these:
+
+1. The `confidential:read` scope. Sessions have it implicitly. A token has it only when it was explicitly granted.
+2. One of these:
+   - The role is `owner` or `admin`.
+   - The principal or the actor created the item.
+   - The principal or the actor is the item's assignee.
+   - The principal or the actor is in `item_access` for the item.
+
+Comments, attachments, links, custom field values, proposals and events about an item are visible exactly when the item is. A link is visible only when both of its items are.
+
+## Writes
+
+Mutations first check scopes (`permission.scope_missing`), then visibility (`<kind>.not_found`), then the rules on their own page (`permission.denied`). Guests can't write except to comment on items they can see, where the mutation allows it. Making an item restricted, or granting access to it, is limited to owners, admins and the viewers who already have explicit access.
+
+## Losing access
+
+When a viewer loses access to something it could see, the sync stream sends that viewer `access.revoked` for the subject. This happens when a role changes, a member is removed, an item becomes restricted, or an embargo starts. The client then purges the subject. Webhooks for apps follow the same rule.
+
+## Enforcement
+
+Visibility is applied in SQL inside `internal/store`, through named methods that take the viewer. No code outside `store/` filters results after the fact. Every rule above has a test proving that a viewer without access gets nothing, both from reads and from the event stream.

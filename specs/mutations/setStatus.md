@@ -13,9 +13,9 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 
 ## Permissions
 
-Scopes: `items:write`. The actor must also be allowed to see every item the args name; an item it may not see is reported as not found.
+Scopes: `items:write`. The actor must also be allowed to see every entity the args name; one it may not see is reported as not found.
 
-Actors with `items:propose` only, and agents or apps below the autonomy level for this mutation, get a proposal (`proposed`) instead.
+Risk: **high**. Agents and apps apply it directly at autonomy level `auto`; below that, and for any actor with `items:propose` but not the write scope, the server creates a proposal and the result is `proposed`. See [Autonomy](README.md#autonomy).
 
 ## Validation
 
@@ -38,4 +38,4 @@ Conflicts if `status_id` changed after `base.item_version`.
 
 ## Optimistic client effect
 
-Set `status_id` and increment `version`.
+Set `status_id`.

@@ -1,0 +1,42 @@
+# createProject (version 1)
+
+Create a project with the default statuses.
+
+Status: draft for maintainer review. Shared rules are in [`README.md`](README.md). The args schema is `CreateProjectArgs` in `specs/openapi/v1.yaml`.
+
+## Args
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `project_id` | string (uuid) | yes | Id of the new project, a client-generated UUIDv7. |
+| `key` | string | yes | Short project key used in item references such as `MDW-12`: 2–10 upper-case letters or digits, starting with a letter. Unique in the workspace. |
+| `name` | string | yes | (1–200 characters) |
+| `visibility` | `workspace` \| `private` \| `public` | no | `workspace`: every member. `private`: members added to the project. `public`: also readable without signing in. (default `workspace`) |
+
+## Permissions
+
+Scopes: `projects:write`. The actor must also be allowed to see every entity the args name; one it may not see is reported as not found. Guests cannot use it. On a `private` project the actor must be a member of the project, unless its role is `owner` or `admin` (they can see every project).
+
+This mutation cannot be proposed. Agents and apps need autonomy level `auto` to use it; below that they are rejected with `permission.denied`.
+
+## Validation
+
+Besides the [common reasons](README.md#rejections), the server rejects with:
+
+| `reason_key` | When |
+|---|---|
+| `project.key_taken` | Another project, including an archived one, already uses the key. |
+
+## Effects
+
+Events: `project.created`.
+
+The project gets a copy of the default statuses, one per category, with server-generated ids. They are part of the `project.created` payload. A `private` project starts with the creator as its only member.
+
+## Concurrency
+
+Creates a new entity, so there is nothing to conflict with. Replays are caught by `client_mutation_id`.
+
+## Optimistic client effect
+
+Insert the project. The default statuses arrive with `project.created`; until then the project has none locally and items cannot be created in it offline.

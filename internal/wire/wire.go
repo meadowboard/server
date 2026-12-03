@@ -1,0 +1,294 @@
+// Package wire holds the JSON shapes of the public contract
+// (components.schemas in specs/openapi/v1.yaml) that the API responses and
+// event payloads share. Field names and nullability follow the spec.
+package wire
+
+import (
+	"encoding/json"
+	"time"
+
+	"github.com/meadowboard/server/internal/store"
+)
+
+// Project is the Project schema.
+type Project struct {
+	ID         string     `json:"id"`
+	Key        string     `json:"key"`
+	Name       string     `json:"name"`
+	Visibility string     `json:"visibility"`
+	ArchivedAt *time.Time `json:"archived_at"`
+	Version    int64      `json:"version"`
+	CreatedAt  time.Time  `json:"created_at"`
+	UpdatedAt  time.Time  `json:"updated_at"`
+}
+
+// FromProject converts a store project.
+func FromProject(p store.Project) Project {
+	return Project{ID: p.ID, Key: p.Key, Name: p.Name, Visibility: p.Visibility, ArchivedAt: p.ArchivedAt, Version: p.Version, CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt}
+}
+
+// Status is the Status schema.
+type Status struct {
+	ID        string  `json:"id"`
+	ProjectID string  `json:"project_id"`
+	NameKey   *string `json:"name_key"`
+	Name      *string `json:"name"`
+	Category  string  `json:"category"`
+	Position  int     `json:"position"`
+	Version   int64   `json:"version"`
+}
+
+// FromStatus converts a store status.
+func FromStatus(s store.Status) Status {
+	return Status{ID: s.ID, ProjectID: s.ProjectID, NameKey: s.NameKey, Name: s.Name, Category: s.Category, Position: s.Position, Version: s.Version}
+}
+
+// Label is the Label schema.
+type Label struct {
+	ID        string `json:"id"`
+	ProjectID string `json:"project_id"`
+	Name      string `json:"name"`
+	Color     string `json:"color"`
+	Version   int64  `json:"version"`
+}
+
+// FromLabel converts a store label.
+func FromLabel(l store.Label) Label {
+	return Label{ID: l.ID, ProjectID: l.ProjectID, Name: l.Name, Color: l.ColorToken, Version: l.Version}
+}
+
+// Cycle is the Cycle schema.
+type Cycle struct {
+	ID        string `json:"id"`
+	ProjectID string `json:"project_id"`
+	Name      string `json:"name"`
+	StartsOn  string `json:"starts_on"`
+	EndsOn    string `json:"ends_on"`
+	Version   int64  `json:"version"`
+}
+
+// FromCycle converts a store cycle.
+func FromCycle(c store.Cycle) Cycle {
+	return Cycle{ID: c.ID, ProjectID: c.ProjectID, Name: c.Name, StartsOn: c.StartsOn.Format(time.DateOnly), EndsOn: c.EndsOn.Format(time.DateOnly), Version: c.Version}
+}
+
+// Item is the Item schema. Optional references are null, not omitted.
+type Item struct {
+	ID               string                    `json:"id"`
+	ProjectID        string                    `json:"project_id"`
+	Number           int                       `json:"number"`
+	Title            string                    `json:"title"`
+	BodyMD           string                    `json:"body_md"`
+	StatusID         string                    `json:"status_id"`
+	Priority         int                       `json:"priority"`
+	AssigneeActorID  *string                   `json:"assignee_actor_id"`
+	CycleID          *string                   `json:"cycle_id"`
+	ParentItemID     *string                   `json:"parent_item_id"`
+	LabelIDs         []string                  `json:"label_ids"`
+	CustomFields     map[string]map[string]any `json:"custom_fields"`
+	Rank             string                    `json:"rank"`
+	Confidential     bool                      `json:"confidential"`
+	EmbargoUntil     *time.Time                `json:"embargo_until"`
+	Version          int64                     `json:"version"`
+	CreatedByActorID string                    `json:"created_by_actor_id"`
+	CreatedAt        time.Time                 `json:"created_at"`
+	UpdatedAt        time.Time                 `json:"updated_at"`
+}
+
+// Nullable returns nil for an empty string.
+func Nullable(s string) *string {
+	if s == "" {
+		return nil
+	}
+	return &s
+}
+
+// FromItem converts a store item.
+func FromItem(it store.Item) Item {
+	labels := it.LabelIDs
+	if labels == nil {
+		labels = []string{}
+	}
+	custom := it.CustomFields
+	if custom == nil {
+		custom = map[string]map[string]any{}
+	}
+	return Item{
+		ID: it.ID, ProjectID: it.ProjectID, Number: it.Number, Title: it.Title, BodyMD: it.BodyMD, StatusID: it.StatusID,
+		Priority: it.Priority, AssigneeActorID: Nullable(it.AssigneeActorID), CycleID: Nullable(it.CycleID),
+		ParentItemID: Nullable(it.ParentItemID), LabelIDs: labels, CustomFields: custom, Rank: it.Rank, Confidential: it.Confidential,
+		EmbargoUntil: it.EmbargoUntil, Version: it.Version, CreatedByActorID: it.CreatedBy, CreatedAt: it.CreatedAt, UpdatedAt: it.UpdatedAt,
+	}
+}
+
+// ItemLink is the ItemLink schema.
+type ItemLink struct {
+	FromItemID string `json:"from_item_id"`
+	ToItemID   string `json:"to_item_id"`
+	Kind       string `json:"kind"`
+}
+
+// Attachment is the Attachment schema.
+type Attachment struct {
+	ID               string    `json:"id"`
+	ItemID           string    `json:"item_id"`
+	URL              string    `json:"url"`
+	Name             string    `json:"name"`
+	MIMEType         *string   `json:"mime_type"`
+	PreviewURL       *string   `json:"preview_url"`
+	SourceAppActorID *string   `json:"source_app_actor_id"`
+	CreatedByActorID string    `json:"created_by_actor_id"`
+	CreatedAt        time.Time `json:"created_at"`
+}
+
+// FromAttachment converts a store attachment.
+func FromAttachment(a store.Attachment) Attachment {
+	return Attachment{ID: a.ID, ItemID: a.ItemID, URL: a.URL, Name: a.Name, MIMEType: a.MIMEType, PreviewURL: a.PreviewURL,
+		SourceAppActorID: a.SourceAppActorID, CreatedByActorID: a.CreatedBy, CreatedAt: a.CreatedAt}
+}
+
+// ProposedMutation is the ProposedMutation schema.
+type ProposedMutation struct {
+	Name    string          `json:"name"`
+	Version int             `json:"version"`
+	Args    json.RawMessage `json:"args"`
+	Base    *MutationBase   `json:"base,omitempty"`
+}
+
+// MutationBase is the MutationBase schema.
+type MutationBase struct {
+	ItemVersion *int64 `json:"item_version,omitempty"`
+}
+
+// Proposal is the Proposal schema.
+type Proposal struct {
+	ID                string           `json:"id"`
+	ItemID            *string          `json:"item_id"`
+	ProposerActorID   string           `json:"proposer_actor_id"`
+	OnBehalfOfActorID *string          `json:"on_behalf_of_actor_id"`
+	Mutation          ProposedMutation `json:"mutation"`
+	RationaleMD       *string          `json:"rationale_md"`
+	Evidence          json.RawMessage  `json:"evidence,omitempty"`
+	Status            string           `json:"status"`
+	ReviewedByActorID *string          `json:"reviewed_by_actor_id"`
+	ReviewedAt        *time.Time       `json:"reviewed_at"`
+	CreatedAt         time.Time        `json:"created_at"`
+}
+
+// FromProposal converts a store proposal. on_behalf_of_actor_id is null
+// when the proposer acted for itself.
+func FromProposal(p store.Proposal) Proposal {
+	w := Proposal{
+		ID: p.ID, ProposerActorID: p.ProposerID, RationaleMD: p.RationaleMD, Evidence: p.Evidence,
+		Status: p.Status, ReviewedAt: p.ReviewedAt, CreatedAt: p.CreatedAt,
+		Mutation: ProposedMutation{Name: p.MutationName, Version: p.MutationVersion, Args: p.MutationArgs},
+	}
+	if p.ItemID != "" {
+		w.ItemID = &p.ItemID
+	}
+	if p.OnBehalfOfID != "" && p.OnBehalfOfID != p.ProposerID {
+		w.OnBehalfOfActorID = &p.OnBehalfOfID
+	}
+	if p.ReviewedBy != "" {
+		w.ReviewedByActorID = &p.ReviewedBy
+	}
+	if p.BaseItemVersion != nil {
+		w.Mutation.Base = &MutationBase{ItemVersion: p.BaseItemVersion}
+	}
+	return w
+}
+
+// Comment is the Comment schema. on_behalf_of_actor_id is null when the
+// author acted for itself.
+type Comment struct {
+	ID                string     `json:"id"`
+	ItemID            string     `json:"item_id"`
+	AuthorActorID     string     `json:"author_actor_id"`
+	OnBehalfOfActorID *string    `json:"on_behalf_of_actor_id"`
+	BodyMD            string     `json:"body_md"`
+	CreatedAt         time.Time  `json:"created_at"`
+	EditedAt          *time.Time `json:"edited_at"`
+}
+
+// FromComment converts a store comment.
+func FromComment(c store.Comment) Comment {
+	w := Comment{ID: c.ID, ItemID: c.ItemID, AuthorActorID: c.AuthorID, BodyMD: c.BodyMD, CreatedAt: c.CreatedAt, EditedAt: c.EditedAt}
+	if c.OnBehalfOfID != c.AuthorID {
+		w.OnBehalfOfActorID = &c.OnBehalfOfID
+	}
+	return w
+}
+
+// Actor is the Actor schema.
+type Actor struct {
+	ID          string `json:"id"`
+	Kind        string `json:"kind"`
+	DisplayName string `json:"display_name"`
+}
+
+// AgentDetails is the AgentDetails schema.
+type AgentDetails struct {
+	OwnerActorID  string   `json:"owner_actor_id"`
+	Description   *string  `json:"description"`
+	AutonomyLevel string   `json:"autonomy_level"`
+	GrantedScopes []string `json:"granted_scopes"`
+	ModelHint     *string  `json:"model_hint"`
+}
+
+// FromAgent converts a store agent record.
+func FromAgent(a store.AgentRecord) (Actor, AgentDetails) {
+	scopes := a.GrantedScopes
+	if scopes == nil {
+		scopes = []string{}
+	}
+	return Actor{ID: a.ActorID, Kind: "agent", DisplayName: a.DisplayName},
+		AgentDetails{OwnerActorID: a.OwnerActorID, Description: Nullable(a.Description), AutonomyLevel: a.AutonomyLevel, GrantedScopes: scopes, ModelHint: a.ModelHint}
+}
+
+// ActorRef is the ActorRef schema.
+type ActorRef struct {
+	ID   string `json:"id"`
+	Kind string `json:"kind"`
+}
+
+// EventSubject is the EventSubject schema.
+type EventSubject struct {
+	Kind      string `json:"kind"`
+	ID        string `json:"id"`
+	ProjectID string `json:"project_id,omitempty"`
+	ItemID    string `json:"item_id,omitempty"`
+}
+
+// EventMutation names the client mutation that caused an event.
+type EventMutation struct {
+	Name             string `json:"name"`
+	ClientMutationID string `json:"client_mutation_id"`
+}
+
+// Event is the Event schema.
+type Event struct {
+	Seq           int64           `json:"seq"`
+	ID            string          `json:"id"`
+	Type          string          `json:"type"`
+	SchemaVersion int             `json:"schema_version"`
+	WorkspaceID   string          `json:"workspace_id"`
+	OccurredAt    time.Time       `json:"occurred_at"`
+	Actor         ActorRef        `json:"actor"`
+	OnBehalfOf    *ActorRef       `json:"on_behalf_of,omitempty"`
+	Subject       EventSubject    `json:"subject"`
+	Mutation      *EventMutation  `json:"mutation,omitempty"`
+	Payload       json.RawMessage `json:"payload"`
+}
+
+// FromEvent converts a stored event of a workspace.
+func FromEvent(workspaceID string, e store.Event) Event {
+	out := Event{Seq: e.Seq, ID: e.ID, Type: e.Type, SchemaVersion: e.SchemaVersion, WorkspaceID: workspaceID, OccurredAt: e.OccurredAt,
+		Actor: ActorRef{ID: e.ActorID, Kind: e.ActorKind}, Subject: EventSubject{Kind: e.Subject.Kind, ID: e.Subject.ID, ProjectID: e.Subject.ProjectID, ItemID: e.SubjectItemID}, Payload: e.Payload}
+	if e.OnBehalfOfID != "" && e.OnBehalfOfID != e.ActorID {
+		out.OnBehalfOf = &ActorRef{ID: e.OnBehalfOfID, Kind: e.OnBehalfKind}
+	}
+	if e.Mutation != nil {
+		out.Mutation = &EventMutation{Name: e.Mutation.Name, ClientMutationID: e.Mutation.ClientMutationID}
+	}
+	return out
+}

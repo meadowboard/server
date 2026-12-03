@@ -10,6 +10,8 @@ info:
     agents and apps alike. There are no private endpoints.
     Every write is a named mutation (see specs/mutations-and-sync.md) and
     every change produces audited events (see specs/events.md).
+    Request, pagination, rate limit and deprecation rules are in
+    specs/api-conventions.md.
 servers:
   - url: https://{workspace}.meadowboard.com/v1
     variables:
@@ -20,27 +22,113 @@ security:
 
 paths:
   /projects:
-    get: { operationId: listProjects, summary: 'List projects', tags: [projects], responses: { '200': { $ref: '#/components/responses/ProjectList' } } }
+    get:
+      operationId: listProjects
+      x-meadowboard-mcp-tool: list_projects
+      summary: List the projects the caller can see
+      tags: [projects]
+      parameters:
+        - { name: archived, in: query, description: 'Include archived projects', schema: { type: boolean, default: false } }
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limit'
+      responses: { '200': { $ref: '#/components/responses/ProjectList' }, '400': { $ref: '#/components/responses/Problem' } }
   /projects/{projectId}:
-    get: { operationId: getProject, summary: 'Get a project', tags: [projects], parameters: [ { $ref: '#/components/parameters/projectId' } ], responses: { '200': { $ref: '#/components/responses/Project' }, '404': { $ref: '#/components/responses/Problem' } } }
+    get: { operationId: getProject, x-meadowboard-mcp-tool: get_project, summary: 'Get a project with its statuses, labels and cycles', tags: [projects], parameters: [ { $ref: '#/components/parameters/projectId' } ], responses: { '200': { $ref: '#/components/responses/ProjectDetail' }, '404': { $ref: '#/components/responses/Problem' } } }
   /projects/{projectId}/items:
     get:
       operationId: listItems
+      x-meadowboard-mcp-tool: list_items
       summary: List items in a project
       tags: [items]
       parameters:
         - $ref: '#/components/parameters/projectId'
-        - { name: status, in: query, schema: { type: string } }
+        - { name: status, in: query, description: 'Status id', schema: { type: string, format: uuid } }
+        - { name: status_category, in: query, schema: { type: string, enum: [backlog, todo, in_progress, done, cancelled] } }
         - { name: assignee, in: query, schema: { type: string, format: uuid } }
-        - { name: cursor, in: query, schema: { type: string } }
-        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
-      responses: { '200': { $ref: '#/components/responses/ItemList' } }
+        - { name: label, in: query, description: 'Label id', schema: { type: string, format: uuid } }
+        - { name: cycle, in: query, description: 'Cycle id', schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limit'
+      responses: { '200': { $ref: '#/components/responses/ItemList' }, '400': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } }
+  /search/items:
+    get:
+      operationId: searchItems
+      x-meadowboard-mcp-tool: search_items
+      summary: Search or filter items across the projects the caller can see
+      description: |
+        Matches every word of q as a word prefix in the item's title or body,
+        ignoring case and accents. No stemming is applied, so results are the
+        same in every language. A q that is an item reference (<project key>-<number>)
+        returns that item first. Results are ordered by relevance, then by
+        updated_at, newest first, then by id. Without q, every item that
+        matches the filters is returned, ordered by updated_at, newest first,
+        then by id; this is how an agent lists the items assigned to it in
+        every project. Only items the caller may see are searched.
+      tags: [items]
+      parameters:
+        - { name: q, in: query, description: 'Search text; omit to filter only', schema: { type: string, minLength: 1, maxLength: 200 } }
+        - { name: project, in: query, description: 'Project id; omit to search every project the caller can see', schema: { type: string, format: uuid } }
+        - { name: status_category, in: query, schema: { type: string, enum: [backlog, todo, in_progress, done, cancelled] } }
+        - { name: assignee, in: query, description: 'Actor id of the assignee', schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limit'
+      responses: { '200': { $ref: '#/components/responses/ItemSearchResults' }, '400': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } }
+  /search/similar:
+    post:
+      operationId: findSimilarItems
+      x-meadowboard-mcp-tool: find_similar_items
+      summary: Find items whose meaning is close to an item or to a piece of text
+      description: |
+        Semantic search over item titles and bodies using the workspace's
+        embedding provider, for duplicate detection and triage. Give either
+        item_id (find items similar to it, excluding itself) or text (for
+        example a new forge issue before it becomes an item). Results are the
+        closest items first, with a score from 0 to 1, and include only items
+        the caller may see. Fails with search.embeddings_unavailable (409) when
+        the workspace has no embedding provider or items are still being
+        embedded for a new model. The text is sent to the configured provider
+        and is not stored.
+      tags: [items]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                item_id: { type: string, format: uuid }
+                text: { type: string, minLength: 1, maxLength: 20000 }
+                project: { type: string, format: uuid, description: 'Only items of this project' }
+                include_closed: { type: boolean, default: true, description: 'Include items in done and cancelled statuses' }
+                min_score: { type: number, minimum: 0, maximum: 1, default: 0.75 }
+                limit: { type: integer, minimum: 1, maximum: 50, default: 10 }
+      responses:
+        '200': { description: Similar items, content: { application/json: { schema: { type: object, required: [results, model], properties: { results: { type: array, items: { $ref: '#/components/schemas/SimilarItem' } }, model: { type: string, description: 'The embedding model id that produced the scores. Scores from different models are not comparable.' } } } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
   /items/{itemId}:
-    get: { operationId: getItem, summary: 'Get an item', tags: [items], parameters: [ { $ref: '#/components/parameters/itemId' } ], responses: { '200': { $ref: '#/components/responses/Item' }, '404': { $ref: '#/components/responses/Problem' } } }
+    get: { operationId: getItem, x-meadowboard-mcp-tool: get_item, summary: 'Get an item with its links and attachments', tags: [items], parameters: [ { $ref: '#/components/parameters/itemId' } ], responses: { '200': { $ref: '#/components/responses/ItemDetail' }, '404': { $ref: '#/components/responses/Problem' } } }
+  /item-refs/{ref}:
+    get:
+      operationId: getItemByRef
+      x-meadowboard-mcp-tool: get_item_by_ref
+      summary: 'Get an item by its reference, such as `MDW-12`, with its links and attachments'
+      description: 'Resolves the item that holds the reference now: the project with this key, case-insensitively, and the item with this number in it. A reference that is malformed, names no item, or names an item the caller cannot see is `item.not_found`. See specs/data-model.md.'
+      tags: [items]
+      parameters:
+        - { name: ref, in: path, required: true, description: 'Project key, a hyphen and the item number', schema: { type: string, pattern: '^[A-Za-z][A-Za-z0-9]{1,9}-[1-9][0-9]{0,8}$', examples: [MDW-12] } }
+      responses: { '200': { $ref: '#/components/responses/ItemDetail' }, '404': { $ref: '#/components/responses/Problem' } }
+  /items/{itemId}/comments:
+    get: { operationId: listComments, x-meadowboard-mcp-tool: list_comments, summary: 'List the comments of an item, oldest first', tags: [items], parameters: [ { $ref: '#/components/parameters/itemId' }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/CommentList' }, '400': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } } }
   /items/{itemId}/events:
-    get: { operationId: getItemTimeline, summary: 'Get the audit timeline of an item', tags: [audit], parameters: [ { $ref: '#/components/parameters/itemId' } ], responses: { '200': { $ref: '#/components/responses/EventList' } } }
+    get: { operationId: getItemTimeline, x-meadowboard-mcp-tool: get_item_timeline, summary: 'Get the audit timeline of an item', tags: [audit], parameters: [ { $ref: '#/components/parameters/itemId' }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/Timeline' }, '400': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } } }
   /proposals:
-    get: { operationId: listProposals, summary: 'List proposals awaiting supervision', tags: [supervision], parameters: [ { name: status, in: query, schema: { type: string, enum: [open, approved, rejected, conflict, superseded] } } ], responses: { '200': { $ref: '#/components/responses/ProposalList' } } }
+    get: { operationId: listProposals, x-meadowboard-mcp-tool: list_proposals, summary: 'List proposals, newest first', tags: [supervision], parameters: [ { name: status, in: query, schema: { type: string, enum: [open, approved, rejected, conflict, superseded] } }, { name: item, in: query, description: 'Item id', schema: { type: string, format: uuid } }, { name: proposer, in: query, description: 'Actor id of the proposer, for example an agent listing its own proposals', schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/ProposalList' }, '400': { $ref: '#/components/responses/Problem' } } }
+  /proposals/{proposalId}:
+    get: { operationId: getProposal, x-meadowboard-mcp-tool: get_proposal, summary: 'Get a proposal, for example to see whether it was approved', description: 'A proposal is visible exactly when its item is (specs/permissions.md); one the caller cannot see is proposal.not_found.', tags: [supervision], parameters: [ { name: proposalId, in: path, required: true, schema: { type: string, format: uuid } } ], responses: { '200': { description: A proposal, content: { application/json: { schema: { type: object, required: [proposal], properties: { proposal: { $ref: '#/components/schemas/Proposal' } } } } } }, '404': { $ref: '#/components/responses/Problem' } } }
 
   /mutations:
     post:
@@ -48,21 +136,60 @@ paths:
       summary: Submit one named mutation (all writes go through here)
       tags: [mutations]
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Mutation' } } } }
+      description: |
+        Applied, proposed and conflicting mutations answer 200 with a
+        MutationResult. Rejections answer with a problem document carrying the
+        reason_key: 400 for mutation.unknown, mutation.version_unsupported,
+        mutation.args_invalid (detail is a JSON pointer to the failing field),
+        mutation.id_conflict and project.archived; 403 for
+        permission.scope_missing, permission.denied and the mutation's own
+        permission reasons; 404 for <kind>.not_found; 422 for the mutation's
+        other validation reasons; 501 for mutation.not_implemented. Resending a
+        mutation returns the same result or problem, except for the transient
+        answers (401, 429 with Retry-After, 501 and other 5xx), which store
+        nothing; see specs/mutations/README.md. A client_mutation_id older than
+        90 days without a stored result is rejected with mutation.too_old
+        (400). A body over 1 MiB gets 413 problem.too_large and a body that is
+        not JSON 415 problem.unsupported_media_type; neither is stored, and the
+        client drops the mutation. On the sync socket the same rejection is a
+        result with status rejected.
       responses:
-        '200': { description: Result, content: { application/json: { schema: { $ref: '#/components/schemas/MutationResult' } } } }
+        '200': { description: 'Applied, proposed or conflict', content: { application/json: { schema: { $ref: '#/components/schemas/MutationResult' } } } }
         '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
         '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '413': { $ref: '#/components/responses/Problem' }
+        '415': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+        '501': { $ref: '#/components/responses/Problem' }
 
   /sync/snapshot:
-    get: { operationId: syncSnapshot, summary: 'Get a sync snapshot for the given scopes', tags: [sync], parameters: [ { name: scope, in: query, required: true, schema: { type: array, items: { type: string, format: uuid } }, style: form, explode: false } ], responses: { '200': { description: 'Snapshot plus seq' } } }
+    get: { operationId: syncSnapshot, summary: 'Get a sync snapshot for the given scopes', tags: [sync], parameters: [ { name: scope, in: query, required: true, schema: { type: array, items: { type: string, format: uuid } }, style: form, explode: false } ], responses: { '200': { description: 'Snapshot plus seq', content: { application/json: { schema: { $ref: '#/components/schemas/Snapshot' } } } } } }
   /sync/events:
-    get: { operationId: syncEvents, summary: 'Get events after a sequence number', tags: [sync], parameters: [ { name: after, in: query, required: true, schema: { type: integer, format: int64 } }, { name: limit, in: query, schema: { type: integer, maximum: 1000 } } ], responses: { '200': { $ref: '#/components/responses/EventList' }, '410': { description: 'Cursor too old; re-bootstrap from a snapshot' } } }
+    get: { operationId: syncEvents, x-meadowboard-mcp-tool: list_events, summary: 'Get events after a sequence number', description: 'The pull feed. See specs/events.md, Pull feed.', tags: [sync], parameters: [ { name: after, in: query, required: true, schema: { type: integer, format: int64, minimum: 0 } }, { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 1000, default: 100 } } ], responses: { '200': { $ref: '#/components/responses/EventList' }, '400': { $ref: '#/components/responses/Problem' }, '410': { description: 'Cursor too old (problem.cursor_too_old); re-bootstrap from a snapshot', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } } } }
   /sync/stream:
-    get: { operationId: syncStream, summary: 'Open the sync WebSocket stream', tags: [sync], description: 'WebSocket upgrade. Ordered events, presence, and mutation submission.', responses: { '101': { description: Switching protocols } } }
+    get:
+      operationId: syncStream
+      summary: Open the sync WebSocket stream
+      description: |
+        WebSocket upgrade with subprotocol meadowboard.sync.v1. Frames are
+        SyncServerMessage (server to client) and SyncClientMessage (client to
+        server). See specs/sync/stream.md.
+      tags: [sync]
+      parameters:
+        - { name: after, in: query, required: true, schema: { type: integer, format: int64 } }
+        - { name: scope, in: query, required: true, schema: { type: array, items: { type: string, format: uuid } }, style: form, explode: false }
+      responses:
+        '101': { description: Switching protocols }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '410': { description: 'Cursor too old; re-bootstrap from a snapshot' }
 
   /apps:
-    get: { operationId: listApps, summary: 'List installed apps', tags: [apps], responses: { '200': { description: Installed apps } } }
-    post: { operationId: installApp, summary: 'Install an app', tags: [apps], requestBody: { required: true, content: { application/json: { schema: { type: object, required: [manifest_url, granted_scopes], properties: { manifest_url: { type: string, format: uri }, granted_scopes: { type: array, items: { type: string } } } } } } }, responses: { '201': { description: 'Installed. The webhook secret is returned only here and on rotation.', content: { application/json: { schema: { $ref: '#/components/schemas/AppInstallation' } } } } } }
+    get: { operationId: listApps, summary: 'List installed apps', description: 'Not paged: returns every installed app, since a workspace has few.', tags: [apps], responses: { '200': { description: Installed apps, content: { application/json: { schema: { type: object, required: [apps], properties: { apps: { type: array, items: { $ref: '#/components/schemas/App' } } } } } } } } }
+    post: { operationId: installApp, summary: 'Install an app', tags: [apps], requestBody: { required: true, content: { application/json: { schema: { type: object, required: [manifest_url, granted_scopes], properties: { manifest_url: { type: string, format: uri }, granted_scopes: { type: array, items: { $ref: '#/components/schemas/OAuthScope' } } } } } } }, responses: { '201': { description: 'Installed. The webhook secret is returned only here and on rotation.', content: { application/json: { schema: { $ref: '#/components/schemas/AppInstallation' } } } } } }
   /apps/{appId}:
     delete: { operationId: uninstallApp, summary: 'Uninstall an app', tags: [apps], parameters: [ { name: appId, in: path, required: true, schema: { type: string } } ], responses: { '204': { description: Uninstalled } } }
   /apps/{appId}/webhook/secret:
@@ -100,8 +227,79 @@ paths:
         '403': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
 
+  /agents:
+    get:
+      operationId: listAgents
+      x-meadowboard-mcp-tool: list_agents
+      summary: List the workspace's agents
+      tags: [agents]
+      parameters: [ { name: status, in: query, schema: { type: string, enum: [active, disabled] } }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ]
+      responses:
+        '200': { description: Agents, content: { application/json: { schema: { type: object, required: [agents, next_cursor], properties: { agents: { type: array, items: { $ref: '#/components/schemas/Agent' } }, next_cursor: { type: [string, 'null'] } } } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+  /agents/{agentId}:
+    get:
+      operationId: getAgent
+      x-meadowboard-mcp-tool: get_agent
+      summary: Get one agent
+      tags: [agents]
+      parameters: [ { name: agentId, in: path, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: The agent, content: { application/json: { schema: { $ref: '#/components/schemas/Agent' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+  /agents/{agentId}/stats:
+    get:
+      operationId: getAgentStats
+      x-meadowboard-mcp-tool: get_agent_stats
+      summary: Get an agent's proposal and approval statistics
+      description: |
+        Counts for the supervision console over a time window (by created_at
+        of proposals and occurred_at of events). Only proposals and events the
+        caller may see are counted, so two callers can get different numbers.
+        approval_rate is approved / (approved + rejected), or null when
+        nothing in the window was reviewed.
+      tags: [agents]
+      parameters:
+        - { name: agentId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: since, in: query, description: 'Start of the window, inclusive. Default: 30 days before until.', schema: { type: string, format: date-time } }
+        - { name: until, in: query, description: 'End of the window, exclusive. Default: now.', schema: { type: string, format: date-time } }
+      responses:
+        '200': { description: Statistics, content: { application/json: { schema: { $ref: '#/components/schemas/AgentStats' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /agents/{agentId}/client-secret:
+    post:
+      operationId: createAgentClientSecret
+      summary: Create or rotate an agent's OAuth client credentials
+      description: |
+        Creates a new OAuth client for the agent and returns its secret once.
+        The agent's previous client, if any, is revoked; tokens it issued stay
+        valid until they expire unless revoke_tokens is true. Allowed for the
+        agent's owner and admins, with a session. The credentials are used at
+        the token endpoint (specs/auth.md). Emits agent.client_secret_created.
+      tags: [agents]
+      parameters: [ { name: agentId, in: path, required: true, schema: { type: string, format: uuid } } ]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: false, properties: { revoke_tokens: { type: boolean, default: false, description: 'Also revoke every token of the agent now' } } }
+      responses:
+        '201': { description: 'New credentials, shown once', content: { application/json: { schema: { $ref: '#/components/schemas/AgentClientCredentials' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
   /me:
-    get: { operationId: getMe, summary: 'Get the current actor', tags: [auth], responses: { '200': { description: 'Current actor, locale and time zone' } } }
+    get:
+      operationId: getMe
+      x-meadowboard-mcp-tool: whoami
+      summary: Get the current actor
+      description: |
+        The actor the request's credentials belong to, the actor it acts on
+        behalf of (omitted when it acts for itself) and the scopes it was granted.
+      tags: [auth]
+      responses:
+        '200': { description: Current actor, content: { application/json: { schema: { $ref: '#/components/schemas/Me' } } } }
+        '401': { $ref: '#/components/responses/Problem' }
 
 webhooks:
   event:
@@ -131,12 +329,12 @@ components:
   securitySchemes:
     oauth2:
       type: oauth2
-      description: OAuth 2.1 (authorization code + PKCE for apps, client credentials for agents)
+      description: OAuth 2.1 (authorization code + PKCE for apps, client credentials for agents). See specs/auth.md.
       flows:
         authorizationCode:
           authorizationUrl: /oauth/authorize
           tokenUrl: /oauth/token
-          scopes:
+          scopes: &scopes
             items:read: Read items
             items:write: Apply item mutations
             items:propose: Create proposals only
@@ -144,8 +342,12 @@ components:
             comments:write: Write comments
             attachments:write: Add attachment links
             projects:read: Read projects
+            projects:write: Create and change projects, statuses, labels and cycles
             members:read: Read members
             confidential:read: Read confidential items (explicit admin grant)
+        clientCredentials:
+          tokenUrl: /oauth/token
+          scopes: *scopes
     session:
       type: apiKey
       in: cookie
@@ -154,6 +356,8 @@ components:
     projectId: { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
     itemId: { name: itemId, in: path, required: true, schema: { type: string, format: uuid } }
     appId: { name: appId, in: path, required: true, schema: { type: string } }
+    cursor: { name: cursor, in: query, description: 'Opaque cursor from a previous next_cursor', schema: { type: string } }
+    limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
   schemas:
     Actor:
       type: object
@@ -162,26 +366,45 @@ components:
         id: { type: string, format: uuid }
         kind: { type: string, enum: [human, agent, app] }
         display_name: { type: string }
+    Me:
+      type: object
+      required: [actor, scopes]
+      properties:
+        actor: { $ref: '#/components/schemas/Actor' }
+        on_behalf_of: { $ref: '#/components/schemas/Actor' }
+        scopes: { type: array, items: { type: string } }
     Item:
       type: object
-      required: [id, project_id, number, title, status_id, version]
+      required: [id, project_id, number, title, body_md, status_id, priority, assignee_actor_id, cycle_id, parent_item_id, label_ids, custom_fields, rank, confidential, embargo_until, version, created_by_actor_id, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
         project_id: { type: string, format: uuid }
-        number: { type: integer }
+        number: { type: integer, description: 'Per-project sequence; the item reference is <project key>-<number>' }
         title: { type: string, maxLength: 500 }
         body_md: { type: string }
         status_id: { type: string, format: uuid }
         priority: { type: integer, minimum: 0, maximum: 4, default: 0, description: '0 none, 1 urgent, 2 high, 3 medium, 4 low. Fixed scale; see specs/data-model.md.' }
-        assignee: { $ref: '#/components/schemas/Actor' }
-        labels: { type: array, items: { type: string } }
+        assignee_actor_id: { type: [string, 'null'], format: uuid }
+        cycle_id: { type: [string, 'null'], format: uuid }
+        parent_item_id: { type: [string, 'null'], format: uuid }
+        label_ids: { type: array, items: { type: string, format: uuid } }
+        custom_fields: { type: object, additionalProperties: { type: object, additionalProperties: { $ref: '#/components/schemas/CustomFieldValue' } }, description: 'Values of app-defined custom fields, by app id, then field key. Empty when there are none. Set with setCustomFieldValue.' }
+        rank: { type: string, description: 'Position within the project, compared as a byte string. Computed by the server; see moveItem.' }
         confidential: { type: boolean }
         embargo_until: { type: [string, 'null'], format: date-time }
-        rank: { type: string, description: 'Position within the project, compared as a byte string. Computed by the server; see moveItem.' }
         version: { type: integer }
-        created_by: { $ref: '#/components/schemas/Actor' }
+        created_by_actor_id: { type: string, format: uuid }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+    SimilarItem:
+      type: object
+      required: [item, score]
+      properties:
+        item: { $ref: '#/components/schemas/Item' }
+        score: { type: number, minimum: 0, maximum: 1, description: 'Cosine similarity mapped to 0..1; higher is closer' }
+    CustomFieldValue:
+      type: [string, number, boolean, 'null']
+      description: 'A custom field value. Its type follows the field in the app manifest: string, url, date (YYYY-MM-DD) and enum are strings, number is a number and boolean is a boolean.'
     MutationName:
       type: string
       enum:
@@ -191,18 +414,41 @@ components:
       - assign
       - addLabel
       - removeLabel
+      - setCustomFieldValue
       - linkItems
       - unlinkItems
       - moveItem
+      - deleteItem
       - addComment
       - editComment
       - deleteComment
       - addAttachment
       - removeAttachment
       - setConfidential
+      - grantItemAccess
+      - revokeItemAccess
+      - createProject
+      - updateProject
+      - archiveProject
+      - unarchiveProject
+      - addProjectMember
+      - removeProjectMember
+      - createStatus
+      - updateStatus
+      - deleteStatus
+      - createLabel
+      - updateLabel
+      - deleteLabel
+      - createCycle
+      - updateCycle
+      - deleteCycle
       - createProposal
       - approveProposal
       - rejectProposal
+      - createAgent
+      - updateAgent
+      - disableAgent
+      - enableAgent
       description: Every mutation the server accepts. See specs/mutations/<name>.md.
     CreateItemArgs:
       type: object
@@ -385,6 +631,35 @@ components:
           type: string
           format: uuid
           description: A label of the item's project.
+    SetCustomFieldValueArgs:
+      type: object
+      description: Set or clear the value of an app-defined custom field on an item. See specs/mutations/setCustomFieldValue.md.
+      additionalProperties: false
+      required:
+      - item_id
+      - app
+      - key
+      - value
+      properties:
+        item_id:
+          type: string
+          format: uuid
+          description: The item.
+        app:
+          type: string
+          maxLength: 200
+          description: The manifest id of the app that defines the field, e.g. `com.example.files`.
+        key:
+          type: string
+          pattern: ^[a-z][a-z0-9_]{0,63}$
+          description: The field key from the app's manifest.
+        value:
+          type:
+          - string
+          - number
+          - boolean
+          - 'null'
+          description: 'The new value, matching the field''s type in the app manifest, or null to clear it. string: at most 2000 characters. number: a finite number. boolean. date: `YYYY-MM-DD`. url: an `https` URL of at most 2048 characters. enum: one of the field''s option values.'
     LinkItemsArgs:
       type: object
       description: Link two items. See specs/mutations/linkItems.md.
@@ -455,6 +730,17 @@ components:
           format: uuid
           description: Place the item directly after this item of the target project, or null to place it first. Omit to keep the position (within a project) or to place it last (when moving to another project).
       minProperties: 2
+    DeleteItemArgs:
+      type: object
+      description: Delete an item. See specs/mutations/deleteItem.md.
+      additionalProperties: false
+      required:
+      - item_id
+      properties:
+        item_id:
+          type: string
+          format: uuid
+          description: The item.
     AddCommentArgs:
       type: object
       description: Add a comment to an item. See specs/mutations/addComment.md.
@@ -574,6 +860,387 @@ components:
           - 'null'
           format: date-time
           description: Hide the item until this time, or null for no embargo.
+    GrantItemAccessArgs:
+      type: object
+      description: Give an actor explicit access to a restricted item. See specs/mutations/grantItemAccess.md.
+      additionalProperties: false
+      required:
+      - item_id
+      - actor_id
+      properties:
+        item_id:
+          type: string
+          format: uuid
+          description: The item.
+        actor_id:
+          type: string
+          format: uuid
+          description: A human, agent or app of the workspace.
+    RevokeItemAccessArgs:
+      type: object
+      description: Take an actor's explicit access to an item away. See specs/mutations/revokeItemAccess.md.
+      additionalProperties: false
+      required:
+      - item_id
+      - actor_id
+      properties:
+        item_id:
+          type: string
+          format: uuid
+          description: The item.
+        actor_id:
+          type: string
+          format: uuid
+          description: A human, agent or app of the workspace.
+    CreateProjectArgs:
+      type: object
+      description: Create a project with the default statuses. See specs/mutations/createProject.md.
+      additionalProperties: false
+      required:
+      - project_id
+      - key
+      - name
+      properties:
+        project_id:
+          type: string
+          format: uuid
+          description: Id of the new project, a client-generated UUIDv7.
+        key:
+          type: string
+          pattern: ^[A-Z][A-Z0-9]{1,9}$
+          description: 'Short project key used in item references such as `MDW-12`: 2–10 upper-case letters or digits, starting with a letter. Unique in the workspace.'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        visibility:
+          type: string
+          enum:
+          - workspace
+          - private
+          - public
+          description: '`workspace`: every member. `private`: members added to the project. `public`: also readable without signing in.'
+          default: workspace
+    UpdateProjectArgs:
+      type: object
+      description: Rename a project or change its visibility. See specs/mutations/updateProject.md.
+      additionalProperties: false
+      required:
+      - project_id
+      - fields
+      properties:
+        project_id:
+          type: string
+          format: uuid
+          description: The project.
+        fields:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          description: Only the fields to change.
+          properties:
+            name:
+              type: string
+              minLength: 1
+              maxLength: 200
+            visibility:
+              type: string
+              enum:
+              - workspace
+              - private
+              - public
+              description: '`workspace`: every member. `private`: members added to the project. `public`: also readable without signing in.'
+    ArchiveProjectArgs:
+      type: object
+      description: Archive a project. See specs/mutations/archiveProject.md.
+      additionalProperties: false
+      required:
+      - project_id
+      properties:
+        project_id:
+          type: string
+          format: uuid
+          description: The project.
+    UnarchiveProjectArgs:
+      type: object
+      description: Restore an archived project. See specs/mutations/unarchiveProject.md.
+      additionalProperties: false
+      required:
+      - project_id
+      properties:
+        project_id:
+          type: string
+          format: uuid
+          description: The project.
+    AddProjectMemberArgs:
+      type: object
+      description: Add an actor to a project's members. See specs/mutations/addProjectMember.md.
+      additionalProperties: false
+      required:
+      - project_id
+      - actor_id
+      properties:
+        project_id:
+          type: string
+          format: uuid
+          description: The project.
+        actor_id:
+          type: string
+          format: uuid
+          description: A human, agent or app of the workspace.
+    RemoveProjectMemberArgs:
+      type: object
+      description: Remove an actor from a project's members. See specs/mutations/removeProjectMember.md.
+      additionalProperties: false
+      required:
+      - project_id
+      - actor_id
+      properties:
+        project_id:
+          type: string
+          format: uuid
+          description: The project.
+        actor_id:
+          type: string
+          format: uuid
+          description: A human, agent or app of the workspace.
+    CreateStatusArgs:
+      type: object
+      description: Add a status to a project's workflow. See specs/mutations/createStatus.md.
+      additionalProperties: false
+      required:
+      - status_id
+      - project_id
+      - name
+      - category
+      properties:
+        status_id:
+          type: string
+          format: uuid
+          description: Id of the new status, a client-generated UUIDv7.
+        project_id:
+          type: string
+          format: uuid
+          description: The project.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        category:
+          type: string
+          enum:
+          - backlog
+          - todo
+          - in_progress
+          - done
+          - cancelled
+        after_status_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: 'Place it after this status of the project, or null to place it first. Default: last.'
+    UpdateStatusArgs:
+      type: object
+      description: Rename, recategorise or reorder a status. See specs/mutations/updateStatus.md.
+      additionalProperties: false
+      required:
+      - status_id
+      - fields
+      properties:
+        status_id:
+          type: string
+          format: uuid
+          description: The status.
+        fields:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          description: Only the fields to change.
+          properties:
+            name:
+              type: string
+              minLength: 1
+              maxLength: 100
+              description: A custom name. It replaces the translated default name for every locale.
+            category:
+              type: string
+              enum:
+              - backlog
+              - todo
+              - in_progress
+              - done
+              - cancelled
+            after_status_id:
+              type:
+              - string
+              - 'null'
+              format: uuid
+              description: Move it after this status of the project, or null to move it first.
+    DeleteStatusArgs:
+      type: object
+      description: Delete a status and move its items to another one. See specs/mutations/deleteStatus.md.
+      additionalProperties: false
+      required:
+      - status_id
+      properties:
+        status_id:
+          type: string
+          format: uuid
+          description: The status to delete.
+        replacement_status_id:
+          type: string
+          format: uuid
+          description: 'Status of the same project that its items move to. Default: the first other status of the same category.'
+    CreateLabelArgs:
+      type: object
+      description: Create a label in a project. See specs/mutations/createLabel.md.
+      additionalProperties: false
+      required:
+      - label_id
+      - project_id
+      - name
+      - color
+      properties:
+        label_id:
+          type: string
+          format: uuid
+          description: Id of the new label, a client-generated UUIDv7.
+        project_id:
+          type: string
+          format: uuid
+          description: The project.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+        color:
+          type: string
+          enum:
+          - gray
+          - red
+          - orange
+          - yellow
+          - green
+          - teal
+          - blue
+          - purple
+          - pink
+          description: Colour token. Clients map it to theme colours that meet the contrast rules.
+    UpdateLabelArgs:
+      type: object
+      description: Rename or recolour a label. See specs/mutations/updateLabel.md.
+      additionalProperties: false
+      required:
+      - label_id
+      - fields
+      properties:
+        label_id:
+          type: string
+          format: uuid
+          description: The label.
+        fields:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          description: Only the fields to change.
+          properties:
+            name:
+              type: string
+              minLength: 1
+              maxLength: 50
+            color:
+              type: string
+              enum:
+              - gray
+              - red
+              - orange
+              - yellow
+              - green
+              - teal
+              - blue
+              - purple
+              - pink
+              description: Colour token. Clients map it to theme colours that meet the contrast rules.
+    DeleteLabelArgs:
+      type: object
+      description: Delete a label and remove it from every item. See specs/mutations/deleteLabel.md.
+      additionalProperties: false
+      required:
+      - label_id
+      properties:
+        label_id:
+          type: string
+          format: uuid
+          description: The label.
+    CreateCycleArgs:
+      type: object
+      description: Create a cycle (time box) in a project. See specs/mutations/createCycle.md.
+      additionalProperties: false
+      required:
+      - cycle_id
+      - project_id
+      - name
+      - starts_on
+      - ends_on
+      properties:
+        cycle_id:
+          type: string
+          format: uuid
+          description: Id of the new cycle, a client-generated UUIDv7.
+        project_id:
+          type: string
+          format: uuid
+          description: The project.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        starts_on:
+          type: string
+          format: date
+        ends_on:
+          type: string
+          format: date
+    UpdateCycleArgs:
+      type: object
+      description: Rename a cycle or change its dates. See specs/mutations/updateCycle.md.
+      additionalProperties: false
+      required:
+      - cycle_id
+      - fields
+      properties:
+        cycle_id:
+          type: string
+          format: uuid
+          description: The cycle.
+        fields:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          description: Only the fields to change.
+          properties:
+            name:
+              type: string
+              minLength: 1
+              maxLength: 100
+            starts_on:
+              type: string
+              format: date
+            ends_on:
+              type: string
+              format: date
+    DeleteCycleArgs:
+      type: object
+      description: Delete a cycle and take its items out of it. See specs/mutations/deleteCycle.md.
+      additionalProperties: false
+      required:
+      - cycle_id
+      properties:
+        cycle_id:
+          type: string
+          format: uuid
+          description: The cycle.
     CreateProposalArgs:
       type: object
       description: Propose a mutation for human review instead of applying it. See specs/mutations/createProposal.md.
@@ -622,6 +1289,117 @@ components:
           type: string
           maxLength: 20000
           description: Why it was rejected, for the proposer.
+    CreateAgentArgs:
+      type: object
+      description: Register an agent. See specs/mutations/createAgent.md.
+      additionalProperties: false
+      required:
+      - agent_id
+      - display_name
+      - granted_scopes
+      properties:
+        agent_id:
+          type: string
+          format: uuid
+          description: Actor id of the new agent, a client-generated UUIDv7.
+        display_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 2000
+        owner_actor_id:
+          type: string
+          format: uuid
+          description: 'The human responsible for the agent; its tokens act on this human''s behalf. Default: the caller.'
+        autonomy_level:
+          type: string
+          enum:
+          - propose
+          - auto_low_risk
+          - auto
+          description: '`propose`: every change becomes a proposal. `auto_low_risk`: low-risk mutations apply directly, the rest become proposals. `auto`: everything the scopes allow applies directly.'
+          default: propose
+        granted_scopes:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/OAuthScope'
+          description: The most the agent's tokens may carry.
+        model_hint:
+          type: string
+          maxLength: 200
+          description: Free text, e.g. the model the agent runs on. Informational.
+    UpdateAgentArgs:
+      type: object
+      description: Change an agent's name, description, owner, autonomy or scopes. See specs/mutations/updateAgent.md.
+      additionalProperties: false
+      required:
+      - agent_id
+      - fields
+      properties:
+        agent_id:
+          type: string
+          format: uuid
+          description: The agent's actor id.
+        fields:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          description: Only the fields to change.
+          properties:
+            display_name:
+              type: string
+              minLength: 1
+              maxLength: 100
+            description:
+              type: string
+              maxLength: 2000
+            owner_actor_id:
+              type: string
+              format: uuid
+              description: The new owner, an active human member.
+            autonomy_level:
+              type: string
+              enum:
+              - propose
+              - auto_low_risk
+              - auto
+              description: '`propose`: every change becomes a proposal. `auto_low_risk`: low-risk mutations apply directly, the rest become proposals. `auto`: everything the scopes allow applies directly.'
+            granted_scopes:
+              type: array
+              uniqueItems: true
+              items:
+                $ref: '#/components/schemas/OAuthScope'
+              description: The most the agent's tokens may carry.
+            model_hint:
+              type:
+              - string
+              - 'null'
+              maxLength: 200
+    DisableAgentArgs:
+      type: object
+      description: Disable an agent and revoke its credentials. See specs/mutations/disableAgent.md.
+      additionalProperties: false
+      required:
+      - agent_id
+      properties:
+        agent_id:
+          type: string
+          format: uuid
+          description: The agent's actor id.
+    EnableAgentArgs:
+      type: object
+      description: Enable a disabled agent. See specs/mutations/enableAgent.md.
+      additionalProperties: false
+      required:
+      - agent_id
+      properties:
+        agent_id:
+          type: string
+          format: uuid
+          description: The agent's actor id.
     CreateItemMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -646,6 +1424,22 @@ components:
         - 'items:write'
         events:
         - item.created
+        risk: low
+        commutative: false
+        reasons:
+          project.not_found: 404
+          project.archived: 400
+          status.not_in_project: 422
+          label.not_in_project: 422
+          cycle.not_in_project: 422
+          item.parent_not_found: 422
+          assignee.not_member: 422
+          item.confidential_not_allowed: 403
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
     UpdateItemFieldsMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -670,7 +1464,18 @@ components:
         - 'items:write'
         events:
         - item.updated
+        risk: high
         commutative: false
+        reasons:
+          item.not_found: 404
+          cycle.not_in_project: 422
+          item.parent_not_found: 422
+          item.parent_cycle: 422
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
     SetStatusMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -695,7 +1500,16 @@ components:
         - 'items:write'
         events:
         - item.updated
+        risk: high
         commutative: false
+        reasons:
+          item.not_found: 404
+          status.not_in_project: 422
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
     AssignMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -720,7 +1534,17 @@ components:
         - 'items:write'
         events:
         - item.updated
+        risk: high
         commutative: false
+        reasons:
+          item.not_found: 404
+          assignee.not_member: 422
+          assignee.cannot_see_item: 422
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
     AddLabelMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -745,7 +1569,17 @@ components:
         - 'items:write'
         events:
         - item.updated
+        risk: low
         commutative: true
+        reasons:
+          item.not_found: 404
+          label.not_in_project: 422
+          label.not_found: 404
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
     RemoveLabelMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -770,7 +1604,53 @@ components:
         - 'items:write'
         events:
         - item.updated
+        risk: low
         commutative: true
+        reasons:
+          item.not_found: 404
+          label.not_in_project: 422
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
+    SetCustomFieldValueMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - setCustomFieldValue
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/SetCustomFieldValueArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'items:write'
+        events:
+        - item.updated
+        risk: low
+        commutative: false
+        reasons:
+          item.not_found: 404
+          custom_field.not_found: 404
+          custom_field.read_only: 422
+          custom_field.value_invalid: 422
+          custom_field.namespace_not_allowed: 403
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
     LinkItemsMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -795,7 +1675,16 @@ components:
         - 'items:write'
         events:
         - item.link_added
+        risk: low
         commutative: true
+        reasons:
+          item.not_found: 404
+          link.self: 422
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
     UnlinkItemsMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -820,7 +1709,15 @@ components:
         - 'items:write'
         events:
         - item.link_removed
+        risk: low
         commutative: true
+        reasons:
+          item.not_found: 404
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
     MoveItemMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -845,7 +1742,53 @@ components:
         - 'items:write'
         events:
         - item.updated
+        risk: high
         commutative: false
+        reasons:
+          item.not_found: 404
+          project.not_found: 404
+          project.archived: 400
+          item.anchor_not_found: 422
+          mutation.args_invalid: 400
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
+    DeleteItemMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - deleteItem
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/DeleteItemArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'items:write'
+        events:
+        - item.deleted
+        - item.updated
+        risk: high
+        commutative: false
+        reasons:
+          item.not_found: 404
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
     AddCommentMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -870,7 +1813,15 @@ components:
         - 'comments:write'
         events:
         - comment.created
+        risk: low
         commutative: true
+        reasons:
+          item.not_found: 404
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
     EditCommentMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -895,7 +1846,16 @@ components:
         - 'comments:write'
         events:
         - comment.edited
+        risk: low
         commutative: false
+        reasons:
+          comment.not_found: 404
+          comment.not_author: 403
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
     DeleteCommentMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -920,7 +1880,16 @@ components:
         - 'comments:write'
         events:
         - comment.deleted
+        risk: low
         commutative: true
+        reasons:
+          comment.not_found: 404
+          comment.not_allowed: 403
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
     AddAttachmentMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -945,7 +1914,15 @@ components:
         - 'attachments:write'
         events:
         - attachment.added
+        risk: low
         commutative: true
+        reasons:
+          item.not_found: 404
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
     RemoveAttachmentMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -970,7 +1947,15 @@ components:
         - 'attachments:write'
         events:
         - attachment.removed
+        risk: low
         commutative: true
+        reasons:
+          attachment.not_found: 404
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
     SetConfidentialMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -996,7 +1981,603 @@ components:
         - 'confidential:read'
         events:
         - item.confidentiality_changed
+        risk: high
         commutative: false
+        reasons:
+          item.not_found: 404
+          item.confidential_not_allowed: 403
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
+    GrantItemAccessMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - grantItemAccess
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/GrantItemAccessArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'items:write'
+        - 'confidential:read'
+        events:
+        - item.access_granted
+        risk: high
+        commutative: true
+        reasons:
+          item.not_found: 404
+          actor.not_found: 404
+          item.confidential_not_allowed: 403
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    RevokeItemAccessMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - revokeItemAccess
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/RevokeItemAccessArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'items:write'
+        - 'confidential:read'
+        events:
+        - item.access_revoked
+        - access.revoked
+        risk: high
+        commutative: true
+        reasons:
+          item.not_found: 404
+          item.confidential_not_allowed: 403
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    CreateProjectMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - createProject
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/CreateProjectArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - project.created
+        risk: high
+        commutative: false
+        reasons:
+          project.key_taken: 422
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    UpdateProjectMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - updateProject
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/UpdateProjectArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - project.updated
+        - project.member_added
+        risk: high
+        commutative: false
+        reasons:
+          project.not_found: 404
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    ArchiveProjectMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - archiveProject
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/ArchiveProjectArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - project.archived
+        risk: high
+        commutative: true
+        reasons:
+          project.not_found: 404
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    UnarchiveProjectMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - unarchiveProject
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/UnarchiveProjectArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - project.unarchived
+        risk: high
+        commutative: true
+        reasons:
+          project.not_found: 404
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    AddProjectMemberMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - addProjectMember
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/AddProjectMemberArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - project.member_added
+        risk: high
+        commutative: true
+        reasons:
+          project.not_found: 404
+          actor.not_found: 404
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    RemoveProjectMemberMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - removeProjectMember
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/RemoveProjectMemberArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - project.member_removed
+        - access.revoked
+        risk: high
+        commutative: true
+        reasons:
+          project.not_found: 404
+          project.last_member: 422
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    CreateStatusMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - createStatus
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/CreateStatusArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - status.created
+        - status.updated
+        risk: high
+        commutative: false
+        reasons:
+          project.not_found: 404
+          project.archived: 400
+          status.name_taken: 422
+          status.anchor_not_found: 422
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    UpdateStatusMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - updateStatus
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/UpdateStatusArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - status.updated
+        risk: high
+        commutative: false
+        reasons:
+          status.not_found: 404
+          status.name_taken: 422
+          status.last_in_category: 422
+          status.anchor_not_found: 422
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    DeleteStatusMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - deleteStatus
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/DeleteStatusArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - status.deleted
+        - item.updated
+        risk: high
+        commutative: false
+        reasons:
+          status.not_found: 404
+          status.last_in_category: 422
+          status.not_in_project: 422
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    CreateLabelMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - createLabel
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/CreateLabelArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - label.created
+        risk: high
+        commutative: false
+        reasons:
+          project.not_found: 404
+          project.archived: 400
+          label.name_taken: 422
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    UpdateLabelMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - updateLabel
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/UpdateLabelArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - label.updated
+        risk: high
+        commutative: false
+        reasons:
+          label.not_found: 404
+          label.name_taken: 422
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    DeleteLabelMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - deleteLabel
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/DeleteLabelArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - label.deleted
+        risk: high
+        commutative: true
+        reasons:
+          label.not_found: 404
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    CreateCycleMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - createCycle
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/CreateCycleArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - cycle.created
+        risk: high
+        commutative: false
+        reasons:
+          project.not_found: 404
+          project.archived: 400
+          cycle.dates_invalid: 422
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    UpdateCycleMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - updateCycle
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/UpdateCycleArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - cycle.updated
+        risk: high
+        commutative: false
+        reasons:
+          cycle.not_found: 404
+          cycle.dates_invalid: 422
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    DeleteCycleMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - deleteCycle
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/DeleteCycleArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - cycle.deleted
+        risk: high
+        commutative: true
+        reasons:
+          cycle.not_found: 404
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
     CreateProposalMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1021,6 +2602,19 @@ components:
         - 'items:propose'
         events:
         - proposal.created
+        - proposal.superseded
+        risk: low
+        commutative: false
+        reasons:
+          mutation.unknown: 400
+          mutation.args_invalid: 400
+          item.not_found: 404
+          project.not_found: 404
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
     ApproveProposalMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1045,7 +2639,17 @@ components:
         - 'items:write'
         events:
         - proposal.approved
+        - proposal.conflict
+        risk: high
         commutative: false
+        reasons:
+          proposal.not_found: 404
+          proposal.not_open: 422
+          proposal.self_review: 403
+          proposal.reviewer_not_human: 403
+        proposable: false
+        actors:
+        - human
     RejectProposalMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -1070,7 +2674,144 @@ components:
         - 'items:write'
         events:
         - proposal.rejected
+        risk: high
         commutative: false
+        reasons:
+          proposal.not_found: 404
+          proposal.not_open: 422
+          proposal.reviewer_not_human: 403
+        proposable: false
+        actors:
+        - human
+    CreateAgentMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - createAgent
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/CreateAgentArgs'
+      x-meadowboard-mutation:
+        scopes: []
+        events:
+        - actor.created
+        risk: high
+        commutative: false
+        reasons:
+          agent.owner_not_human: 422
+          agent.grant_not_allowed: 403
+        proposable: false
+        actors:
+        - human
+    UpdateAgentMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - updateAgent
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/UpdateAgentArgs'
+      x-meadowboard-mutation:
+        scopes: []
+        events:
+        - agent.updated
+        - token.revoked
+        risk: high
+        commutative: false
+        reasons:
+          agent.not_found: 404
+          agent.not_allowed: 403
+          agent.owner_not_human: 422
+          agent.grant_not_allowed: 403
+        proposable: false
+        actors:
+        - human
+    DisableAgentMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - disableAgent
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/DisableAgentArgs'
+      x-meadowboard-mutation:
+        scopes: []
+        events:
+        - actor.disabled
+        - token.revoked
+        - proposal.superseded
+        risk: high
+        commutative: true
+        reasons:
+          agent.not_found: 404
+          agent.not_allowed: 403
+        proposable: false
+        actors:
+        - human
+    EnableAgentMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - enableAgent
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/EnableAgentArgs'
+      x-meadowboard-mutation:
+        scopes: []
+        events:
+        - actor.enabled
+        risk: high
+        commutative: true
+        reasons:
+          agent.not_found: 404
+          agent.not_allowed: 403
+        proposable: false
+        actors:
+        - human
     MutationEnvelope:
       type: object
       required:
@@ -1091,6 +2832,7 @@ components:
           minimum: 1
         args:
           type: object
+          additionalProperties: true
         base:
           $ref: '#/components/schemas/MutationBase'
         evidence:
@@ -1107,7 +2849,7 @@ components:
         item_version:
           type: integer
           minimum: 1
-          description: The `version` of the target item the client saw.
+          description: The `version` of the target item the client saw. Changes the same actor made for the same principal since then never conflict.
     Evidence:
       type: object
       additionalProperties: false
@@ -1211,9 +2953,11 @@ components:
           - assign
           - addLabel
           - removeLabel
+          - setCustomFieldValue
           - linkItems
           - unlinkItems
           - moveItem
+          - deleteItem
           - addComment
           - editComment
           - deleteComment
@@ -1225,6 +2969,7 @@ components:
           minimum: 1
         args:
           type: object
+          additionalProperties: true
         base:
           $ref: '#/components/schemas/MutationBase'
     Mutation:
@@ -1236,18 +2981,41 @@ components:
       - $ref: '#/components/schemas/AssignMutation'
       - $ref: '#/components/schemas/AddLabelMutation'
       - $ref: '#/components/schemas/RemoveLabelMutation'
+      - $ref: '#/components/schemas/SetCustomFieldValueMutation'
       - $ref: '#/components/schemas/LinkItemsMutation'
       - $ref: '#/components/schemas/UnlinkItemsMutation'
       - $ref: '#/components/schemas/MoveItemMutation'
+      - $ref: '#/components/schemas/DeleteItemMutation'
       - $ref: '#/components/schemas/AddCommentMutation'
       - $ref: '#/components/schemas/EditCommentMutation'
       - $ref: '#/components/schemas/DeleteCommentMutation'
       - $ref: '#/components/schemas/AddAttachmentMutation'
       - $ref: '#/components/schemas/RemoveAttachmentMutation'
       - $ref: '#/components/schemas/SetConfidentialMutation'
+      - $ref: '#/components/schemas/GrantItemAccessMutation'
+      - $ref: '#/components/schemas/RevokeItemAccessMutation'
+      - $ref: '#/components/schemas/CreateProjectMutation'
+      - $ref: '#/components/schemas/UpdateProjectMutation'
+      - $ref: '#/components/schemas/ArchiveProjectMutation'
+      - $ref: '#/components/schemas/UnarchiveProjectMutation'
+      - $ref: '#/components/schemas/AddProjectMemberMutation'
+      - $ref: '#/components/schemas/RemoveProjectMemberMutation'
+      - $ref: '#/components/schemas/CreateStatusMutation'
+      - $ref: '#/components/schemas/UpdateStatusMutation'
+      - $ref: '#/components/schemas/DeleteStatusMutation'
+      - $ref: '#/components/schemas/CreateLabelMutation'
+      - $ref: '#/components/schemas/UpdateLabelMutation'
+      - $ref: '#/components/schemas/DeleteLabelMutation'
+      - $ref: '#/components/schemas/CreateCycleMutation'
+      - $ref: '#/components/schemas/UpdateCycleMutation'
+      - $ref: '#/components/schemas/DeleteCycleMutation'
       - $ref: '#/components/schemas/CreateProposalMutation'
       - $ref: '#/components/schemas/ApproveProposalMutation'
       - $ref: '#/components/schemas/RejectProposalMutation'
+      - $ref: '#/components/schemas/CreateAgentMutation'
+      - $ref: '#/components/schemas/UpdateAgentMutation'
+      - $ref: '#/components/schemas/DisableAgentMutation'
+      - $ref: '#/components/schemas/EnableAgentMutation'
       discriminator:
         propertyName: name
         mapping:
@@ -1257,18 +3025,41 @@ components:
           assign: '#/components/schemas/AssignMutation'
           addLabel: '#/components/schemas/AddLabelMutation'
           removeLabel: '#/components/schemas/RemoveLabelMutation'
+          setCustomFieldValue: '#/components/schemas/SetCustomFieldValueMutation'
           linkItems: '#/components/schemas/LinkItemsMutation'
           unlinkItems: '#/components/schemas/UnlinkItemsMutation'
           moveItem: '#/components/schemas/MoveItemMutation'
+          deleteItem: '#/components/schemas/DeleteItemMutation'
           addComment: '#/components/schemas/AddCommentMutation'
           editComment: '#/components/schemas/EditCommentMutation'
           deleteComment: '#/components/schemas/DeleteCommentMutation'
           addAttachment: '#/components/schemas/AddAttachmentMutation'
           removeAttachment: '#/components/schemas/RemoveAttachmentMutation'
           setConfidential: '#/components/schemas/SetConfidentialMutation'
+          grantItemAccess: '#/components/schemas/GrantItemAccessMutation'
+          revokeItemAccess: '#/components/schemas/RevokeItemAccessMutation'
+          createProject: '#/components/schemas/CreateProjectMutation'
+          updateProject: '#/components/schemas/UpdateProjectMutation'
+          archiveProject: '#/components/schemas/ArchiveProjectMutation'
+          unarchiveProject: '#/components/schemas/UnarchiveProjectMutation'
+          addProjectMember: '#/components/schemas/AddProjectMemberMutation'
+          removeProjectMember: '#/components/schemas/RemoveProjectMemberMutation'
+          createStatus: '#/components/schemas/CreateStatusMutation'
+          updateStatus: '#/components/schemas/UpdateStatusMutation'
+          deleteStatus: '#/components/schemas/DeleteStatusMutation'
+          createLabel: '#/components/schemas/CreateLabelMutation'
+          updateLabel: '#/components/schemas/UpdateLabelMutation'
+          deleteLabel: '#/components/schemas/DeleteLabelMutation'
+          createCycle: '#/components/schemas/CreateCycleMutation'
+          updateCycle: '#/components/schemas/UpdateCycleMutation'
+          deleteCycle: '#/components/schemas/DeleteCycleMutation'
           createProposal: '#/components/schemas/CreateProposalMutation'
           approveProposal: '#/components/schemas/ApproveProposalMutation'
           rejectProposal: '#/components/schemas/RejectProposalMutation'
+          createAgent: '#/components/schemas/CreateAgentMutation'
+          updateAgent: '#/components/schemas/UpdateAgentMutation'
+          disableAgent: '#/components/schemas/DisableAgentMutation'
+          enableAgent: '#/components/schemas/EnableAgentMutation'
     MutationResult:
       type: object
       required: [status]
@@ -1277,22 +3068,1801 @@ components:
         seq: { type: integer, format: int64 }
         proposal_id: { type: string, format: uuid }
         reason_key: { type: string, description: Localisable reason }
-        current: { type: object, description: Current field values on conflict }
+        current: { type: object, additionalProperties: true, description: Current field values on conflict }
+        retry_after_seconds: { type: integer, minimum: 1, description: 'Only on the sync socket, with status rejected and reason_key problem.rate_limited: resend the mutation with the same client_mutation_id after this many seconds. Nothing was stored.' }
+    Project:
+      type: object
+      required:
+      - id
+      - key
+      - name
+      - visibility
+      - archived_at
+      - version
+      - created_at
+      - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        key:
+          type: string
+          pattern: '^[A-Z][A-Z0-9]{1,9}$'
+        name:
+          type: string
+        visibility:
+          type: string
+          enum:
+          - workspace
+          - private
+          - public
+        archived_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        version:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    Status:
+      type: object
+      required:
+      - id
+      - project_id
+      - name_key
+      - name
+      - category
+      - position
+      - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        project_id:
+          type: string
+          format: uuid
+        name_key:
+          type:
+          - string
+          - 'null'
+          description: Message key of a default status (status.backlog, status.todo, status.in_progress, status.done or status.cancelled; see specs/data-model.md); null when the status has a custom name. Clients that do not know a key show it through their fallback catalogue.
+        name:
+          type:
+          - string
+          - 'null'
+          description: Custom name; null for a default status shown through name_key.
+        category:
+          type: string
+          enum:
+          - backlog
+          - todo
+          - in_progress
+          - done
+          - cancelled
+        position:
+          type: integer
+        version:
+          type: integer
+    Label:
+      type: object
+      required:
+      - id
+      - project_id
+      - name
+      - color
+      - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        project_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        color:
+          type: string
+          enum:
+          - gray
+          - red
+          - orange
+          - yellow
+          - green
+          - teal
+          - blue
+          - purple
+          - pink
+        version:
+          type: integer
+    Cycle:
+      type: object
+      required:
+      - id
+      - project_id
+      - name
+      - starts_on
+      - ends_on
+      - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        project_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        starts_on:
+          type: string
+          format: date
+        ends_on:
+          type: string
+          format: date
+        version:
+          type: integer
+    ItemLink:
+      type: object
+      required:
+      - from_item_id
+      - to_item_id
+      - kind
+      properties:
+        from_item_id:
+          type: string
+          format: uuid
+        to_item_id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - blocks
+          - relates
+          - duplicates
+    Comment:
+      type: object
+      required:
+      - id
+      - item_id
+      - author_actor_id
+      - body_md
+      - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        item_id:
+          type: string
+          format: uuid
+        author_actor_id:
+          type: string
+          format: uuid
+        on_behalf_of_actor_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        body_md:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        edited_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    Attachment:
+      type: object
+      required:
+      - id
+      - item_id
+      - url
+      - name
+      - created_by_actor_id
+      - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        item_id:
+          type: string
+          format: uuid
+        url:
+          type: string
+          format: uri
+        name:
+          type: string
+        mime_type:
+          type:
+          - string
+          - 'null'
+        preview_url:
+          type:
+          - string
+          - 'null'
+          format: uri
+        source_app_actor_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        created_by_actor_id:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
+    AgentDetails:
+      type: object
+      required:
+      - owner_actor_id
+      - description
+      - autonomy_level
+      - granted_scopes
+      - model_hint
+      properties:
+        owner_actor_id:
+          type: string
+          format: uuid
+        description:
+          type:
+          - string
+          - 'null'
+        autonomy_level:
+          type: string
+          enum:
+          - propose
+          - auto_low_risk
+          - auto
+        granted_scopes:
+          type: array
+          items:
+            $ref: '#/components/schemas/OAuthScope'
+        model_hint:
+          type:
+          - string
+          - 'null'
+    Proposal:
+      type: object
+      required:
+      - id
+      - proposer_actor_id
+      - mutation
+      - status
+      - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        item_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: Target item; null for a proposed createItem.
+        proposer_actor_id:
+          type: string
+          format: uuid
+        on_behalf_of_actor_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        mutation:
+          $ref: '#/components/schemas/ProposedMutation'
+        rationale_md:
+          type:
+          - string
+          - 'null'
+        evidence:
+          $ref: '#/components/schemas/Evidence'
+        status:
+          type: string
+          enum:
+          - open
+          - approved
+          - rejected
+          - superseded
+          - conflict
+        reviewed_by_actor_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        reviewed_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+    EventType:
+      type: string
+      enum:
+      - project.created
+      - project.updated
+      - project.archived
+      - project.unarchived
+      - project.member_added
+      - project.member_removed
+      - status.created
+      - status.updated
+      - status.deleted
+      - label.created
+      - label.updated
+      - label.deleted
+      - cycle.created
+      - cycle.updated
+      - cycle.deleted
+      - item.created
+      - item.updated
+      - item.deleted
+      - item.confidentiality_changed
+      - item.access_granted
+      - item.access_revoked
+      - item.link_added
+      - item.link_removed
+      - comment.created
+      - comment.edited
+      - comment.deleted
+      - attachment.added
+      - attachment.removed
+      - proposal.created
+      - proposal.approved
+      - proposal.rejected
+      - proposal.conflict
+      - proposal.superseded
+      - actor.created
+      - actor.disabled
+      - actor.enabled
+      - agent.updated
+      - agent.client_secret_created
+      - member.added
+      - member.role_changed
+      - member.removed
+      - token.issued
+      - token.revoked
+      - app.installed
+      - app.scopes_changed
+      - app.uninstalled
+      - app.webhook_secret_rotated
+      - app.webhook_disabled
+      - app.webhook_enabled
+      - access.revoked
+      description: Every stored event type. Consumers ignore types they do not know.
+    ProjectCreatedPayload:
+      type: object
+      required:
+      - project
+      - statuses
+      additionalProperties: false
+      properties:
+        project:
+          $ref: '#/components/schemas/Project'
+        statuses:
+          type: array
+          items:
+            $ref: '#/components/schemas/Status'
+      description: Payload of `project.created`. The project with its default statuses.
+    ProjectUpdatedPayload:
+      type: object
+      required:
+      - changes
+      additionalProperties: false
+      properties:
+        changes:
+          type: object
+          description: Only the fields that changed, each with its value before and after.
+          additionalProperties: false
+          properties:
+            name:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                to:
+                  type: string
+            visibility:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                  enum:
+                  - workspace
+                  - private
+                  - public
+                to:
+                  type: string
+                  enum:
+                  - workspace
+                  - private
+                  - public
+      description: Payload of `project.updated`.
+    ProjectArchivedPayload:
+      type: object
+      required:
+      - archived_at
+      additionalProperties: false
+      properties:
+        archived_at:
+          type: string
+          format: date-time
+      description: Payload of `project.archived`.
+    ProjectUnarchivedPayload:
+      type: object
+      description: Payload of `project.unarchived`.
+      additionalProperties: false
+      properties: {}
+    ProjectMemberAddedPayload:
+      type: object
+      required:
+      - actor_id
+      additionalProperties: false
+      properties:
+        actor_id:
+          type: string
+          format: uuid
+      description: Payload of `project.member_added`.
+    ProjectMemberRemovedPayload:
+      type: object
+      required:
+      - actor_id
+      additionalProperties: false
+      properties:
+        actor_id:
+          type: string
+          format: uuid
+      description: Payload of `project.member_removed`.
+    StatusCreatedPayload:
+      type: object
+      required:
+      - status
+      additionalProperties: false
+      properties:
+        status:
+          $ref: '#/components/schemas/Status'
+      description: Payload of `status.created`.
+    StatusUpdatedPayload:
+      type: object
+      required:
+      - changes
+      additionalProperties: false
+      properties:
+        changes:
+          type: object
+          description: Only the fields that changed, each with its value before and after.
+          additionalProperties: false
+          properties:
+            name_key:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type:
+                  - string
+                  - 'null'
+                to:
+                  type:
+                  - string
+                  - 'null'
+            name:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type:
+                  - string
+                  - 'null'
+                to:
+                  type:
+                  - string
+                  - 'null'
+            category:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                  enum:
+                  - backlog
+                  - todo
+                  - in_progress
+                  - done
+                  - cancelled
+                to:
+                  type: string
+                  enum:
+                  - backlog
+                  - todo
+                  - in_progress
+                  - done
+                  - cancelled
+            position:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: integer
+                to:
+                  type: integer
+      description: Payload of `status.updated`.
+    StatusDeletedPayload:
+      type: object
+      required:
+      - replacement_status_id
+      additionalProperties: false
+      properties:
+        replacement_status_id:
+          type: string
+          format: uuid
+      description: Payload of `status.deleted`. Items were moved to the replacement by earlier item.updated events.
+    LabelCreatedPayload:
+      type: object
+      required:
+      - label
+      additionalProperties: false
+      properties:
+        label:
+          $ref: '#/components/schemas/Label'
+      description: Payload of `label.created`.
+    LabelUpdatedPayload:
+      type: object
+      required:
+      - changes
+      additionalProperties: false
+      properties:
+        changes:
+          type: object
+          description: Only the fields that changed, each with its value before and after.
+          additionalProperties: false
+          properties:
+            name:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                to:
+                  type: string
+            color:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                  enum:
+                  - gray
+                  - red
+                  - orange
+                  - yellow
+                  - green
+                  - teal
+                  - blue
+                  - purple
+                  - pink
+                to:
+                  type: string
+                  enum:
+                  - gray
+                  - red
+                  - orange
+                  - yellow
+                  - green
+                  - teal
+                  - blue
+                  - purple
+                  - pink
+      description: Payload of `label.updated`.
+    LabelDeletedPayload:
+      type: object
+      description: Payload of `label.deleted`. Implies removal from every item.
+      additionalProperties: false
+      properties: {}
+    CycleCreatedPayload:
+      type: object
+      required:
+      - cycle
+      additionalProperties: false
+      properties:
+        cycle:
+          $ref: '#/components/schemas/Cycle'
+      description: Payload of `cycle.created`.
+    CycleUpdatedPayload:
+      type: object
+      required:
+      - changes
+      additionalProperties: false
+      properties:
+        changes:
+          type: object
+          description: Only the fields that changed, each with its value before and after.
+          additionalProperties: false
+          properties:
+            name:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                to:
+                  type: string
+            starts_on:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                  format: date
+                to:
+                  type: string
+                  format: date
+            ends_on:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                  format: date
+                to:
+                  type: string
+                  format: date
+      description: Payload of `cycle.updated`.
+    CycleDeletedPayload:
+      type: object
+      description: Payload of `cycle.deleted`. Implies clearing the cycle on every item.
+      additionalProperties: false
+      properties: {}
+    ItemCreatedPayload:
+      type: object
+      required:
+      - item
+      additionalProperties: false
+      properties:
+        item:
+          $ref: '#/components/schemas/Item'
+      description: Payload of `item.created`. Full snapshot.
+    ItemUpdatedPayload:
+      type: object
+      required:
+      - changes
+      - version
+      additionalProperties: false
+      properties:
+        changes:
+          type: object
+          description: Only the fields that changed. label_ids records the set change instead of before and after; custom_fields is nested by app and key.
+          additionalProperties: false
+          properties:
+            title:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                to:
+                  type: string
+            body_md:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                to:
+                  type: string
+            priority:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: integer
+                  minimum: 0
+                  maximum: 4
+                to:
+                  type: integer
+                  minimum: 0
+                  maximum: 4
+            status_id:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                  format: uuid
+                to:
+                  type: string
+                  format: uuid
+            assignee_actor_id:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type:
+                  - string
+                  - 'null'
+                  format: uuid
+                to:
+                  type:
+                  - string
+                  - 'null'
+                  format: uuid
+            cycle_id:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type:
+                  - string
+                  - 'null'
+                  format: uuid
+                to:
+                  type:
+                  - string
+                  - 'null'
+                  format: uuid
+            parent_item_id:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type:
+                  - string
+                  - 'null'
+                  format: uuid
+                to:
+                  type:
+                  - string
+                  - 'null'
+                  format: uuid
+            project_id:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                  format: uuid
+                to:
+                  type: string
+                  format: uuid
+            number:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: integer
+                to:
+                  type: integer
+            rank:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                to:
+                  type: string
+            label_ids:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                added:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                removed:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+            custom_fields:
+              type: object
+              description: Changed custom field values by app id, then field key. A missing value is null.
+              additionalProperties:
+                type: object
+                additionalProperties:
+                  type: object
+                  required:
+                  - from
+                  - to
+                  additionalProperties: false
+                  properties:
+                    from:
+                      $ref: '#/components/schemas/CustomFieldValue'
+                    to:
+                      $ref: '#/components/schemas/CustomFieldValue'
+        version:
+          type: integer
+          description: The item version after this change.
+      description: Payload of `item.updated`.
+    ItemDeletedPayload:
+      type: object
+      description: Payload of `item.deleted`. Tombstone. Carries no content.
+      additionalProperties: false
+      properties: {}
+    ItemConfidentialityChangedPayload:
+      type: object
+      required:
+      - changes
+      - version
+      additionalProperties: false
+      properties:
+        changes:
+          type: object
+          description: Only the fields that changed, each with its value before and after.
+          additionalProperties: false
+          properties:
+            confidential:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: boolean
+                to:
+                  type: boolean
+            embargo_until:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type:
+                  - string
+                  - 'null'
+                  format: date-time
+                to:
+                  type:
+                  - string
+                  - 'null'
+                  format: date-time
+        version:
+          type: integer
+          description: The item version after this change.
+      description: Payload of `item.confidentiality_changed`.
+    ItemAccessGrantedPayload:
+      type: object
+      required:
+      - actor_id
+      additionalProperties: false
+      properties:
+        actor_id:
+          type: string
+          format: uuid
+      description: Payload of `item.access_granted`. Visible to viewers with explicit access to the item.
+    ItemAccessRevokedPayload:
+      type: object
+      required:
+      - actor_id
+      additionalProperties: false
+      properties:
+        actor_id:
+          type: string
+          format: uuid
+      description: Payload of `item.access_revoked`. Visible to viewers with explicit access to the item.
+    ItemLinkAddedPayload:
+      type: object
+      required:
+      - to_item_id
+      - kind
+      - version
+      additionalProperties: false
+      properties:
+        to_item_id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - blocks
+          - relates
+          - duplicates
+        version:
+          type: integer
+          description: The from item's version after this change.
+      description: Payload of `item.link_added`. The subject is the from item.
+    ItemLinkRemovedPayload:
+      type: object
+      required:
+      - to_item_id
+      - kind
+      - version
+      additionalProperties: false
+      properties:
+        to_item_id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - blocks
+          - relates
+          - duplicates
+        version:
+          type: integer
+          description: The from item's version after this change.
+      description: Payload of `item.link_removed`. The subject is the from item.
+    CommentCreatedPayload:
+      type: object
+      required:
+      - comment
+      additionalProperties: false
+      properties:
+        comment:
+          $ref: '#/components/schemas/Comment'
+      description: Payload of `comment.created`.
+    CommentEditedPayload:
+      type: object
+      required:
+      - changes
+      - edited_at
+      additionalProperties: false
+      properties:
+        changes:
+          type: object
+          required:
+          - body_md
+          additionalProperties: false
+          properties:
+            body_md:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                to:
+                  type: string
+        edited_at:
+          type: string
+          format: date-time
+      description: Payload of `comment.edited`.
+    CommentDeletedPayload:
+      type: object
+      required:
+      - item_id
+      additionalProperties: false
+      properties:
+        item_id:
+          type: string
+          format: uuid
+      description: Payload of `comment.deleted`.
+    AttachmentAddedPayload:
+      type: object
+      required:
+      - attachment
+      additionalProperties: false
+      properties:
+        attachment:
+          $ref: '#/components/schemas/Attachment'
+      description: Payload of `attachment.added`.
+    AttachmentRemovedPayload:
+      type: object
+      required:
+      - item_id
+      additionalProperties: false
+      properties:
+        item_id:
+          type: string
+          format: uuid
+      description: Payload of `attachment.removed`.
+    ProposalCreatedPayload:
+      type: object
+      required:
+      - proposal
+      additionalProperties: false
+      properties:
+        proposal:
+          $ref: '#/components/schemas/Proposal'
+      description: Payload of `proposal.created`.
+    ProposalApprovedPayload:
+      type: object
+      required:
+      - reviewed_by_actor_id
+      additionalProperties: false
+      properties:
+        reviewed_by_actor_id:
+          type: string
+          format: uuid
+        note_md:
+          type:
+          - string
+          - 'null'
+      description: Payload of `proposal.approved`. Followed by the events of the applied mutation.
+    ProposalRejectedPayload:
+      type: object
+      required:
+      - reviewed_by_actor_id
+      additionalProperties: false
+      properties:
+        reviewed_by_actor_id:
+          type: string
+          format: uuid
+        reason_md:
+          type:
+          - string
+          - 'null'
+      description: Payload of `proposal.rejected`.
+    ProposalConflictPayload:
+      type: object
+      required:
+      - current
+      additionalProperties: false
+      properties:
+        current:
+          type: object
+          additionalProperties: true
+          description: Current values of the conflicting fields.
+      description: Payload of `proposal.conflict`.
+    ProposalSupersededPayload:
+      type: object
+      additionalProperties: false
+      properties:
+        superseded_by_proposal_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+      description: Payload of `proposal.superseded`. A newer proposal from the same proposer replaced it, or the proposer was disabled, in which case `superseded_by_proposal_id` is null.
+    ActorCreatedPayload:
+      type: object
+      required:
+      - actor
+      additionalProperties: false
+      properties:
+        actor:
+          $ref: '#/components/schemas/Actor'
+        agent:
+          $ref: '#/components/schemas/AgentDetails'
+      description: Payload of `actor.created`. `agent` is present for agents.
+    ActorDisabledPayload:
+      type: object
+      description: Payload of `actor.disabled`.
+      additionalProperties: false
+      properties: {}
+    ActorEnabledPayload:
+      type: object
+      description: Payload of `actor.enabled`.
+      additionalProperties: false
+      properties: {}
+    AgentUpdatedPayload:
+      type: object
+      required:
+      - changes
+      additionalProperties: false
+      properties:
+        changes:
+          type: object
+          description: Only the fields that changed, each with its value before and after.
+          additionalProperties: false
+          properties:
+            display_name:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                to:
+                  type: string
+            description:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type:
+                  - string
+                  - 'null'
+                to:
+                  type:
+                  - string
+                  - 'null'
+            owner_actor_id:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                  format: uuid
+                to:
+                  type: string
+                  format: uuid
+            autonomy_level:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                  enum:
+                  - propose
+                  - auto_low_risk
+                  - auto
+                to:
+                  type: string
+                  enum:
+                  - propose
+                  - auto_low_risk
+                  - auto
+            granted_scopes:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/OAuthScope'
+                to:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/OAuthScope'
+            model_hint:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type:
+                  - string
+                  - 'null'
+                to:
+                  type:
+                  - string
+                  - 'null'
+      description: Payload of `agent.updated`.
+    AgentClientSecretCreatedPayload:
+      type: object
+      required:
+      - client_id
+      additionalProperties: false
+      properties:
+        client_id:
+          type: string
+          format: uuid
+        revoked_client_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+      description: Payload of `agent.client_secret_created`. Never contains the secret. Visible to the owner and admins only.
+    MemberAddedPayload:
+      type: object
+      required:
+      - role
+      additionalProperties: false
+      properties:
+        role:
+          type: string
+          enum:
+          - owner
+          - admin
+          - member
+          - guest
+      description: Payload of `member.added`.
+    MemberRoleChangedPayload:
+      type: object
+      required:
+      - changes
+      additionalProperties: false
+      properties:
+        changes:
+          type: object
+          description: Only the fields that changed, each with its value before and after.
+          additionalProperties: false
+          properties:
+            role:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                  enum:
+                  - owner
+                  - admin
+                  - member
+                  - guest
+                to:
+                  type: string
+                  enum:
+                  - owner
+                  - admin
+                  - member
+                  - guest
+      description: Payload of `member.role_changed`.
+    MemberRemovedPayload:
+      type: object
+      description: Payload of `member.removed`.
+      additionalProperties: false
+      properties: {}
+    TokenIssuedPayload:
+      type: object
+      required:
+      - token_id
+      - scopes
+      - expires_at
+      additionalProperties: false
+      properties:
+        token_id:
+          type: string
+          format: uuid
+        scopes:
+          type: array
+          items:
+            type: string
+        expires_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      description: Payload of `token.issued`. Never contains the token. Visible to admins only.
+    TokenRevokedPayload:
+      type: object
+      required:
+      - token_id
+      additionalProperties: false
+      properties:
+        token_id:
+          type: string
+          format: uuid
+      description: Payload of `token.revoked`. Visible to admins only.
+    AppInstalledPayload:
+      type: object
+      required:
+      - manifest_id
+      - version
+      - granted_scopes
+      additionalProperties: false
+      properties:
+        manifest_id:
+          type: string
+        version:
+          type: string
+        granted_scopes:
+          type: array
+          items:
+            $ref: '#/components/schemas/OAuthScope'
+      description: Payload of `app.installed`.
+    AppScopesChangedPayload:
+      type: object
+      required:
+      - changes
+      additionalProperties: false
+      properties:
+        changes:
+          type: object
+          description: Only the fields that changed, each with its value before and after.
+          additionalProperties: false
+          properties:
+            granted_scopes:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/OAuthScope'
+                to:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/OAuthScope'
+      description: Payload of `app.scopes_changed`.
+    AppUninstalledPayload:
+      type: object
+      description: Payload of `app.uninstalled`.
+      additionalProperties: false
+      properties: {}
+    AppWebhookSecretRotatedPayload:
+      type: object
+      required:
+      - previous_secret_expires_at
+      additionalProperties: false
+      properties:
+        previous_secret_expires_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      description: Payload of `app.webhook_secret_rotated`. Never contains a secret.
+    AppWebhookDisabledPayload:
+      type: object
+      required:
+      - reason
+      additionalProperties: false
+      properties:
+        reason:
+          type: string
+          enum:
+          - gone
+          - failing
+      description: Payload of `app.webhook_disabled`.
+    AppWebhookEnabledPayload:
+      type: object
+      description: Payload of `app.webhook_enabled`.
+      additionalProperties: false
+      properties: {}
+    AccessRevokedPayload:
+      type: object
+      required:
+      - reason
+      additionalProperties: false
+      properties:
+        reason:
+          type: string
+          enum:
+          - confidential
+          - embargo
+          - visibility
+          - membership
+          - scope
+          - deleted
+      description: Payload of `access.revoked`. Per recipient. The recipient deletes the subject and everything under it from local state.
+    ActorRef:
+      type: object
+      required:
+      - id
+      - kind
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+          - human
+          - agent
+          - app
+    EventSubject:
+      type: object
+      required:
+      - kind
+      - id
+      properties:
+        kind:
+          type: string
+          enum:
+          - project
+          - status
+          - label
+          - cycle
+          - item
+          - comment
+          - attachment
+          - proposal
+          - actor
+          - app
+        id:
+          type: string
+          format: uuid
+        project_id:
+          type: string
+          format: uuid
+          description: Present when the subject belongs to a project.
+        item_id:
+          type: string
+          format: uuid
+          description: Present for comments and attachments.
     Event:
       type: object
-      description: Envelope defined in specs/events.md
-      required: [seq, id, type, schema_version, occurred_at, actor, subject, payload]
+      description: One event. `type` selects the payload schema, listed in x-meadowboard-event-payloads; see specs/events.md. Consumers skip types they do not know.
+      required:
+      - seq
+      - id
+      - type
+      - schema_version
+      - workspace_id
+      - occurred_at
+      - actor
+      - subject
+      - payload
+      properties:
+        seq:
+          type: integer
+          format: int64
+          description: Strictly increasing per workspace; the only cursor.
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+          description: One of EventType. Kept open so that consumers built against an older release accept new types.
+        schema_version:
+          type: integer
+          minimum: 1
+        workspace_id:
+          type: string
+          format: uuid
+        occurred_at:
+          type: string
+          format: date-time
+        actor:
+          $ref: '#/components/schemas/ActorRef'
+        on_behalf_of:
+          $ref: '#/components/schemas/ActorRef'
+        subject:
+          $ref: '#/components/schemas/EventSubject'
+        mutation:
+          type: object
+          description: Present when the event came from a named mutation, so a client can confirm its optimistic change.
+          required:
+          - name
+          - client_mutation_id
+          properties:
+            name:
+              $ref: '#/components/schemas/MutationName'
+            client_mutation_id:
+              type: string
+              format: uuid
+        payload:
+          type: object
+          additionalProperties: true
+          description: The <Type>Payload schema for this type.
+      x-meadowboard-event-payloads:
+        project.created: '#/components/schemas/ProjectCreatedPayload'
+        project.updated: '#/components/schemas/ProjectUpdatedPayload'
+        project.archived: '#/components/schemas/ProjectArchivedPayload'
+        project.unarchived: '#/components/schemas/ProjectUnarchivedPayload'
+        project.member_added: '#/components/schemas/ProjectMemberAddedPayload'
+        project.member_removed: '#/components/schemas/ProjectMemberRemovedPayload'
+        status.created: '#/components/schemas/StatusCreatedPayload'
+        status.updated: '#/components/schemas/StatusUpdatedPayload'
+        status.deleted: '#/components/schemas/StatusDeletedPayload'
+        label.created: '#/components/schemas/LabelCreatedPayload'
+        label.updated: '#/components/schemas/LabelUpdatedPayload'
+        label.deleted: '#/components/schemas/LabelDeletedPayload'
+        cycle.created: '#/components/schemas/CycleCreatedPayload'
+        cycle.updated: '#/components/schemas/CycleUpdatedPayload'
+        cycle.deleted: '#/components/schemas/CycleDeletedPayload'
+        item.created: '#/components/schemas/ItemCreatedPayload'
+        item.updated: '#/components/schemas/ItemUpdatedPayload'
+        item.deleted: '#/components/schemas/ItemDeletedPayload'
+        item.confidentiality_changed: '#/components/schemas/ItemConfidentialityChangedPayload'
+        item.access_granted: '#/components/schemas/ItemAccessGrantedPayload'
+        item.access_revoked: '#/components/schemas/ItemAccessRevokedPayload'
+        item.link_added: '#/components/schemas/ItemLinkAddedPayload'
+        item.link_removed: '#/components/schemas/ItemLinkRemovedPayload'
+        comment.created: '#/components/schemas/CommentCreatedPayload'
+        comment.edited: '#/components/schemas/CommentEditedPayload'
+        comment.deleted: '#/components/schemas/CommentDeletedPayload'
+        attachment.added: '#/components/schemas/AttachmentAddedPayload'
+        attachment.removed: '#/components/schemas/AttachmentRemovedPayload'
+        proposal.created: '#/components/schemas/ProposalCreatedPayload'
+        proposal.approved: '#/components/schemas/ProposalApprovedPayload'
+        proposal.rejected: '#/components/schemas/ProposalRejectedPayload'
+        proposal.conflict: '#/components/schemas/ProposalConflictPayload'
+        proposal.superseded: '#/components/schemas/ProposalSupersededPayload'
+        actor.created: '#/components/schemas/ActorCreatedPayload'
+        actor.disabled: '#/components/schemas/ActorDisabledPayload'
+        actor.enabled: '#/components/schemas/ActorEnabledPayload'
+        agent.updated: '#/components/schemas/AgentUpdatedPayload'
+        agent.client_secret_created: '#/components/schemas/AgentClientSecretCreatedPayload'
+        member.added: '#/components/schemas/MemberAddedPayload'
+        member.role_changed: '#/components/schemas/MemberRoleChangedPayload'
+        member.removed: '#/components/schemas/MemberRemovedPayload'
+        token.issued: '#/components/schemas/TokenIssuedPayload'
+        token.revoked: '#/components/schemas/TokenRevokedPayload'
+        app.installed: '#/components/schemas/AppInstalledPayload'
+        app.scopes_changed: '#/components/schemas/AppScopesChangedPayload'
+        app.uninstalled: '#/components/schemas/AppUninstalledPayload'
+        app.webhook_secret_rotated: '#/components/schemas/AppWebhookSecretRotatedPayload'
+        app.webhook_disabled: '#/components/schemas/AppWebhookDisabledPayload'
+        app.webhook_enabled: '#/components/schemas/AppWebhookEnabledPayload'
+        access.revoked: '#/components/schemas/AccessRevokedPayload'
+    Agent:
+      type: object
+      required: [actor, status, details]
+      properties:
+        actor: { $ref: '#/components/schemas/Actor' }
+        status: { type: string, enum: [active, disabled] }
+        details: { $ref: '#/components/schemas/AgentDetails' }
+        client_id: { type: [string, 'null'], format: uuid, description: 'The current OAuth client, if credentials exist' }
+    AgentStats:
+      type: object
+      required: [agent_id, since, until, proposals, approval_rate, mutations_applied, median_review_seconds]
+      properties:
+        agent_id: { type: string, format: uuid }
+        since: { type: string, format: date-time }
+        until: { type: string, format: date-time }
+        proposals:
+          type: object
+          description: Proposals the agent created in the window, by their current status
+          required: [open, approved, rejected, conflict, superseded]
+          properties:
+            open: { type: integer, minimum: 0 }
+            approved: { type: integer, minimum: 0 }
+            rejected: { type: integer, minimum: 0 }
+            conflict: { type: integer, minimum: 0 }
+            superseded: { type: integer, minimum: 0 }
+        approval_rate: { type: [number, 'null'], minimum: 0, maximum: 1 }
+        mutations_applied: { type: integer, minimum: 0, description: 'Mutations the agent applied directly, without a proposal' }
+        median_review_seconds: { type: [number, 'null'], minimum: 0, description: 'Median time from creation to approval or rejection; null when nothing was reviewed' }
+    AgentClientCredentials:
+      type: object
+      required: [client_id, client_secret]
+      properties:
+        client_id: { type: string, format: uuid }
+        client_secret: { type: string, pattern: '^mbcs_', description: 'Shown once. Only its hash is stored.' }
+    App:
+      type: object
+      required: [id, manifest_id, version, granted_scopes, installed_at]
+      properties:
+        id: { type: string, format: uuid, description: 'The app actor id' }
+        manifest_id: { type: string, description: 'Reverse-DNS id from the manifest' }
+        version: { type: string }
+        granted_scopes: { type: array, items: { $ref: '#/components/schemas/OAuthScope' } }
+        installed_at: { type: string, format: date-time }
+        webhook: { type: [object, 'null'], required: [url, enabled], properties: { url: { type: string, format: uri }, enabled: { type: boolean } } }
+    Snapshot:
+      type: object
+      description: |
+        Everything the caller may see in the requested projects at `seq`.
+        Apply events with a greater seq on top. Comments are included only
+        for items in the snapshot.
+      required: [seq, projects, statuses, labels, cycles, items, item_links, comments, attachments, actors]
       properties:
         seq: { type: integer, format: int64 }
-        id: { type: string, format: uuid }
-        type: { type: string }
-        schema_version: { type: integer }
-        occurred_at: { type: string, format: date-time }
-        actor: { $ref: '#/components/schemas/Actor' }
-        on_behalf_of: { $ref: '#/components/schemas/Actor' }
-        subject: { type: object }
-        mutation: { type: object }
-        payload: { type: object }
+        projects: { type: array, items: { $ref: '#/components/schemas/Project' } }
+        statuses: { type: array, items: { $ref: '#/components/schemas/Status' } }
+        labels: { type: array, items: { $ref: '#/components/schemas/Label' } }
+        cycles: { type: array, items: { $ref: '#/components/schemas/Cycle' } }
+        items: { type: array, items: { $ref: '#/components/schemas/Item' } }
+        item_links: { type: array, items: { $ref: '#/components/schemas/ItemLink' } }
+        comments: { type: array, items: { $ref: '#/components/schemas/Comment' } }
+        attachments: { type: array, items: { $ref: '#/components/schemas/Attachment' } }
+        actors: { type: array, items: { $ref: '#/components/schemas/Actor' }, description: 'Every actor referenced by the rest of the snapshot' }
+    OAuthScope:
+      type: string
+      enum: ['items:read', 'items:write', 'items:propose', 'comments:read', 'comments:write', 'attachments:write', 'projects:read', 'projects:write', 'members:read', 'confidential:read']
+      description: OAuth scope for agents and apps. See specs/app-manifest.md.
+    AppManifest:
+      type: object
+      description: |
+        The manifest an app serves at its manifest URL. See specs/app-manifest.md.
+        A manifest_version the host does not know is rejected.
+      additionalProperties: false
+      required: [manifest_version, id, name_key, publisher, version, license, base_url, locales, scopes]
+      dependentRequired: { mcp_tools: [mcp_tool_prefix] }
+      properties:
+        manifest_version: { type: integer, enum: [1] }
+        id: { type: string, maxLength: 200, pattern: '^[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*)+$', description: 'Reverse-DNS id, e.g. com.example.files' }
+        name_key: { $ref: '#/components/schemas/AppMessageKey' }
+        description_key: { $ref: '#/components/schemas/AppMessageKey' }
+        publisher:
+          type: object
+          additionalProperties: false
+          required: [name, url, contact]
+          properties:
+            name: { type: string, minLength: 1, maxLength: 200 }
+            url: { type: string, format: uri, pattern: '^https://' }
+            contact: { type: string, format: email }
+        version: { type: string, pattern: '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$', description: Semantic version }
+        license: { type: string, maxLength: 100, description: SPDX license expression }
+        base_url: { type: string, format: uri, pattern: '^https://', description: 'Relative URLs in the manifest resolve against it' }
+        icon_url: { $ref: '#/components/schemas/AppUrl' }
+        locales: { type: array, minItems: 1, uniqueItems: true, items: { type: string, pattern: '^[a-z]{2,3}(-[A-Z]{2})?$' }, description: 'Catalogues served at base_url/locales/<locale>.json. Must include en.' }
+        scopes: { type: array, uniqueItems: true, items: { $ref: '#/components/schemas/OAuthScope' } }
+        events: { type: array, uniqueItems: true, items: { $ref: '#/components/schemas/EventType' }, description: 'Event types delivered to the webhook' }
+        webhook:
+          type: object
+          additionalProperties: false
+          required: [url]
+          properties:
+            url: { $ref: '#/components/schemas/AppUrl' }
+        mcp_tool_prefix:
+          type: string
+          pattern: '^[a-z][a-z0-9]{1,15}$'
+          description: 'Prefix of the app''s MCP tool names, which the core MCP server exposes as <mcp_tool_prefix>__<name>. Required when mcp_tools is present. Unique among the apps installed in a workspace. See specs/mcp.md.'
+        mcp_tools:
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, description_key, input_schema, endpoint]
+            properties:
+              name: { type: string, pattern: '^[a-z][a-z0-9_]{0,44}$', description: 'Exposed by the core MCP server as <mcp_tool_prefix>__<name>' }
+              description_key: { $ref: '#/components/schemas/AppMessageKey' }
+              input_schema: { type: object, additionalProperties: true, description: 'JSON Schema 2020-12 for the arguments; must have type object' }
+              endpoint: { $ref: '#/components/schemas/AppUrl' }
+        ui:
+          type: object
+          additionalProperties: false
+          properties:
+            item_side_panel: { $ref: '#/components/schemas/AppUiSlot' }
+            item_actions:
+              type: array
+              maxItems: 10
+              items:
+                allOf:
+                  - $ref: '#/components/schemas/AppUiSlot'
+                  - type: object
+                    required: [id, label_key]
+                    properties:
+                      id: { type: string, pattern: '^[a-z][a-z0-9_-]{0,63}$' }
+                      label_key: { $ref: '#/components/schemas/AppMessageKey' }
+            settings_page: { $ref: '#/components/schemas/AppUiSlot' }
+            attachment_source:
+              type: object
+              additionalProperties: false
+              required: [label_key, picker_url]
+              properties:
+                label_key: { $ref: '#/components/schemas/AppMessageKey' }
+                picker_url: { $ref: '#/components/schemas/AppUrl' }
+        custom_fields:
+          type: array
+          maxItems: 50
+          items:
+            type: object
+            additionalProperties: false
+            required: [key, type, label_key]
+            properties:
+              key: { type: string, pattern: '^[a-z][a-z0-9_]{0,63}$' }
+              type: { type: string, enum: [string, number, boolean, date, url, enum] }
+              label_key: { $ref: '#/components/schemas/AppMessageKey' }
+              options: { type: array, minItems: 1, maxItems: 100, items: { type: object, additionalProperties: false, required: [value, label_key], properties: { value: { type: string, maxLength: 100 }, label_key: { $ref: '#/components/schemas/AppMessageKey' } } }, description: 'Required when type is enum' }
+    AppUiSlot:
+      type: object
+      description: |
+        A UI extension. declarative: the host calls endpoint and renders the
+        returned AppUiNode tree. iframe: the host loads url in a sandboxed
+        iframe that talks only through the app bridge.
+      required: [mode]
+      properties:
+        mode: { type: string, enum: [declarative, iframe] }
+        endpoint: { $ref: '#/components/schemas/AppUrl' }
+        url: { $ref: '#/components/schemas/AppUrl' }
+        size: { type: string, enum: [small, medium, large], default: medium, description: 'Iframe dialogs only' }
+        allow_same_origin: { type: boolean, default: false, description: 'Iframe only. Adds allow-same-origin to the sandbox; shown to the admin at install as an extra permission.' }
+    AppUrl:
+      type: string
+      maxLength: 2048
+      description: An https URL, or a path relative to base_url
+      pattern: '^(https://|/)'
+    AppMessageKey:
+      type: string
+      pattern: '^[a-z][a-z0-9_]*(\.[a-z0-9_]+)*$'
+      maxLength: 200
+      description: Key in the app's own message catalogue
+    AppUiNode:
+      type: object
+      description: |
+        One node of a declarative UI tree. The host validates the tree, drops
+        unknown node types and properties, and renders it with its own
+        accessible components. Text comes pre-localised by the app for the
+        locale it was asked for. Trees are at most 8 levels deep and 200 nodes.
+      required: [type]
+      properties:
+        type: { type: string, enum: [card, field, text, list, button, link, badge, divider] }
+        title: { type: string, maxLength: 200, description: card }
+        label: { type: string, maxLength: 200, description: 'field, button, link, badge' }
+        value: { type: string, maxLength: 2000, description: field }
+        text: { type: string, maxLength: 4000, description: 'text: plain text, no markup' }
+        href: { type: string, format: uri, pattern: '^https://', description: 'link: opens in a new tab' }
+        action: { type: string, pattern: '^[a-z][a-z0-9_-]{0,63}$', description: 'button: action id posted back to the slot endpoint' }
+        tone: { type: string, enum: [neutral, info, success, warning, danger], description: badge }
+        children: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/AppUiNode' }, description: 'card, list' }
+    Presence:
+      type: object
+      description: Ephemeral presence of another viewer on an item. See specs/sync/stream.md.
+      required: [actor_id, item_id, state, expires_at]
+      properties:
+        actor_id: { type: string, format: uuid }
+        item_id: { type: string, format: uuid }
+        state: { type: string, enum: [viewing, editing, idle] }
+        field: { type: [string, 'null'], maxLength: 64 }
+        expires_at: { type: string, format: date-time }
+    SyncServerMessage:
+      description: A frame the server sends on the sync stream. Clients ignore unknown types.
+      oneOf:
+        - { type: object, required: [type, head_seq, heartbeat_seconds], properties: { type: { type: string, enum: [ready] }, head_seq: { type: integer, format: int64 }, heartbeat_seconds: { type: integer, minimum: 1 } } }
+        - { type: object, required: [type, event], properties: { type: { type: string, enum: [event] }, event: { $ref: '#/components/schemas/Event' } } }
+        - { type: object, required: [type, client_mutation_id, result], properties: { type: { type: string, enum: [result] }, client_mutation_id: { type: string, format: uuid }, result: { $ref: '#/components/schemas/MutationResult' } } }
+        - { type: object, required: [type, presence], properties: { type: { type: string, enum: [presence] }, presence: { $ref: '#/components/schemas/Presence' } } }
+        - { type: object, required: [type, nonce], properties: { type: { type: string, enum: [pong] }, nonce: { type: string, maxLength: 64 } } }
+        - { type: object, required: [type, reason_key], properties: { type: { type: string, enum: [error] }, reason_key: { type: string }, detail: { type: string } } }
+    SyncClientMessage:
+      description: A frame the client sends on the sync stream. The server ignores unknown types.
+      oneOf:
+        - { type: object, required: [type, mutation], properties: { type: { type: string, enum: [mutation] }, mutation: { $ref: '#/components/schemas/Mutation' } } }
+        - { type: object, required: [type, item_id, state], properties: { type: { type: string, enum: [presence] }, item_id: { type: string, format: uuid }, state: { type: string, enum: [viewing, editing, idle] }, field: { type: [string, 'null'], maxLength: 64 } } }
+        - { type: object, required: [type, nonce], properties: { type: { type: string, enum: [ping] }, nonce: { type: string, maxLength: 64 } } }
     WebhookSecret:
       type: object
       required: [secret]
@@ -1313,12 +4883,37 @@ components:
         title: { type: string }
         status: { type: integer }
         detail: { type: string }
+        instance: { type: string, format: uri, description: 'urn:uuid:<request id>, the same id as the Meadowboard-Request-Id response header (specs/operations.md)' }
         reason_key: { type: string }
   responses:
     Problem: { description: Error, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
-    Project: { description: Project }
-    ProjectList: { description: Projects }
-    Item: { description: Item, content: { application/json: { schema: { $ref: '#/components/schemas/Item' } } } }
-    ItemList: { description: Items, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/Item' } }, next_cursor: { type: [string, 'null'] } } } } } }
-    EventList: { description: Events, content: { application/json: { schema: { type: object, properties: { events: { type: array, items: { $ref: '#/components/schemas/Event' } }, next_after: { type: integer } } } } } }
-    ProposalList: { description: Proposals }
+    ProjectDetail:
+      description: A project with its workflow
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [project, statuses, labels, cycles]
+            properties:
+              project: { $ref: '#/components/schemas/Project' }
+              statuses: { type: array, items: { $ref: '#/components/schemas/Status' }, description: 'Ordered by position' }
+              labels: { type: array, items: { $ref: '#/components/schemas/Label' } }
+              cycles: { type: array, items: { $ref: '#/components/schemas/Cycle' } }
+    ProjectList: { description: Projects, content: { application/json: { schema: { type: object, required: [projects, next_cursor], properties: { projects: { type: array, items: { $ref: '#/components/schemas/Project' } }, next_cursor: { type: [string, 'null'] } } } } } }
+    ItemDetail:
+      description: An item with its links and attachments
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [item, links, attachments]
+            properties:
+              item: { $ref: '#/components/schemas/Item' }
+              links: { type: array, items: { $ref: '#/components/schemas/ItemLink' }, description: 'Links from and to the item that the caller may see' }
+              attachments: { type: array, items: { $ref: '#/components/schemas/Attachment' } }
+    ItemList: { description: 'Items, ordered by rank', content: { application/json: { schema: { type: object, required: [items, next_cursor], properties: { items: { type: array, items: { $ref: '#/components/schemas/Item' } }, next_cursor: { type: [string, 'null'] } } } } } }
+    ItemSearchResults: { description: 'Items in the order searchItems describes', content: { application/json: { schema: { type: object, required: [items, next_cursor], properties: { items: { type: array, items: { $ref: '#/components/schemas/Item' } }, next_cursor: { type: [string, 'null'] } } } } } }
+    CommentList: { description: Comments, content: { application/json: { schema: { type: object, required: [comments, next_cursor], properties: { comments: { type: array, items: { $ref: '#/components/schemas/Comment' } }, next_cursor: { type: [string, 'null'] } } } } } }
+    EventList: { description: Events in seq order, content: { application/json: { schema: { type: object, required: [events, next_after], properties: { events: { type: array, items: { $ref: '#/components/schemas/Event' } }, next_after: { type: integer, format: int64, description: 'Pass as after to continue. The last event''s seq on a full page; otherwise the head of the log, which can be past the last returned event.' } } } } } }
+    Timeline: { description: 'Events about the item, newest first', content: { application/json: { schema: { type: object, required: [events, next_cursor], properties: { events: { type: array, items: { $ref: '#/components/schemas/Event' } }, next_cursor: { type: [string, 'null'] } } } } } }
+    ProposalList: { description: Proposals, content: { application/json: { schema: { type: object, required: [proposals, next_cursor], properties: { proposals: { type: array, items: { $ref: '#/components/schemas/Proposal' } }, next_cursor: { type: [string, 'null'] } } } } } }

@@ -1,6 +1,6 @@
 # Events (draft)
 
-Status: draft for maintainer review. Each event type gets a JSON Schema in `specs/events/<type>.json`. This file defines the envelope and the initial catalogue.
+Status: draft for maintainer review. This file defines the envelope and the catalogue. The schemas live in `specs/openapi/v1.yaml`, like the mutation args (see `docs/adr/0002-mutation-args-in-openapi.md`): `Event` is the envelope, `EventType` lists every type, and each type has a `<Type>Payload` schema (for example `ItemUpdatedPayload`). The `x-meadowboard-event-payloads` extension on `Event` maps each type to its payload schema.
 
 ## Envelope
 
@@ -16,35 +16,89 @@ Status: draft for maintainer review. Each event type gets a JSON Schema in `spec
   "on_behalf_of": { "id": "0193…", "kind": "human" },
   "subject": { "kind": "item", "id": "0193…", "project_id": "0193…" },
   "mutation": { "name": "setStatus", "client_mutation_id": "0193…" },
-  "payload": { "changes": { "status_id": { "from": "…", "to": "…" } } }
+  "payload": { "changes": { "status_id": { "from": "…", "to": "…" } }, "version": 42 }
 }
 ```
 
 Rules:
 - `seq` is strictly increasing per workspace and is the only cursor. Consumers resume from their last `seq`.
-- `payload.changes` holds field-level before/after values. That serves the audit timeline, three-way merge and client sync.
-- `mutation` is present when the event came from a named client mutation, so a client can confirm its own optimistic change.
+- `payload.changes` holds field-level before/after values (`{ "from": …, "to": … }`); a set such as `label_ids` records `{ "added": […], "removed": […] }` instead. That serves the audit timeline, three-way merge and client sync.
+- `item.updated`, `item.confidentiality_changed`, `item.link_added` and `item.link_removed` carry `payload.version`, the item's version after the change, so clients can track the version they send as `base.item_version`. `item.created` carries the whole item, which has `version` 1. `item.access_granted` and `item.access_revoked` change who may see the item, not the item, so they leave its version alone and carry none.
+- `on_behalf_of` is present only when the actor acted for someone else. An actor acting for itself (a human, or an agent or app with its own token) has no `on_behalf_of`.
+- `mutation` is present when the event came from a named client mutation, so a client can confirm its own optimistic change. Events about proposals (`proposal.*`) carry it too but never confirm it; the mutation's result does (see `specs/mutations-and-sync.md`, Confirm).
 - Events are immutable. Corrections are new events.
 - Visibility: an event is delivered only to recipients allowed to see its subject *at delivery time*. Losing access produces a `access.revoked` event for that recipient, and its client purges the subject.
 - Additive payload changes don't bump `schema_version`. Breaking changes do, and both versions are served during a deprecation window.
 
-## Initial catalogue
+## Retention
 
-| Type | Subject | Notes |
-|---|---|---|
-| `project.created` / `.updated` / `.archived` | project | |
-| `item.created` | item | full snapshot in payload |
-| `item.updated` | item | field-level changes |
-| `item.deleted` | item | tombstone, no content |
-| `item.confidentiality_changed` | item | triggers access recalculation |
-| `item.link_added` / `.link_removed` | item | |
-| `comment.created` / `.edited` / `.deleted` | comment | |
-| `attachment.added` / `.removed` | attachment | link only |
-| `proposal.created` / `.approved` / `.rejected` / `.conflict` | proposal | carries evidence and mutation |
-| `actor.created` / `.disabled` | actor | humans, agents, apps |
-| `app.installed` / `.scopes_changed` / `.uninstalled` | app | |
-| `app.webhook_secret_rotated` | app | never contains a secret, see `specs/webhooks.md` |
-| `app.webhook_disabled` / `.webhook_enabled` | app | `payload.reason`: `gone` \| `failing` \| `manual` |
-| `member.added` / `.role_changed` / `.removed` | actor | |
-| `access.revoked` | any | per-recipient, drives purge |
-| `presence.updated` | item | ephemeral: sent over the socket, never stored in `events` |
+- Stored events are the audit log and are kept for the life of the workspace. Deleting an item leaves its earlier events in place; `item.deleted` is a tombstone, and the events stay visible to whoever could see the item before (admins and owners through the audit timeline).
+- The sync feed (`GET /v1/sync/events` and the sync stream) replays at most `MB_SYNC_REPLAY_DAYS` (default 30) of events. A cursor whose event is older than that gets `410` on the feed or close code `4000` on the stream, and the client loads a new snapshot. Webhook deliveries are not replayed; apps catch up from the pull feed within the same window.
+- The result of every mutation is kept for 90 days under its `client_mutation_id`, longer than the replay window, so a client that was offline for the whole window and resends its queue after loading a snapshot still gets the original results instead of applying anything twice.
+
+## Pull feed
+
+`GET /v1/sync/events?after=<seq>&limit=<n>` is the HTTP way to read the log, for sync clients without a socket, apps catching up after missed webhooks, and agents.
+
+- It returns the events with `seq` greater than `after` that the caller may receive now, in `seq` order. Events the caller may not see are skipped without a trace.
+- `limit` defaults to 100, and is at least 1 and at most 1000. `after` is a `seq` or `0` for the start of the retained log.
+- `next_after` is the value to pass as `after` next. On a full page (`limit` events) it is the `seq` of the last event returned. Otherwise the caller has caught up, and `next_after` is the head of the log when the request was answered, which can be past the last returned event because of skipped events. A caller that has caught up polls again later with `next_after`.
+- An `after` or `limit` that is not a valid number, or out of range, gets `400` with `problem.bad_request`. An `after` older than the replay window (see Retention) gets `410` with `problem.cursor_too_old`; the caller loads a new snapshot, or an app or agent starts again from the snapshot's `seq`.
+
+## Catalogue
+
+Consumers skip event types they do not know: new types are added in minor specs releases.
+
+| Type | Subject | Payload | Notes |
+|---|---|---|---|
+| `project.created` | project | `ProjectCreatedPayload` | The project with its default statuses. |
+| `project.updated` | project | `ProjectUpdatedPayload` |  |
+| `project.archived` | project | `ProjectArchivedPayload` |  |
+| `project.unarchived` | project | `ProjectUnarchivedPayload` |  |
+| `project.member_added` | project | `ProjectMemberAddedPayload` |  |
+| `project.member_removed` | project | `ProjectMemberRemovedPayload` |  |
+| `status.created` | status | `StatusCreatedPayload` |  |
+| `status.updated` | status | `StatusUpdatedPayload` |  |
+| `status.deleted` | status | `StatusDeletedPayload` | Items were moved to the replacement by earlier item.updated events. |
+| `label.created` | label | `LabelCreatedPayload` |  |
+| `label.updated` | label | `LabelUpdatedPayload` |  |
+| `label.deleted` | label | `LabelDeletedPayload` | Implies removal from every item. |
+| `cycle.created` | cycle | `CycleCreatedPayload` |  |
+| `cycle.updated` | cycle | `CycleUpdatedPayload` |  |
+| `cycle.deleted` | cycle | `CycleDeletedPayload` | Implies clearing the cycle on every item. |
+| `item.created` | item | `ItemCreatedPayload` | Full snapshot. |
+| `item.updated` | item | `ItemUpdatedPayload` | `changes` holds only the changed fields: `{from, to}` per field, `{added, removed}` for `label_ids`, and `custom_fields` nested by app id and key. |
+| `item.deleted` | item | `ItemDeletedPayload` | Tombstone. Carries no content. |
+| `item.confidentiality_changed` | item | `ItemConfidentialityChangedPayload` |  |
+| `item.access_granted` | item | `ItemAccessGrantedPayload` | Visible to viewers with explicit access to the item. |
+| `item.access_revoked` | item | `ItemAccessRevokedPayload` | Visible to viewers with explicit access to the item. |
+| `item.link_added` | item | `ItemLinkAddedPayload` | The subject is the from item. |
+| `item.link_removed` | item | `ItemLinkRemovedPayload` | The subject is the from item. |
+| `comment.created` | comment | `CommentCreatedPayload` |  |
+| `comment.edited` | comment | `CommentEditedPayload` |  |
+| `comment.deleted` | comment | `CommentDeletedPayload` |  |
+| `attachment.added` | attachment | `AttachmentAddedPayload` |  |
+| `attachment.removed` | attachment | `AttachmentRemovedPayload` |  |
+| `proposal.created` | proposal | `ProposalCreatedPayload` |  |
+| `proposal.approved` | proposal | `ProposalApprovedPayload` | Followed by the events of the applied mutation. |
+| `proposal.rejected` | proposal | `ProposalRejectedPayload` |  |
+| `proposal.conflict` | proposal | `ProposalConflictPayload` |  |
+| `proposal.superseded` | proposal | `ProposalSupersededPayload` | A newer proposal from the same proposer replaced it (`specs/mutations/createProposal.md`, Superseding) and this event follows that proposal's `proposal.created`, or the proposer was disabled, in which case `superseded_by_proposal_id` is null. |
+| `actor.created` | actor | `ActorCreatedPayload` | `agent` is present for agents. |
+| `actor.disabled` | actor | `ActorDisabledPayload` |  |
+| `actor.enabled` | actor | `ActorEnabledPayload` |  |
+| `agent.updated` | actor | `AgentUpdatedPayload` |  |
+| `agent.client_secret_created` | actor | `AgentClientSecretCreatedPayload` | Never contains the secret. Visible to the owner and admins only. |
+| `member.added` | actor | `MemberAddedPayload` |  |
+| `member.role_changed` | actor | `MemberRoleChangedPayload` |  |
+| `member.removed` | actor | `MemberRemovedPayload` |  |
+| `token.issued` | actor | `TokenIssuedPayload` | Never contains the token. Visible to admins only. |
+| `token.revoked` | actor | `TokenRevokedPayload` | Visible to admins only. |
+| `app.installed` | app | `AppInstalledPayload` |  |
+| `app.scopes_changed` | app | `AppScopesChangedPayload` |  |
+| `app.uninstalled` | app | `AppUninstalledPayload` |  |
+| `app.webhook_secret_rotated` | app | `AppWebhookSecretRotatedPayload` | Never contains a secret. |
+| `app.webhook_disabled` | app | `AppWebhookDisabledPayload` |  |
+| `app.webhook_enabled` | app | `AppWebhookEnabledPayload` |  |
+| `access.revoked` | any | `AccessRevokedPayload` | Per recipient. The recipient deletes the subject and everything under it from local state. |
+| presence | item | not stored | Not an event: `presence` frames on the sync socket (`specs/sync/stream.md`), never stored in `events` or delivered by webhook. |

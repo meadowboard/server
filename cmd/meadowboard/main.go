@@ -49,12 +49,12 @@ func run(args []string, stdout, stderr io.Writer) int {
 }
 
 func runServe(stderr io.Writer) int {
-	log := slog.New(slog.NewJSONHandler(stderr, nil))
 	cfg, err := loadConfig(os.Getenv)
 	if err != nil {
-		log.Error("invalid configuration", "err", err)
+		slog.New(slog.NewJSONHandler(stderr, nil)).Error("invalid configuration", "err", err)
 		return 2
 	}
+	log := slog.New(slog.NewJSONHandler(stderr, &slog.HandlerOptions{Level: cfg.LogLevel}))
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 

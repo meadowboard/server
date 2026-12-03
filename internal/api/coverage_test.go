@@ -1,0 +1,54 @@
+package api
+
+import (
+	"net/http/httptest"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// pendingOperations lists operations in specs/openapi/v1.yaml that the
+// server doesn't serve yet. Remove an entry in the change that implements
+// it; the test fails while a served operation is still listed here.
+var pendingOperations = []string{
+	"POST /search/similar",              // needs an embedding provider
+	"GET /sync/stream",                  // WebSocket sync stream
+	"GET /apps",                         // app installation
+	"POST /apps",                        //
+	"DELETE /apps/{appId}",              //
+	"POST /apps/{appId}/webhook/secret", //
+	"POST /apps/{appId}/webhook/enable", //
+}
+
+// TestAPI_ServesEveryOperation checks that every operation in the OpenAPI
+// document has a handler. The contract checker covers the other direction:
+// a response from an endpoint the spec doesn't document fails the suite.
+func TestAPI_ServesEveryOperation(t *testing.T) {
+	c, err := loadContract()
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := newTestAPI(fakePools{})
+	param := regexp.MustCompile(`\{[^}]+\}`)
+	var seen []string
+	for _, rt := range c.routes {
+		op := rt.method + " " + rt.template
+		seen = append(seen, op)
+		path := "/v1" + param.ReplaceAllString(rt.template, "0193a5e0-0000-7000-8000-000000000001")
+		_, pattern := a.mux.Handler(httptest.NewRequest(rt.method, path, nil))
+		served := RoutePattern(pattern) != "other" && strings.HasPrefix(pattern, rt.method+" ")
+		pending := slices.Contains(pendingOperations, op)
+		switch {
+		case !served && !pending:
+			t.Errorf("%s (%s) is in the spec but has no handler", op, rt.op["operationId"])
+		case served && pending:
+			t.Errorf("%s is served; remove it from pendingOperations", op)
+		}
+	}
+	for _, op := range pendingOperations {
+		if !slices.Contains(seen, op) {
+			t.Errorf("pendingOperations lists %s, which is not in the spec", op)
+		}
+	}
+}
