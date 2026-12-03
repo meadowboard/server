@@ -52,7 +52,7 @@ Disabling a subscription emits `app.webhook_disabled` (reason `gone` or `failing
 
 ### Secret
 
-Each subscription has a signing secret: 32 random bytes, shown as `whsec_` followed by their standard base64 encoding (with padding), for example `whsec_AAECAwQF…Hh8=`. The HMAC key is the decoded bytes, not the string.
+Each installed app has one signing secret, whether or not its manifest declares a webhook. It signs webhook deliveries, MCP tool calls and declarative UI action posts (`specs/app-manifest.md`). It is 32 random bytes, shown as `whsec_` followed by their standard base64 encoding (with padding), for example `whsec_AAECAwQF…Hh8=`. The HMAC key is the decoded bytes, not the string.
 
 The secret is returned once: in the response to `installApp` and in the response to a rotation. The server stores it encrypted at rest and never returns it again, logs it or puts it in an event.
 
@@ -81,7 +81,7 @@ Otherwise it responds `401` and does nothing. The SDKs (`webhooks` packages) imp
 
 ## Key rotation
 
-`POST /v1/apps/{appId}/webhook/secret` creates a new secret and returns it. The caller is a workspace admin or the app itself (with its own token).
+`POST /v1/apps/{appId}/webhook/secret` creates a new secret and returns it, for any installed app. The caller is a workspace admin or the app itself (with its own token).
 
 - The previous secret stays valid for a grace period, `previous_secret_ttl_seconds` in the request (0 to 604800, default 86400). During the grace period every delivery carries two signatures, one per secret, so the receiver can switch at any time.
 - Rotating again during a grace period ends the older grace period immediately: at most two secrets are ever valid.

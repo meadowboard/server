@@ -44,7 +44,7 @@ The iframe protocol is in `specs/app-bridge.md`.
 - Manifests are versioned. A newer `manifest_version` that the host doesn't know is rejected with a clear error.
 - **Iframe sandbox:** `allow-same-origin` is added only for a slot whose manifest sets `allow_same_origin: true`, and the admin sees it as an extra permission at install time.
 - **MCP tool calls** are forwarded to the tool's `endpoint` as described in [MCP tool calls](#mcp-tool-calls).
-- **Declarative UI** trees (`AppUiNode`) are at most 8 levels deep and 200 nodes. A button posts `{ "action": "<id>", "context": { … } }` to the slot's `endpoint`, signed the same way, and gets a new tree back.
+- **Declarative UI** trees (`AppUiNode`) are at most 8 levels deep and 200 nodes. A button posts `{ "action": "<id>", "context": { … } }` to the slot's `endpoint`, signed the same way with a new UUIDv7 as `webhook-id`, and gets a new tree back.
 - **Validation:** the manifest is fetched over `https` at install and on every app update, and validated against `AppManifest`, which enforces these rules: `locales` must include `en`; a custom field has `options` exactly when its type is `enum`; a manifest with `events` must declare a `webhook`; a declarative UI slot has an `endpoint` and no iframe settings, and an iframe slot has a `url` and no `endpoint`.
 - **Presentation:** `name_key` and the optional `description_key` name the app and say what it does, in the install dialog and the app list. The optional `icon_url` is a square image shown next to the name.
 
@@ -53,7 +53,7 @@ The iframe protocol is in `specs/app-bridge.md`.
 When an agent calls an app tool through the core MCP server (`specs/mcp.md`):
 
 1. The server validates the arguments against the tool's `input_schema`. Invalid arguments never reach the app: the tool result has `isError: true` and reason `app_tool.args_invalid`.
-2. The server `POST`s this JSON body to the tool's `endpoint`, signed like a webhook (`specs/webhooks.md`) with the app's webhook secret. `webhook-id` is the `call_id`.
+2. The server `POST`s this JSON body to the tool's `endpoint`, signed like a webhook (`specs/webhooks.md`) with the app's signing secret. It carries `webhook-id` (the `call_id`), `webhook-timestamp` and `webhook-signature`, and no `meadowboard-event-*` headers. During a secret's grace period it carries two signatures, as deliveries do.
 
    ```json
    {
