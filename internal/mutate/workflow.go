@@ -100,9 +100,7 @@ func renumber(ctx context.Context, m *Mutation, statuses []store.Status, order [
 		if err := m.Tx.UpdateStatus(ctx, id, store.StatusChanges{Position: &p}, m.Now); err != nil {
 			return 0, err
 		}
-		// createStatus shifts the statuses after the new one, but its page
-		// does not declare status.updated yet, so this is unchecked.
-		if err := m.emit(ctx, "status.updated", statusSubject(s), changesPayload{
+		if err := m.Emit(ctx, "status.updated", statusSubject(s), changesPayload{
 			Changes: map[string]fieldChange{"position": {From: s.Position, To: pos}},
 		}); err != nil {
 			return 0, err

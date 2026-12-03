@@ -231,8 +231,7 @@ func keepAccess(ctx context.Context, m *Mutation, projectID string) error {
 		if !added {
 			continue
 		}
-		// updateProject's page does not declare this event yet.
-		if err := m.emit(ctx, "project.member_added", projectSubject(projectID), projectMemberPayload{ActorID: id}); err != nil {
+		if err := m.Emit(ctx, "project.member_added", projectSubject(projectID), projectMemberPayload{ActorID: id}); err != nil {
 			return err
 		}
 	}

@@ -174,9 +174,7 @@ func detachChildren(ctx context.Context, m *Mutation, it store.Item) error {
 			return err
 		}
 		subject := store.Subject{Kind: "item", ID: id, ProjectID: it.ProjectID}
-		// deleteItem's page names these events, but not yet its declared
-		// events, so they are emitted unchecked.
-		if err := m.emit(ctx, "item.updated", subject, itemUpdatedPayload{
+		if err := m.Emit(ctx, "item.updated", subject, itemUpdatedPayload{
 			Changes: map[string]fieldChange{"parent_item_id": {From: it.ID, To: nil}}, Version: version,
 		}); err != nil {
 			return err
