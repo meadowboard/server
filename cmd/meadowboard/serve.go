@@ -38,7 +38,13 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 	if err != nil {
 		return err
 	}
-	pools := &tenancy.Pools{ResolveDSN: tenancy.EnvDSNResolver{Getenv: getenv}.Resolve}
+	pools := &tenancy.Pools{
+		ResolveDSN: tenancy.EnvDSNResolver{Getenv: getenv}.Resolve,
+		// A workspace whose migration failed, or that was never migrated,
+		// answers 503 instead of running on a schema this release doesn't
+		// expect (specs/operations.md).
+		Check: func(ctx context.Context, db *store.DB) error { return db.CheckSchema(ctx, store.WorkspaceMigrations) },
+	}
 	defer pools.Close()
 
 	mux := http.NewServeMux()

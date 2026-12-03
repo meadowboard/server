@@ -152,6 +152,45 @@ func (db *DB) Migrate(ctx context.Context, src fs.FS) (applied []int, err error)
 	return applied, nil
 }
 
+// ErrSchemaNotCurrent means a database's applied migrations differ from
+// the ones this release ships.
+var ErrSchemaNotCurrent = errors.New("store: database schema is not current")
+
+// CheckSchema reports whether the database has exactly the migrations in
+// src applied, with unchanged files. It returns an error wrapping
+// ErrSchemaNotCurrent when a migration is pending, unknown or changed, so
+// a server never works on a schema it was not built for.
+func (db *DB) CheckSchema(ctx context.Context, src fs.FS) error {
+	migrations, err := loadMigrations(src)
+	if err != nil {
+		return err
+	}
+	conn, err := db.pool.Acquire(ctx)
+	if err != nil {
+		return fmt.Errorf("store: acquire connection: %w", err)
+	}
+	defer conn.Release()
+	var exists bool
+	if err := conn.QueryRow(ctx, "SELECT to_regclass('schema_migrations') IS NOT NULL").Scan(&exists); err != nil {
+		return fmt.Errorf("store: check schema: %w", err)
+	}
+	done := map[int]string{}
+	if exists {
+		if done, err = readAppliedMigrations(ctx, conn.Conn()); err != nil {
+			return err
+		}
+	}
+	if len(done) != len(migrations) {
+		return fmt.Errorf("%w: %d of %d migrations applied", ErrSchemaNotCurrent, len(done), len(migrations))
+	}
+	for _, m := range migrations {
+		if done[m.Version] != m.Checksum {
+			return fmt.Errorf("%w: migration %s is missing or changed", ErrSchemaNotCurrent, m.Name)
+		}
+	}
+	return nil
+}
+
 func readAppliedMigrations(ctx context.Context, conn *pgx.Conn) (map[int]string, error) {
 	rows, err := conn.Query(ctx, "SELECT version, checksum FROM schema_migrations")
 	if err != nil {

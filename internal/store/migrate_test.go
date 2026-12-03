@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
 	"sync"
@@ -269,5 +270,25 @@ func mustExec(t *testing.T, db *DB, sql string) {
 	t.Helper()
 	if _, err := db.pool.Exec(context.Background(), sql); err != nil {
 		t.Fatalf("%s: %v", sql, err)
+	}
+}
+
+func TestCheckSchema_ReportsAPendingMigration(t *testing.T) {
+	ctx := context.Background()
+	db := openTestDB(t)
+	src := fstest.MapFS{"0001_create_a.sql": sqlFile("CREATE TABLE a (id int)")}
+
+	if err := db.CheckSchema(ctx, src); !errors.Is(err, ErrSchemaNotCurrent) {
+		t.Fatalf("never migrated: err = %v, want ErrSchemaNotCurrent", err)
+	}
+	if _, err := db.Migrate(ctx, src); err != nil {
+		t.Fatalf("Migrate: %v", err)
+	}
+	if err := db.CheckSchema(ctx, src); err != nil {
+		t.Fatalf("current schema: %v", err)
+	}
+	src["0002_add_b.sql"] = sqlFile("ALTER TABLE a ADD COLUMN b text")
+	if err := db.CheckSchema(ctx, src); !errors.Is(err, ErrSchemaNotCurrent) {
+		t.Fatalf("pending migration: err = %v, want ErrSchemaNotCurrent", err)
 	}
 }

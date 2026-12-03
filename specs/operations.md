@@ -40,7 +40,7 @@ The server reads its settings from environment variables.
 |---|---|---|
 | `MB_LISTEN_ADDR` | `:8080` | Address the HTTP server listens on. |
 | `MB_CONTROL_PLANE_URL` | (required) | PostgreSQL connection string of the control-plane database. |
-| `MB_MIGRATE_ON_START` | `true` | Migrate the control-plane and every workspace database before serving. Set it to `false` when migrations run as a separate step with `meadowboard migrate`, which migrates the same databases, then exits, with status `1` if any of them failed. |
+| `MB_MIGRATE_ON_START` | `true` | Migrate the control-plane and every workspace database before serving. See [Migrations](#migrations). |
 | `MB_BASE_DOMAIN` | (none) | Requests to `<slug>.<MB_BASE_DOMAIN>` go to the workspace with that slug. |
 | `MB_SMTP_URL` | (none) | Mail server for sign-in codes and invitations, as `smtp://user:password@host:port` (STARTTLS required) or `smtps://…`. Without it the server can't send email, and only passkeys and OIDC work. |
 | `MB_MAIL_FROM` | (none) | Sender address of the emails, for example `Meadowboard <no-reply@example.com>`. Required with `MB_SMTP_URL`. |
@@ -53,6 +53,14 @@ The server reads its settings from environment variables.
 | `MB_DEFAULT_WORKSPACE` | (none) | Slug of the workspace for requests whose host is not under `MB_BASE_DOMAIN`, for example a self-hosted install with one workspace. |
 
 A workspace's `db_dsn_ref` names where its connection string comes from. The only form so far is `env:<VARIABLE>`, which reads the connection string from that environment variable.
+
+## Migrations
+
+`meadowboard migrate` migrates the control-plane database and every workspace database that is not being deleted, then exits. It exits with status `1` if any of them failed, so a deployment can run it as a separate step and stop on failure, with `MB_MIGRATE_ON_START=false` on the servers. It reads the same environment variables as `serve`.
+
+With `MB_MIGRATE_ON_START` set, the server migrates the control-plane database and then every workspace database that is not being deleted, before it serves requests. A control-plane migration that fails stops the server. A workspace migration that fails is logged with the workspace id, and the server starts anyway, so one broken workspace doesn't take the others down.
+
+A workspace is served only when its database has exactly the migrations of the running release. Otherwise, for example after a failed migration or with `MB_MIGRATE_ON_START=false` and a schema that is behind, requests to it get `503` with `problem.workspace_unavailable`. The check runs again on the next request, so a workspace becomes available as soon as its database is migrated, without a restart. `/readyz` reports only the control plane and stays `200`.
 
 ## Workspace routing
 
