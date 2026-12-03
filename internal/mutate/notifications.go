@@ -30,3 +30,26 @@ func markNotificationsRead(ctx context.Context, m *Mutation) error {
 	return m.EmitToPerson(ctx, "notification.read", store.Subject{Kind: "notification", ID: ids[0]}, m.Caller.Actor.ID,
 		notificationReadPayload{NotificationIDs: ids, ReadAt: m.Now.UTC()})
 }
+
+type setNotificationPreferencesArgs struct {
+	Push map[string]bool `json:"push"`
+}
+
+type notificationPreferencesPayload struct {
+	Push map[string]bool `json:"push"`
+}
+
+// setNotificationPreferences implements
+// specs/mutations/setNotificationPreferences.md.
+func setNotificationPreferences(ctx context.Context, m *Mutation) error {
+	var a setNotificationPreferencesArgs
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	push, changed, err := m.Tx.SetPushPreferences(ctx, m.Caller.Actor.ID, a.Push, m.Now)
+	if err != nil || !changed {
+		return err
+	}
+	return m.EmitToPerson(ctx, "notification.preferences_changed", store.Subject{Kind: "actor", ID: m.Caller.Actor.ID}, m.Caller.Actor.ID,
+		notificationPreferencesPayload{Push: push})
+}
