@@ -1,0 +1,164 @@
+// Package export builds export documents (specs/export.md).
+package export
+
+import (
+	"bytes"
+	"cmp"
+	"compress/gzip"
+	"context"
+	"encoding/json"
+	"slices"
+	"time"
+
+	"github.com/meadowboard/server/internal/store"
+	"github.com/meadowboard/server/internal/wire"
+)
+
+// Format and FormatVersion name the document format.
+const (
+	Format        = "meadowboard.export"
+	FormatVersion = 1
+)
+
+type source struct {
+	WorkspaceID   string `json:"workspace_id"`
+	ServerVersion string `json:"server_version,omitempty"`
+}
+
+type projectMember struct {
+	ProjectID string `json:"project_id"`
+	ActorID   string `json:"actor_id"`
+}
+
+type itemAccess struct {
+	ItemID  string `json:"item_id"`
+	ActorID string `json:"actor_id"`
+}
+
+type actor struct {
+	ID          string `json:"id"`
+	Kind        string `json:"kind"`
+	DisplayName string `json:"display_name"`
+	Status      string `json:"status"`
+}
+
+// Document is the ExportDocument schema.
+type Document struct {
+	Format         string            `json:"format"`
+	FormatVersion  int               `json:"format_version"`
+	ExportedAt     time.Time         `json:"exported_at"`
+	Seq            int64             `json:"seq"`
+	Source         source            `json:"source"`
+	Projects       []wire.Project    `json:"projects"`
+	Statuses       []wire.Status     `json:"statuses"`
+	Labels         []wire.Label      `json:"labels"`
+	Cycles         []wire.Cycle      `json:"cycles"`
+	Items          []wire.Item       `json:"items"`
+	ItemLinks      []wire.ItemLink   `json:"item_links"`
+	Comments       []wire.Comment    `json:"comments"`
+	Attachments    []wire.Attachment `json:"attachments"`
+	ProjectMembers []projectMember   `json:"project_members"`
+	ItemAccess     []itemAccess      `json:"item_access"`
+	Proposals      []wire.Proposal   `json:"proposals"`
+	Actors         []actor           `json:"actors"`
+	Events         *[]wire.Event     `json:"events,omitempty"`
+}
+
+func mapSorted[T, U any](in []T, f func(T) U, key func(U) string) []U {
+	out := make([]U, 0, len(in))
+	for _, v := range in {
+		out = append(out, f(v))
+	}
+	slices.SortFunc(out, func(a, b U) int { return cmp.Compare(key(a), key(b)) })
+	return out
+}
+
+// New builds the document from what an export read. Arrays are sorted by
+// id (links by their ends and kind, memberships and grants by their ids).
+func New(workspaceID, serverVersion string, d store.ExportData, includeEvents bool, at time.Time) Document {
+	doc := Document{Format: Format, FormatVersion: FormatVersion, ExportedAt: at.UTC(), Seq: d.Seq,
+		Source:      source{WorkspaceID: workspaceID, ServerVersion: serverVersion},
+		Projects:    mapSorted(d.Projects, wire.FromProject, func(p wire.Project) string { return p.ID }),
+		Statuses:    mapSorted(d.Statuses, wire.FromStatus, func(s wire.Status) string { return s.ID }),
+		Labels:      mapSorted(d.Labels, wire.FromLabel, func(l wire.Label) string { return l.ID }),
+		Cycles:      mapSorted(d.Cycles, wire.FromCycle, func(c wire.Cycle) string { return c.ID }),
+		Items:       mapSorted(d.Items, wire.FromItem, func(it wire.Item) string { return it.ID }),
+		Comments:    mapSorted(d.Comments, wire.FromComment, func(c wire.Comment) string { return c.ID }),
+		Attachments: mapSorted(d.Attachments, wire.FromAttachment, func(a wire.Attachment) string { return a.ID }),
+		Proposals:   mapSorted(d.Proposals, wire.FromProposal, func(p wire.Proposal) string { return p.ID }),
+		ItemLinks: mapSorted(d.ItemLinks, func(l store.ItemLink) wire.ItemLink { return wire.ItemLink(l) },
+			func(l wire.ItemLink) string { return l.FromItemID + l.ToItemID + l.Kind }),
+		ProjectMembers: mapSorted(d.ProjectMembers, func(m store.ProjectMember) projectMember { return projectMember(m) },
+			func(m projectMember) string { return m.ProjectID + m.ActorID }),
+		ItemAccess: mapSorted(d.ItemAccess, func(g store.ItemAccessGrant) itemAccess { return itemAccess(g) },
+			func(g itemAccess) string { return g.ItemID + g.ActorID }),
+		Actors: mapSorted(d.Actors, func(a store.Actor) actor {
+			return actor{ID: a.ID, Kind: a.Kind, DisplayName: a.DisplayName, Status: a.Status}
+		},
+			func(a actor) string { return a.ID }),
+	}
+	if includeEvents {
+		events := make([]wire.Event, 0, len(d.Events))
+		for _, e := range d.Events {
+			events = append(events, wire.FromEvent(workspaceID, e))
+		}
+		doc.Events = &events
+	}
+	return doc
+}
+
+// Counts returns the number of entities of each kind in the document.
+func (d Document) Counts() map[string]int {
+	c := map[string]int{"projects": len(d.Projects), "statuses": len(d.Statuses), "labels": len(d.Labels), "cycles": len(d.Cycles),
+		"items": len(d.Items), "item_links": len(d.ItemLinks), "comments": len(d.Comments), "attachments": len(d.Attachments),
+		"project_members": len(d.ProjectMembers), "item_access": len(d.ItemAccess), "proposals": len(d.Proposals), "actors": len(d.Actors)}
+	if d.Events != nil {
+		c["events"] = len(*d.Events)
+	}
+	return c
+}
+
+// Encode writes the document as JSON with sorted keys, so two exports of
+// the same data are byte-identical apart from exported_at, seq and source.
+func (d Document) Encode() ([]byte, error) {
+	raw, err := json.Marshal(d)
+	if err != nil {
+		return nil, err
+	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	var tree any
+	if err := dec.Decode(&tree); err != nil {
+		return nil, err
+	}
+	// encoding/json writes map keys sorted.
+	return json.Marshal(tree)
+}
+
+// Gzip compresses an encoded document.
+func Gzip(doc []byte) ([]byte, error) {
+	var buf bytes.Buffer
+	zw := gzip.NewWriter(&buf)
+	if _, err := zw.Write(doc); err != nil {
+		return nil, err
+	}
+	if err := zw.Close(); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+// Build reads and encodes the export of a job, compressed.
+func Build(ctx context.Context, db *store.DB, workspaceID, serverVersion string, job store.ExportJob, now time.Time) ([]byte, Document, error) {
+	data, err := db.ReadExport(ctx, job.Viewer(now), job.Projects, job.IncludeEvents)
+	if err != nil {
+		return nil, Document{}, err
+	}
+	doc := New(workspaceID, serverVersion, data, job.IncludeEvents, now)
+	raw, err := doc.Encode()
+	if err != nil {
+		return nil, Document{}, err
+	}
+	gz, err := Gzip(raw)
+	return gz, doc, err
+}

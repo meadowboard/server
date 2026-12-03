@@ -25,6 +25,11 @@ func (v Viewer) ConfidentialRead() bool {
 	return v.AllScopes || slices.Contains(v.Scopes, "confidential:read")
 }
 
+// has reports whether the viewer has a scope.
+func (v Viewer) has(scope string) bool {
+	return v.AllScopes || slices.Contains(v.Scopes, scope)
+}
+
 func (v Viewer) principal() string {
 	if v.PrincipalID == "" {
 		return v.ActorID

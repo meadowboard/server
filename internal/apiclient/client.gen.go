@@ -8642,6 +8642,11 @@ type CreateExportJSONBody struct {
 	Projects *[]openapi_types.UUID `json:"projects,omitempty"`
 }
 
+// DownloadExportParams defines parameters for DownloadExport.
+type DownloadExportParams struct {
+	Token string `form:"token" json:"token"`
+}
+
 // CreateImportMultipartBody defines body for CreateImport for multipart/form-data ContentType.
 type CreateImportMultipartBody struct {
 	// ActorMap Source actor id to workspace actor id
@@ -12163,6 +12168,17 @@ type ClientInterface interface {
 	// Corresponds with GET /exports/{exportId} (the `GetExport` operationId).
 	GetExport(ctx context.Context, exportId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// DownloadExport Download a ready export
+	//
+	// The download_url of a ready ExportJob. The signed token is the only
+	// credential, so the URL works in a browser; it is valid for 24 hours,
+	// and never after the export's file is deleted. The document is sent
+	// gzip-compressed when the client accepts it. An unknown, expired or
+	// wrongly signed URL answers 404 export.not_found. See specs/export.md.
+	//
+	// Corresponds with GET /exports/{exportId}/download (the `DownloadExport` operationId).
+	DownloadExport(ctx context.Context, exportId openapi_types.UUID, params *DownloadExportParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// CreateImportWithBody Import an export document into this workspace
 	//
 	// Owners and admins only, with a session. See specs/export.md.
@@ -13094,6 +13110,27 @@ func (c *Client) CreateExport(ctx context.Context, body CreateExportJSONRequestB
 // Corresponds with GET /exports/{exportId} (the `GetExport` operationId).
 func (c *Client) GetExport(ctx context.Context, exportId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetExportRequest(c.Server, exportId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DownloadExport Download a ready export
+//
+// The download_url of a ready ExportJob. The signed token is the only
+// credential, so the URL works in a browser; it is valid for 24 hours,
+// and never after the export's file is deleted. The document is sent
+// gzip-compressed when the client accepts it. An unknown, expired or
+// wrongly signed URL answers 404 export.not_found. See specs/export.md.
+//
+// Corresponds with GET /exports/{exportId}/download (the `DownloadExport` operationId).
+func (c *Client) DownloadExport(ctx context.Context, exportId openapi_types.UUID, params *DownloadExportParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDownloadExportRequest(c.Server, exportId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -15009,6 +15046,63 @@ func NewGetExportRequest(server string, exportId openapi_types.UUID) (*http.Requ
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewDownloadExportRequest constructs an http.Request for the DownloadExport method
+func NewDownloadExportRequest(server string, exportId openapi_types.UUID, params *DownloadExportParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "exportId", exportId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/exports/" + pathParam0 + "/download"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "token", params.Token, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -17335,6 +17429,19 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /exports/{exportId} (the `GetExport` operationId).
 	GetExportWithResponse(ctx context.Context, exportId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetExportResponse, error)
 
+	// DownloadExportWithResponse Download a ready export
+	//
+	// The download_url of a ready ExportJob. The signed token is the only
+	// credential, so the URL works in a browser; it is valid for 24 hours,
+	// and never after the export's file is deleted. The document is sent
+	// gzip-compressed when the client accepts it. An unknown, expired or
+	// wrongly signed URL answers 404 export.not_found. See specs/export.md.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /exports/{exportId}/download (the `DownloadExport` operationId).
+	DownloadExportWithResponse(ctx context.Context, exportId openapi_types.UUID, params *DownloadExportParams, reqEditors ...RequestEditorFn) (*DownloadExportResponse, error)
+
 	// CreateImportWithBodyWithResponse Import an export document into this workspace
 	//
 	// Owners and admins only, with a session. See specs/export.md.
@@ -18936,6 +19043,54 @@ func (r GetExportResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetExportResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type DownloadExportResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ExportDocument
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r DownloadExportResponse) GetJSON200() *ExportDocument {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r DownloadExportResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r DownloadExportResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DownloadExportResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DownloadExportResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DownloadExportResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -21736,6 +21891,25 @@ func (c *ClientWithResponses) GetExportWithResponse(ctx context.Context, exportI
 	return ParseGetExportResponse(rsp)
 }
 
+// DownloadExportWithResponse Download a ready export
+//
+// The download_url of a ready ExportJob. The signed token is the only
+// credential, so the URL works in a browser; it is valid for 24 hours,
+// and never after the export's file is deleted. The document is sent
+// gzip-compressed when the client accepts it. An unknown, expired or
+// wrongly signed URL answers 404 export.not_found. See specs/export.md.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /exports/{exportId}/download (the `DownloadExport` operationId).
+func (c *ClientWithResponses) DownloadExportWithResponse(ctx context.Context, exportId openapi_types.UUID, params *DownloadExportParams, reqEditors ...RequestEditorFn) (*DownloadExportResponse, error) {
+	rsp, err := c.DownloadExport(ctx, exportId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDownloadExportResponse(rsp)
+}
+
 // CreateImportWithBodyWithResponse Import an export document into this workspace
 //
 // Owners and admins only, with a session. See specs/export.md.
@@ -23297,6 +23471,39 @@ func ParseGetExportResponse(rsp *http.Response) (*GetExportResponse, error) {
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest ExportJob
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDownloadExportResponse parses an HTTP response from a DownloadExportWithResponse call
+func ParseDownloadExportResponse(rsp *http.Response) (*DownloadExportResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DownloadExportResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ExportDocument
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

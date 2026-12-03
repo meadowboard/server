@@ -18,6 +18,8 @@ type PruneResult struct {
 	OAuthClients    int64
 	// UsedRefreshTokens are replaced refresh tokens kept to detect reuse.
 	UsedRefreshTokens int64
+	// ExportFiles are export documents past their expiry.
+	ExportFiles int64
 }
 
 // Prune deletes what is kept only for a limited time

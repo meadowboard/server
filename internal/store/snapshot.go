@@ -40,7 +40,12 @@ func (db *DB) TakeSnapshot(ctx context.Context, v Viewer, projectIDs []string, o
 		return Snapshot{}, fmt.Errorf("store: snapshot: %w", err)
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	return takeSnapshot(ctx, tx, v, projectIDs, opts)
+}
 
+// takeSnapshot is TakeSnapshot in a repeatable read transaction.
+func takeSnapshot(ctx context.Context, tx pgx.Tx, v Viewer, projectIDs []string, opts SnapshotOptions) (Snapshot, error) {
+	var err error
 	var s Snapshot
 	if err := tx.QueryRow(ctx, `SELECT coalesce(max(seq), 0) FROM events`).Scan(&s.Seq); err != nil {
 		return Snapshot{}, fmt.Errorf("store: snapshot head: %w", err)

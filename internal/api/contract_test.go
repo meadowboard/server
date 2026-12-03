@@ -2,9 +2,11 @@ package api
 
 import (
 	"bytes"
+	"compress/gzip"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"mime"
 	"net/http"
 	"regexp"
@@ -99,6 +101,17 @@ func checkContract(t *testing.T) func(*http.Request, int, http.Header, []byte) {
 		t.Fatalf("load contract: %v", err)
 	}
 	return func(r *http.Request, status int, h http.Header, body []byte) {
+		// A compressed body is checked as the client reads it.
+		if h.Get("Content-Encoding") == "gzip" {
+			zr, err := gzip.NewReader(bytes.NewReader(body))
+			if err == nil {
+				body, err = io.ReadAll(zr)
+			}
+			if err != nil {
+				t.Errorf("contract: %s %s → %d: gzip body: %v", r.Method, r.URL.Path, status, err)
+				return
+			}
+		}
 		if err := c.check(r.Method, r.URL.Path, status, h.Get("Content-Type"), body); err != nil {
 			t.Errorf("contract: %s %s → %d: %v\nbody: %.300s", r.Method, r.URL.Path, status, err, body)
 		}

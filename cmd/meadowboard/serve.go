@@ -49,6 +49,9 @@ const webhookInterval = 2 * time.Second
 // again (specs/apps.md, Updating).
 const appRefreshInterval = 24 * time.Hour
 
+// exportInterval is how often running exports are looked for.
+const exportInterval = 3 * time.Second
+
 // embedInterval is how often items are checked for embeddings to compute.
 const embedInterval = 30 * time.Second
 
@@ -163,6 +166,10 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 	appRefresher := &events.AppRefresher{Routes: controlPlane, Pools: pools, Log: log,
 		Updater: &apps.Updater{Fetcher: &appmanifest.Fetcher{}, IDs: system.UUIDv7{}, Now: system.Clock{}.Now}}
 	go appRefresher.Run(sweepCtx, appRefreshInterval)
+
+	exports := &events.ExportBuilder{Routes: controlPlane, Pools: pools, IDs: system.UUIDv7{}, ServerVersion: version,
+		Now: system.Clock{}.Now, Log: log}
+	go exports.Run(sweepCtx, exportInterval)
 
 	embedder := &events.ItemEmbedder{Routes: controlPlane, Pools: pools, Key: cfg.SecretKey, Embedder: &models.Client{},
 		Now: system.Clock{}.Now, Log: log}

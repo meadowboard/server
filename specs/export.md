@@ -36,7 +36,7 @@ Status: draft for maintainer review. A workspace's data can leave Meadowboard, a
 
 The export contains exactly what the caller may see (`specs/permissions.md`), as of one `seq`: the same filter as a sync snapshot. An owner or admin therefore exports the whole workspace, and a member exports their own view. Restricted items are included only for callers with explicit access to them. Agents and apps need `projects:read` and `items:read`, and `comments:read` for comments.
 
-`GET /v1/exports/{exportId}` returns the job. When `status` is `ready`, `download_url` is a signed URL valid for 24 hours that returns the document as `application/json` (gzip-compressed on the wire when the client accepts it). Only the caller who started the export can read the job or download it. The export file is deleted 7 days after it is ready.
+`GET /v1/exports/{exportId}` returns the job. When `status` is `ready`, `download_url` is a signed URL (`downloadExport`, `GET /v1/exports/{exportId}/download?token=…`) valid for 24 hours that returns the document as `application/json` (gzip-compressed on the wire when the client accepts it). Each read of the job signs a new URL, never valid past the file's deletion. Only the caller who started the export can read the job; the signed URL is the only credential the download needs, so it works in a browser and must be handled like a password. The export file is deleted 7 days after it is ready, and the job's `status` is then `expired`.
 
 Starting an export emits `export.created`, and it becoming ready emits `export.ready`, both with the job id and the caller as actor, so exports appear in the audit log.
 
