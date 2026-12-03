@@ -4,6 +4,10 @@ This directory is the source of truth for every contract between the server and 
 
 The specs are released on their own `specs-vX.Y.Z` tags. Other repositories pin a release and generate or validate their code against it.
 
+## Releases
+
+Each release attaches `specs-vX.Y.Z.tar.gz`, which holds this directory and `locales/en.json`, the English text of every message key, so clients can show a new `reason_key` without reading this repository. It holds no generated code: the SDKs generate their own types from it. How tags, pre-releases and SDK updates work is in [`docs/specs-releases.md`](../docs/specs-releases.md).
+
 ## Where to find what
 
 | Document | Defines |

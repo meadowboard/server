@@ -15,7 +15,7 @@ Each consumer pins a version: the SDK repositories (`meadowboard/sdk-go`, `meado
 
 ## What happens on a release
 
-1. `.github/workflows/specs-release.yml` checks the tag (creating it when the release started from `specs/VERSION`), lints the OpenAPI document and creates a GitHub release with `specs-vX.Y.Z.tar.gz` attached.
+1. `.github/workflows/specs-release.yml` checks the tag (creating it when the release started from `specs/VERSION`), lints the OpenAPI document and creates a GitHub release with `specs-vX.Y.Z.tar.gz` attached. The archive holds `specs/` and `locales/en.json`.
 2. Each SDK repository runs a scheduled `regenerate` workflow that reads this repository's public tags. When it finds a newer `specs-v*` tag than its `SPECS_VERSION`, it regenerates the client and opens a pull request from a `specs/update` branch, then runs its CI on that commit.
 3. A maintainer reviews and squash-merges that PR, then releases the SDK under its own semantic version.
 
