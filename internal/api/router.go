@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"runtime/debug"
 	"time"
 
@@ -20,6 +21,9 @@ type Options struct {
 	Clock     domain.Clock
 	IDs       domain.IDGenerator
 	Limits    RateLimits
+	// TrustedProxies are the reverse proxies whose X-Forwarded-For header
+	// is believed when finding a client's address (MB_TRUSTED_PROXIES).
+	TrustedProxies []netip.Prefix
 	// ReplayWindow is how far back the sync feed replays events; zero
 	// means the default of 30 days.
 	ReplayWindow time.Duration
@@ -45,7 +49,7 @@ func New(opts Options) *API {
 	})
 	a.HandleAuthenticated("GET /v1/me", http.HandlerFunc(a.getMe))
 	a.Handle("POST /oauth/token", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if a.limits.allow(w, r, a.opts.Messages, "ip:"+clientIP(r), a.limits.requests) {
+		if a.limits.allow(w, r, a.opts.Messages, "ip:"+a.clientIP(r), a.limits.requests) {
 			a.postToken(w, r)
 		}
 	}))
@@ -57,6 +61,7 @@ func New(opts Options) *API {
 	a.HandleAuthenticated("GET /v1/items/{itemId}/comments", http.HandlerFunc(a.listComments))
 	a.HandleAuthenticated("GET /v1/items/{itemId}/events", http.HandlerFunc(a.getItemTimeline))
 	a.HandleAuthenticated("GET /v1/proposals", http.HandlerFunc(a.listProposals))
+	a.HandleAuthenticated("GET /v1/proposals/{proposalId}", http.HandlerFunc(a.getProposal))
 	a.HandleAuthenticated("GET /v1/agents", http.HandlerFunc(a.listAgents))
 	a.HandleAuthenticated("GET /v1/agents/{agentId}", http.HandlerFunc(a.getAgent))
 	a.HandleAuthenticated("GET /v1/agents/{agentId}/stats", http.HandlerFunc(a.getAgentStats))

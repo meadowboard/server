@@ -122,6 +122,15 @@ func TestListProposals_FiltersAndVisibility(t *testing.T) {
 	if len(byItem.Proposals) != 1 || byItem.Proposals[0].ID != first.ProposalID {
 		t.Fatalf("by item = %+v", byItem)
 	}
+	var byProposer proposalListResponse
+	env.getJSON(t, "/v1/proposals?proposer="+testAgentID, env.token, &byProposer)
+	if len(byProposer.Proposals) != 2 {
+		t.Fatalf("by proposer = %+v", byProposer)
+	}
+	env.getJSON(t, "/v1/proposals?proposer="+reviewerID, env.token, &byProposer)
+	if len(byProposer.Proposals) != 0 {
+		t.Fatalf("by another proposer = %+v", byProposer)
+	}
 	var page proposalListResponse
 	env.getJSON(t, "/v1/proposals?limit=1", env.token, &page)
 	if page.NextCursor == nil {
@@ -141,4 +150,20 @@ func TestListProposals_FiltersAndVisibility(t *testing.T) {
 	if code := env.getJSON(t, "/v1/proposals?status=pending", env.token, &visible); code != http.StatusBadRequest {
 		t.Fatalf("bad status = %d", code)
 	}
+	if code := env.getJSON(t, "/v1/proposals?proposer=me", env.token, &visible); code != http.StatusBadRequest {
+		t.Fatalf("bad proposer = %d", code)
+	}
+
+	// One proposal by id, with the same visibility.
+	var one struct {
+		Proposal struct {
+			ID, Status string
+		} `json:"proposal"`
+	}
+	if code := env.getJSON(t, "/v1/proposals/"+first.ProposalID, env.reviewer, &one); code != http.StatusOK || one.Proposal.ID != first.ProposalID || one.Proposal.Status != "rejected" {
+		t.Fatalf("get first = %d %+v", code, one)
+	}
+	assertProblem(t, env.get("/v1/proposals/"+second.ProposalID, "Bearer "+env.reviewer), http.StatusNotFound, "proposal.not_found")
+	assertProblem(t, env.get("/v1/proposals/0193a5e0-0000-7000-8000-00000000f999", "Bearer "+env.token), http.StatusNotFound, "proposal.not_found")
+	assertProblem(t, env.get("/v1/proposals/not-a-uuid", "Bearer "+env.token), http.StatusNotFound, "proposal.not_found")
 }
