@@ -111,6 +111,16 @@ paths:
         '409': { $ref: '#/components/responses/Problem' }
   /items/{itemId}:
     get: { operationId: getItem, x-meadowboard-mcp-tool: get_item, summary: 'Get an item with its links and attachments', tags: [items], parameters: [ { $ref: '#/components/parameters/itemId' } ], responses: { '200': { $ref: '#/components/responses/ItemDetail' }, '404': { $ref: '#/components/responses/Problem' } } }
+  /item-refs/{ref}:
+    get:
+      operationId: getItemByRef
+      x-meadowboard-mcp-tool: get_item_by_ref
+      summary: 'Get an item by its reference, such as `MDW-12`, with its links and attachments'
+      description: 'Resolves the item that holds the reference now: the project with this key, case-insensitively, and the item with this number in it. A reference that is malformed, names no item, or names an item the caller cannot see is `item.not_found`. See specs/data-model.md.'
+      tags: [items]
+      parameters:
+        - { name: ref, in: path, required: true, description: 'Project key, a hyphen and the item number', schema: { type: string, pattern: '^[A-Za-z][A-Za-z0-9]{1,9}-[1-9][0-9]{0,8}$', examples: [MDW-12] } }
+      responses: { '200': { $ref: '#/components/responses/ItemDetail' }, '404': { $ref: '#/components/responses/Problem' } }
   /items/{itemId}/comments:
     get: { operationId: listComments, x-meadowboard-mcp-tool: list_comments, summary: 'List the comments of an item, oldest first', tags: [items], parameters: [ { $ref: '#/components/parameters/itemId' }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/CommentList' }, '404': { $ref: '#/components/responses/Problem' } } }
   /items/{itemId}/events:
