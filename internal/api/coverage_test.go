@@ -42,18 +42,17 @@ var pendingOperations = []string{
 	"DELETE /model-providers/{role}",              // model providers
 	"GET /model-providers",                        //
 	"PUT /model-providers/{role}",                 //
-	"POST /search/similar",                        // needs an embedding provider
-	"GET /apps",                                   // app installation
-	"POST /apps",                                  //
-	"DELETE /apps/{appId}",                        //
-	"POST /apps/{appId}/webhook/secret",           //
-	"POST /apps/{appId}/webhook/enable",           //
 	"DELETE /push-subscriptions/{subscriptionId}", // notifications and web push
 	"GET /notifications",                          //
 	"GET /notifications/unread-count",             //
 	"GET /push-subscriptions",                     //
 	"GET /push/vapid-public-key",                  //
 	"POST /push-subscriptions",                    //
+	"DELETE /me/connections/{grantId}",            // OAuth authorization code flow
+	"GET /me/connections",                         //
+	"GET /oauth/requests/{requestId}",             //
+	"POST /oauth/requests/{requestId}/approve",    //
+	"POST /oauth/requests/{requestId}/deny",       //
 }
 
 // TestAPI_ServesEveryOperation checks that every operation in the OpenAPI
