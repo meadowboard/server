@@ -34,6 +34,7 @@ var pendingOperations = []string{
 	"POST /me/passkeys/options",         //
 	"GET /invitations",                  // members and invitations
 	"GET /members",                      //
+	"GET /actors",                       // actor directory
 }
 
 // TestAPI_ServesEveryOperation checks that every operation in the OpenAPI

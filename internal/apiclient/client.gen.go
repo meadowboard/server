@@ -72,6 +72,45 @@ func (e ActorKind) Valid() bool {
 	}
 }
 
+// Defines values for ActorListEntryKind.
+const (
+	ActorListEntryKindAgent ActorListEntryKind = "agent"
+	ActorListEntryKindApp   ActorListEntryKind = "app"
+	ActorListEntryKindHuman ActorListEntryKind = "human"
+)
+
+// Valid indicates whether the value is a known member of the ActorListEntryKind enum.
+func (e ActorListEntryKind) Valid() bool {
+	switch e {
+	case ActorListEntryKindAgent:
+		return true
+	case ActorListEntryKindApp:
+		return true
+	case ActorListEntryKindHuman:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ActorListEntryStatus.
+const (
+	ActorListEntryStatusActive   ActorListEntryStatus = "active"
+	ActorListEntryStatusDisabled ActorListEntryStatus = "disabled"
+)
+
+// Valid indicates whether the value is a known member of the ActorListEntryStatus enum.
+func (e ActorListEntryStatus) Valid() bool {
+	switch e {
+	case ActorListEntryStatusActive:
+		return true
+	case ActorListEntryStatusDisabled:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ActorRefKind.
 const (
 	ActorRefKindAgent ActorRefKind = "agent"
@@ -3765,6 +3804,27 @@ func (e UpdateStatusMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for ListActorsParamsKind.
+const (
+	ListActorsParamsKindAgent ListActorsParamsKind = "agent"
+	ListActorsParamsKindApp   ListActorsParamsKind = "app"
+	ListActorsParamsKindHuman ListActorsParamsKind = "human"
+)
+
+// Valid indicates whether the value is a known member of the ListActorsParamsKind enum.
+func (e ListActorsParamsKind) Valid() bool {
+	switch e {
+	case ListActorsParamsKindAgent:
+		return true
+	case ListActorsParamsKindApp:
+		return true
+	case ListActorsParamsKindHuman:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListAgentsParamsStatus.
 const (
 	ListAgentsParamsStatusActive   ListAgentsParamsStatus = "active"
@@ -3917,6 +3977,20 @@ type ActorDisabledPayload = map[string]any
 
 // ActorEnabledPayload Payload of `actor.enabled`.
 type ActorEnabledPayload = map[string]any
+
+// ActorListEntry defines model for ActorListEntry.
+type ActorListEntry struct {
+	DisplayName string               `json:"display_name"`
+	Id          openapi_types.UUID   `json:"id"`
+	Kind        ActorListEntryKind   `json:"kind"`
+	Status      ActorListEntryStatus `json:"status"`
+}
+
+// ActorListEntryKind defines model for ActorListEntry.Kind.
+type ActorListEntryKind string
+
+// ActorListEntryStatus defines model for ActorListEntry.Status.
+type ActorListEntryStatus string
 
 // ActorRef defines model for ActorRef.
 type ActorRef struct {
@@ -7406,6 +7480,30 @@ type Timeline struct {
 	NextCursor nullable.Nullable[string] `json:"next_cursor"`
 }
 
+// ListActorsParams defines parameters for ListActors.
+type ListActorsParams struct {
+	Kind *ListActorsParamsKind `form:"kind,omitempty" json:"kind,omitempty"`
+
+	// Q Matches the start of any word of the display name, ignoring case and accents
+	Q *string `form:"q,omitempty" json:"q,omitempty"`
+
+	// Project Only members of this project (the caller must see the project)
+	Project *openapi_types.UUID `form:"project,omitempty" json:"project,omitempty"`
+
+	// IncludeDisabled Also list disabled actors
+	IncludeDisabled *bool `form:"include_disabled,omitempty" json:"include_disabled,omitempty"`
+
+	// Id Only these actors, disabled ones included. Ids the caller may not see, or that do not exist, are left out without an error.
+	Id *[]openapi_types.UUID `form:"id,omitempty" json:"id,omitempty"`
+
+	// Cursor Opaque cursor from a previous next_cursor
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListActorsParamsKind defines parameters for ListActors.
+type ListActorsParamsKind string
+
 // ListAgentsParams defines parameters for ListAgents.
 type ListAgentsParams struct {
 	Status *ListAgentsParamsStatus `form:"status,omitempty" json:"status,omitempty"`
@@ -10522,6 +10620,17 @@ func WithRequestEditorFn(fn RequestEditorFn) ClientOption {
 // The interface specification for the client above.
 type ClientInterface interface {
 
+	// ListActors List the people, agents and apps the caller can see
+	//
+	// Active actors ordered by display name, then id. Use it to find an
+	// assignee or a member to add. Which actors a caller sees is defined in
+	// specs/permissions.md (Actors). Needs the members:read scope, or
+	// items:read when the request gives `id`, so that a sync client can
+	// resolve the actors its items, comments and events refer to.
+	//
+	// Corresponds with GET /actors (the `ListActors` operationId).
+	ListActors(ctx context.Context, params *ListActorsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListAgents List the workspace's agents
 	//
 	// Ordered by when the agent was created, oldest first, then by id.
@@ -10943,6 +11052,27 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /sync/stream (the `SyncStream` operationId).
 	SyncStream(ctx context.Context, params *SyncStreamParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+}
+
+// ListActors List the people, agents and apps the caller can see
+//
+// Active actors ordered by display name, then id. Use it to find an
+// assignee or a member to add. Which actors a caller sees is defined in
+// specs/permissions.md (Actors). Needs the members:read scope, or
+// items:read when the request gives `id`, so that a sync client can
+// resolve the actors its items, comments and events refer to.
+//
+// Corresponds with GET /actors (the `ListActors` operationId).
+func (c *Client) ListActors(ctx context.Context, params *ListActorsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListActorsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
 }
 
 // ListAgents List the workspace's agents
@@ -11865,6 +11995,132 @@ func (c *Client) SyncStream(ctx context.Context, params *SyncStreamParams, reqEd
 		return nil, err
 	}
 	return c.Client.Do(req)
+}
+
+// NewListActorsRequest constructs an http.Request for the ListActors method
+func NewListActorsRequest(server string, params *ListActorsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/actors"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Kind != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "kind", *params.Kind, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Q != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "q", *params.Q, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Project != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "project", *params.Project, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.IncludeDisabled != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "include_disabled", *params.IncludeDisabled, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Id != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", false, "id", *params.Id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
 }
 
 // NewListAgentsRequest constructs an http.Request for the ListAgents method
@@ -14012,6 +14268,19 @@ func WithBaseURL(baseURL string) ClientOption {
 // ClientWithResponsesInterface is the interface specification for the client with responses above.
 type ClientWithResponsesInterface interface {
 
+	// ListActorsWithResponse List the people, agents and apps the caller can see
+	//
+	// Active actors ordered by display name, then id. Use it to find an
+	// assignee or a member to add. Which actors a caller sees is defined in
+	// specs/permissions.md (Actors). Needs the members:read scope, or
+	// items:read when the request gives `id`, so that a sync client can
+	// resolve the actors its items, comments and events refer to.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /actors (the `ListActors` operationId).
+	ListActorsWithResponse(ctx context.Context, params *ListActorsParams, reqEditors ...RequestEditorFn) (*ListActorsResponse, error)
+
 	// ListAgentsWithResponse List the workspace's agents
 	//
 	// Ordered by when the agent was created, oldest first, then by id.
@@ -14497,6 +14766,67 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /sync/stream (the `SyncStream` operationId).
 	SyncStreamWithResponse(ctx context.Context, params *SyncStreamParams, reqEditors ...RequestEditorFn) (*SyncStreamResponse, error)
+}
+
+type ListActorsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Actors     []ActorListEntry          `json:"actors"`
+		NextCursor nullable.Nullable[string] `json:"next_cursor"`
+	}
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListActorsResponse) GetJSON200() *struct {
+	Actors     []ActorListEntry          `json:"actors"`
+	NextCursor nullable.Nullable[string] `json:"next_cursor"`
+} {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ListActorsResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r ListActorsResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r ListActorsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListActorsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListActorsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListActorsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
 }
 
 type ListAgentsResponse struct {
@@ -16646,6 +16976,25 @@ func (r SyncStreamResponse) ContentType() string {
 	return ""
 }
 
+// ListActorsWithResponse List the people, agents and apps the caller can see
+//
+// Active actors ordered by display name, then id. Use it to find an
+// assignee or a member to add. Which actors a caller sees is defined in
+// specs/permissions.md (Actors). Needs the members:read scope, or
+// items:read when the request gives `id`, so that a sync client can
+// resolve the actors its items, comments and events refer to.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /actors (the `ListActors` operationId).
+func (c *ClientWithResponses) ListActorsWithResponse(ctx context.Context, params *ListActorsParams, reqEditors ...RequestEditorFn) (*ListActorsResponse, error) {
+	rsp, err := c.ListActors(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListActorsResponse(rsp)
+}
+
 // ListAgentsWithResponse List the workspace's agents
 //
 // Ordered by when the agent was created, oldest first, then by id.
@@ -17430,6 +17779,49 @@ func (c *ClientWithResponses) SyncStreamWithResponse(ctx context.Context, params
 		return nil, err
 	}
 	return ParseSyncStreamResponse(rsp)
+}
+
+// ParseListActorsResponse parses an HTTP response from a ListActorsWithResponse call
+func ParseListActorsResponse(rsp *http.Response) (*ListActorsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListActorsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Actors     []ActorListEntry          `json:"actors"`
+			NextCursor nullable.Nullable[string] `json:"next_cursor"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
 }
 
 // ParseListAgentsResponse parses an HTTP response from a ListAgentsWithResponse call

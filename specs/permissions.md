@@ -47,6 +47,16 @@ Explicit access to a restricted item needs both of these:
 
 Comments, attachments, links, custom field values, proposals and events about an item are visible exactly when the item is. A link is visible only when both of its items are.
 
+## Actors
+
+`listActors` and the actor references in snapshots follow these rules:
+
+- Owners, admins and members see every actor of the workspace.
+- Guests see themselves, the members of projects they can see, and the actors referenced by what they can see: creators and assignees of visible items, authors of visible comments and proposals, and the actors of visible events.
+- An agent or app sees what its principal sees, and needs the `members:read` scope for `listActors`.
+
+Seeing an actor reveals only its id, kind, display name and status. Never the email address or other account details, which live in the control plane.
+
 ## Writes
 
 Mutations first check scopes (`permission.scope_missing`), then visibility (`<kind>.not_found`), then the rules on their own page (`permission.denied`). Guests can't write except to comment on items they can see, where the mutation allows it. Making an item restricted, or granting access to it, is limited to owners, admins and the viewers who already have explicit access.
