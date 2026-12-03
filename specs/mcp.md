@@ -50,6 +50,7 @@ Each operation with an `x-meadowboard-mcp-tool` extension is one read tool:
 ## Mutation tools
 
 Every mutation in `MutationName` is one tool, except mutations that only humans may use (`createAgent`, `updateAgent`, `disableAgent`, `enableAgent`, `approveProposal`, `rejectProposal`, `inviteMember`, `revokeInvitation`, `changeMemberRole`, `removeMember`), which are never listed.
+Every mutation in `MutationName` is one tool, except mutations that only humans may use (`createAgent`, `updateAgent`, `disableAgent`, `enableAgent`, `approveProposal`, `rejectProposal`, `watchItem`, `unwatchItem`, `markNotificationsRead`, `setNotificationPreferences`), which are never listed.
 
 `inputSchema` is the mutation's `<Name>Args` schema, with every `$ref` resolved inline, plus these optional properties (no args field uses these names):
 

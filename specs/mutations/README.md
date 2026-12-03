@@ -55,6 +55,9 @@ Each mutation also has a page here (`<name>.md`) with its permissions, validatio
 | [`inviteMember`](inviteMember.md) / [`revokeInvitation`](revokeInvitation.md) | owners and admins | `invitation.created` / `invitation.revoked` | (creates) / yes |
 | [`changeMemberRole`](changeMemberRole.md) | owners and admins | `member.role_changed` | last writer wins |
 | [`removeMember`](removeMember.md) | owners and admins, or the member | `member.removed`, `actor.disabled` | yes |
+| [`watchItem`](watchItem.md) / [`unwatchItem`](unwatchItem.md) | `items:read`, humans only | `item.watch_changed` | yes |
+| [`markNotificationsRead`](markNotificationsRead.md) | humans only | `notification.read` | yes |
+| [`setNotificationPreferences`](setNotificationPreferences.md) | humans only | `notification.preferences_changed` | last writer wins |
 
 ## Shared rules
 

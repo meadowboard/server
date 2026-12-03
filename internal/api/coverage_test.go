@@ -12,36 +12,48 @@ import (
 // server doesn't serve yet. Remove an entry in the change that implements
 // it; the test fails while a served operation is still listed here.
 var pendingOperations = []string{
-	"POST /search/similar",              // needs an embedding provider
-	"GET /apps",                         // app installation
-	"POST /apps",                        //
-	"DELETE /apps/{appId}",              //
-	"POST /apps/{appId}/webhook/secret", //
-	"POST /apps/{appId}/webhook/enable", //
-	"DELETE /me/passkeys/{passkeyId}",   // human sign-in
-	"DELETE /me/sessions/{sessionId}",   //
-	"GET /auth/oidc/callback",           //
-	"GET /auth/oidc/providers",          //
-	"GET /auth/oidc/{providerId}/start", //
-	"GET /me/passkeys",                  //
-	"GET /me/sessions",                  //
-	"POST /auth/email-code",             //
-	"POST /auth/email-code/verify",      //
-	"POST /auth/passkey/options",        //
-	"POST /auth/passkey/verify",         //
-	"POST /auth/sign-out",               //
-	"POST /me/passkeys",                 //
-	"POST /me/passkeys/options",         //
-	"GET /invitations",                  // members and invitations
-	"GET /members",                      //
-	"GET /actors",                       // actor directory
-	"GET /exports/{exportId}",           // export and import
-	"GET /imports/{importId}",           //
-	"POST /exports",                     //
-	"POST /imports",                     //
-	"DELETE /model-providers/{role}",    // model providers
-	"GET /model-providers",              //
-	"PUT /model-providers/{role}",       //
+	"POST /search/similar",                        // needs an embedding provider
+	"GET /apps",                                   // app installation
+	"POST /apps",                                  //
+	"DELETE /apps/{appId}",                        //
+	"POST /apps/{appId}/webhook/secret",           //
+	"POST /apps/{appId}/webhook/enable",           //
+	"DELETE /me/passkeys/{passkeyId}",             // human sign-in
+	"DELETE /me/sessions/{sessionId}",             //
+	"GET /auth/oidc/callback",                     //
+	"GET /auth/oidc/providers",                    //
+	"GET /auth/oidc/{providerId}/start",           //
+	"GET /me/passkeys",                            //
+	"GET /me/sessions",                            //
+	"POST /auth/email-code",                       //
+	"POST /auth/email-code/verify",                //
+	"POST /auth/passkey/options",                  //
+	"POST /auth/passkey/verify",                   //
+	"POST /auth/sign-out",                         //
+	"POST /me/passkeys",                           //
+	"POST /me/passkeys/options",                   //
+	"GET /invitations",                            // members and invitations
+	"GET /members",                                //
+	"GET /actors",                                 // actor directory
+	"GET /exports/{exportId}",                     // export and import
+	"GET /imports/{importId}",                     //
+	"POST /exports",                               //
+	"POST /imports",                               //
+	"DELETE /model-providers/{role}",              // model providers
+	"GET /model-providers",                        //
+	"PUT /model-providers/{role}",                 //
+	"POST /search/similar",                        // needs an embedding provider
+	"GET /apps",                                   // app installation
+	"POST /apps",                                  //
+	"DELETE /apps/{appId}",                        //
+	"POST /apps/{appId}/webhook/secret",           //
+	"POST /apps/{appId}/webhook/enable",           //
+	"DELETE /push-subscriptions/{subscriptionId}", // notifications and web push
+	"GET /notifications",                          //
+	"GET /notifications/unread-count",             //
+	"GET /push-subscriptions",                     //
+	"GET /push/vapid-public-key",                  //
+	"POST /push-subscriptions",                    //
 }
 
 // TestAPI_ServesEveryOperation checks that every operation in the OpenAPI
