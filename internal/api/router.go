@@ -10,6 +10,7 @@ import (
 
 	"github.com/meadowboard/server/internal/domain"
 	"github.com/meadowboard/server/internal/push"
+	"github.com/meadowboard/server/internal/secrets"
 )
 
 // Options are the dependencies of the public API.
@@ -33,6 +34,14 @@ type Options struct {
 	// VAPID is the deployment's Web Push key; nil when push is not
 	// configured (MB_VAPID_PRIVATE_KEY).
 	VAPID *push.VAPID
+	// SecretKey seals stored secrets such as model provider API keys; nil
+	// when MB_SECRET_KEY is not set, and then none can be stored.
+	SecretKey *secrets.Key
+	// ModelProviders limits the providers a workspace may configure.
+	ModelProviders ModelProviderPolicy
+	// Models makes the test request before a provider is saved;
+	// &models.Client{} when nil.
+	Models ModelProber
 }
 
 // API is the public HTTP API: /v1 and the OAuth endpoints under /oauth.
@@ -76,6 +85,9 @@ func New(opts Options) *API {
 	a.HandleAuthenticated("GET /v1/notifications/unread-count", http.HandlerFunc(a.getUnreadNotificationCount))
 	a.HandleAuthenticated("GET /v1/notifications/preferences", http.HandlerFunc(a.getNotificationPreferences))
 	a.HandleAuthenticated("GET /v1/push/vapid-public-key", http.HandlerFunc(a.getVapidPublicKey))
+	a.HandleAuthenticated("GET /v1/model-providers", http.HandlerFunc(a.listModelProviders))
+	a.HandleAuthenticated("PUT /v1/model-providers/{role}", http.HandlerFunc(a.setModelProvider))
+	a.HandleAuthenticated("DELETE /v1/model-providers/{role}", http.HandlerFunc(a.removeModelProvider))
 	a.HandleAuthenticated("GET /v1/push-subscriptions", http.HandlerFunc(a.listPushSubscriptions))
 	a.HandleAuthenticated("POST /v1/push-subscriptions", http.HandlerFunc(a.createPushSubscription))
 	a.HandleAuthenticated("DELETE /v1/push-subscriptions/{subscriptionId}", http.HandlerFunc(a.deletePushSubscription))

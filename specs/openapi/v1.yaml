@@ -630,6 +630,7 @@ paths:
             schema: { $ref: '#/components/schemas/ModelProviderInput' }
       responses:
         '200': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/ModelProvider' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
         '403': { $ref: '#/components/responses/Problem' }
         '422': { $ref: '#/components/responses/Problem' }
     delete:

@@ -37,9 +37,6 @@ var pendingOperations = []string{
 	"GET /imports/{importId}",                  //
 	"POST /exports",                            //
 	"POST /imports",                            //
-	"DELETE /model-providers/{role}",           // model providers
-	"GET /model-providers",                     //
-	"PUT /model-providers/{role}",              //
 	"DELETE /me/connections/{grantId}",         // OAuth authorization code flow
 	"GET /me/connections",                      //
 	"GET /oauth/requests/{requestId}",          //

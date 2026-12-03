@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/meadowboard/server/internal/push"
+	"github.com/meadowboard/server/internal/secrets"
 )
 
 func TestRun(t *testing.T) {
@@ -44,6 +45,16 @@ func TestRun_VapidKeyPrintsAUsableKey(t *testing.T) {
 		t.Fatalf("exit code = %d, stderr %q", code, stderr.String())
 	}
 	if _, err := push.ParseVAPID(strings.TrimSpace(stdout.String()), "mailto:ops@example.org"); err != nil {
+		t.Fatalf("printed key %q: %v", stdout.String(), err)
+	}
+}
+
+func TestRun_SecretKeyPrintsAUsableKey(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	if code := run([]string{"secret-key"}, &stdout, &stderr); code != 0 {
+		t.Fatalf("exit code = %d, stderr %q", code, stderr.String())
+	}
+	if _, err := secrets.ParseKey(strings.TrimSpace(stdout.String())); err != nil {
 		t.Fatalf("printed key %q: %v", stdout.String(), err)
 	}
 }

@@ -4,11 +4,13 @@ import (
 	"log/slog"
 	"net/netip"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/meadowboard/server/internal/api"
 	"github.com/meadowboard/server/internal/push"
+	"github.com/meadowboard/server/internal/secrets"
 )
 
 func TestLoadConfig(t *testing.T) {
@@ -83,6 +85,40 @@ func TestLoadConfig_VAPID(t *testing.T) {
 		if err == nil {
 			t.Errorf("%s: accepted", name)
 		} else if strings.Contains(err.Error(), "c2VjcmV0") || strings.Contains(err.Error(), key) {
+			t.Errorf("%s: the error shows the key: %v", name, err)
+		}
+	}
+}
+
+func TestLoadConfig_SecretKeyAndModelProviders(t *testing.T) {
+	key := secrets.NewKey()
+	env := func(set map[string]string) func(string) string {
+		return func(k string) string {
+			if k == "MB_CONTROL_PLANE_URL" {
+				return "postgres://cp"
+			}
+			return set[k]
+		}
+	}
+	cfg, err := loadConfig(env(map[string]string{"MB_SECRET_KEY": key, "MB_MODEL_PROVIDER_ALLOW_HTTP": "true",
+		"MB_MODEL_PROVIDER_ALLOWED_HOSTS": "api.openai.com, ollama.internal ,"}))
+	if err != nil || cfg.SecretKey == nil || !cfg.ModelProviders.AllowHTTP ||
+		!slices.Equal(cfg.ModelProviders.AllowedHosts, []string{"api.openai.com", "ollama.internal"}) {
+		t.Fatalf("config = %+v, %v", cfg, err)
+	}
+	if cfg, err := loadConfig(env(nil)); err != nil || cfg.SecretKey != nil || cfg.ModelProviders.AllowHTTP || cfg.ModelProviders.AllowedHosts != nil {
+		t.Fatalf("defaults = %+v, %v", cfg, err)
+	}
+	tooShort := "c2VjcmV0"
+	for name, getenv := range map[string]func(string) string{
+		"bad key":     env(map[string]string{"MB_SECRET_KEY": tooShort}),
+		"bad boolean": env(map[string]string{"MB_MODEL_PROVIDER_ALLOW_HTTP": "sometimes"}),
+		"bad host":    env(map[string]string{"MB_MODEL_PROVIDER_ALLOWED_HOSTS": "https://api.openai.com"}),
+	} {
+		_, err := loadConfig(getenv)
+		if err == nil {
+			t.Errorf("%s: accepted", name)
+		} else if strings.Contains(err.Error(), "c2VjcmV0") {
 			t.Errorf("%s: the error shows the key: %v", name, err)
 		}
 	}

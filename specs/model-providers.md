@@ -1,6 +1,6 @@
-# Model providers (draft)
+# Model providers
 
-Status: draft for maintainer review. A workspace brings its own language models. The core has one provider slot per **role**:
+A workspace brings its own language models. The core has one provider slot per **role**:
 
 | Role | Used for |
 |---|---|
@@ -15,6 +15,8 @@ Each slot holds one provider configuration, or none. A feature that needs a role
 |---|---|---|
 | `openai_compatible` | The OpenAI-style `/chat/completions` and `/embeddings` HTTP APIs at `base_url`. This covers Ollama, vLLM, LiteLLM and most hosted providers. | `chat`, `embeddings` |
 | `anthropic` | The Anthropic Messages API at `base_url`. | `chat` |
+
+`base_url` is where the provider's API starts: for `openai_compatible` the path up to `/chat/completions` and `/embeddings` (such as `https://api.openai.com/v1` or `http://localhost:11434/v1`), and for `anthropic` the host (`https://api.anthropic.com`, which gets `/v1/messages`). It has no user info, query or fragment. The key is sent as `Authorization: Bearer` for `openai_compatible` and as `x-api-key` for `anthropic`.
 
 New kinds are added without a schema change. A kind that doesn't offer a role is rejected for that role with `model_provider.role_unsupported`.
 
@@ -32,7 +34,8 @@ Every change emits `model_provider.updated` or `model_provider.removed`. Their p
 
 ## API keys
 
-- `api_key` is write-only. It is accepted on `PUT`, stored encrypted with the server's secret key (or as a reference to an external secret store, `api_key_ref` in `specs/data-model.md`), and never returned, logged or included in exports or events.
+- `api_key` is write-only. It is accepted on `PUT`, stored encrypted with the server's secret key (`MB_SECRET_KEY` in `specs/operations.md`; AES-256-GCM, bound to the workspace and role so a sealed key copied elsewhere can't be opened), and never returned, logged or included in exports or events. A server without `MB_SECRET_KEY` can't store keys: a `PUT` with `api_key` answers `422 model_provider.secret_key_missing`, and providers that need no key still work. A later version may also accept a reference to an external secret store (`api_key_ref` in `specs/data-model.md`).
+- When the stored key can't be decrypted, because `MB_SECRET_KEY` was removed or changed, a `PUT` that would keep it answers `422 model_provider.api_key_unreadable`, and the admin enters the key again.
 - Omitting `api_key` on a `PUT` keeps the stored key when the `kind` and `base_url` are unchanged. Otherwise the stored key is dropped, so a key is never sent to a different host than the one it was configured for.
 - `null` clears the key, for providers that need none, such as a local Ollama.
 
@@ -40,14 +43,15 @@ Every change emits `model_provider.updated` or `model_provider.removed`. Their p
 
 - `base_url` must be `https`. Plain `http` is accepted only when the server operator allows it with `MB_MODEL_PROVIDER_ALLOW_HTTP=true`, for local models on a trusted network.
 - The operator can limit the hosts that providers may use with `MB_MODEL_PROVIDER_ALLOWED_HOSTS`, a comma-separated list. When it is set, other hosts are rejected with `model_provider.host_not_allowed`. Hosted deployments set it to keep providers off private networks.
-- Requests time out after 30 seconds, and failures are retried with backoff for background jobs only.
+- Requests time out after 30 seconds, never follow redirects (so a key only goes to the configured host), and failures are retried with backoff for background jobs only.
+- The test request on `PUT` is an embedding of the text "Meadowboard connection test" (checking that the answer has a vector, of `dimensions` length when set) or a completion of it with `max_tokens: 1`. `detail` of `model_provider.unreachable` is `HTTP <status>`, `HTTP <status>, unexpected answer` or `no answer`; the provider's own answer is never passed on, since it might echo the key.
 - Item text goes to the provider only for workspaces that configured one. Each workspace's settings say which provider receives its data.
 
 ## Embeddings and model changes
 
 - Each stored vector records its `model` and `dimensions` (`embeddings` in `specs/data-model.md`).
 - Items are embedded when they are created or their title or body changes, in a background job, from the title and the Markdown body.
-- Changing the embedding model or its dimensions starts a re-embed job for every item. `ModelProvider.reembed` reports its progress. Until it finishes, `findSimilarItems` answers `search.embeddings_unavailable`, because scores from different models can't be compared.
+- Changing the embedding model or its dimensions starts a re-embed job for every item. `ModelProvider.reembed` reports its progress (always `null` until embeddings are implemented). Until it finishes, `findSimilarItems` answers `search.embeddings_unavailable`, because scores from different models can't be compared.
 - A future first-party embedding model is just another provider configuration, with no schema change.
 
 ## Reasons
@@ -57,3 +61,8 @@ Every change emits `model_provider.updated` or `model_provider.removed`. Their p
 | `model_provider.unreachable` | The test request failed. |
 | `model_provider.role_unsupported` | The kind does not offer this role. |
 | `model_provider.host_not_allowed` | `base_url` is not `https`, or its host is not in the operator's allow-list. |
+| `model_provider.secret_key_missing` | An `api_key` was given, but the server has no `MB_SECRET_KEY` to store it with. |
+| `model_provider.api_key_unreadable` | The stored key would be kept, but the server's secret key can't decrypt it. |
+| `model_provider.not_found` | `DELETE` of a role that has no provider. |
+
+Requests with an unknown role in the path answer `404 problem.not_found`, and malformed input (an unknown `kind`, a `base_url` with user info, `dimensions` for `chat`) answers `400` with the field's JSON pointer in `detail`.

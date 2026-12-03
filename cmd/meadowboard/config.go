@@ -10,6 +10,7 @@ import (
 
 	"github.com/meadowboard/server/internal/api"
 	"github.com/meadowboard/server/internal/push"
+	"github.com/meadowboard/server/internal/secrets"
 )
 
 // config holds the server settings described in specs/operations.md.
@@ -24,7 +25,9 @@ type config struct {
 	TrustedProxies   []netip.Prefix
 	LogLevel         slog.Level
 	MetricsAddr      string
-	VAPID            *push.VAPID // nil when Web Push is not configured
+	VAPID            *push.VAPID  // nil when Web Push is not configured
+	SecretKey        *secrets.Key // nil when MB_SECRET_KEY is not set
+	ModelProviders   api.ModelProviderPolicy
 }
 
 func loadConfig(getenv func(string) string) (config, error) {
@@ -111,6 +114,29 @@ func loadConfig(getenv func(string) string) (config, error) {
 			return config{}, fmt.Errorf("MB_VAPID_PRIVATE_KEY, MB_VAPID_SUBJECT: %w", err)
 		}
 		cfg.VAPID = v
+	}
+	if v := getenv("MB_SECRET_KEY"); v != "" {
+		k, err := secrets.ParseKey(v)
+		if err != nil {
+			// The error never contains the key.
+			return config{}, fmt.Errorf("MB_SECRET_KEY: %w", err)
+		}
+		cfg.SecretKey = k
+	}
+	if v := getenv("MB_MODEL_PROVIDER_ALLOW_HTTP"); v != "" {
+		b, err := strconv.ParseBool(v)
+		if err != nil {
+			return config{}, fmt.Errorf("MB_MODEL_PROVIDER_ALLOW_HTTP: %q is not a boolean", v)
+		}
+		cfg.ModelProviders.AllowHTTP = b
+	}
+	for h := range strings.SplitSeq(getenv("MB_MODEL_PROVIDER_ALLOWED_HOSTS"), ",") {
+		if h = strings.TrimSpace(h); h != "" {
+			if strings.ContainsAny(h, "/:@ ") {
+				return config{}, fmt.Errorf("MB_MODEL_PROVIDER_ALLOWED_HOSTS: %q is not a host name", h)
+			}
+			cfg.ModelProviders.AllowedHosts = append(cfg.ModelProviders.AllowedHosts, h)
+		}
 	}
 	return cfg, nil
 }
