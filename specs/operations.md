@@ -73,7 +73,7 @@ A workspace is served only when its database has exactly the migrations of the r
 
 ## Retention
 
-Once an hour, and when it starts, the server deletes from every workspace database that is not being deleted the data that is kept only for a limited time: mutation results older than 90 days (`specs/events.md`, Retention) notifications older than 90 days (`specs/notifications.md`), OAuth authorization requests a day after they expired, registered OAuth clients that hold no grant or token 30 days after they were last used, and replaced refresh tokens after 30 days (`specs/auth.md`). It deletes in small batches, so it never holds long locks. A workspace that fails is logged with its slug and the others are still swept. Events are never deleted.
+Once an hour, and when it starts, the server deletes from every workspace database that is not being deleted the data that is kept only for a limited time: mutation results older than 90 days (`specs/events.md`, Retention) notifications older than 90 days (`specs/notifications.md`), OAuth authorization requests a day after they expired, registered OAuth clients that hold no grant or token 30 days after they were last used, and replaced refresh tokens after 30 days (`specs/auth.md`). From the control-plane database it deletes passkey challenges a day after they expired. It deletes in small batches, so it never holds long locks. A workspace that fails is logged with its slug and the others are still swept. Events are never deleted.
 
 ## Workspace routing
 

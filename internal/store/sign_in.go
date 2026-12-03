@@ -33,6 +33,20 @@ func (db *DB) GetAccountByEmail(ctx context.Context, email string) (Account, err
 	return a, nil
 }
 
+// GetAccount returns the account with the id, or ErrNotFound.
+func (db *DB) GetAccount(ctx context.Context, id string) (Account, error) {
+	var a Account
+	err := db.pool.QueryRow(ctx, `SELECT id::text, email::text, display_name, locale FROM accounts WHERE id = $1`, id).
+		Scan(&a.ID, &a.Email, &a.DisplayName, &a.Locale)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Account{}, ErrNotFound
+	}
+	if err != nil {
+		return Account{}, fmt.Errorf("store: get account: %w", err)
+	}
+	return a, nil
+}
+
 // CountEmailCodesSince returns how many codes were sent to the address
 // since the given time, in every workspace.
 func (db *DB) CountEmailCodesSince(ctx context.Context, email string, since time.Time) (int, error) {

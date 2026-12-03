@@ -18,15 +18,9 @@ var pendingOperations = []string{
 	"DELETE /apps/{appId}",              //
 	"POST /apps/{appId}/webhook/secret", //
 	"POST /apps/{appId}/webhook/enable", //
-	"DELETE /me/passkeys/{passkeyId}",   // human sign-in
-	"GET /auth/oidc/callback",           //
+	"GET /auth/oidc/callback",           // human sign-in
 	"GET /auth/oidc/providers",          //
 	"GET /auth/oidc/{providerId}/start", //
-	"GET /me/passkeys",                  //
-	"POST /auth/passkey/options",        //
-	"POST /auth/passkey/verify",         //
-	"POST /me/passkeys",                 //
-	"POST /me/passkeys/options",         //
 	"GET /exports/{exportId}",           // export and import
 	"GET /imports/{importId}",           //
 	"POST /exports",                     //

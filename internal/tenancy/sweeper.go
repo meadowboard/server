@@ -20,7 +20,16 @@ const (
 	// RegisteredClientRetention is how long a registered OAuth client
 	// that holds no grant is kept after it was last used.
 	RegisteredClientRetention = 30 * 24 * time.Hour
+	// AuthChallengeRetention is how long an expired passkey challenge is
+	// kept after it expired.
+	AuthChallengeRetention = 24 * time.Hour
 )
+
+// ControlPlaneSweep is the control plane's expired data. *store.DB
+// (control plane) implements it.
+type ControlPlaneSweep interface {
+	DeleteExpiredAuthChallenges(ctx context.Context, before time.Time) (int64, error)
+}
 
 // WorkspacePools opens workspace databases. *Pools implements it.
 type WorkspacePools interface {
@@ -29,12 +38,15 @@ type WorkspacePools interface {
 
 // Sweeper deletes expired data from every workspace database: mutation
 // results and notifications older than their retention, expired OAuth
-// authorization requests, and registered OAuth clients nobody uses.
+// authorization requests, and registered OAuth clients nobody uses. It
+// also deletes expired passkey challenges from the control plane.
 type Sweeper struct {
 	Routes WorkspaceRoutes
-	Pools  WorkspacePools
-	Now    func() time.Time
-	Log    *slog.Logger
+	// ControlPlane, when set, is swept before the workspaces.
+	ControlPlane ControlPlaneSweep
+	Pools        WorkspacePools
+	Now          func() time.Time
+	Log          *slog.Logger
 }
 
 // SweepResult is the outcome for one workspace.
@@ -52,6 +64,11 @@ func (s *Sweeper) Sweep(ctx context.Context) ([]SweepResult, error) {
 		return nil, err
 	}
 	now := s.Now()
+	if s.ControlPlane != nil {
+		if _, err := s.ControlPlane.DeleteExpiredAuthChallenges(ctx, now.Add(-AuthChallengeRetention)); err != nil {
+			s.Log.Error("retention sweep failed", "database", "control plane", "error", err)
+		}
+	}
 	results := make([]SweepResult, 0, len(routes))
 	for _, r := range routes {
 		res := SweepResult{ID: r.ID}

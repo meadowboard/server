@@ -15,6 +15,26 @@ import (
 
 type staticRoutes []store.WorkspaceRoute
 
+// challengeSweep records the cutoff it was asked to delete before.
+type challengeSweep struct{ before time.Time }
+
+func (c *challengeSweep) DeleteExpiredAuthChallenges(_ context.Context, before time.Time) (int64, error) {
+	c.before = before
+	return 0, nil
+}
+
+func TestSweeper_ControlPlane(t *testing.T) {
+	now := time.Date(2027, 6, 1, 12, 0, 0, 0, time.UTC)
+	cp := &challengeSweep{}
+	s := &Sweeper{Routes: staticRoutes{}, ControlPlane: cp, Now: func() time.Time { return now }, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	if _, err := s.Sweep(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if !cp.before.Equal(now.Add(-AuthChallengeRetention)) {
+		t.Fatalf("challenges deleted before %v, want a day ago", cp.before)
+	}
+}
+
 func (s staticRoutes) ListMigratableWorkspaces(context.Context) ([]store.WorkspaceRoute, error) {
 	return s, nil
 }

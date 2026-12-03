@@ -27,6 +27,16 @@ type Accounts interface {
 	ListSessions(ctx context.Context, accountID, workspaceID string, now time.Time) ([]store.Session, error)
 	EndSession(ctx context.Context, accountID, workspaceID, sessionID, auditID string, at time.Time) error
 	EnsureAccount(ctx context.Context, a store.NewAccount) (store.Account, error)
+
+	GetAccount(ctx context.Context, id string) (store.Account, error)
+	WebAuthnUserHandle(ctx context.Context, accountID string, handle []byte) ([]byte, error)
+	GetAccountByWebAuthnHandle(ctx context.Context, handle []byte) (store.Account, error)
+	SaveAuthChallenge(ctx context.Context, c store.AuthChallenge) error
+	UseAuthChallenge(ctx context.Context, id, kind, workspaceID string, now time.Time) (store.AuthChallenge, error)
+	ListPasskeys(ctx context.Context, accountID string) ([]store.Passkey, error)
+	AddPasskey(ctx context.Context, p store.Passkey, workspaceID, sessionID, auditID string) error
+	UsePasskey(ctx context.Context, id string, signCount uint32, record []byte, at time.Time) error
+	RemovePasskey(ctx context.Context, accountID, id, workspaceID, sessionID, auditID string, at time.Time) error
 }
 
 // EmailText formats localised email text. *locales.Catalog implements it.
@@ -291,7 +301,7 @@ func (a *API) principalFromSession(r *http.Request) (Principal, error) {
 	if err != nil {
 		return Principal{}, err
 	}
-	p.SessionID = s.ID
+	p.SessionID, p.SignedInAt = s.ID, s.CreatedAt
 	return p, nil
 }
 
