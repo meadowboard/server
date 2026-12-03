@@ -99,6 +99,7 @@ func TestToken_Errors(t *testing.T) {
 		form        url.Values
 		id, secret  string
 		disable     string // actor to disable first
+		removeOwner bool   // remove the owner from the workspace first
 		contentType string
 		status      int
 		code        string
@@ -109,6 +110,7 @@ func TestToken_Errors(t *testing.T) {
 		{name: "no credentials", form: grant(), status: 401, code: "invalid_client"},
 		{name: "disabled agent", form: grant(), id: testClientID, secret: testClientSecret, disable: testAgentID, status: 401, code: "invalid_client"},
 		{name: "disabled owner", form: grant(), id: testClientID, secret: testClientSecret, disable: testHumanID, status: 401, code: "invalid_client"},
+		{name: "owner no longer a member", form: grant(), id: testClientID, secret: testClientSecret, removeOwner: true, status: 401, code: "invalid_client"},
 		{name: "scope not granted", form: grant("scope", "items:write"), id: testClientID, secret: testClientSecret, status: 400, code: "invalid_scope"},
 		{name: "other grant", form: url.Values{"grant_type": {"password"}}, id: testClientID, secret: testClientSecret, status: 400, code: "unsupported_grant_type"},
 		{name: "no grant", form: url.Values{}, id: testClientID, secret: testClientSecret, status: 400, code: "invalid_request"},
@@ -126,6 +128,9 @@ func TestToken_Errors(t *testing.T) {
 				}); err != nil {
 					t.Fatal(err)
 				}
+			}
+			if tt.removeOwner {
+				delete(env.api.opts.Directory.(fakeDirectory), "role:"+testHumanAccount)
 			}
 			req := httptest.NewRequest(http.MethodPost, "/oauth/token", strings.NewReader(tt.form.Encode()))
 			ct := tt.contentType

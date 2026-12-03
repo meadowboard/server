@@ -23,7 +23,8 @@ const AccessTokenTTL = time.Hour
 
 var (
 	// ErrInvalidClient means the client is unknown, revoked, has the wrong
-	// secret, or its actor (or the agent's owner) is not active.
+	// secret, or its actor (or the agent's owner) is not active, or the
+	// owner is no longer a member of the workspace.
 	ErrInvalidClient = errors.New("auth: invalid client")
 	// ErrUnauthorizedClient means the client may not use this grant.
 	ErrUnauthorizedClient = errors.New("auth: client may not use this grant")
@@ -31,10 +32,14 @@ var (
 	ErrInvalidScope = errors.New("auth: scope not granted")
 )
 
+// IsMember reports whether an account is a member of the workspace.
+type IsMember func(ctx context.Context, accountID string) (bool, error)
+
 // ClientCredentials runs the OAuth 2.1 client credentials grant for an
 // agent. The token acts on behalf of the agent's owner and carries the
-// requested scopes, or all granted scopes when none are requested.
-func ClientCredentials(ctx context.Context, db *store.DB, clock domain.Clock, ids domain.IDGenerator, clientID, secret string, scopes []string) (IssuedToken, error) {
+// requested scopes, or all granted scopes when none are requested. The
+// owner must be active and still a member of the workspace.
+func ClientCredentials(ctx context.Context, db *store.DB, clock domain.Clock, ids domain.IDGenerator, isMember IsMember, clientID, secret string, scopes []string) (IssuedToken, error) {
 	if _, err := uuid.Parse(clientID); err != nil {
 		return IssuedToken{}, ErrInvalidClient
 	}
@@ -67,6 +72,11 @@ func ClientCredentials(ctx context.Context, db *store.DB, clock domain.Clock, id
 		return IssuedToken{}, err
 	}
 	if owner.Status != "active" {
+		return IssuedToken{}, ErrInvalidClient
+	}
+	if member, err := isMember(ctx, owner.AccountID); err != nil {
+		return IssuedToken{}, err
+	} else if !member {
 		return IssuedToken{}, ErrInvalidClient
 	}
 	if len(scopes) == 0 {

@@ -15,7 +15,7 @@ Every request resolves to a **viewer**:
 | role | the human's workspace role | the principal's workspace role; `member` when the agent acts for itself | the principal's role; `member` when the app acts for itself |
 | scopes | all scopes | the token's scopes | the token's scopes |
 
-Workspace roles (`owner`, `admin`, `member`, `guest`) live in the control plane's `workspace_members`, because they belong to the account's membership of the workspace. The API resolves the role once per request and passes the viewer to `store/`. A human without a `workspace_members` row, or whose actor is disabled, can't use the workspace. If the principal is disabled, a token acting for that principal is rejected too.
+Workspace roles (`owner`, `admin`, `member`, `guest`) live in the control plane's `workspace_members`, because they belong to the account's membership of the workspace. The API resolves the role once per request and passes the viewer to `store/`. A human without a `workspace_members` row, or whose actor is disabled, can't use the workspace. If the principal is disabled or is no longer a member, a token acting for that principal is rejected too (`401`), and the token endpoint refuses to issue new ones (`invalid_client`), so an agent whose owner left stops at the token endpoint instead of retrying a `401` forever.
 
 A token never gives an agent or an app more than its principal could do. Scopes narrow it further.
 
