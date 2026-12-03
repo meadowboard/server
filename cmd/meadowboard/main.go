@@ -23,6 +23,8 @@ const usage = `usage: meadowboard <command>
 commands:
   serve     run the server (settings come from the environment;
             see specs/operations.md)
+  migrate   migrate the control-plane and every workspace database,
+            then exit; fails if any of them failed
   version   print the version and exit
 `
 
@@ -39,6 +41,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 	switch args[0] {
 	case "serve":
 		return runServe(stderr)
+	case "migrate":
+		return runMigrate(stderr)
 	case "version":
 		_, _ = fmt.Fprintf(stdout, "meadowboard %s\n", version)
 		return 0
@@ -46,6 +50,22 @@ func run(args []string, stdout, stderr io.Writer) int {
 		_, _ = fmt.Fprintf(stderr, "unknown command %q\n\n%s", args[0], usage)
 		return 2
 	}
+}
+
+func runMigrate(stderr io.Writer) int {
+	cfg, err := loadConfig(os.Getenv)
+	if err != nil {
+		slog.New(slog.NewJSONHandler(stderr, nil)).Error("invalid configuration", "err", err)
+		return 2
+	}
+	log := slog.New(slog.NewJSONHandler(stderr, &slog.HandlerOptions{Level: cfg.LogLevel}))
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	if err := migrateOnly(ctx, cfg.ControlPlaneURL, os.Getenv, log); err != nil {
+		log.Error("migration failed", "err", err)
+		return 1
+	}
+	return 0
 }
 
 func runServe(stderr io.Writer) int {
