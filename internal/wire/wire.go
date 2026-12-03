@@ -24,7 +24,7 @@ type Project struct {
 
 // FromProject converts a store project.
 func FromProject(p store.Project) Project {
-	return Project{ID: p.ID, Key: p.Key, Name: p.Name, Visibility: p.Visibility, ArchivedAt: p.ArchivedAt, Version: p.Version, CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt}
+	return Project{ID: p.ID, Key: p.Key, Name: p.Name, Visibility: p.Visibility, ArchivedAt: utcPtr(p.ArchivedAt), Version: p.Version, CreatedAt: p.CreatedAt.UTC(), UpdatedAt: p.UpdatedAt.UTC()}
 }
 
 // Status is the Status schema.
@@ -117,7 +117,7 @@ func FromItem(it store.Item) Item {
 		ID: it.ID, ProjectID: it.ProjectID, Number: it.Number, Title: it.Title, BodyMD: it.BodyMD, StatusID: it.StatusID,
 		Priority: it.Priority, AssigneeActorID: Nullable(it.AssigneeActorID), CycleID: Nullable(it.CycleID),
 		ParentItemID: Nullable(it.ParentItemID), LabelIDs: labels, CustomFields: custom, Rank: it.Rank, Confidential: it.Confidential,
-		EmbargoUntil: it.EmbargoUntil, Version: it.Version, CreatedByActorID: it.CreatedBy, CreatedAt: it.CreatedAt, UpdatedAt: it.UpdatedAt,
+		EmbargoUntil: utcPtr(it.EmbargoUntil), Version: it.Version, CreatedByActorID: it.CreatedBy, CreatedAt: it.CreatedAt.UTC(), UpdatedAt: it.UpdatedAt.UTC(),
 	}
 }
 
@@ -144,7 +144,7 @@ type Attachment struct {
 // FromAttachment converts a store attachment.
 func FromAttachment(a store.Attachment) Attachment {
 	return Attachment{ID: a.ID, ItemID: a.ItemID, URL: a.URL, Name: a.Name, MIMEType: a.MIMEType, PreviewURL: a.PreviewURL,
-		SourceAppActorID: a.SourceAppActorID, CreatedByActorID: a.CreatedBy, CreatedAt: a.CreatedAt}
+		SourceAppActorID: a.SourceAppActorID, CreatedByActorID: a.CreatedBy, CreatedAt: a.CreatedAt.UTC()}
 }
 
 // ProposedMutation is the ProposedMutation schema.
@@ -180,7 +180,7 @@ type Proposal struct {
 func FromProposal(p store.Proposal) Proposal {
 	w := Proposal{
 		ID: p.ID, ProposerActorID: p.ProposerID, RationaleMD: p.RationaleMD, Evidence: p.Evidence,
-		Status: p.Status, ReviewedAt: p.ReviewedAt, CreatedAt: p.CreatedAt,
+		Status: p.Status, ReviewedAt: utcPtr(p.ReviewedAt), CreatedAt: p.CreatedAt.UTC(),
 		Mutation: ProposedMutation{Name: p.MutationName, Version: p.MutationVersion, Args: p.MutationArgs},
 	}
 	if p.ItemID != "" {
@@ -212,7 +212,7 @@ type Comment struct {
 
 // FromComment converts a store comment.
 func FromComment(c store.Comment) Comment {
-	w := Comment{ID: c.ID, ItemID: c.ItemID, AuthorActorID: c.AuthorID, BodyMD: c.BodyMD, CreatedAt: c.CreatedAt, EditedAt: c.EditedAt}
+	w := Comment{ID: c.ID, ItemID: c.ItemID, AuthorActorID: c.AuthorID, BodyMD: c.BodyMD, CreatedAt: c.CreatedAt.UTC(), EditedAt: utcPtr(c.EditedAt)}
 	if c.OnBehalfOfID != c.AuthorID {
 		w.OnBehalfOfActorID = &c.OnBehalfOfID
 	}
@@ -282,7 +282,7 @@ type Event struct {
 
 // FromEvent converts a stored event of a workspace.
 func FromEvent(workspaceID string, e store.Event) Event {
-	out := Event{Seq: e.Seq, ID: e.ID, Type: e.Type, SchemaVersion: e.SchemaVersion, WorkspaceID: workspaceID, OccurredAt: e.OccurredAt,
+	out := Event{Seq: e.Seq, ID: e.ID, Type: e.Type, SchemaVersion: e.SchemaVersion, WorkspaceID: workspaceID, OccurredAt: e.OccurredAt.UTC(),
 		Actor: ActorRef{ID: e.ActorID, Kind: e.ActorKind}, Subject: EventSubject{Kind: e.Subject.Kind, ID: e.Subject.ID, ProjectID: e.Subject.ProjectID, ItemID: e.SubjectItemID}, Payload: e.Payload}
 	if e.OnBehalfOfID != "" && e.OnBehalfOfID != e.ActorID {
 		out.OnBehalfOf = &ActorRef{ID: e.OnBehalfOfID, Kind: e.OnBehalfKind}
@@ -291,4 +291,14 @@ func FromEvent(workspaceID string, e store.Event) Event {
 		out.Mutation = &EventMutation{Name: e.Mutation.Name, ClientMutationID: e.Mutation.ClientMutationID}
 	}
 	return out
+}
+
+// utcPtr returns t in UTC, so every time on the wire ends in Z
+// (specs/api-conventions.md).
+func utcPtr(t *time.Time) *time.Time {
+	if t == nil {
+		return nil
+	}
+	u := t.UTC()
+	return &u
 }
