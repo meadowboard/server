@@ -3,6 +3,7 @@ package api
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 )
@@ -82,4 +83,26 @@ func TestConventions_RateLimitsPerActor(t *testing.T) {
 		last = env.get("/v1/me", "Bearer nope")
 	}
 	assertProblem(t, last, http.StatusTooManyRequests, "problem.rate_limited")
+}
+
+func TestConventions_ForgedCursorPositionsAreInvalid(t *testing.T) {
+	env := newProposalsEnv(t)
+	token := env.issue(t, testHumanID, "", "projects:read", "items:read", "comments:read", "members:read")
+	forged := func(path string, position any) string {
+		r := httptest.NewRequest(http.MethodGet, path, nil)
+		return path + "&cursor=" + *encodeCursor(r, position)
+	}
+	paths := []string{
+		forged("/v1/search/items?q=one", searchCursor{ID: "not-a-uuid"}),
+		forged("/v1/projects/"+newProject+"/items?status_category=todo", itemCursor{Rank: "a\x00", Number: 1}),
+		forged("/v1/projects?archived=false", projectCursor{Key: "W\x00"}),
+		forged("/v1/proposals?status=open", proposalCursor{ID: "x"}),
+		forged("/v1/agents?status=active", agentCursor{ID: "x"}),
+		forged("/v1/items/"+item1+"/comments?limit=5", commentCursor{ID: "x"}),
+	}
+	for _, path := range paths {
+		t.Run(path[:strings.Index(path, "?")], func(t *testing.T) {
+			assertProblem(t, env.get(path, "Bearer "+token), http.StatusBadRequest, "problem.cursor_invalid")
+		})
+	}
 }

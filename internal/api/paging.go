@@ -6,6 +6,8 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 )
@@ -59,8 +61,15 @@ func paging(r *http.Request, after any) (limit int, hasCursor bool, err error) {
 	if err != nil || json.Unmarshal(raw, &env) != nil || env.Filters != filtersOf(r) || json.Unmarshal(env.Position, after) != nil {
 		return 0, false, errBadCursor
 	}
+	if c, ok := after.(interface{ valid() bool }); ok && !c.valid() {
+		return 0, false, errBadCursor
+	}
 	return limit, true, nil
 }
+
+// validText reports whether s can be compared with a text column: valid
+// UTF-8 without NUL bytes, which Postgres text can't hold.
+func validText(s string) bool { return utf8.ValidString(s) && !strings.ContainsRune(s, 0) }
 
 // encodeCursor returns the opaque cursor for a position in the results of
 // request r.

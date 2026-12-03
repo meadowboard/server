@@ -26,6 +26,7 @@ paths:
       operationId: listProjects
       x-meadowboard-mcp-tool: list_projects
       summary: List the projects the caller can see
+      description: Ordered by key, which is unique in the workspace.
       tags: [projects]
       parameters:
         - { name: archived, in: query, description: 'Include archived projects', schema: { type: boolean, default: false } }
@@ -39,6 +40,7 @@ paths:
       operationId: listItems
       x-meadowboard-mcp-tool: list_items
       summary: List items in a project
+      description: Ordered by rank, then by number.
       tags: [items]
       parameters:
         - $ref: '#/components/parameters/projectId'
@@ -60,7 +62,9 @@ paths:
         ignoring case and accents. No stemming is applied, so results are the
         same in every language. A q that is an item reference (<project key>-<number>)
         returns that item first. Results are ordered by relevance, then by
-        updated_at, newest first, then by id. Without q, every item that
+        updated_at, newest first, then by id. Relevance has three tiers: the
+        referenced item, then items with every word in the title, then the
+        rest. q may hold at most 16 words; more get 400 problem.bad_request. Without q, every item that
         matches the filters is returned, ordered by updated_at, newest first,
         then by id; this is how an agent lists the items assigned to it in
         every project. Only items the caller may see are searched.
@@ -122,11 +126,11 @@ paths:
         - { name: ref, in: path, required: true, description: 'Project key, a hyphen and the item number', schema: { type: string, pattern: '^[A-Za-z][A-Za-z0-9]{1,9}-[1-9][0-9]{0,8}$', examples: [MDW-12] } }
       responses: { '200': { $ref: '#/components/responses/ItemDetail' }, '404': { $ref: '#/components/responses/Problem' } }
   /items/{itemId}/comments:
-    get: { operationId: listComments, x-meadowboard-mcp-tool: list_comments, summary: 'List the comments of an item, oldest first', tags: [items], parameters: [ { $ref: '#/components/parameters/itemId' }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/CommentList' }, '400': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } } }
+    get: { operationId: listComments, x-meadowboard-mcp-tool: list_comments, summary: 'List the comments of an item, oldest first', description: 'Ordered by created_at, then by id.', tags: [items], parameters: [ { $ref: '#/components/parameters/itemId' }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/CommentList' }, '400': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } } }
   /items/{itemId}/events:
     get: { operationId: getItemTimeline, x-meadowboard-mcp-tool: get_item_timeline, summary: 'Get the audit timeline of an item', tags: [audit], parameters: [ { $ref: '#/components/parameters/itemId' }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/Timeline' }, '400': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } } }
   /proposals:
-    get: { operationId: listProposals, x-meadowboard-mcp-tool: list_proposals, summary: 'List proposals, newest first', tags: [supervision], parameters: [ { name: status, in: query, schema: { type: string, enum: [open, approved, rejected, conflict, superseded] } }, { name: item, in: query, description: 'Item id', schema: { type: string, format: uuid } }, { name: proposer, in: query, description: 'Actor id of the proposer, for example an agent listing its own proposals', schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/ProposalList' }, '400': { $ref: '#/components/responses/Problem' } } }
+    get: { operationId: listProposals, x-meadowboard-mcp-tool: list_proposals, summary: 'List proposals, newest first', description: 'Ordered by created_at, newest first, then by id, descending.', tags: [supervision], parameters: [ { name: status, in: query, schema: { type: string, enum: [open, approved, rejected, conflict, superseded] } }, { name: item, in: query, description: 'Item id', schema: { type: string, format: uuid } }, { name: proposer, in: query, description: 'Actor id of the proposer, for example an agent listing its own proposals', schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/ProposalList' }, '400': { $ref: '#/components/responses/Problem' } } }
   /proposals/{proposalId}:
     get: { operationId: getProposal, x-meadowboard-mcp-tool: get_proposal, summary: 'Get a proposal, for example to see whether it was approved', description: 'A proposal is visible exactly when its item is (specs/permissions.md); one the caller cannot see is proposal.not_found.', tags: [supervision], parameters: [ { name: proposalId, in: path, required: true, schema: { type: string, format: uuid } } ], responses: { '200': { description: A proposal, content: { application/json: { schema: { type: object, required: [proposal], properties: { proposal: { $ref: '#/components/schemas/Proposal' } } } } } }, '404': { $ref: '#/components/responses/Problem' } } }
 
@@ -233,6 +237,7 @@ paths:
       operationId: listAgents
       x-meadowboard-mcp-tool: list_agents
       summary: List the workspace's agents
+      description: Ordered by when the agent was created, oldest first, then by id.
       tags: [agents]
       parameters: [ { name: status, in: query, schema: { type: string, enum: [active, disabled] } }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ]
       responses:

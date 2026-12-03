@@ -25,6 +25,9 @@ type searchCursor struct {
 	ID        string    `json:"i"`
 }
 
+// valid rejects forged positions: cursors are not signed.
+func (c *searchCursor) valid() bool { return isUUID(c.ID) }
+
 // searchItems is GET /v1/search/items: a word-prefix search, or with no q
 // a filter, over every item the caller can see.
 func (a *API) searchItems(w http.ResponseWriter, r *http.Request) {

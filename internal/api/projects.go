@@ -24,6 +24,9 @@ type projectCursor struct {
 	Key string `json:"k"`
 }
 
+// valid rejects forged positions: cursors are not signed.
+func (c *projectCursor) valid() bool { return validText(c.Key) }
+
 func (a *API) listProjects(w http.ResponseWriter, r *http.Request) {
 	p, ok := a.requireScope(w, r, "projects:read")
 	if !ok {
