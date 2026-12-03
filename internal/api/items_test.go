@@ -136,6 +136,49 @@ func TestGetItem_ReturnsVisibleLinksAndAttachments(t *testing.T) {
 	}
 }
 
+func TestGetItemByRef(t *testing.T) {
+	env := newTestEnv(t)
+	env.withItems(t)
+	plain := env.issue(t, testAgentID, testHumanID, "items:read")
+	confidential := env.issue(t, testAgentID, testHumanID, "items:read", "confidential:read")
+	noScope := env.issue(t, testAgentID, testHumanID, "projects:read")
+
+	for _, ref := range []string{"WEB-1", "web-1", "Web-2"} {
+		rec := env.get("/v1/item-refs/"+ref, "Bearer "+plain)
+		var d itemDetailJSON
+		if err := json.Unmarshal(rec.Body.Bytes(), &d); err != nil || rec.Code != http.StatusOK {
+			t.Fatalf("%s: status %d, body %s", ref, rec.Code, rec.Body)
+		}
+		want := map[string]string{"WEB-1": testItem1, "web-1": testItem1, "Web-2": testItem2}[ref]
+		if d.Item.ID != want || d.Links == nil || d.Attachments == nil {
+			t.Fatalf("%s = %+v", ref, d)
+		}
+	}
+	if rec := env.get("/v1/item-refs/WEB-3", "Bearer "+confidential); rec.Code != http.StatusOK {
+		t.Fatalf("confidential item with confidential:read: status %d", rec.Code)
+	}
+
+	tests := []struct {
+		name, ref, token string
+		status           int
+		reason           string
+	}{
+		{"confidential item", "WEB-3", plain, 404, "item.not_found"},
+		{"unknown number", "WEB-99", plain, 404, "item.not_found"},
+		{"unknown key", "NOPE-1", plain, 404, "item.not_found"},
+		{"number zero", "WEB-0", plain, 404, "item.not_found"},
+		{"key starting with a digit", "1WEB-1", plain, 404, "item.not_found"},
+		{"no number", "WEB", plain, 404, "item.not_found"},
+		{"number too long", "WEB-1234567890", plain, 404, "item.not_found"},
+		{"scope missing", "WEB-1", noScope, 403, "permission.scope_missing"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assertProblem(t, env.get("/v1/item-refs/"+tt.ref, "Bearer "+tt.token), tt.status, tt.reason)
+		})
+	}
+}
+
 func TestItems_NotFoundForbiddenAndBadRequests(t *testing.T) {
 	env := newTestEnv(t)
 	env.withItems(t)
