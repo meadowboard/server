@@ -79,13 +79,13 @@ func (a *API) listProposals(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	f := store.ProposalFilter{Status: r.URL.Query().Get("status"), ItemID: r.URL.Query().Get("item")}
+	f := store.ProposalFilter{Status: r.URL.Query().Get("status"), ItemID: r.URL.Query().Get("item"), ProposerID: r.URL.Query().Get("proposer")}
 	var after proposalCursor
 	limit, hasCursor, err := paging(r, &after)
 	if err == nil && hasCursor && !isUUID(after.ID) {
 		err = errBadCursor
 	}
-	if !proposalStatuses[f.Status] || f.ItemID != "" && !isUUID(f.ItemID) {
+	if !proposalStatuses[f.Status] || f.ItemID != "" && !isUUID(f.ItemID) || f.ProposerID != "" && !isUUID(f.ProposerID) {
 		err = errBadPaging
 	}
 	if err != nil {
@@ -112,4 +112,31 @@ func (a *API) listProposals(w http.ResponseWriter, r *http.Request) {
 		out.Proposals = append(out.Proposals, wire.FromProposal(pr))
 	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+// getProposal is GET /v1/proposals/{proposalId}: one proposal the caller can
+// see.
+func (a *API) getProposal(w http.ResponseWriter, r *http.Request) {
+	p, ok := a.requireScope(w, r, "items:read")
+	if !ok {
+		return
+	}
+	id := r.PathValue("proposalId")
+	if !isUUID(id) {
+		writeProblem(w, r, a.opts.Messages, http.StatusNotFound, "proposal.not_found")
+		return
+	}
+	ws, _ := WorkspaceFrom(r.Context())
+	pr, err := ws.DB.GetProposal(r.Context(), p.Viewer(a.opts.Clock.Now()), id)
+	if errors.Is(err, store.ErrNotFound) {
+		writeProblem(w, r, a.opts.Messages, http.StatusNotFound, "proposal.not_found")
+		return
+	}
+	if err != nil {
+		a.internalError(w, r, "get proposal", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, struct {
+		Proposal wire.Proposal `json:"proposal"`
+	}{wire.FromProposal(pr)})
 }
