@@ -19,12 +19,28 @@ Workspace roles (`owner`, `admin`, `member`, `guest`) live in the control plane'
 
 A token never gives an agent or an app more than its principal could do. Scopes narrow it further.
 
+## Anonymous readers
+
+A `public` project is readable without signing in. A request that carries no credentials at all (no `Authorization` header and no session cookie) gets the **anonymous viewer**: no actor, no principal, the role `public`, and the scopes `projects:read`, `items:read` and `comments:read`. A request whose credentials are invalid, expired or revoked still gets `401` (`specs/auth.md`). It never falls back to the anonymous viewer.
+
+The anonymous viewer:
+
+- sees only `public`, non-archived projects, and only the items in them that are not restricted. Explicit access never applies to it, because it has no `confidential:read` scope and no identity.
+- may call only the operations whose `security` in `specs/openapi/v1.yaml` includes the empty requirement `{}`: `listProjects`, `getProject`, `listItems`, `getItem`, `getItemByRef`, `listComments`, `getItemTimeline` and `searchItems`. Every other operation answers `401` with `problem.unauthorized`, so a caller can't tell an anonymous-readable endpoint that holds nothing from a missing one.
+- never submits mutations, never opens the sync stream or the event feed, and never gets webhooks, proposals, members, agents or apps.
+- sees actors only as `ActorRef` (id and kind). Emails and other account details are never part of an anonymous response.
+- is rate limited per client IP address (`MB_ANONYMOUS_RATE_LIMIT` in `specs/operations.md`). Over the limit it gets `429` with `problem.rate_limited` and a `Retry-After` header.
+
+Operators can turn anonymous reads off for a deployment with `MB_ANONYMOUS_READS=false`. Then a `public` project behaves like a `workspace` project and every request without credentials gets `401`.
+
+Every rule in this section has a test with a confidential item, an embargoed item and a `workspace` project in the same workspace, proving that the anonymous viewer gets none of them from any operation.
+
 ## Projects
 
 A viewer can see a project when one of these is true:
 
 - The role is `owner` or `admin`.
-- The project is `public`.
+- The project is `public` (this includes the anonymous viewer, see above).
 - The project is `workspace` and the role is `member`.
 - The principal or the actor is in `project_members` for the project.
 

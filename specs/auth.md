@@ -7,7 +7,8 @@ Every request to `/v1` is made by an **actor** (a human, an agent or an app) and
 - Agents and apps send `Authorization: Bearer <token>`.
 - Tokens are opaque strings starting with `mbt_`. The server stores only their SHA-256 hash.
 - A token has an actor, an optional on-behalf-of actor, scopes, an expiry, and optionally the OAuth client that obtained it.
-- A missing, malformed, unknown, expired or revoked token gets `401` with a `problem.unauthorized` problem and `WWW-Authenticate: Bearer realm="meadowboard"`. So does a token whose actor or principal is disabled, or whose principal is a human who is no longer a member of the workspace. The response doesn't say which case applies.
+- A malformed, unknown, expired or revoked token gets `401` with a `problem.unauthorized` problem and `WWW-Authenticate: Bearer realm="meadowboard"`. So does a token whose actor or principal is disabled, or whose principal is a human who is no longer a member of the workspace. The response doesn't say which case applies.
+- A request with no credentials at all, to an operation that allows anonymous reads, is served as the anonymous viewer (`specs/permissions.md`). Without credentials, every other operation gets the same `401`.
 - Issuing a token records `token.issued`. Revoking it records `token.revoked`. Neither event contains the token.
 - `GET /v1/me` returns the token's actor, the actor it acts for, and its scopes.
 
