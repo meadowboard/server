@@ -124,3 +124,86 @@ func TestSyncEvents_BadParameters(t *testing.T) {
 		}
 	}
 }
+
+type idJSON struct {
+	ID string `json:"id"`
+}
+
+type snapshotResponse struct {
+	Seq       int64    `json:"seq"`
+	Projects  []idJSON `json:"projects"`
+	Statuses  []idJSON `json:"statuses"`
+	Items     []idJSON `json:"items"`
+	ItemLinks []struct {
+		FromItemID string `json:"from_item_id"`
+	} `json:"item_links"`
+	Comments []idJSON `json:"comments"`
+	Actors   []struct {
+		ID   string `json:"id"`
+		Kind string `json:"kind"`
+	} `json:"actors"`
+}
+
+func ids(list []idJSON) []string {
+	out := []string{}
+	for _, v := range list {
+		out = append(out, v.ID)
+	}
+	return out
+}
+
+func TestSyncSnapshot_OnlyWhatTheCallerMaySee(t *testing.T) {
+	env := newProposalsEnv(t)
+	env.token = env.issue(t, testHumanID, "", "projects:write", "projects:read", "items:write", "items:read", "comments:write", "comments:read", "confidential:read")
+	decodeResult(t, env.send(t, "createItem", map[string]any{"item_id": item2, "project_id": newProject, "title": "secret", "confidential": true}))
+	decodeResult(t, env.send(t, "addComment", map[string]any{"comment_id": syncComment1, "item_id": item2, "body_md": "secret comment"}))
+	decodeResult(t, env.send(t, "addComment", map[string]any{"comment_id": syncComment2, "item_id": item1, "body_md": "open comment"}))
+	decodeResult(t, env.send(t, "linkItems", map[string]any{"from_item_id": item1, "to_item_id": item2, "kind": "blocks"}))
+	decodeResult(t, env.send(t, "createProject", map[string]any{"project_id": privateProj, "key": "SEC", "name": "Secret", "visibility": "private"}))
+	path := "/v1/sync/snapshot?scope=" + newProject + "," + privateProj
+
+	reviewer := env.issue(t, reviewerID, "", "projects:read", "items:read", "comments:read")
+	var s snapshotResponse
+	if code := env.getJSON(t, path, reviewer, &s); code != http.StatusOK {
+		t.Fatalf("status = %d", code)
+	}
+	projectIDs := ids(s.Projects)
+	itemIDs := ids(s.Items)
+	commentIDs := ids(s.Comments)
+	if !slices.Equal(projectIDs, []string{newProject}) || !slices.Equal(itemIDs, []string{item1}) || len(s.ItemLinks) != 0 ||
+		!slices.Equal(commentIDs, []string{syncComment2}) || len(s.Statuses) == 0 {
+		t.Fatalf("reviewer snapshot = %+v", s)
+	}
+	if len(s.Actors) != 1 || s.Actors[0].ID != testHumanID || s.Actors[0].Kind != "human" {
+		t.Fatalf("actors = %+v", s.Actors)
+	}
+	// The snapshot's seq is the head of the log, where the feed continues.
+	if _, head := env.feed(t, reviewer, 1000); s.Seq != head {
+		t.Fatalf("seq = %d, head = %d", s.Seq, head)
+	}
+
+	var all snapshotResponse
+	env.getJSON(t, path, env.token, &all)
+	if len(all.Projects) != 2 || len(all.Items) != 2 || len(all.ItemLinks) != 1 || len(all.Comments) != 2 {
+		t.Fatalf("creator snapshot = %+v", all)
+	}
+
+	// Without comments:read there are no comments; without items:read no items.
+	var noComments snapshotResponse
+	env.getJSON(t, path, env.issue(t, reviewerID, "", "items:read"), &noComments)
+	if len(noComments.Items) != 1 || len(noComments.Comments) != 0 {
+		t.Fatalf("items:read only = %+v", noComments)
+	}
+	var projectsOnly snapshotResponse
+	env.getJSON(t, path, env.issue(t, reviewerID, "", "projects:read"), &projectsOnly)
+	if len(projectsOnly.Projects) != 1 || len(projectsOnly.Items) != 0 {
+		t.Fatalf("projects:read only = %+v", projectsOnly)
+	}
+
+	for _, q := range []string{"", "?scope=x", "?scope="} {
+		if code := env.getJSON(t, "/v1/sync/snapshot"+q, reviewer, &s); code != http.StatusBadRequest {
+			t.Errorf("%q = %d", q, code)
+		}
+	}
+	assertProblem(t, env.get(path, "Bearer "+env.issue(t, reviewerID, "", "comments:read")), http.StatusForbidden, "permission.scope_missing")
+}
