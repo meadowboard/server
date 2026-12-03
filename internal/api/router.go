@@ -33,9 +33,10 @@ type Options struct {
 
 // API is the public HTTP API: /v1 and the OAuth endpoints under /oauth.
 type API struct {
-	opts   Options
-	mux    *http.ServeMux
-	limits *rateLimiter
+	opts    Options
+	mux     *http.ServeMux
+	limits  *rateLimiter
+	streams *streamHub
 
 	// observe, when set, sees every response the API writes. Tests use it
 	// to check responses against the OpenAPI document.
@@ -45,7 +46,7 @@ type API struct {
 // New returns the API with no endpoints registered yet. Endpoints are
 // registered with Handle; every one runs inside a resolved workspace.
 func New(opts Options) *API {
-	a := &API{opts: opts, mux: http.NewServeMux(), limits: newRateLimiter(opts.Clock, opts.Limits)}
+	a := &API{opts: opts, mux: http.NewServeMux(), limits: newRateLimiter(opts.Clock, opts.Limits), streams: newStreamHub()}
 	a.limits.metrics = opts.Metrics
 	a.mux.HandleFunc("/v1/", func(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, r, opts.Messages, http.StatusNotFound, "problem.not_found")
@@ -72,6 +73,7 @@ func New(opts Options) *API {
 	a.HandleAuthenticated("POST /v1/agents/{agentId}/client-secret", http.HandlerFunc(a.createAgentClientSecret))
 	a.HandleAuthenticated("GET /v1/sync/snapshot", http.HandlerFunc(a.syncSnapshot))
 	a.HandleAuthenticated("GET /v1/sync/events", http.HandlerFunc(a.syncEvents))
+	a.HandleAuthenticated("GET /v1/sync/stream", http.HandlerFunc(a.syncStream))
 	a.HandleAuthenticated("POST /v1/mutations", http.HandlerFunc(a.submitMutation))
 	return a
 }

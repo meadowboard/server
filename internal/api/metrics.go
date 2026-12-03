@@ -18,6 +18,7 @@ type Metrics struct {
 	durations   *metrics.HistogramVec
 	mutations   *metrics.CounterVec
 	rateLimited *metrics.CounterVec
+	syncStreams *metrics.GaugeVec
 }
 
 // NewMetrics registers the API's metrics and the build info in reg.
@@ -28,6 +29,7 @@ func NewMetrics(reg *metrics.Registry, version string) *Metrics {
 		durations:   reg.NewHistogramVec("meadowboard_http_request_duration_seconds", "Time from reading the request to writing the last byte.", durationBuckets, "method", "route"),
 		mutations:   reg.NewCounterVec("meadowboard_mutations_total", "Mutations by name and result status.", "name", "status"),
 		rateLimited: reg.NewCounterVec("meadowboard_rate_limited_total", "Requests answered with 429.", "limit"),
+		syncStreams: reg.NewGaugeVec("meadowboard_sync_connections", "Open sync stream connections."),
 	}
 }
 
@@ -61,4 +63,12 @@ func (m *Metrics) limited(limit string) {
 		return
 	}
 	m.rateLimited.Inc(limit)
+}
+
+// syncStream counts a sync stream opening (+1) or closing (-1).
+func (m *Metrics) syncStream(delta float64) {
+	if m == nil {
+		return
+	}
+	m.syncStreams.Add(delta)
 }

@@ -54,6 +54,9 @@ func (a *API) submitMutation(w http.ResponseWriter, r *http.Request) {
 	}
 	_, known := catalog.Lookup(req.Name)
 	a.opts.Metrics.mutation(req.Name, res.Status, known)
+	if res.Seq > 0 {
+		a.streams.notify(ws.ID) // open sync streams send the new events now
+	}
 	if res.Status == "rejected" {
 		writeProblemDetail(w, r, a.opts.Messages, res.HTTPStatus, res.ReasonKey, res.Detail)
 		return
