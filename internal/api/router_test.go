@@ -8,7 +8,10 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"slices"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/meadowboard/server/internal/store"
 )
@@ -28,6 +31,26 @@ func (f fakeDirectory) GetMemberRole(_ context.Context, _, accountID string) (st
 	}
 	return m.Status, nil
 }
+
+// ListWorkspaceMembers lists the "role:" entries by account id, all
+// joined at the same time, with the email <account id>@example.org.
+func (f fakeDirectory) ListWorkspaceMembers(_ context.Context, _, role string, after *store.MemberCursor, limit int) ([]store.WorkspaceMember, error) {
+	var out []store.WorkspaceMember
+	for key, w := range f {
+		id, ok := strings.CutPrefix(key, "role:")
+		if !ok || (role != "" && w.Status != role) || (after != nil && id <= after.AccountID) {
+			continue
+		}
+		out = append(out, store.WorkspaceMember{AccountID: id, Email: id + "@example.org", Role: w.Status, JoinedAt: fakeJoinedAt})
+	}
+	slices.SortFunc(out, func(a, b store.WorkspaceMember) int { return strings.Compare(a.AccountID, b.AccountID) })
+	if len(out) > limit {
+		out = out[:limit]
+	}
+	return out, nil
+}
+
+var fakeJoinedAt = time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 
 func (f fakeDirectory) GetWorkspaceBySlug(_ context.Context, slug string) (store.WorkspaceBySlug, error) {
 	if slug == "broken" {
