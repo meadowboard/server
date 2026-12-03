@@ -126,7 +126,7 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 		ErrorLog:          slog.NewLogLogger(log.Handler(), slog.LevelWarn),
 	}
 
-	sweeper := &tenancy.Sweeper{Routes: controlPlane, Pools: pools, Now: system.Clock{}.Now, Log: log}
+	sweeper := &tenancy.Sweeper{Routes: controlPlane, ControlPlane: controlPlane, Pools: pools, Now: system.Clock{}.Now, Log: log}
 	sweepCtx, stopSweeping := context.WithCancel(ctx)
 	defer stopSweeping()
 	go sweeper.Run(sweepCtx, sweepInterval)

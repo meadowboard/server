@@ -20,6 +20,8 @@ type Principal struct {
 	Scopes       []string
 	AllScopes    bool   // sessions have every scope
 	SessionID    string // set when signed in with the mb_session cookie
+	// SignedInAt is when the session signed in; zero without a session.
+	SignedInAt time.Time
 }
 
 // Has reports whether the principal was granted scope.

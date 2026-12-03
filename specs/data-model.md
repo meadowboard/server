@@ -6,15 +6,15 @@ Status: draft for maintainer review. All IDs are UUIDv7. All timestamps are UTC 
 
 | Table | Purpose | Key columns |
 |---|---|---|
-| `accounts` | Human identities across workspaces | id, email (unique, citext), display_name, locale, time_zone, created_at |
-| `account_credentials` | Login methods | id, account_id, kind (`email_code` \| `passkey` \| `oidc`), passkey_credential_id (unique), passkey_public_key, passkey_sign_count, oidc_provider_id + oidc_subject (unique together), name (passkeys), created_at, last_used_at |
+| `accounts` | Human identities across workspaces | id, email (unique, citext), display_name, locale, time_zone, webauthn_user_handle (unique, 32 random bytes, set with the first passkey), created_at |
+| `account_credentials` | Login methods | id, account_id, kind (`email_code` \| `passkey` \| `oidc`), passkey_credential_id (unique), passkey_public_key, passkey_sign_count, passkey_record (the full WebAuthn credential record as JSON: flags, transports, attestation), oidc_provider_id + oidc_subject (unique together), name (passkeys), created_at, last_used_at |
 | `oidc_providers` | Configured OIDC IdPs | id, issuer, client_id, client_secret_ref, workspace_id (null = deployment-wide); issuer is unique per workspace_id |
 | `workspaces` | Tenants | id, slug (unique), name, region, db_dsn_ref, status (`active` \| `suspended` \| `deleting`), plan (nullable) |
 | `workspace_members` | Account ↔ workspace | workspace_id, account_id, role (`owner` \| `admin` \| `member` \| `guest`), event_seq (the workspace event that last changed it, see `specs/members.md`) |
 | `sessions` | Web sessions (`specs/auth.md`) | id, account_id, workspace_id, token_hash (unique; the token itself is never stored), credential_kind, created_at, authenticated_at, last_seen_at, expires_at, user_agent |
-| `auth_challenges` | Pending email codes, WebAuthn challenges and OIDC flows | id, kind (`email_code` \| `passkey_assertion` \| `passkey_registration` \| `oidc`), workspace_id, account_id (nullable), email (nullable), secret_hash, attempts, expires_at, used_at |
+| `auth_challenges` | WebAuthn ceremonies in progress (`specs/auth.md`, Passkeys) | id, kind (`passkey_assertion` \| `passkey_registration`), workspace_id, account_id and session_id (registration only), state (the challenge and what the server expects), created_at, expires_at, used_at |
 | `email_codes` | Pending sign-in codes (`specs/auth.md`) | id, email, workspace_id, code_hash (the code itself is never stored), attempts, created_at, expires_at, used_at |
-| `account_audit` | Sign-ins and credential changes | id, account_id, workspace_id (nullable), kind, method, session_id, created_at |
+| `account_audit` | Sign-ins, sign-outs and passkey changes | id, account_id, workspace_id (nullable), kind (`sign_in` \| `sign_out` \| `passkey_added` \| `passkey_removed`), method, session_id, credential_id (passkey changes), created_at |
 
 The control plane never stores workspace content. IDs and timestamps are supplied by the server; no column defaults to a generated ID or the database clock.
 
