@@ -181,3 +181,35 @@ func TestIssueToken_RecordsAnEventWithoutTheSecret(t *testing.T) {
 		t.Fatal("token.issued payload contains the token")
 	}
 }
+
+func TestMe_ReturnsRoleAndAutonomy(t *testing.T) {
+	env := newTestEnv(t)
+	env.withAgentClient(t, "items:read")
+	rec := env.get("/v1/me", "Bearer "+env.issue(t, testAgentID, testHumanID, "items:read"))
+	var got meJSON
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil || rec.Code != http.StatusOK {
+		t.Fatalf("status %d, body %s", rec.Code, rec.Body)
+	}
+	if got.Role != "member" || got.AutonomyLevel == nil || *got.AutonomyLevel != "propose" {
+		t.Fatalf("me = %s, want role member and autonomy_level propose", rec.Body)
+	}
+}
+
+func TestMe_SessionHasEveryScope(t *testing.T) {
+	env := newTestEnv(t)
+	req := httptest.NewRequest(http.MethodGet, "/v1/me", nil)
+	ctx := context.WithValue(req.Context(), workspaceKey{}, Workspace{DB: env.db})
+	ctx = context.WithValue(ctx, principalKey{}, Principal{
+		Actor:        store.Actor{ID: testHumanID, Kind: "human", DisplayName: "Ada"},
+		OnBehalfOfID: testHumanID, Role: "admin", AllScopes: true,
+	})
+	rec := httptest.NewRecorder()
+	env.api.getMe(rec, req.WithContext(ctx))
+	var got meJSON
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Role != "admin" || got.AutonomyLevel != nil || len(got.Scopes) != len(auth.Scopes) {
+		t.Fatalf("me = %s, want role admin, no autonomy_level and all %d scopes", rec.Body, len(auth.Scopes))
+	}
+}

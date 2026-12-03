@@ -450,7 +450,9 @@ paths:
       summary: Get the current actor
       description: |
         The actor the request's credentials belong to, the actor it acts on
-        behalf of (omitted when it acts for itself) and the scopes it was granted.
+        behalf of (omitted when it acts for itself), the scopes it may use, its
+        workspace role and, for an agent, its autonomy level. Needs no scope,
+        so a client or the MCP server can decide what to offer from it.
       tags: [auth]
       responses:
         '200': { description: Current actor, content: { application/json: { schema: { $ref: '#/components/schemas/Me' } } } }
@@ -554,11 +556,13 @@ components:
         last_used_at: { type: [string, 'null'], format: date-time }
     Me:
       type: object
-      required: [actor, scopes]
+      required: [actor, scopes, role]
       properties:
         actor: { $ref: '#/components/schemas/Actor' }
         on_behalf_of: { $ref: '#/components/schemas/Actor' }
-        scopes: { type: array, items: { type: string } }
+        scopes: { type: array, items: { $ref: '#/components/schemas/OAuthScope' }, description: 'The scopes the request may use. A session has every scope.' }
+        role: { type: string, enum: [owner, admin, member, guest], description: 'The workspace role the request acts with (specs/permissions.md, The caller)' }
+        autonomy_level: { type: string, enum: [propose, auto_low_risk, auto], description: 'The agent''s autonomy level. Present only when the actor is an agent.' }
     Item:
       type: object
       required: [id, project_id, number, title, body_md, status_id, priority, assignee_actor_id, cycle_id, parent_item_id, label_ids, custom_fields, rank, confidential, embargo_until, version, created_by_actor_id, created_at, updated_at]

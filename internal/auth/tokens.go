@@ -106,3 +106,10 @@ func IssueToken(ctx context.Context, db *store.DB, clock domain.Clock, ids domai
 	}
 	return IssuedToken{ID: tok.ID, Token: secret, Scopes: req.Scopes, ExpiresAt: tok.ExpiresAt}, nil
 }
+
+// Scopes lists every OAuth scope (OAuthScope in specs/openapi/v1.yaml).
+// Sessions have all of them.
+var Scopes = []string{
+	"attachments:write", "comments:read", "comments:write", "confidential:read", "items:propose",
+	"items:read", "items:write", "members:read", "projects:read", "projects:write",
+}

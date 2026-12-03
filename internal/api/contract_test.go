@@ -215,7 +215,7 @@ func TestContract_Checker(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	me := `{"actor":{"id":"0193a5e0-0000-7000-8000-00000000a001","kind":"human","display_name":"Ada"},"scopes":[]}`
+	me := `{"actor":{"id":"0193a5e0-0000-7000-8000-00000000a001","kind":"human","display_name":"Ada"},"scopes":[],"role":"member"}`
 	problem := `{"type":"about:blank","title":"Not found","status":404,"reason_key":"problem.not_found"}`
 	tests := []struct {
 		name, method, path string
