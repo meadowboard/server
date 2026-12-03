@@ -4104,8 +4104,8 @@ type AppInstallation struct {
 	// AppId The app actor id (App.id)
 	AppId openapi_types.UUID `json:"app_id"`
 
-	// WebhookSecret Present when the manifest declares a webhook
-	WebhookSecret *WebhookSecret `json:"webhook_secret,omitempty"`
+	// WebhookSecret The app's signing secret, for webhooks, MCP tool calls and UI action posts. Every app gets one, with or without a webhook.
+	WebhookSecret WebhookSecret `json:"webhook_secret"`
 }
 
 // AppInstalledPayload Payload of `app.installed`.
@@ -9899,7 +9899,7 @@ type ClientInterface interface {
 	// Corresponds with POST /apps/{appId}/webhook/enable (the `EnableWebhook` operationId).
 	EnableWebhook(ctx context.Context, appId AppId, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// RotateWebhookSecretWithBody Rotate the app's webhook signing secret
+	// RotateWebhookSecretWithBody Rotate the app's signing secret
 	//
 	// Creates a new signing secret and returns it once. The previous secret
 	// stays valid for the grace period, during which deliveries carry both
@@ -9911,7 +9911,7 @@ type ClientInterface interface {
 	// Corresponds with POST /apps/{appId}/webhook/secret (the `RotateWebhookSecret` operationId).
 	RotateWebhookSecretWithBody(ctx context.Context, appId AppId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// RotateWebhookSecret Rotate the app's webhook signing secret
+	// RotateWebhookSecret Rotate the app's signing secret
 	//
 	// Creates a new signing secret and returns it once. The previous secret
 	// stays valid for the grace period, during which deliveries carry both
@@ -10406,7 +10406,7 @@ func (c *Client) EnableWebhook(ctx context.Context, appId AppId, reqEditors ...R
 	return c.Client.Do(req)
 }
 
-// RotateWebhookSecretWithBody Rotate the app's webhook signing secret
+// RotateWebhookSecretWithBody Rotate the app's signing secret
 //
 // Creates a new signing secret and returns it once. The previous secret
 // stays valid for the grace period, during which deliveries carry both
@@ -10428,7 +10428,7 @@ func (c *Client) RotateWebhookSecretWithBody(ctx context.Context, appId AppId, c
 	return c.Client.Do(req)
 }
 
-// RotateWebhookSecret Rotate the app's webhook signing secret
+// RotateWebhookSecret Rotate the app's signing secret
 //
 // Creates a new signing secret and returns it once. The previous secret
 // stays valid for the grace period, during which deliveries carry both
@@ -13205,7 +13205,7 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /apps/{appId}/webhook/enable (the `EnableWebhook` operationId).
 	EnableWebhookWithResponse(ctx context.Context, appId AppId, reqEditors ...RequestEditorFn) (*EnableWebhookResponse, error)
 
-	// RotateWebhookSecretWithBodyWithResponse Rotate the app's webhook signing secret
+	// RotateWebhookSecretWithBodyWithResponse Rotate the app's signing secret
 	//
 	// Creates a new signing secret and returns it once. The previous secret
 	// stays valid for the grace period, during which deliveries carry both
@@ -13217,7 +13217,7 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /apps/{appId}/webhook/secret (the `RotateWebhookSecret` operationId).
 	RotateWebhookSecretWithBodyWithResponse(ctx context.Context, appId AppId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RotateWebhookSecretResponse, error)
 
-	// RotateWebhookSecretWithResponse Rotate the app's webhook signing secret
+	// RotateWebhookSecretWithResponse Rotate the app's signing secret
 	//
 	// Creates a new signing secret and returns it once. The previous secret
 	// stays valid for the grace period, during which deliveries carry both
@@ -15771,7 +15771,7 @@ func (c *ClientWithResponses) EnableWebhookWithResponse(ctx context.Context, app
 	return ParseEnableWebhookResponse(rsp)
 }
 
-// RotateWebhookSecretWithBodyWithResponse Rotate the app's webhook signing secret
+// RotateWebhookSecretWithBodyWithResponse Rotate the app's signing secret
 //
 // Creates a new signing secret and returns it once. The previous secret
 // stays valid for the grace period, during which deliveries carry both
@@ -15789,7 +15789,7 @@ func (c *ClientWithResponses) RotateWebhookSecretWithBodyWithResponse(ctx contex
 	return ParseRotateWebhookSecretResponse(rsp)
 }
 
-// RotateWebhookSecretWithResponse Rotate the app's webhook signing secret
+// RotateWebhookSecretWithResponse Rotate the app's signing secret
 //
 // Creates a new signing secret and returns it once. The previous secret
 // stays valid for the grace period, during which deliveries carry both

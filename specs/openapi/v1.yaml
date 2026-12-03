@@ -199,7 +199,7 @@ paths:
   /apps/{appId}/webhook/secret:
     post:
       operationId: rotateWebhookSecret
-      summary: Rotate the app's webhook signing secret
+      summary: Rotate the app's signing secret
       description: |
         Creates a new signing secret and returns it once. The previous secret
         stays valid for the grace period, during which deliveries carry both
@@ -5237,10 +5237,10 @@ components:
         previous_secret_expires_at: { type: [string, 'null'], format: date-time, description: 'When the previous secret stops being valid; null if there was none' }
     AppInstallation:
       type: object
-      required: [app_id]
+      required: [app_id, webhook_secret]
       properties:
         app_id: { type: string, format: uuid, description: 'The app actor id (App.id)' }
-        webhook_secret: { $ref: '#/components/schemas/WebhookSecret', description: 'Present when the manifest declares a webhook' }
+        webhook_secret: { $ref: '#/components/schemas/WebhookSecret', description: 'The app''s signing secret, for webhooks, MCP tool calls and UI action posts. Every app gets one, with or without a webhook.' }
     Problem:
       type: object
       description: RFC 9457 problem details, with a localisable key. See specs/api-conventions.md, Errors.
