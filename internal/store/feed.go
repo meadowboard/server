@@ -137,14 +137,13 @@ func (db *DB) VisibleEventsAfter(ctx context.Context, v Viewer, after int64, lim
 }
 
 // CursorOlderThan reports whether resuming the feed after the cursor would
-// replay events from before cutoff (specs/events.md, Retention). The
-// cursor's age is that of its event: the last event at or before it, or,
-// for a cursor before every event, the first event after it.
+// replay events from before cutoff (specs/events.md, Retention): whether
+// the first event after it occurred before cutoff. A cursor with no event
+// after it is never too old.
 func (db *DB) CursorOlderThan(ctx context.Context, after int64, cutoff time.Time) (bool, error) {
 	var old bool
-	err := db.pool.QueryRow(ctx, `SELECT coalesce(coalesce(
-			(SELECT occurred_at FROM events WHERE seq <= $1 ORDER BY seq DESC LIMIT 1),
-			(SELECT occurred_at FROM events WHERE seq > $1 ORDER BY seq LIMIT 1)) < $2, false)`, after, cutoff).Scan(&old)
+	err := db.pool.QueryRow(ctx, `SELECT coalesce(
+			(SELECT occurred_at FROM events WHERE seq > $1 ORDER BY seq LIMIT 1) < $2, false)`, after, cutoff).Scan(&old)
 	if err != nil {
 		return false, fmt.Errorf("store: cursor age: %w", err)
 	}
