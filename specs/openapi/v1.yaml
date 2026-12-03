@@ -107,7 +107,7 @@ paths:
         '409': { $ref: '#/components/responses/Problem' }
   /items/{itemId}:
     get: { operationId: getItem, x-meadowboard-mcp-tool: get_item, summary: 'Get an item with its links and attachments', tags: [items], parameters: [ { $ref: '#/components/parameters/itemId' } ], responses: { '200': { $ref: '#/components/responses/ItemDetail' }, '404': { $ref: '#/components/responses/Problem' } } }
-  /items/by-ref/{ref}:
+  /item-refs/{ref}:
     get:
       operationId: getItemByRef
       x-meadowboard-mcp-tool: get_item_by_ref

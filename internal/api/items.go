@@ -104,7 +104,7 @@ func (a *API) getItem(w http.ResponseWriter, r *http.Request) {
 // and an item number.
 var itemRef = regexp.MustCompile(`^([A-Za-z][A-Za-z0-9]{1,9})-([1-9][0-9]{0,8})$`)
 
-// getItemByRef is GET /v1/items/by-ref/{ref}: the item that holds a
+// getItemByRef is GET /v1/item-refs/{ref}: the item that holds a
 // reference such as MDW-12 now.
 func (a *API) getItemByRef(w http.ResponseWriter, r *http.Request) {
 	p, ok := a.requireScope(w, r, "items:read")

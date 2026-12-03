@@ -44,7 +44,7 @@ func New(opts Options) *API {
 	a.HandleAuthenticated("GET /v1/projects/{projectId}", http.HandlerFunc(a.getProject))
 	a.HandleAuthenticated("GET /v1/projects/{projectId}/items", http.HandlerFunc(a.listItems))
 	a.HandleAuthenticated("GET /v1/items/{itemId}", http.HandlerFunc(a.getItem))
-	a.HandleAuthenticated("GET /v1/items/by-ref/{ref}", http.HandlerFunc(a.getItemByRef))
+	a.HandleAuthenticated("GET /v1/item-refs/{ref}", http.HandlerFunc(a.getItemByRef))
 	a.HandleAuthenticated("GET /v1/items/{itemId}/comments", http.HandlerFunc(a.listComments))
 	a.HandleAuthenticated("GET /v1/items/{itemId}/events", http.HandlerFunc(a.getItemTimeline))
 	a.HandleAuthenticated("GET /v1/proposals", http.HandlerFunc(a.listProposals))

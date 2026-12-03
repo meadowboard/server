@@ -144,7 +144,7 @@ func TestGetItemByRef(t *testing.T) {
 	noScope := env.issue(t, testAgentID, testHumanID, "projects:read")
 
 	for _, ref := range []string{"WEB-1", "web-1", "Web-2"} {
-		rec := env.get("/v1/items/by-ref/"+ref, "Bearer "+plain)
+		rec := env.get("/v1/item-refs/"+ref, "Bearer "+plain)
 		var d itemDetailJSON
 		if err := json.Unmarshal(rec.Body.Bytes(), &d); err != nil || rec.Code != http.StatusOK {
 			t.Fatalf("%s: status %d, body %s", ref, rec.Code, rec.Body)
@@ -154,7 +154,7 @@ func TestGetItemByRef(t *testing.T) {
 			t.Fatalf("%s = %+v", ref, d)
 		}
 	}
-	if rec := env.get("/v1/items/by-ref/WEB-3", "Bearer "+confidential); rec.Code != http.StatusOK {
+	if rec := env.get("/v1/item-refs/WEB-3", "Bearer "+confidential); rec.Code != http.StatusOK {
 		t.Fatalf("confidential item with confidential:read: status %d", rec.Code)
 	}
 
@@ -174,7 +174,7 @@ func TestGetItemByRef(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			assertProblem(t, env.get("/v1/items/by-ref/"+tt.ref, "Bearer "+tt.token), tt.status, tt.reason)
+			assertProblem(t, env.get("/v1/item-refs/"+tt.ref, "Bearer "+tt.token), tt.status, tt.reason)
 		})
 	}
 }
