@@ -115,6 +115,14 @@ func (f *fakeAccounts) EndSession(_ context.Context, account, ws, id, _ string, 
 	return store.ErrNotFound
 }
 
+func (f *fakeAccounts) EnsureAccount(_ context.Context, a store.NewAccount) (store.Account, error) {
+	key := strings.ToLower(a.Email)
+	if _, ok := f.accounts[key]; !ok {
+		f.accounts[key] = store.Account{ID: a.ID, Email: a.Email, DisplayName: a.DisplayName, Locale: a.Locale}
+	}
+	return f.accounts[key], nil
+}
+
 type fakeMailer struct{ sent []mail.Message }
 
 func (f *fakeMailer) Send(_ context.Context, m mail.Message) error {
@@ -125,6 +133,15 @@ func (f *fakeMailer) Send(_ context.Context, m mail.Message) error {
 // codeText puts the code and minutes in the email so the test can read
 // them.
 type codeText struct{}
+
+// Locale returns the first language asked for, or "en".
+func (codeText) Locale(acceptLanguage string) string {
+	if acceptLanguage == "" {
+		return "en"
+	}
+	lang, _, _ := strings.Cut(acceptLanguage, ",")
+	return lang
+}
 
 func (codeText) Format(lang, key string, args map[string]any) string {
 	return fmt.Sprintf("%s %s code=%v minutes=%v", lang, key, args["code"], args["minutes"])
@@ -369,5 +386,107 @@ func TestSessions_EndWithMembershipAndExpire(t *testing.T) {
 	}
 	if rec := env.do(http.MethodGet, "/v1/me", "", ada, ""); rec.Code != http.StatusUnauthorized {
 		t.Fatalf("after 92 days = %d", rec.Code)
+	}
+}
+
+// requestCode asks for a code with an Accept-Language header.
+func (e *signInEnv) requestCode(t *testing.T, email, lang string) {
+	t.Helper()
+	req := httptest.NewRequest(http.MethodPost, "/v1/auth/email-code", strings.NewReader(`{"email":"`+email+`"}`))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept-Language", lang)
+	rec := httptest.NewRecorder()
+	e.api.ServeHTTP(rec, req)
+	if rec.Code != http.StatusAccepted {
+		t.Fatalf("request code = %d %s", rec.Code, rec.Body)
+	}
+}
+
+func TestSignIn_AcceptsInvitation(t *testing.T) {
+	env := newSignInEnv(t)
+	env.setRole(testHumanAccount, "admin")
+	wantApplied(t, env.asSession(t, testHumanID, "admin", "inviteMember", map[string]any{"invitation_id": invite1, "email": "Kai@Example.com", "role": "guest"}))
+
+	// Someone invited without an account gets a code in their browser's
+	// language.
+	env.requestCode(t, "kai@example.com", "de-AT, en;q=0.5")
+	if m := env.mailer.sent[len(env.mailer.sent)-1]; m.To != "Kai@Example.com" || m.Language != "de-AT" {
+		t.Fatalf("email = %+v", m)
+	}
+	rec := env.do(http.MethodPost, "/v1/auth/email-code/verify", `{"email":"kai@example.com","code":"`+env.lastCode(t)+`"}`, "", "")
+	var me meJSON
+	if err := json.Unmarshal(rec.Body.Bytes(), &me); err != nil || rec.Code != http.StatusOK || me.Role != "guest" {
+		t.Fatalf("verify = %d %s", rec.Code, rec.Body)
+	}
+	acc, ok := env.accounts.accounts["kai@example.com"]
+	if !ok || acc.Email != "Kai@Example.com" || acc.DisplayName != "Kai" || acc.Locale != "en" {
+		t.Fatalf("account = %+v", acc)
+	}
+	if role, _ := env.api.opts.Directory.GetMemberRole(t.Context(), "", acc.ID); role != "guest" {
+		t.Fatalf("role in the control plane = %q", role)
+	}
+	created := env.lastEvent(t, "actor.created")
+	added := env.lastEvent(t, "member.added")
+	accepted := env.lastEvent(t, "invitation.accepted")
+	kai := me.Actor.ID
+	if created.Subject.ID != kai || !strings.Contains(string(created.Payload), `"kind": "human"`) {
+		t.Fatalf("actor.created = %+v %s", created, created.Payload)
+	}
+	for _, ev := range []store.Event{created, added, accepted} {
+		if ev.ActorID != kai || ev.OnBehalfOfID != testHumanID {
+			t.Fatalf("%s provenance = %s on behalf of %s", ev.Type, ev.ActorID, ev.OnBehalfOfID)
+		}
+	}
+	if added.Subject.ID != kai || !strings.Contains(string(added.Payload), `"role": "guest"`) ||
+		accepted.Subject.ID != invite1 || accepted.Visibility != store.VisibilityAdmins || !strings.Contains(string(accepted.Payload), kai) {
+		t.Fatalf("member.added = %+v %s, invitation.accepted = %+v %s", added, added.Payload, accepted, accepted.Payload)
+	}
+	if _, list, _ := env.pendingInvitations(t, "admin", ""); len(list) != 0 {
+		t.Fatalf("still pending: %+v", list)
+	}
+
+	// Removed, then invited again: the same actor comes back.
+	wantApplied(t, env.asSession(t, testHumanID, "admin", "removeMember", map[string]any{"actor_id": kai}))
+	env.requestCode(t, "kai@example.com", "")
+	sent := len(env.mailer.sent)
+	if sent == 0 {
+		t.Fatal("no email")
+	}
+	stale := env.do(http.MethodPost, "/v1/auth/email-code/verify", `{"email":"kai@example.com","code":"`+env.lastCode(t)+`"}`, "", "")
+	assertProblem(t, stale, http.StatusBadRequest, "auth.code_invalid")
+	wantApplied(t, env.asSession(t, testHumanID, "admin", "inviteMember", map[string]any{"invitation_id": invite2, "email": "kai@example.com", "role": "member"}))
+	env.requestCode(t, "kai@example.com", "")
+	rec = env.do(http.MethodPost, "/v1/auth/email-code/verify", `{"email":"kai@example.com","code":"`+env.lastCode(t)+`"}`, "", "")
+	if err := json.Unmarshal(rec.Body.Bytes(), &me); err != nil || rec.Code != http.StatusOK || me.Role != "member" || me.Actor.ID != kai {
+		t.Fatalf("rejoin = %d %s", rec.Code, rec.Body)
+	}
+	if enabled := env.lastEvent(t, "actor.enabled"); enabled.Subject.ID != kai || enabled.OnBehalfOfID != testHumanID {
+		t.Fatalf("actor.enabled = %+v", enabled)
+	}
+}
+
+func TestSignIn_NoCodeForRevokedOrExpiredInvitations(t *testing.T) {
+	env := newSignInEnv(t)
+	env.setRole(testHumanAccount, "admin")
+	wantApplied(t, env.asSession(t, testHumanID, "admin", "inviteMember", map[string]any{"invitation_id": invite1, "email": "kai@example.com", "role": "guest"}))
+	wantApplied(t, env.asSession(t, testHumanID, "admin", "inviteMember", map[string]any{"invitation_id": invite2, "email": "mo@example.com", "role": "guest"}))
+
+	// A code sent while the invitation was pending stops working when
+	// it is revoked.
+	env.requestCode(t, "kai@example.com", "")
+	code := env.lastCode(t)
+	wantApplied(t, env.asSession(t, testHumanID, "admin", "revokeInvitation", map[string]any{"invitation_id": invite1}))
+	assertProblem(t, env.do(http.MethodPost, "/v1/auth/email-code/verify", `{"email":"kai@example.com","code":"`+code+`"}`, "", ""),
+		http.StatusBadRequest, "auth.code_invalid")
+	if _, ok := env.accounts.accounts["kai@example.com"]; ok {
+		t.Fatal("an account was created")
+	}
+
+	sent := len(env.mailer.sent)
+	env.requestCode(t, "kai@example.com", "")
+	env.clock.Advance(15 * 24 * time.Hour)
+	env.requestCode(t, "mo@example.com", "")
+	if len(env.mailer.sent) != sent {
+		t.Fatalf("sent %+v", env.mailer.sent[sent:])
 	}
 }

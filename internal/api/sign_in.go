@@ -26,11 +26,15 @@ type Accounts interface {
 	GetSessionByHash(ctx context.Context, tokenHash []byte, now time.Time) (store.Session, error)
 	ListSessions(ctx context.Context, accountID, workspaceID string, now time.Time) ([]store.Session, error)
 	EndSession(ctx context.Context, accountID, workspaceID, sessionID, auditID string, at time.Time) error
+	EnsureAccount(ctx context.Context, a store.NewAccount) (store.Account, error)
 }
 
 // EmailText formats localised email text. *locales.Catalog implements it.
 type EmailText interface {
 	Format(acceptLanguage, key string, args map[string]any) string
+	// Locale returns the supported locale that best matches an
+	// Accept-Language value.
+	Locale(acceptLanguage string) string
 }
 
 // Email codes (specs/auth.md, Email codes).
@@ -103,26 +107,41 @@ func (a *API) requestEmailCode(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ws, _ := WorkspaceFrom(r.Context())
-	if err := a.sendEmailCode(r.Context(), ws, in.Email); err != nil {
+	if err := a.sendEmailCode(r.Context(), ws, in.Email, r.Header.Get("Accept-Language")); err != nil {
 		a.opts.Log.ErrorContext(r.Context(), "send sign-in code", "err", err)
 	}
 	w.WriteHeader(http.StatusAccepted)
 }
 
-func (a *API) sendEmailCode(ctx context.Context, ws Workspace, email string) error {
-	acc, err := a.opts.Accounts.GetAccountByEmail(ctx, email)
-	if errors.Is(err, store.ErrNotFound) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	if _, err := a.opts.Directory.GetMemberRole(ctx, ws.ID, acc.ID); errors.Is(err, store.ErrNotFound) {
-		return nil
-	} else if err != nil {
-		return err
-	}
+// sendEmailCode sends a code to a member of the workspace, or to someone
+// with a pending invitation to it, and to nobody else.
+func (a *API) sendEmailCode(ctx context.Context, ws Workspace, email, acceptLanguage string) error {
 	now := a.opts.Clock.Now()
+	acc, err := a.opts.Accounts.GetAccountByEmail(ctx, email)
+	member := err == nil
+	if err != nil && !errors.Is(err, store.ErrNotFound) {
+		return err
+	}
+	if member {
+		if _, err := a.opts.Directory.GetMemberRole(ctx, ws.ID, acc.ID); errors.Is(err, store.ErrNotFound) {
+			member = false
+		} else if err != nil {
+			return err
+		}
+	}
+	if !member {
+		inv, err := ws.DB.PendingInvitationByEmail(ctx, email, now)
+		if errors.Is(err, store.ErrNotFound) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if acc.ID == "" {
+			// No account yet: write in the language the browser asks for.
+			acc = store.Account{Email: inv.Email, Locale: a.opts.EmailText.Locale(acceptLanguage)}
+		}
+	}
 	sent, err := a.opts.Accounts.CountEmailCodesSince(ctx, acc.Email, now.Add(-time.Hour))
 	if err != nil || sent >= emailCodesPerHour {
 		return err
@@ -183,6 +202,14 @@ func (a *API) verifyEmailCode(w http.ResponseWriter, r *http.Request) {
 		if err != nil && !errors.Is(err, store.ErrNotFound) && !errors.Is(err, errUnauthenticated) {
 			a.internalError(w, r, "sign in", err)
 			return
+		}
+		if errors.Is(err, store.ErrNotFound) || errors.Is(err, errUnauthenticated) {
+			// Not a member (yet): sign in by accepting an invitation.
+			p, err = a.acceptInvitation(r.Context(), ws, in.Email, r.Header.Get("Accept-Language"))
+			if err != nil && !errors.Is(err, errUnauthenticated) {
+				a.internalError(w, r, "accept invitation", err)
+				return
+			}
 		}
 		ok = err == nil
 	}

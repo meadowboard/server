@@ -219,3 +219,9 @@ func checkICU(msg string) error {
 	}
 	return nil
 }
+
+// Locale returns the catalogue locale that best matches an
+// Accept-Language value, such as "cs", or the fallback locale.
+func (c *Catalog) Locale(acceptLanguage string) string {
+	return c.match(acceptLanguage).String()
+}

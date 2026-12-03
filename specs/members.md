@@ -6,9 +6,9 @@ Status: draft for maintainer review. A person joins a workspace by accepting an 
 
 - Owners and admins invite people with `inviteMember`, by email address and role. Only owners may invite someone as `owner`.
 - An invitation is stored in the workspace database, so the email address never leaves the workspace's own data. Its events are visible to owners and admins only.
-- The server emails the person a link to the workspace's sign-in page, with the address filled in. (Not yet: this server stores and lists invitations, but sends the email, and accepts invitations, only once email sign-in is implemented.) The email is localised from the inviter's locale (`email.invitation.*` in `locales/`). An invitation is valid for 14 days. At most one invitation per email address is pending at a time.
+- The server emails the person a link to the workspace's sign-in page, with the address filled in. (Not yet: this server does not send the email yet. The person can still accept by requesting a sign-in code on the workspace.) The email is localised from the inviter's locale (`email.invitation.*` in `locales/`). An invitation is valid for 14 days. At most one invitation per email address is pending at a time.
 - The person accepts by signing in on the workspace with that address, by email code or by an OIDC provider that reports it as verified (`specs/auth.md`). Accepting:
-  1. creates the account if the address has none,
+  1. creates the account if the address has none, with the part of the address before `@` as its display name, the locale that best matches the sign-in request's `Accept-Language`, and the time zone `UTC`,
   2. creates the person's human actor in the workspace (`actor.created`), or enables it again if they were a member before (`actor.enabled`),
   3. adds the membership with the invited role (`member.added`) and marks the invitation accepted (`invitation.accepted`).
   These events have the new member as their actor and the inviter as `on_behalf_of`.

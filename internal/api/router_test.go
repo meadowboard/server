@@ -81,6 +81,16 @@ func (f fakeDirectory) ApplyMemberChange(_ context.Context, _, accountID, role s
 	return nil
 }
 
+// AddMember sets the "role:" entry, ignoring seq. It fails while the key
+// "down" exists.
+func (f fakeDirectory) AddMember(_ context.Context, _, accountID, role string, _ int64, _ time.Time) error {
+	if _, down := f["down"]; down {
+		return errors.New("control plane down")
+	}
+	f["role:"+accountID] = store.WorkspaceBySlug{Status: role}
+	return nil
+}
+
 func (f fakeDirectory) GetWorkspaceBySlug(_ context.Context, slug string) (store.WorkspaceBySlug, error) {
 	if slug == "broken" {
 		return store.WorkspaceBySlug{}, errors.New("control plane down")
