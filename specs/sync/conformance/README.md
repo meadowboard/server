@@ -19,6 +19,8 @@ Steps:
 |---|---|
 | `local` | issues the mutation (a `Mutation`) as if the user had made the change. The client applies its optimistic effect and queues it; it is sent at once when connected. |
 | `result` | delivers the server's result for a mutation (`MutationResult` plus `client_mutation_id`). |
+
+Vectors are transport-neutral: they don't model whether a result came over the stream or from `POST /v1/mutations`, so a result may come before the events of its mutation, which only `POST` can produce. The stream's own ordering guarantees are in `specs/sync/stream.md`.
 | `event` | delivers one event from the stream (an `Event`). |
 | `disconnect` / `reconnect` | drops the connection, or restores it. |
 | `snapshot` | answers a cursor gap with a new snapshot; the client re-bootstraps from it. |
