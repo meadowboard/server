@@ -49,9 +49,11 @@ Every change emits `model_provider.updated` or `model_provider.removed`. Their p
 
 ## Embeddings and model changes
 
-- Each stored vector records its `model` and `dimensions` (`embeddings` in `specs/data-model.md`).
-- Items are embedded when they are created or their title or body changes, in a background job, from the title and the Markdown body.
-- Changing the embedding model or its dimensions starts a re-embed job for every item. `ModelProvider.reembed` reports its progress (always `null` until embeddings are implemented). Until it finishes, `findSimilarItems` answers `search.embeddings_unavailable`, because scores from different models can't be compared.
+- Each item has at most one stored vector, which records its `model` and `dimensions` (`embeddings` in `specs/data-model.md`). Vectors are normalised to unit length. They are derived from the item and can always be computed again, so storing them is not an audited change.
+- A background job, every 30 seconds, embeds the items that have no vector of the configured model, or whose vector is older than the item, in requests of up to 32 texts and at most 10 requests per workspace a round. The text is the title, a blank line and the Markdown body, cut to its first 8000 characters. When only something other than the title and body changed, the stored vector is kept and the provider isn't called. A failed request is tried again in the next round. Nothing is embedded for a workspace without an embedding provider, or whose stored key can't be opened.
+- A vector is current when its `model` is the configured model and, if the configuration sets `dimensions`, has that many dimensions.
+- Changing the embedding model or its dimensions makes every stored vector stale, and the job embeds every item again. While any vector of another model is left, `ModelProvider.reembed` reports `{ done, total }` (items with a current vector, and all items), and is otherwise `null`. Until it finishes, `findSimilarItems` answers `search.embeddings_unavailable`, because scores from different models can't be compared. It also answers that while no item has a current vector yet, when the workspace has no embedding provider, and when the provider fails to embed the query text.
+- `findSimilarItems` compares the query with every current vector of the items the caller may see, and maps the cosine similarity `c` to the score `(c + 1) / 2`. A query by `item_id` uses the item's stored vector when it is current, and otherwise embeds the item's text, as a `text` query does. Query text is sent to the provider and not stored.
 - A future first-party embedding model is just another provider configuration, with no schema change.
 
 ## Reasons

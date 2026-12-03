@@ -106,3 +106,63 @@ func TestSupports(t *testing.T) {
 		t.Fatal("Supports is wrong")
 	}
 }
+
+func TestClient_Embed(t *testing.T) {
+	var got map[string]any
+	answer := `{"data":[{"index":1,"embedding":[0,1]},{"index":0,"embedding":[3,4]}]}`
+	status := 200
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/embeddings" || r.Header.Get("Authorization") != "Bearer sk-1" {
+			t.Errorf("request %s %v", r.URL.Path, r.Header)
+		}
+		body, _ := io.ReadAll(r.Body)
+		_ = json.Unmarshal(body, &got)
+		w.WriteHeader(status)
+		_, _ = io.WriteString(w, answer)
+	}))
+	defer srv.Close()
+	c := &Client{HTTP: srv.Client()}
+	p := Provider{Role: RoleEmbeddings, Kind: KindOpenAICompatible, BaseURL: srv.URL + "/v1/", Model: "embed", APIKey: "sk-1"}
+	long := string(make([]rune, MaxEmbedInput+10))
+	vectors, err := c.Embed(t.Context(), p, []string{"a", long})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The answer is put back in the order of the texts, and long texts are
+	// cut.
+	if len(vectors) != 2 || vectors[0][0] != 3 || vectors[1][1] != 1 {
+		t.Fatalf("vectors = %v", vectors)
+	}
+	if in, _ := got["input"].([]any); len(in) != 2 || len([]rune(in[1].(string))) != MaxEmbedInput || got["model"] != "embed" {
+		t.Fatalf("request body = %v", got)
+	}
+	for name, a := range map[string]string{
+		"missing":        `{"data":[{"index":0,"embedding":[1,2]}]}`,
+		"index too high": `{"data":[{"index":0,"embedding":[1,2]},{"index":2,"embedding":[1,2]}]}`,
+		"lengths differ": `{"data":[{"index":0,"embedding":[1,2]},{"index":1,"embedding":[1]}]}`,
+		"not json":       `nope`,
+	} {
+		answer = a
+		if _, err := c.Embed(t.Context(), p, []string{"a", "b"}); err == nil {
+			t.Errorf("%s: no error", name)
+		}
+	}
+	status, answer = 429, `{}`
+	var pe *ProbeError
+	if _, err := c.Embed(t.Context(), p, []string{"a"}); !errors.As(err, &pe) || pe.Status != 429 {
+		t.Fatalf("Embed on 429 = %v", err)
+	}
+	if _, err := c.Embed(t.Context(), Provider{Role: RoleChat, Kind: KindAnthropic}, []string{"a"}); err == nil {
+		t.Fatal("embedding with a chat provider worked")
+	}
+}
+
+func TestNormalize(t *testing.T) {
+	v := []float32{3, 4}
+	if !Normalize(v) || v[0] != 0.6 || v[1] != 0.8 {
+		t.Fatalf("Normalize = %v", v)
+	}
+	if Normalize([]float32{0, 0}) {
+		t.Fatal("a zero vector was normalised")
+	}
+}

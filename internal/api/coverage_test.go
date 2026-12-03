@@ -12,7 +12,6 @@ import (
 // server doesn't serve yet. Remove an entry in the change that implements
 // it; the test fails while a served operation is still listed here.
 var pendingOperations = []string{
-	"POST /search/similar",              // needs an embedding provider
 	"GET /apps",                         // app installation
 	"POST /apps",                        //
 	"DELETE /apps/{appId}",              //

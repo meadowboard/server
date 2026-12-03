@@ -30,19 +30,41 @@ type ModelProber interface {
 }
 
 type modelProviderJSON struct {
-	Role       string    `json:"role"`
-	Kind       string    `json:"kind"`
-	BaseURL    string    `json:"base_url"`
-	Model      string    `json:"model"`
-	Dimensions *int      `json:"dimensions"`
-	HasAPIKey  bool      `json:"has_api_key"`
-	UpdatedAt  time.Time `json:"updated_at"`
-	Reembed    *struct{} `json:"reembed"` // no re-embed jobs yet
+	Role       string       `json:"role"`
+	Kind       string       `json:"kind"`
+	BaseURL    string       `json:"base_url"`
+	Model      string       `json:"model"`
+	Dimensions *int         `json:"dimensions"`
+	HasAPIKey  bool         `json:"has_api_key"`
+	UpdatedAt  time.Time    `json:"updated_at"`
+	Reembed    *reembedJSON `json:"reembed"`
+}
+
+type reembedJSON struct {
+	Done  int64 `json:"done"`
+	Total int64 `json:"total"`
 }
 
 func fromModelProvider(p store.ModelProvider) *modelProviderJSON {
 	return &modelProviderJSON{Role: p.Role, Kind: p.Kind, BaseURL: p.BaseURL, Model: p.Model, Dimensions: p.Dimensions,
 		HasAPIKey: p.APIKeyRef != nil, UpdatedAt: p.UpdatedAt.UTC()}
+}
+
+// withReembed adds the re-embed progress to an embeddings provider: the
+// items embedded with its model so far, while embeddings of another model
+// remain.
+func (a *API) withReembed(ctx context.Context, ws Workspace, j *modelProviderJSON) error {
+	if j == nil || j.Role != models.RoleEmbeddings {
+		return nil
+	}
+	progress, err := ws.DB.EmbeddingProgress(ctx, store.EmbeddingModel{Model: j.Model, Dimensions: j.Dimensions})
+	if err != nil {
+		return err
+	}
+	if progress.Other > 0 {
+		j.Reembed = &reembedJSON{Done: progress.Current, Total: progress.Items}
+	}
+	return nil
 }
 
 // requireSessionAdmin lets only owners and admins with a session through.
@@ -67,7 +89,7 @@ func (a *API) providerRole(w http.ResponseWriter, r *http.Request) (string, bool
 
 // keyPurpose binds a sealed API key to its workspace and role.
 func keyPurpose(ws Workspace, role string) string {
-	return ws.ID + "/model_provider/" + role
+	return models.KeyPurpose(ws.ID, role)
 }
 
 // listModelProviders is GET /v1/model-providers.
@@ -84,6 +106,10 @@ func (a *API) listModelProviders(w http.ResponseWriter, r *http.Request) {
 	out := map[string]*modelProviderJSON{models.RoleChat: nil, models.RoleEmbeddings: nil}
 	for role, p := range providers {
 		out[role] = fromModelProvider(p)
+		if err := a.withReembed(r.Context(), ws, out[role]); err != nil {
+			a.internalError(w, r, "list model providers", err)
+			return
+		}
 	}
 	writeJSON(w, http.StatusOK, out)
 }
@@ -210,7 +236,12 @@ func (a *API) setModelProvider(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.streams.notify(ws.ID)
-	writeJSON(w, http.StatusOK, fromModelProvider(saved))
+	out := fromModelProvider(saved)
+	if err := a.withReembed(r.Context(), ws, out); err != nil {
+		a.internalError(w, r, "save model provider", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 // removeModelProvider is DELETE /v1/model-providers/{role}.

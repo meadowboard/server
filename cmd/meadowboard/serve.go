@@ -17,6 +17,7 @@ import (
 	"github.com/meadowboard/server/internal/mail"
 	"github.com/meadowboard/server/internal/mcp"
 	"github.com/meadowboard/server/internal/metrics"
+	"github.com/meadowboard/server/internal/models"
 	"github.com/meadowboard/server/internal/push"
 	"github.com/meadowboard/server/internal/store"
 	"github.com/meadowboard/server/internal/system"
@@ -36,6 +37,9 @@ const pushInterval = 5 * time.Second
 // invitationEmailInterval is how often the outbox is checked for
 // invitation emails to send.
 const invitationEmailInterval = 10 * time.Second
+
+// embedInterval is how often items are checked for embeddings to compute.
+const embedInterval = 30 * time.Second
 
 // memberChangeInterval is how often membership changes that were
 // committed but not applied to the control plane are retried.
@@ -140,6 +144,10 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 			Sender: &push.Sender{VAPID: cfg.VAPID, Now: system.Clock{}.Now}, Now: system.Clock{}.Now, Log: log}
 		go deliverer.Run(sweepCtx, pushInterval)
 	}
+
+	embedder := &events.ItemEmbedder{Routes: controlPlane, Pools: pools, Key: cfg.SecretKey, Embedder: &models.Client{},
+		Now: system.Clock{}.Now, Log: log}
+	go embedder.Run(sweepCtx, embedInterval)
 
 	if mailer != nil {
 		invitations := &events.InvitationMailer{Routes: controlPlane, Pools: pools, Members: controlPlane, Text: catalog,
