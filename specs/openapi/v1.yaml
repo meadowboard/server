@@ -558,6 +558,43 @@ paths:
       responses:
         '200': { description: Pending invitations, content: { application/json: { schema: { type: object, required: [invitations, next_cursor], properties: { invitations: { type: array, items: { $ref: '#/components/schemas/Invitation' } }, next_cursor: { type: [string, 'null'] } } } } } }
         '403': { $ref: '#/components/responses/Problem' }
+  /model-providers:
+    get:
+      operationId: listModelProviders
+      summary: List the workspace's model provider slots
+      description: Owners and admins only, with a session. See specs/model-providers.md.
+      tags: [settings]
+      responses:
+        '200': { description: The slots, content: { application/json: { schema: { type: object, required: [chat, embeddings], properties: { chat: { oneOf: [ { $ref: '#/components/schemas/ModelProvider' }, { type: 'null' } ] }, embeddings: { oneOf: [ { $ref: '#/components/schemas/ModelProvider' }, { type: 'null' } ] } } } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+  /model-providers/{role}:
+    parameters:
+      - { name: role, in: path, required: true, schema: { type: string, enum: [chat, embeddings] } }
+    put:
+      operationId: setModelProvider
+      summary: Configure or replace a model provider slot
+      description: |
+        Owners and admins only, with a session. The server tests the provider
+        before saving. Emits model_provider.updated. See specs/model-providers.md.
+      tags: [settings]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ModelProviderInput' }
+      responses:
+        '200': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/ModelProvider' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+    delete:
+      operationId: removeModelProvider
+      summary: Clear a model provider slot
+      description: Owners and admins only, with a session. Emits model_provider.removed.
+      tags: [settings]
+      responses:
+        '204': { description: Cleared }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
   /me:
     get:
       operationId: getMe
@@ -726,6 +763,34 @@ components:
         created_by_actor_id: { type: string, format: uuid }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+    ModelProviderInput:
+      type: object
+      additionalProperties: false
+      required: [kind, base_url, model]
+      properties:
+        kind: { type: string, enum: [openai_compatible, anthropic] }
+        base_url: { type: string, format: uri, maxLength: 2048, description: 'https only, unless the operator allows http' }
+        model: { type: string, minLength: 1, maxLength: 200 }
+        dimensions: { type: integer, minimum: 1, maximum: 16000, description: 'embeddings only: the vector size to request, when the model supports choosing it' }
+        api_key: { type: [string, 'null'], minLength: 1, maxLength: 4096, writeOnly: true, description: 'Write-only. Omit to keep the stored key (same kind and base_url only); null to clear it.' }
+    ModelProvider:
+      type: object
+      required: [role, kind, base_url, model, has_api_key, updated_at]
+      properties:
+        role: { type: string, enum: [chat, embeddings] }
+        kind: { type: string, enum: [openai_compatible, anthropic] }
+        base_url: { type: string, format: uri }
+        model: { type: string }
+        dimensions: { type: [integer, 'null'] }
+        has_api_key: { type: boolean }
+        updated_at: { type: string, format: date-time }
+        reembed:
+          type: [object, 'null']
+          description: 'embeddings only: progress of the re-embed job after a model change; null when none is running'
+          required: [done, total]
+          properties:
+            done: { type: integer, minimum: 0 }
+            total: { type: integer, minimum: 0 }
     SimilarItem:
       type: object
       required: [item, score]
@@ -3979,6 +4044,8 @@ components:
       - export.created
       - export.ready
       - import.completed
+      - model_provider.updated
+      - model_provider.removed
       - access.revoked
       description: Every stored event type. Consumers ignore types they do not know.
     ProjectCreatedPayload:
@@ -5139,6 +5206,51 @@ components:
           - reject
           - remap
       description: Payload of `import.completed`. After every creation event of the import. Visible to owners and admins only.
+    ModelProviderUpdatedPayload:
+      type: object
+      required:
+      - role
+      - kind
+      - base_url
+      - model
+      - dimensions
+      - api_key_changed
+      additionalProperties: false
+      properties:
+        role:
+          type: string
+          enum:
+          - chat
+          - embeddings
+        kind:
+          type: string
+          enum:
+          - openai_compatible
+          - anthropic
+        base_url:
+          type: string
+          format: uri
+        model:
+          type: string
+        dimensions:
+          type:
+          - integer
+          - 'null'
+        api_key_changed:
+          type: boolean
+      description: Payload of `model_provider.updated`. Never contains the API key. Visible to owners and admins only.
+    ModelProviderRemovedPayload:
+      type: object
+      required:
+      - role
+      additionalProperties: false
+      properties:
+        role:
+          type: string
+          enum:
+          - chat
+          - embeddings
+      description: Payload of `model_provider.removed`. Visible to owners and admins only.
     AccessRevokedPayload:
       type: object
       required:
@@ -5192,6 +5304,7 @@ components:
           - invitation
           - export
           - import
+          - model_provider
         id:
           type: string
           format: uuid
@@ -5318,6 +5431,8 @@ components:
         export.created: '#/components/schemas/ExportCreatedPayload'
         export.ready: '#/components/schemas/ExportReadyPayload'
         import.completed: '#/components/schemas/ImportCompletedPayload'
+        model_provider.updated: '#/components/schemas/ModelProviderUpdatedPayload'
+        model_provider.removed: '#/components/schemas/ModelProviderRemovedPayload'
         access.revoked: '#/components/schemas/AccessRevokedPayload'
     Agent:
       type: object

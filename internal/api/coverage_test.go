@@ -39,6 +39,9 @@ var pendingOperations = []string{
 	"GET /imports/{importId}",           //
 	"POST /exports",                     //
 	"POST /imports",                     //
+	"DELETE /model-providers/{role}",    // model providers
+	"GET /model-providers",              //
+	"PUT /model-providers/{role}",       //
 }
 
 // TestAPI_ServesEveryOperation checks that every operation in the OpenAPI

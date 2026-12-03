@@ -1685,19 +1685,20 @@ func (e EnableAgentMutationVersion) Valid() bool {
 
 // Defines values for EventSubjectKind.
 const (
-	EventSubjectKindActor      EventSubjectKind = "actor"
-	EventSubjectKindApp        EventSubjectKind = "app"
-	EventSubjectKindAttachment EventSubjectKind = "attachment"
-	EventSubjectKindComment    EventSubjectKind = "comment"
-	EventSubjectKindCycle      EventSubjectKind = "cycle"
-	EventSubjectKindExport     EventSubjectKind = "export"
-	EventSubjectKindImport     EventSubjectKind = "import"
-	EventSubjectKindInvitation EventSubjectKind = "invitation"
-	EventSubjectKindItem       EventSubjectKind = "item"
-	EventSubjectKindLabel      EventSubjectKind = "label"
-	EventSubjectKindProject    EventSubjectKind = "project"
-	EventSubjectKindProposal   EventSubjectKind = "proposal"
-	EventSubjectKindStatus     EventSubjectKind = "status"
+	EventSubjectKindActor         EventSubjectKind = "actor"
+	EventSubjectKindApp           EventSubjectKind = "app"
+	EventSubjectKindAttachment    EventSubjectKind = "attachment"
+	EventSubjectKindComment       EventSubjectKind = "comment"
+	EventSubjectKindCycle         EventSubjectKind = "cycle"
+	EventSubjectKindExport        EventSubjectKind = "export"
+	EventSubjectKindImport        EventSubjectKind = "import"
+	EventSubjectKindInvitation    EventSubjectKind = "invitation"
+	EventSubjectKindItem          EventSubjectKind = "item"
+	EventSubjectKindLabel         EventSubjectKind = "label"
+	EventSubjectKindModelProvider EventSubjectKind = "model_provider"
+	EventSubjectKindProject       EventSubjectKind = "project"
+	EventSubjectKindProposal      EventSubjectKind = "proposal"
+	EventSubjectKindStatus        EventSubjectKind = "status"
 )
 
 // Valid indicates whether the value is a known member of the EventSubjectKind enum.
@@ -1722,6 +1723,8 @@ func (e EventSubjectKind) Valid() bool {
 	case EventSubjectKindItem:
 		return true
 	case EventSubjectKindLabel:
+		return true
+	case EventSubjectKindModelProvider:
 		return true
 	case EventSubjectKindProject:
 		return true
@@ -1776,6 +1779,8 @@ const (
 	MemberAdded                EventType = "member.added"
 	MemberRemoved              EventType = "member.removed"
 	MemberRoleChanged          EventType = "member.role_changed"
+	ModelProviderRemoved       EventType = "model_provider.removed"
+	ModelProviderUpdated       EventType = "model_provider.updated"
 	ProjectArchived            EventType = "project.archived"
 	ProjectCreated             EventType = "project.created"
 	ProjectMemberAdded         EventType = "project.member_added"
@@ -1876,6 +1881,10 @@ func (e EventType) Valid() bool {
 	case MemberRemoved:
 		return true
 	case MemberRoleChanged:
+		return true
+	case ModelProviderRemoved:
+		return true
+	case ModelProviderUpdated:
 		return true
 	case ProjectArchived:
 		return true
@@ -2589,6 +2598,114 @@ func (e MemberRoleChangedPayloadChangesRoleTo) Valid() bool {
 	case MemberRoleChangedPayloadChangesRoleToMember:
 		return true
 	case MemberRoleChangedPayloadChangesRoleToOwner:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ModelProviderKind.
+const (
+	ModelProviderKindAnthropic        ModelProviderKind = "anthropic"
+	ModelProviderKindOpenaiCompatible ModelProviderKind = "openai_compatible"
+)
+
+// Valid indicates whether the value is a known member of the ModelProviderKind enum.
+func (e ModelProviderKind) Valid() bool {
+	switch e {
+	case ModelProviderKindAnthropic:
+		return true
+	case ModelProviderKindOpenaiCompatible:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ModelProviderRole.
+const (
+	ModelProviderRoleChat       ModelProviderRole = "chat"
+	ModelProviderRoleEmbeddings ModelProviderRole = "embeddings"
+)
+
+// Valid indicates whether the value is a known member of the ModelProviderRole enum.
+func (e ModelProviderRole) Valid() bool {
+	switch e {
+	case ModelProviderRoleChat:
+		return true
+	case ModelProviderRoleEmbeddings:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ModelProviderInputKind.
+const (
+	ModelProviderInputKindAnthropic        ModelProviderInputKind = "anthropic"
+	ModelProviderInputKindOpenaiCompatible ModelProviderInputKind = "openai_compatible"
+)
+
+// Valid indicates whether the value is a known member of the ModelProviderInputKind enum.
+func (e ModelProviderInputKind) Valid() bool {
+	switch e {
+	case ModelProviderInputKindAnthropic:
+		return true
+	case ModelProviderInputKindOpenaiCompatible:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ModelProviderRemovedPayloadRole.
+const (
+	ModelProviderRemovedPayloadRoleChat       ModelProviderRemovedPayloadRole = "chat"
+	ModelProviderRemovedPayloadRoleEmbeddings ModelProviderRemovedPayloadRole = "embeddings"
+)
+
+// Valid indicates whether the value is a known member of the ModelProviderRemovedPayloadRole enum.
+func (e ModelProviderRemovedPayloadRole) Valid() bool {
+	switch e {
+	case ModelProviderRemovedPayloadRoleChat:
+		return true
+	case ModelProviderRemovedPayloadRoleEmbeddings:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ModelProviderUpdatedPayloadKind.
+const (
+	ModelProviderUpdatedPayloadKindAnthropic        ModelProviderUpdatedPayloadKind = "anthropic"
+	ModelProviderUpdatedPayloadKindOpenaiCompatible ModelProviderUpdatedPayloadKind = "openai_compatible"
+)
+
+// Valid indicates whether the value is a known member of the ModelProviderUpdatedPayloadKind enum.
+func (e ModelProviderUpdatedPayloadKind) Valid() bool {
+	switch e {
+	case ModelProviderUpdatedPayloadKindAnthropic:
+		return true
+	case ModelProviderUpdatedPayloadKindOpenaiCompatible:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ModelProviderUpdatedPayloadRole.
+const (
+	ModelProviderUpdatedPayloadRoleChat       ModelProviderUpdatedPayloadRole = "chat"
+	ModelProviderUpdatedPayloadRoleEmbeddings ModelProviderUpdatedPayloadRole = "embeddings"
+)
+
+// Valid indicates whether the value is a known member of the ModelProviderUpdatedPayloadRole enum.
+func (e ModelProviderUpdatedPayloadRole) Valid() bool {
+	switch e {
+	case ModelProviderUpdatedPayloadRoleChat:
+		return true
+	case ModelProviderUpdatedPayloadRoleEmbeddings:
 		return true
 	default:
 		return false
@@ -6431,6 +6548,70 @@ type MemberRoleChangedPayloadChangesRoleFrom string
 // MemberRoleChangedPayloadChangesRoleTo defines model for MemberRoleChangedPayload.Changes.Role.To.
 type MemberRoleChangedPayloadChangesRoleTo string
 
+// ModelProvider defines model for ModelProvider.
+type ModelProvider struct {
+	BaseUrl    string                 `json:"base_url"`
+	Dimensions nullable.Nullable[int] `json:"dimensions,omitempty"`
+	HasApiKey  bool                   `json:"has_api_key"`
+	Kind       ModelProviderKind      `json:"kind"`
+	Model      string                 `json:"model"`
+
+	// Reembed embeddings only: progress of the re-embed job after a model change; null when none is running
+	Reembed nullable.Nullable[struct {
+		Done  int `json:"done"`
+		Total int `json:"total"`
+	}] `json:"reembed,omitempty"`
+	Role      ModelProviderRole `json:"role"`
+	UpdatedAt time.Time         `json:"updated_at"`
+}
+
+// ModelProviderKind defines model for ModelProvider.Kind.
+type ModelProviderKind string
+
+// ModelProviderRole defines model for ModelProvider.Role.
+type ModelProviderRole string
+
+// ModelProviderInput defines model for ModelProviderInput.
+type ModelProviderInput struct {
+	// ApiKey Write-only. Omit to keep the stored key (same kind and base_url only); null to clear it.
+	ApiKey nullable.Nullable[string] `json:"api_key,omitempty"`
+
+	// BaseUrl https only, unless the operator allows http
+	BaseUrl string `json:"base_url"`
+
+	// Dimensions embeddings only: the vector size to request, when the model supports choosing it
+	Dimensions *int                   `json:"dimensions,omitempty"`
+	Kind       ModelProviderInputKind `json:"kind"`
+	Model      string                 `json:"model"`
+}
+
+// ModelProviderInputKind defines model for ModelProviderInput.Kind.
+type ModelProviderInputKind string
+
+// ModelProviderRemovedPayload Payload of `model_provider.removed`. Visible to owners and admins only.
+type ModelProviderRemovedPayload struct {
+	Role ModelProviderRemovedPayloadRole `json:"role"`
+}
+
+// ModelProviderRemovedPayloadRole defines model for ModelProviderRemovedPayload.Role.
+type ModelProviderRemovedPayloadRole string
+
+// ModelProviderUpdatedPayload Payload of `model_provider.updated`. Never contains the API key. Visible to owners and admins only.
+type ModelProviderUpdatedPayload struct {
+	ApiKeyChanged bool                            `json:"api_key_changed"`
+	BaseUrl       string                          `json:"base_url"`
+	Dimensions    nullable.Nullable[int]          `json:"dimensions"`
+	Kind          ModelProviderUpdatedPayloadKind `json:"kind"`
+	Model         string                          `json:"model"`
+	Role          ModelProviderUpdatedPayloadRole `json:"role"`
+}
+
+// ModelProviderUpdatedPayloadKind defines model for ModelProviderUpdatedPayload.Kind.
+type ModelProviderUpdatedPayloadKind string
+
+// ModelProviderUpdatedPayloadRole defines model for ModelProviderUpdatedPayload.Role.
+type ModelProviderUpdatedPayloadRole string
+
 // MoveItemArgs Move an item to another project, or to another position in the ordering. See specs/mutations/moveItem.md.
 type MoveItemArgs struct {
 	// AfterItemId Place the item directly after this item of the target project, or null to place it first. Omit to keep the position (within a project) or to place it last (when moving to another project).
@@ -8089,6 +8270,9 @@ type CreateImportMultipartRequestBody CreateImportMultipartBody
 
 // AddPasskeyJSONRequestBody defines body for AddPasskey for application/json ContentType.
 type AddPasskeyJSONRequestBody AddPasskeyJSONBody
+
+// SetModelProviderJSONRequestBody defines body for SetModelProvider for application/json ContentType.
+type SetModelProviderJSONRequestBody = ModelProviderInput
 
 // SubmitMutationJSONRequestBody defines body for SubmitMutation for application/json ContentType.
 type SubmitMutationJSONRequestBody = Mutation
@@ -11276,6 +11460,40 @@ type ClientInterface interface {
 	// Corresponds with GET /members (the `ListMembers` operationId).
 	ListMembers(ctx context.Context, params *ListMembersParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListModelProviders List the workspace's model provider slots
+	//
+	// Owners and admins only, with a session. See specs/model-providers.md.
+	//
+	// Corresponds with GET /model-providers (the `ListModelProviders` operationId).
+	ListModelProviders(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RemoveModelProvider Clear a model provider slot
+	//
+	// Owners and admins only, with a session. Emits model_provider.removed.
+	//
+	// Corresponds with DELETE /model-providers/{role} (the `RemoveModelProvider` operationId).
+	RemoveModelProvider(ctx context.Context, role string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetModelProviderWithBody Configure or replace a model provider slot
+	//
+	// Owners and admins only, with a session. The server tests the provider
+	// before saving. Emits model_provider.updated. See specs/model-providers.md.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /model-providers/{role} (the `SetModelProvider` operationId).
+	SetModelProviderWithBody(ctx context.Context, role string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetModelProvider Configure or replace a model provider slot
+	//
+	// Owners and admins only, with a session. The server tests the provider
+	// before saving. Emits model_provider.updated. See specs/model-providers.md.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /model-providers/{role} (the `SetModelProvider` operationId).
+	SetModelProvider(ctx context.Context, role string, body SetModelProviderJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// SubmitMutationWithBody Submit one named mutation (all writes go through here)
 	//
 	// Applied, proposed and conflicting mutations answer 200 with a
@@ -12186,6 +12404,80 @@ func (c *Client) EndSession(ctx context.Context, sessionId openapi_types.UUID, r
 // Corresponds with GET /members (the `ListMembers` operationId).
 func (c *Client) ListMembers(ctx context.Context, params *ListMembersParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListMembersRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListModelProviders List the workspace's model provider slots
+//
+// Owners and admins only, with a session. See specs/model-providers.md.
+//
+// Corresponds with GET /model-providers (the `ListModelProviders` operationId).
+func (c *Client) ListModelProviders(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListModelProvidersRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RemoveModelProvider Clear a model provider slot
+//
+// Owners and admins only, with a session. Emits model_provider.removed.
+//
+// Corresponds with DELETE /model-providers/{role} (the `RemoveModelProvider` operationId).
+func (c *Client) RemoveModelProvider(ctx context.Context, role string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRemoveModelProviderRequest(c.Server, role)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetModelProviderWithBody Configure or replace a model provider slot
+//
+// Owners and admins only, with a session. The server tests the provider
+// before saving. Emits model_provider.updated. See specs/model-providers.md.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /model-providers/{role} (the `SetModelProvider` operationId).
+func (c *Client) SetModelProviderWithBody(ctx context.Context, role string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetModelProviderRequestWithBody(c.Server, role, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SetModelProvider Configure or replace a model provider slot
+//
+// Owners and admins only, with a session. The server tests the provider
+// before saving. Emits model_provider.updated. See specs/model-providers.md.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /model-providers/{role} (the `SetModelProvider` operationId).
+func (c *Client) SetModelProvider(ctx context.Context, role string, body SetModelProviderJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetModelProviderRequest(c.Server, role, body)
 	if err != nil {
 		return nil, err
 	}
@@ -14129,6 +14421,114 @@ func NewListMembersRequest(server string, params *ListMembersParams) (*http.Requ
 	return req, nil
 }
 
+// NewListModelProvidersRequest constructs an http.Request for the ListModelProviders method
+func NewListModelProvidersRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/model-providers"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewRemoveModelProviderRequest constructs an http.Request for the RemoveModelProvider method
+func NewRemoveModelProviderRequest(server string, role string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "role", role, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/model-providers/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSetModelProviderRequest calls the generic SetModelProvider builder with application/json body
+func NewSetModelProviderRequest(server string, role string, body SetModelProviderJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetModelProviderRequestWithBody(server, role, "application/json", bodyReader)
+}
+
+// NewSetModelProviderRequestWithBody constructs an http.Request for the SetModelProvider method, with any body, and a specified content type
+func NewSetModelProviderRequestWithBody(server string, role string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "role", role, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/model-providers/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewSubmitMutationRequest calls the generic SubmitMutation builder with application/json body
 func NewSubmitMutationRequest(server string, body SubmitMutationJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -15314,6 +15714,44 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /members (the `ListMembers` operationId).
 	ListMembersWithResponse(ctx context.Context, params *ListMembersParams, reqEditors ...RequestEditorFn) (*ListMembersResponse, error)
+
+	// ListModelProvidersWithResponse List the workspace's model provider slots
+	//
+	// Owners and admins only, with a session. See specs/model-providers.md.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /model-providers (the `ListModelProviders` operationId).
+	ListModelProvidersWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListModelProvidersResponse, error)
+
+	// RemoveModelProviderWithResponse Clear a model provider slot
+	//
+	// Owners and admins only, with a session. Emits model_provider.removed.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /model-providers/{role} (the `RemoveModelProvider` operationId).
+	RemoveModelProviderWithResponse(ctx context.Context, role string, reqEditors ...RequestEditorFn) (*RemoveModelProviderResponse, error)
+
+	// SetModelProviderWithBodyWithResponse Configure or replace a model provider slot
+	//
+	// Owners and admins only, with a session. The server tests the provider
+	// before saving. Emits model_provider.updated. See specs/model-providers.md.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /model-providers/{role} (the `SetModelProvider` operationId).
+	SetModelProviderWithBodyWithResponse(ctx context.Context, role string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetModelProviderResponse, error)
+
+	// SetModelProviderWithResponse Configure or replace a model provider slot
+	//
+	// Owners and admins only, with a session. The server tests the provider
+	// before saving. Emits model_provider.updated. See specs/model-providers.md.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /model-providers/{role} (the `SetModelProvider` operationId).
+	SetModelProviderWithResponse(ctx context.Context, role string, body SetModelProviderJSONRequestBody, reqEditors ...RequestEditorFn) (*SetModelProviderResponse, error)
 
 	// SubmitMutationWithBodyWithResponse Submit one named mutation (all writes go through here)
 	//
@@ -17264,6 +17702,163 @@ func (r ListMembersResponse) ContentType() string {
 	return ""
 }
 
+type ListModelProvidersResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Chat       nullable.Nullable[ModelProvider] `json:"chat"`
+		Embeddings nullable.Nullable[ModelProvider] `json:"embeddings"`
+	}
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListModelProvidersResponse) GetJSON200() *struct {
+	Chat       nullable.Nullable[ModelProvider] `json:"chat"`
+	Embeddings nullable.Nullable[ModelProvider] `json:"embeddings"`
+} {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ListModelProvidersResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r ListModelProvidersResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListModelProvidersResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListModelProvidersResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListModelProvidersResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RemoveModelProviderResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r RemoveModelProviderResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r RemoveModelProviderResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r RemoveModelProviderResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RemoveModelProviderResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RemoveModelProviderResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RemoveModelProviderResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SetModelProviderResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ModelProvider
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON422 the response for an HTTP 422 `application/problem+json` response
+	ApplicationproblemJSON422 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r SetModelProviderResponse) GetJSON200() *ModelProvider {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r SetModelProviderResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON422 returns the response for an HTTP 422 `application/problem+json` response
+func (r SetModelProviderResponse) GetApplicationproblemJSON422() *Problem {
+	return r.ApplicationproblemJSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r SetModelProviderResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SetModelProviderResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetModelProviderResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SetModelProviderResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type SubmitMutationResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -18541,6 +19136,68 @@ func (c *ClientWithResponses) ListMembersWithResponse(ctx context.Context, param
 		return nil, err
 	}
 	return ParseListMembersResponse(rsp)
+}
+
+// ListModelProvidersWithResponse List the workspace's model provider slots
+//
+// Owners and admins only, with a session. See specs/model-providers.md.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /model-providers (the `ListModelProviders` operationId).
+func (c *ClientWithResponses) ListModelProvidersWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListModelProvidersResponse, error) {
+	rsp, err := c.ListModelProviders(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListModelProvidersResponse(rsp)
+}
+
+// RemoveModelProviderWithResponse Clear a model provider slot
+//
+// Owners and admins only, with a session. Emits model_provider.removed.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /model-providers/{role} (the `RemoveModelProvider` operationId).
+func (c *ClientWithResponses) RemoveModelProviderWithResponse(ctx context.Context, role string, reqEditors ...RequestEditorFn) (*RemoveModelProviderResponse, error) {
+	rsp, err := c.RemoveModelProvider(ctx, role, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRemoveModelProviderResponse(rsp)
+}
+
+// SetModelProviderWithBodyWithResponse Configure or replace a model provider slot
+//
+// Owners and admins only, with a session. The server tests the provider
+// before saving. Emits model_provider.updated. See specs/model-providers.md.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /model-providers/{role} (the `SetModelProvider` operationId).
+func (c *ClientWithResponses) SetModelProviderWithBodyWithResponse(ctx context.Context, role string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetModelProviderResponse, error) {
+	rsp, err := c.SetModelProviderWithBody(ctx, role, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetModelProviderResponse(rsp)
+}
+
+// SetModelProviderWithResponse Configure or replace a model provider slot
+//
+// Owners and admins only, with a session. The server tests the provider
+// before saving. Emits model_provider.updated. See specs/model-providers.md.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /model-providers/{role} (the `SetModelProvider` operationId).
+func (c *ClientWithResponses) SetModelProviderWithResponse(ctx context.Context, role string, body SetModelProviderJSONRequestBody, reqEditors ...RequestEditorFn) (*SetModelProviderResponse, error) {
+	rsp, err := c.SetModelProvider(ctx, role, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetModelProviderResponse(rsp)
 }
 
 // SubmitMutationWithBodyWithResponse Submit one named mutation (all writes go through here)
@@ -20042,6 +20699,118 @@ func ParseListMembersResponse(rsp *http.Response) (*ListMembersResponse, error) 
 			return nil, err
 		}
 		response.ApplicationproblemJSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListModelProvidersResponse parses an HTTP response from a ListModelProvidersWithResponse call
+func ParseListModelProvidersResponse(rsp *http.Response) (*ListModelProvidersResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListModelProvidersResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Chat       nullable.Nullable[ModelProvider] `json:"chat"`
+			Embeddings nullable.Nullable[ModelProvider] `json:"embeddings"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseRemoveModelProviderResponse parses an HTTP response from a RemoveModelProviderWithResponse call
+func ParseRemoveModelProviderResponse(rsp *http.Response) (*RemoveModelProviderResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RemoveModelProviderResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSetModelProviderResponse parses an HTTP response from a SetModelProviderWithResponse call
+func ParseSetModelProviderResponse(rsp *http.Response) (*SetModelProviderResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetModelProviderResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ModelProvider
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
 
 	}
 
