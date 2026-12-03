@@ -101,6 +101,7 @@ Consumers skip event types they do not know: new types are added in minor specs 
 | `token.issued` | actor | `TokenIssuedPayload` | Never contains the token. Visible to admins only. |
 | `token.revoked` | actor | `TokenRevokedPayload` | Visible to admins only. |
 | `app.installed` | app | `AppInstalledPayload` |  |
+| `app.updated` | app | `AppUpdatedPayload` | The installed manifest changed. See `specs/apps.md`. |
 | `app.scopes_changed` | app | `AppScopesChangedPayload` |  |
 | `app.uninstalled` | app | `AppUninstalledPayload` |  |
 | `app.webhook_secret_rotated` | app | `AppWebhookSecretRotatedPayload` | Never contains a secret. |

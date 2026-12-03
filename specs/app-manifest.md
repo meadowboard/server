@@ -45,7 +45,7 @@ The iframe protocol is in `specs/app-bridge.md`.
 - **Iframe sandbox:** `allow-same-origin` is added only for a slot whose manifest sets `allow_same_origin: true`, and the admin sees it as an extra permission at install time.
 - **MCP tool calls** are forwarded to the tool's `endpoint` as described in [MCP tool calls](#mcp-tool-calls).
 - **Declarative UI** trees (`AppUiNode`) are at most 8 levels deep and 200 nodes. A button posts `{ "action": "<id>", "context": { … } }` to the slot's `endpoint`, signed the same way with a new UUIDv7 as `webhook-id`, and gets a new tree back.
-- **Validation:** the manifest is fetched over `https` at install and on every app update, and validated against `AppManifest`, which enforces these rules: `locales` must include `en`; a custom field has `options` exactly when its type is `enum`; a manifest with `events` must declare a `webhook`; a declarative UI slot has an `endpoint` and no iframe settings, and an iframe slot has a `url` and no `endpoint`.
+- **Validation:** the manifest is fetched over `https` at install and on every app update, and validated against `AppManifest` (see `specs/apps.md` for installing, updating and uninstalling), which enforces these rules: `locales` must include `en`; a custom field has `options` exactly when its type is `enum`; a manifest with `events` must declare a `webhook`; a declarative UI slot has an `endpoint` and no iframe settings, and an iframe slot has a `url` and no `endpoint`.
 - **Presentation:** `name_key` and the optional `description_key` name the app and say what it does, in the install dialog and the app list. The optional `icon_url` is a square image shown next to the name.
 
 ## MCP tool calls
