@@ -10,7 +10,7 @@ Status: draft for maintainer review. All IDs are UUIDv7. All timestamps are UTC 
 | `account_credentials` | Login methods | id, account_id, kind (`email_code` \| `passkey` \| `oidc`), passkey_credential_id (unique), passkey_public_key, passkey_sign_count, oidc_provider_id + oidc_subject (unique together), name (passkeys), created_at, last_used_at |
 | `oidc_providers` | Configured OIDC IdPs | id, issuer, client_id, client_secret_ref, workspace_id (null = deployment-wide); issuer is unique per workspace_id |
 | `workspaces` | Tenants | id, slug (unique), name, region, db_dsn_ref, status (`active` \| `suspended` \| `deleting`), plan (nullable) |
-| `workspace_members` | Account ↔ workspace | workspace_id, account_id, role (`owner` \| `admin` \| `member` \| `guest`) |
+| `workspace_members` | Account ↔ workspace | workspace_id, account_id, role (`owner` \| `admin` \| `member` \| `guest`), event_seq (the workspace event that last changed it, see `specs/members.md`) |
 | `sessions` | Web sessions (`specs/auth.md`) | id, account_id, workspace_id, token_hash (unique; the token itself is never stored), credential_kind, created_at, authenticated_at, last_seen_at, expires_at, user_agent |
 | `auth_challenges` | Pending email codes, WebAuthn challenges and OIDC flows | id, kind (`email_code` \| `passkey_assertion` \| `passkey_registration` \| `oidc`), workspace_id, account_id (nullable), email (nullable), secret_hash, attempts, expires_at, used_at |
 | `account_audit` | Sign-ins and credential changes | id, account_id, workspace_id (nullable), kind, ip, user_agent, occurred_at |

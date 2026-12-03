@@ -31,6 +31,10 @@ const sweepInterval = time.Hour
 // pushInterval is how often the outbox is checked for pushes to send.
 const pushInterval = 5 * time.Second
 
+// memberChangeInterval is how often membership changes that were
+// committed but not applied to the control plane are retried.
+const memberChangeInterval = 30 * time.Second
+
 // serve runs the server on ln until ctx is cancelled, then shuts down
 // gracefully.
 func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string) string, log *slog.Logger) error {
@@ -108,6 +112,11 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 	sweepCtx, stopSweeping := context.WithCancel(ctx)
 	defer stopSweeping()
 	go sweeper.Run(sweepCtx, sweepInterval)
+	// Membership changes committed before the server last stopped take
+	// effect before any request is served (specs/members.md).
+	memberChanges := &events.MemberChangeDeliverer{Routes: controlPlane, Pools: pools, Directory: controlPlane, Now: system.Clock{}.Now, Log: log}
+	memberChanges.Deliver(ctx)
+	go memberChanges.Run(sweepCtx, memberChangeInterval)
 	if cfg.VAPID != nil {
 		deliverer := &events.PushDeliverer{Routes: controlPlane, Pools: pools, Members: controlPlane, Messages: catalog,
 			Sender: &push.Sender{VAPID: cfg.VAPID, Now: system.Clock{}.Now}, Now: system.Clock{}.Now, Log: log}

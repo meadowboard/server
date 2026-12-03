@@ -18,6 +18,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/meadowboard/server/internal/domain"
+	"github.com/meadowboard/server/internal/events"
 	"github.com/meadowboard/server/internal/spec"
 	"github.com/meadowboard/server/internal/store"
 )
@@ -240,6 +241,10 @@ type Executor struct {
 	// Push says whether this deployment sends push notifications, so new
 	// notifications get an outbox row for each of the person's devices.
 	Push bool
+	// Members is the control plane's membership of the workspace, for
+	// changeMemberRole and removeMember; they are not available without
+	// it.
+	Members MemberDirectory
 }
 
 // Submit runs a mutation and returns its result. Errors are internal
@@ -314,6 +319,12 @@ func (e *Executor) Submit(ctx context.Context, c Caller, req Request) (Result, e
 		return e.Submit(ctx, c, req)
 	case err != nil:
 		return Result{}, err
+	}
+	if slices.Contains(memberMutations, req.Name) && res.Status == "applied" {
+		// The new role applies to the next request (specs/members.md).
+		if err := events.ApplyMemberChanges(ctx, e.DB, e.Members, e.WorkspaceID, e.Clock.Now()); err != nil {
+			return Result{}, err
+		}
 	}
 	return res, nil
 }
