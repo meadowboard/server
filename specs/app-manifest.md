@@ -42,6 +42,32 @@ Status: draft for maintainer review. The schema is `AppManifest` in `specs/opena
 - **Localisation:** every user-visible key resolves through the app's own catalogue, served at `base_url/locales/<locale>.json`.
 - Manifests are versioned. A newer `manifest_version` that the host doesn't know is rejected with a clear error.
 - **Iframe sandbox:** `allow-same-origin` is added only for a slot whose manifest sets `allow_same_origin: true`, and the admin sees it as an extra permission at install time.
-- **MCP tool calls** are `POST`ed to the tool's `endpoint` with the arguments as the JSON body, signed like webhooks (`specs/webhooks.md`) with the app's webhook secret. The response body is the tool result.
+- **MCP tool calls** are forwarded to the tool's `endpoint` as described in [MCP tool calls](#mcp-tool-calls).
 - **Declarative UI** trees (`AppUiNode`) are at most 8 levels deep and 200 nodes. A button posts `{ "action": "<id>", "context": { … } }` to the slot's `endpoint`, signed the same way, and gets a new tree back.
 - **Validation:** the manifest is fetched over `https` at install and on every app update, and validated against `AppManifest`. `locales` must include `en`. `custom_fields` of type `enum` need `options`.
+
+## MCP tool calls
+
+When an agent calls an app tool through the core MCP server (`specs/mcp.md`):
+
+1. The server validates the arguments against the tool's `input_schema`. Invalid arguments never reach the app: the tool result has `isError: true` and reason `app_tool.args_invalid`.
+2. The server `POST`s this JSON body to the tool's `endpoint`, signed like a webhook (`specs/webhooks.md`) with the app's webhook secret. `webhook-id` is the `call_id`.
+
+   ```json
+   {
+     "call_id": "0193a5e0-…",
+     "tool": "search_files",
+     "arguments": { "query": "invoice" },
+     "actor_id": "0193a5e0-…",
+     "on_behalf_of_actor_id": "0193a5e0-…"
+   }
+   ```
+
+   `call_id` is a new UUIDv7 for every call. `tool` is the name from the manifest, without the prefix. `actor_id` is the calling agent and `on_behalf_of_actor_id` its principal, so the app can decide what to return for them. The agent's access token is never forwarded.
+3. The app answers `200` with an MCP tool result: `content` (an array of `text` and `resource_link` blocks), optionally `structuredContent` (an object) and `isError`. The server drops other content block types and passes the rest to the agent unchanged, as untrusted content.
+
+The server waits at most 30 seconds and reads at most 1 MiB of the response. A call that times out, can't connect, answers anything but `200`, or answers with an invalid or larger body becomes a tool result with `isError: true` and reason `app_tool.failed`. The server does not retry, because tool calls need not be idempotent. Endpoints are checked against private and loopback addresses exactly like webhook targets.
+
+An error result the server makes itself has one `text` block with an English sentence followed by the `reason_key`, as for mutation tools in `specs/mcp.md`, and no `structuredContent`.
+
+A tool call changes nothing in Meadowboard by itself and records no event. A change the app makes while handling it is the app's own mutation through the public API, made with the app's token and audited with the app as its actor.
