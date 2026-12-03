@@ -1,0 +1,31 @@
+# Meadowboard specs
+
+This directory is the source of truth for every contract between the server and its clients: the web client, the SDKs, the MCP server, agents and apps. A change to an endpoint, event, mutation, manifest field or sync behaviour starts here, and the server implements it in the same pull request (`AGENTS.md`, rule 1).
+
+The specs are released on their own `specs-vX.Y.Z` tags. Other repositories pin a release and generate or validate their code against it.
+
+## Where to find what
+
+| Document | Defines |
+|---|---|
+| [`openapi/v1.yaml`](openapi/v1.yaml) | Every machine-readable schema: the `/v1` operations, mutation args, event payloads, the app manifest and the sync stream messages (see `docs/adr/0002-mutation-args-in-openapi.md`). |
+| [`api-conventions.md`](api-conventions.md) | Rules every operation shares: request bodies, paging, rate limits, caching, cross-origin requests and deprecation. |
+| [`auth.md`](auth.md) | Actors, access tokens, scopes and the OAuth token endpoint. |
+| [`permissions.md`](permissions.md) | Who may see and change what: roles, project visibility, confidential and embargoed items. |
+| [`data-model.md`](data-model.md) | Tables and the rules they follow: statuses, priority, rank, item references. |
+| [`mutations/`](mutations/README.md) | One page per named mutation: args, permissions, validation, effects, concurrency and the optimistic client effect. The README holds the shared rules and the autonomy table. |
+| [`events.md`](events.md) | The event envelope, the event catalogue and retention. |
+| [`mutations-and-sync.md`](mutations-and-sync.md) | What a sync client does: its queue, confirmation, rollback, purges and gaps. |
+| [`sync/stream.md`](sync/stream.md) | The sync WebSocket wire protocol. |
+| [`sync/conformance/`](sync/conformance/README.md) | Test vectors every sync client must pass. |
+| [`webhooks.md`](webhooks.md) | Webhook delivery, signatures and secret rotation, with [`webhooks/test-vectors.json`](webhooks/test-vectors.json) for verifiers. |
+| [`app-manifest.md`](app-manifest.md) | What an app declares: scopes, UI slots, custom fields and MCP tools, and how its tools are called. |
+| [`mcp.md`](mcp.md) | The built-in MCP server: tool names, schemas, results and which tools a caller sees. |
+| [`operations.md`](operations.md) | Running the server: health endpoints, configuration, metrics, logs and client addresses. |
+
+## Conventions
+
+- Most documents start with `Status: draft for maintainer review` until the first stable release.
+- Message keys (`reason_key`, `name_key`) have English text in `locales/en.json`. Clients translate keys themselves; nothing else in an API response is translated.
+- Examples use the project key `MDW` and shortened UUIDv7 ids such as `0193…`.
+- Every change here needs the maintainer's review (`AGENTS.md`, section 8).
