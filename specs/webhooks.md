@@ -19,7 +19,7 @@ Each delivery is one HTTP `POST` carrying exactly one event:
 - **Body:** the event envelope from `specs/events.md`, serialised as UTF-8 JSON. The body of a retry is byte-for-byte identical to the first attempt.
 - **Visibility:** the event is delivered only if the app may see its subject at delivery time (AGENTS.md rule 8). Losing access produces an `access.revoked` event for that app.
 - **Success:** any `2xx` response within 10 seconds. The response body is ignored. Redirects are not followed and count as a failure.
-- **Guarantees:** delivery is at least once and **not ordered**. Receivers deduplicate by `webhook-id` and order by `meadowboard-event-seq`. A receiver that needs every event in order reads the pull feed (`GET /v1/sync/events?after=<seq>`) and treats webhooks as a wake-up signal.
+- **Guarantees:** delivery is at least once and **not ordered**. Receivers deduplicate by `webhook-id`, keeping ids for at least 48 hours since retries reuse the id for about 28 hours (or process idempotently by the `seq` in the verified body), and order by `seq`. A receiver that needs every event in order reads the pull feed (`GET /v1/sync/events?after=<seq>`) and treats webhooks as a wake-up signal.
 
 ### Headers
 
@@ -42,10 +42,11 @@ Header names are case-insensitive. The `meadowboard-*` headers duplicate fields 
 A failed attempt (timeout, connection error, non-`2xx` status) is retried after these delays, each with ±20% random jitter: 5 seconds, 5 minutes, 30 minutes, 2 hours, 5 hours, 10 hours, 10 hours. That is eight attempts over about 28 hours. After the last failure the delivery is dropped; the event stays available in the pull feed.
 
 - `410 Gone` disables the subscription immediately; no further attempts are made.
-- `429 Too Many Requests` and `503 Service Unavailable` with a `Retry-After` header delay the next attempt to at least that time, within the schedule above.
-- If every delivery to a subscription has failed for 5 days, the subscription is disabled.
+- `429 Too Many Requests` and `503 Service Unavailable` with a `Retry-After` header delay the next attempt until at least that time, if it is later than the scheduled delay, by at most 10 hours. The attempt still counts as one of the eight, and the schedule continues from it.
+- A target the server refuses (a private address or a disallowed scheme, see Subscription) and a redirect count as failed attempts.
+- If no attempt to a subscription has succeeded for 5 days since its first failed attempt after the last success, the subscription is disabled. A subscription with nothing to deliver is never disabled for failing.
 
-Disabling a subscription emits `app.webhook_disabled` (reason `gone` or `failing`). A workspace admin or the app re-enables it with `POST /v1/apps/{appId}/webhook/enable`, which emits `app.webhook_enabled`. Events that occurred while it was disabled are not delivered; the app catches up from the pull feed.
+Disabling a subscription emits `app.webhook_disabled` (reason `gone` or `failing`). A workspace admin or the app re-enables it with `POST /v1/apps/{appId}/webhook/enable`, which emits `app.webhook_enabled`. Enabling a subscription that is already enabled does nothing and emits nothing. For an app whose manifest declares no webhook it answers `404` with `app.no_webhook`. Events that occurred while it was disabled are not delivered; the app catches up from the pull feed.
 
 ## Signature
 
@@ -74,7 +75,7 @@ A receiver must:
 3. Reject the request if `webhook-timestamp` is more than **300 seconds** before or after its own clock. This is the replay window.
 4. Compute the expected signature with each secret it currently accepts.
 5. Split `webhook-signature` on spaces. Ignore every entry whose version is not `v1`. Accept the request if any `v1` entry equals an expected signature, comparing in constant time.
-6. Deduplicate by `webhook-id` for at least the replay window, so a captured request replayed within it is processed once.
+6. Deduplicate by `webhook-id`. Keeping ids for the replay window is enough to stop a captured request being replayed; keeping them for 48 hours also drops the retries of a delivery that was processed but not acknowledged in time (test vector "retry of a delivery"). A receiver that cannot keep ids that long handles events idempotently by `seq`.
 
 Otherwise it responds `401` and does nothing. The SDKs (`webhooks` packages) implement exactly these steps and are tested against `specs/webhooks/test-vectors.json`.
 
