@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/meadowboard/server/internal/appmanifest"
+	"github.com/meadowboard/server/internal/apps"
 	"github.com/meadowboard/server/internal/auth"
 	"github.com/meadowboard/server/internal/spec"
 	"github.com/meadowboard/server/internal/store"
@@ -483,4 +484,65 @@ func (a *API) enableWebhook(w http.ResponseWriter, r *http.Request) {
 		a.streams.notify(ws.ID)
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// updateApp is POST /v1/apps/{appId}/update (specs/apps.md, Updating and
+// Changing scopes).
+func (a *API) updateApp(w http.ResponseWriter, r *http.Request) {
+	p, ok := a.requireSessionAdmin(w, r)
+	if !ok {
+		return
+	}
+	var in struct {
+		GrantedScopes []string `json:"granted_scopes"`
+	}
+	if !a.decodeJSONBody(w, r, &in, true) {
+		return
+	}
+	for i, s := range in.GrantedScopes {
+		if !slices.Contains(auth.Scopes, s) || slices.Contains(in.GrantedScopes[:i], s) {
+			writeProblemDetail(w, r, a.opts.Messages, http.StatusBadRequest, "problem.bad_request", "/granted_scopes/"+strconv.Itoa(i))
+			return
+		}
+	}
+	id := r.PathValue("appId")
+	if !isUUID(id) {
+		writeProblem(w, r, a.opts.Messages, http.StatusNotFound, "app.not_found")
+		return
+	}
+	ws, _ := WorkspaceFrom(r.Context())
+	err := a.appUpdater().Update(r.Context(), ws.DB, id, apps.Actor{ID: p.Actor.ID, OnBehalfOfID: p.OnBehalfOfID}, in.GrantedScopes)
+	var problem *apps.Problem
+	switch {
+	case errors.Is(err, store.ErrNotFound):
+		writeProblem(w, r, a.opts.Messages, http.StatusNotFound, "app.not_found")
+		return
+	case errors.Is(err, apps.ErrScopeNotRequested):
+		writeProblem(w, r, a.opts.Messages, http.StatusUnprocessableEntity, "app.scope_not_requested")
+		return
+	case errors.As(err, &problem):
+		a.streams.notify(ws.ID)
+		writeProblemDetail(w, r, a.opts.Messages, http.StatusUnprocessableEntity, problem.ReasonKey, problem.Detail)
+		return
+	case err != nil:
+		if r.Context().Err() == nil {
+			a.internalError(w, r, "update app", err)
+		}
+		return
+	}
+	a.streams.notify(ws.ID)
+	app, err := ws.DB.GetInstalledApp(r.Context(), id)
+	if err != nil {
+		a.internalError(w, r, "get app", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, fromAppRecord(app))
+}
+
+func (a *API) appUpdater() *apps.Updater {
+	fetcher := a.opts.AppManifests
+	if fetcher == nil {
+		fetcher = &appmanifest.Fetcher{}
+	}
+	return &apps.Updater{Fetcher: fetcher, IDs: a.opts.IDs, Now: a.opts.Clock.Now}
 }

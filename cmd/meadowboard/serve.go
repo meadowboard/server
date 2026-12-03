@@ -13,6 +13,8 @@ import (
 
 	server "github.com/meadowboard/server"
 	"github.com/meadowboard/server/internal/api"
+	"github.com/meadowboard/server/internal/appmanifest"
+	"github.com/meadowboard/server/internal/apps"
 	"github.com/meadowboard/server/internal/events"
 	"github.com/meadowboard/server/internal/mail"
 	"github.com/meadowboard/server/internal/mcp"
@@ -42,6 +44,10 @@ const invitationEmailInterval = 10 * time.Second
 // webhookInterval is how often the outbox is checked for webhooks to
 // deliver.
 const webhookInterval = 2 * time.Second
+
+// appRefreshInterval is how often installed apps' manifests are fetched
+// again (specs/apps.md, Updating).
+const appRefreshInterval = 24 * time.Hour
 
 // embedInterval is how often items are checked for embeddings to compute.
 const embedInterval = 30 * time.Second
@@ -153,6 +159,10 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 	webhookDeliverer := &events.WebhookDeliverer{Routes: controlPlane, Pools: pools, Key: cfg.SecretKey, Sender: &webhooks.Sender{},
 		IDs: system.UUIDv7{}, Now: system.Clock{}.Now, Log: log}
 	go webhookDeliverer.Run(sweepCtx, webhookInterval)
+
+	appRefresher := &events.AppRefresher{Routes: controlPlane, Pools: pools, Log: log,
+		Updater: &apps.Updater{Fetcher: &appmanifest.Fetcher{}, IDs: system.UUIDv7{}, Now: system.Clock{}.Now}}
+	go appRefresher.Run(sweepCtx, appRefreshInterval)
 
 	embedder := &events.ItemEmbedder{Routes: controlPlane, Pools: pools, Key: cfg.SecretKey, Embedder: &models.Client{},
 		Now: system.Clock{}.Now, Log: log}
