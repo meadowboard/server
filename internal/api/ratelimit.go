@@ -82,6 +82,7 @@ func (l *limit) prune(now time.Time) {
 
 // rateLimiter holds the request and mutation limits of one API.
 type rateLimiter struct {
+	metrics   *Metrics // counts answered 429s; may be nil
 	clock     domain.Clock
 	requests  *limit
 	mutations *limit
@@ -111,6 +112,7 @@ func (rl *rateLimiter) allow(w http.ResponseWriter, r *http.Request, msgs Messag
 			closest, closestLeft, closestWait = l, 0, wait
 			setRateLimitHeaders(w, closest, closestLeft, closestWait)
 			w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(wait.Seconds()))))
+			rl.metrics.limited(l.name)
 			writeProblem(w, r, msgs, http.StatusTooManyRequests, "problem.rate_limited")
 			return false
 		}

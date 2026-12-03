@@ -22,6 +22,7 @@ type config struct {
 	ReplayDays       int
 	TrustedProxies   []netip.Prefix
 	LogLevel         slog.Level
+	MetricsAddr      string
 }
 
 func loadConfig(getenv func(string) string) (config, error) {
@@ -31,6 +32,7 @@ func loadConfig(getenv func(string) string) (config, error) {
 		MigrateOnStart:   true,
 		BaseDomain:       getenv("MB_BASE_DOMAIN"),
 		DefaultWorkspace: getenv("MB_DEFAULT_WORKSPACE"),
+		MetricsAddr:      getenv("MB_METRICS_ADDR"),
 		RateLimits:       api.RateLimits{Requests: 1200, Mutations: 300},
 		ReplayDays:       30,
 	}

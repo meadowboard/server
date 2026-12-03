@@ -24,8 +24,8 @@ func TestLoadConfig(t *testing.T) {
 		{
 			name: "everything set",
 			env: map[string]string{"MB_CONTROL_PLANE_URL": "postgres://cp", "MB_LISTEN_ADDR": "127.0.0.1:9000", "MB_MIGRATE_ON_START": "false",
-				"MB_RATE_LIMIT_REQUESTS": "600", "MB_RATE_LIMIT_MUTATIONS": "0", "MB_SYNC_REPLAY_DAYS": "7"},
-			want: config{ListenAddr: "127.0.0.1:9000", ControlPlaneURL: "postgres://cp", MigrateOnStart: false, RateLimits: api.RateLimits{Requests: 600}, ReplayDays: 7},
+				"MB_RATE_LIMIT_REQUESTS": "600", "MB_RATE_LIMIT_MUTATIONS": "0", "MB_SYNC_REPLAY_DAYS": "7", "MB_METRICS_ADDR": "127.0.0.1:9090"},
+			want: config{ListenAddr: "127.0.0.1:9000", ControlPlaneURL: "postgres://cp", MigrateOnStart: false, RateLimits: api.RateLimits{Requests: 600}, ReplayDays: 7, MetricsAddr: "127.0.0.1:9090"},
 		},
 		{
 			name: "trusted proxies",

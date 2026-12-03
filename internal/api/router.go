@@ -27,6 +27,8 @@ type Options struct {
 	// ReplayWindow is how far back the sync feed replays events; zero
 	// means the default of 30 days.
 	ReplayWindow time.Duration
+	// Metrics, when set, records mutations and rate limiting.
+	Metrics *Metrics
 }
 
 // API is the public HTTP API: /v1 and the OAuth endpoints under /oauth.
@@ -44,6 +46,7 @@ type API struct {
 // registered with Handle; every one runs inside a resolved workspace.
 func New(opts Options) *API {
 	a := &API{opts: opts, mux: http.NewServeMux(), limits: newRateLimiter(opts.Clock, opts.Limits)}
+	a.limits.metrics = opts.Metrics
 	a.mux.HandleFunc("/v1/", func(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, r, opts.Messages, http.StatusNotFound, "problem.not_found")
 	})
