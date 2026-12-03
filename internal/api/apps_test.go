@@ -86,6 +86,8 @@ func (e *appsEnv) session(t *testing.T, role, method, path, body string) *httpte
 		handler = e.api.rotateWebhookSecret
 	case strings.HasSuffix(path, "/webhook/enable"):
 		handler = e.api.enableWebhook
+	case strings.HasSuffix(path, "/update"):
+		handler = e.api.updateApp
 	default:
 		t.Fatalf("no handler for %s %s", method, path)
 	}
@@ -135,7 +137,7 @@ func (e *appsEnv) post(t *testing.T, token, path, body string) *httptest.Respons
 
 func (e *appsEnv) eventTypes(t *testing.T, subjectID string) []string {
 	t.Helper()
-	events, _, err := e.db.VisibleEventsAfter(t.Context(), store.Viewer{ActorID: testHumanID, PrincipalID: testHumanID, Role: "owner", AllScopes: true, Now: e.clock.Now()}, 0, 1000)
+	events, _, err := e.db.VisibleEventsAfter(t.Context(), ownerViewer(e), 0, 1000)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -146,6 +148,10 @@ func (e *appsEnv) eventTypes(t *testing.T, subjectID string) []string {
 		}
 	}
 	return types
+}
+
+func ownerViewer(e *appsEnv) store.Viewer {
+	return store.Viewer{ActorID: testHumanID, PrincipalID: testHumanID, Role: "owner", AllScopes: true, Now: e.clock.Now()}
 }
 
 var signingSecretPattern = regexp.MustCompile(`^whsec_[A-Za-z0-9+/]{43}=$`)

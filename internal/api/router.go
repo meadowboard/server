@@ -143,6 +143,7 @@ func New(opts Options) *API {
 	a.HandleAuthenticated("POST /v1/apps", http.HandlerFunc(a.installApp))
 	a.HandleAuthenticated("GET /v1/apps/{appId}", http.HandlerFunc(a.getApp))
 	a.HandleAuthenticated("DELETE /v1/apps/{appId}", http.HandlerFunc(a.uninstallApp))
+	a.HandleAuthenticated("POST /v1/apps/{appId}/update", http.HandlerFunc(a.updateApp))
 	a.HandleAuthenticated("POST /v1/apps/{appId}/webhook/secret", http.HandlerFunc(a.rotateWebhookSecret))
 	a.HandleAuthenticated("POST /v1/apps/{appId}/webhook/enable", http.HandlerFunc(a.enableWebhook))
 	a.HandleAuthenticated("GET /v1/model-providers", http.HandlerFunc(a.listModelProviders))

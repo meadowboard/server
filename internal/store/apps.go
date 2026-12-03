@@ -315,3 +315,72 @@ func (db *DB) GetEvent(ctx context.Context, seq int64) (Event, error) {
 	}
 	return e, nil
 }
+
+// SetManifestProblem records the reason_key of the last failed manifest
+// fetch or of a manifest that was not applied, or clears it with nil.
+func (tx *Tx) SetManifestProblem(ctx context.Context, appID string, problem *string, at time.Time) error {
+	if _, err := tx.tx.Exec(ctx, `UPDATE apps SET manifest_problem = $2, updated_at = $3 WHERE actor_id = $1`, appID, problem, at); err != nil {
+		return fmt.Errorf("store: set manifest problem: %w", err)
+	}
+	return nil
+}
+
+// SetAvailableUpdate records a newer manifest version that needs more
+// scopes, or clears it with a nil version.
+func (tx *Tx) SetAvailableUpdate(ctx context.Context, appID string, version *string, addedScopes []string, at time.Time) error {
+	if version == nil {
+		addedScopes = nil
+	} else if addedScopes == nil {
+		addedScopes = []string{}
+	}
+	if _, err := tx.tx.Exec(ctx, `UPDATE apps SET available_version = $2, available_scopes = $3, updated_at = $4 WHERE actor_id = $1`,
+		appID, version, addedScopes, at); err != nil {
+		return fmt.Errorf("store: set available update: %w", err)
+	}
+	return nil
+}
+
+// ApplyManifest replaces an app's manifest and makes its webhook
+// subscription follow it: webhook is nil when the new manifest declares
+// none. An existing subscription keeps its enabled state.
+func (tx *Tx) ApplyManifest(ctx context.Context, appID string, manifest json.RawMessage, webhook *WebhookSubscription, at time.Time) error {
+	var manifestVersion int
+	if err := json.Unmarshal(manifest, &struct {
+		V *int `json:"manifest_version"`
+	}{&manifestVersion}); err != nil || manifestVersion < 1 {
+		return fmt.Errorf("store: apply manifest: manifest_version missing")
+	}
+	if _, err := tx.tx.Exec(ctx, `UPDATE apps SET manifest = $2, manifest_version = $3, updated_at = $4, version = version + 1,
+		available_version = NULL, available_scopes = NULL WHERE actor_id = $1`, appID, []byte(manifest), manifestVersion, at); err != nil {
+		return fmt.Errorf("store: apply manifest: %w", err)
+	}
+	var err error
+	if webhook == nil {
+		_, err = tx.tx.Exec(ctx, `DELETE FROM webhook_subscriptions WHERE app_actor_id = $1`, appID)
+	} else {
+		events := webhook.EventTypes
+		if events == nil {
+			events = []string{}
+		}
+		_, err = tx.tx.Exec(ctx, `INSERT INTO webhook_subscriptions (app_actor_id, url, event_types, enabled, created_at, updated_at)
+			VALUES ($1, $2, $3, true, $4, $4)
+			ON CONFLICT (app_actor_id) DO UPDATE SET url = excluded.url, event_types = excluded.event_types, updated_at = excluded.updated_at`,
+			appID, webhook.URL, events, at)
+	}
+	if err != nil {
+		return fmt.Errorf("store: apply manifest webhook: %w", err)
+	}
+	return nil
+}
+
+// SetGrantedScopes replaces an app's granted scopes.
+func (tx *Tx) SetGrantedScopes(ctx context.Context, appID string, scopes []string, at time.Time) error {
+	if scopes == nil {
+		scopes = []string{}
+	}
+	if _, err := tx.tx.Exec(ctx, `UPDATE apps SET granted_scopes = $2, updated_at = $3, version = version + 1 WHERE actor_id = $1`,
+		appID, scopes, at); err != nil {
+		return fmt.Errorf("store: set granted scopes: %w", err)
+	}
+	return nil
+}

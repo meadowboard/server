@@ -19,7 +19,6 @@ var pendingOperations = []string{
 	"GET /imports/{importId}",           //
 	"POST /exports",                     //
 	"POST /imports",                     //
-	"POST /apps/{appId}/update",         // app updates
 }
 
 // TestAPI_ServesEveryOperation checks that every operation in the OpenAPI
