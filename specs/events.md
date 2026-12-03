@@ -24,7 +24,7 @@ Rules:
 - `seq` is strictly increasing per workspace and is the only cursor. Consumers resume from their last `seq`.
 - `payload.changes` holds field-level before/after values (`{ "from": …, "to": … }`); a set such as `label_ids` records `{ "added": […], "removed": […] }` instead. That serves the audit timeline, three-way merge and client sync.
 - `item.updated`, `item.confidentiality_changed`, `item.link_added` and `item.link_removed` carry `payload.version`, the item's version after the change, so clients can track the version they send as `base.item_version`. `item.created` carries the whole item, which has `version` 1. `item.access_granted` and `item.access_revoked` change who may see the item, not the item, so they leave its version alone and carry none.
-- `mutation` is present when the event came from a named client mutation, so a client can confirm its own optimistic change. `proposal.created` carries the mutation that became the proposal, which does not confirm it (see `specs/mutations-and-sync.md`).
+- `mutation` is present when the event came from a named client mutation, so a client can confirm its own optimistic change. Events about proposals (`proposal.*`) carry it too but never confirm it; the mutation's result does (see `specs/mutations-and-sync.md`, Confirm).
 - Events are immutable. Corrections are new events.
 - Visibility: an event is delivered only to recipients allowed to see its subject *at delivery time*. Losing access produces a `access.revoked` event for that recipient, and its client purges the subject.
 - Additive payload changes don't bump `schema_version`. Breaking changes do, and both versions are served during a deprecation window.
@@ -34,6 +34,15 @@ Rules:
 - Stored events are the audit log and are kept for the life of the workspace. Deleting an item leaves its earlier events in place; `item.deleted` is a tombstone, and the events stay visible to whoever could see the item before (admins and owners through the audit timeline).
 - The sync feed (`GET /v1/sync/events` and the sync stream) replays at most `MB_SYNC_REPLAY_DAYS` (default 30) of events. A cursor whose event is older than that gets `410` on the feed or close code `4000` on the stream, and the client loads a new snapshot. Webhook deliveries are not replayed; apps catch up from the pull feed within the same window.
 - The result of every mutation is kept for 90 days under its `client_mutation_id`, longer than the replay window, so a client that was offline for the whole window and resends its queue after loading a snapshot still gets the original results instead of applying anything twice.
+
+## Pull feed
+
+`GET /v1/sync/events?after=<seq>&limit=<n>` is the HTTP way to read the log, for sync clients without a socket, apps catching up after missed webhooks, and agents.
+
+- It returns the events with `seq` greater than `after` that the caller may receive now, in `seq` order. Events the caller may not see are skipped without a trace.
+- `limit` defaults to 100, and is at least 1 and at most 1000. `after` is a `seq` or `0` for the start of the retained log.
+- `next_after` is the value to pass as `after` next. On a full page (`limit` events) it is the `seq` of the last event returned. Otherwise the caller has caught up, and `next_after` is the head of the log when the request was answered, which can be past the last returned event because of skipped events. A caller that has caught up polls again later with `next_after`.
+- An `after` or `limit` that is not a valid number, or out of range, gets `400` with `problem.bad_request`. An `after` older than the replay window (see Retention) gets `410` with `problem.cursor_too_old`; the caller loads a new snapshot, or an app or agent starts again from the snapshot's `seq`.
 
 ## Catalogue
 

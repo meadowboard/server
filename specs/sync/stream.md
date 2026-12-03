@@ -35,7 +35,7 @@ Every message is one JSON text frame with a `type`. Unknown message types are ig
 Ordering guarantees:
 
 - Events are delivered in `seq` order, without gaps in what the caller may see.
-- A `result` is sent only after every event the mutation produced has been sent on this connection. A client that applies messages in order therefore confirms a mutation by its event or, for a no-op, by its result without waiting.
+- A `result` is sent only after every event the mutation produced has been sent on this connection. A client that applies messages in order therefore confirms a mutation by its event or, for a no-op or a mutation whose only events are about proposals, by its result without waiting.
 - Results arrive in the order the mutations were received.
 
 ### Client to server
@@ -73,6 +73,6 @@ Presence shows who is looking at or editing an item. It is ephemeral: never stor
 
 ## Limits
 
-- A message is at most 1 MiB. Larger mutations are rejected with `mutation.args_invalid` in a `result`; a larger frame closes the connection with `4009`.
+- A message is at most 1 MiB, the same limit as an HTTP request body. Clients check the size of a mutation before queueing it and refuse a larger one locally with `problem.too_large` (`specs/mutations/README.md`, Size). A larger frame closes the connection with `4009`, since a conforming client never sends one.
 - A connection may have at most 100 mutations without a result. Further mutations wait until results arrive (the client holds them in its queue).
 - The HTTP fallback is `GET /v1/sync/events?after=<seq>&limit=` for events and `POST /v1/mutations` for mutations, with the same semantics.
