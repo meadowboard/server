@@ -67,6 +67,10 @@ With `MB_MIGRATE_ON_START` set, the server migrates the control-plane database a
 
 A workspace is served only when its database has exactly the migrations of the running release. Otherwise, for example after a failed migration or with `MB_MIGRATE_ON_START=false` and a schema that is behind, requests to it get `503` with `problem.workspace_unavailable`. The check runs again on the next request, so a workspace becomes available as soon as its database is migrated, without a restart. `/readyz` reports only the control plane and stays `200`.
 
+## Retention
+
+Once an hour, and when it starts, the server deletes from every workspace database that is not being deleted the data that is kept only for a limited time: mutation results older than 90 days (`specs/events.md`, Retention) and notifications older than 90 days (`specs/notifications.md`). It deletes in small batches, so it never holds long locks. A workspace that fails is logged with its slug and the others are still swept. Events are never deleted.
+
 ## Workspace routing
 
 Every `/v1` request is addressed to one workspace, chosen from the request's host as described above. An unknown workspace gets `404` with `reason_key` `problem.workspace_unknown`. A suspended or deleting workspace, or one whose database can't be reached, gets `503` with `problem.workspace_unavailable`. Errors are RFC 9457 problem documents (`application/problem+json`) whose `title` is localised from the request's `Accept-Language`.
