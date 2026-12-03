@@ -1,0 +1,37 @@
+# Workspace members and invitations (draft)
+
+Status: draft for maintainer review. A person joins a workspace by accepting an invitation, and owners and admins manage everyone's role. Roles are defined in `specs/permissions.md`.
+
+## Invitations
+
+- Owners and admins invite people with `inviteMember`, by email address and role. Only owners may invite someone as `owner`.
+- An invitation is stored in the workspace database, so the email address never leaves the workspace's own data. Its events are visible to owners and admins only.
+- The server emails the person a link to the workspace's sign-in page, with the address filled in. The email is localised from the inviter's locale (`email.invitation.*` in `locales/`). An invitation is valid for 14 days. At most one invitation per email address is pending at a time.
+- The person accepts by signing in on the workspace with that address, by email code or by an OIDC provider that reports it as verified (`specs/auth.md`). Accepting:
+  1. creates the account if the address has none,
+  2. creates the person's human actor in the workspace (`actor.created`), or enables it again if they were a member before (`actor.enabled`),
+  3. adds the membership with the invited role (`member.added`) and marks the invitation accepted (`invitation.accepted`).
+  These events have the new member as their actor and the inviter as `on_behalf_of`.
+- `revokeInvitation` withdraws a pending invitation. Expired invitations simply stop working and need no event.
+
+## Roles and removal
+
+- `changeMemberRole` changes a member's role. `removeMember` removes a member. Owners and admins may use both, but only owners may give, change or take away the `owner` role. A workspace always keeps at least one owner (`member.last_owner`).
+- Any member may remove themselves, unless they are the last owner.
+- A removed person's human actor stays, so the history keeps its author, but it is disabled. Their sessions on the workspace end, and tokens acting on their behalf stop working, so their agents stop until an admin gives each one a new owner.
+- A role change applies to the next request, also for agents and apps acting on the member's behalf. Whoever loses access to something gets `access.revoked` for it.
+
+## Reading members
+
+- `GET /v1/members` lists the workspace's human members with their actor, role and the time they joined. It needs `members:read` and is not available to guests. Email addresses are included only for owners and admins.
+- `GET /v1/invitations` lists pending invitations, for owners and admins only.
+
+## Where the data lives
+
+The role lives in the control plane's `workspace_members` row, because a person signs in before any workspace database is chosen. The invitation and every event live in the workspace database. Since one transaction can't span both databases, a membership change runs in this order:
+
+1. The workspace transaction stores the invitation or event, together with an outbox row targeting the control plane (`target = control_plane`).
+2. In the same request, after that transaction commits, the server applies the outbox row to `workspace_members`. It is idempotent, keyed by the event id.
+3. If the server stops between the two, the outbox delivers the change on its next run, before the server serves requests for that workspace again.
+
+So a change is never applied without its event. A removal or downgrade is written to the control plane before the mutation's result is returned, so it takes effect for the next request.

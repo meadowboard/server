@@ -52,6 +52,9 @@ Each mutation also has a page here (`<name>.md`) with its permissions, validatio
 | [`disableAgent`](disableAgent.md) / [`enableAgent`](enableAgent.md) | humans only | `actor.disabled`, `token.revoked`, `proposal.superseded` / `actor.enabled` | yes |
 | [`createProposal`](createProposal.md) | `items:propose` | `proposal.created`, `proposal.superseded` | (creates) |
 | [`approveProposal`](approveProposal.md) / [`rejectProposal`](rejectProposal.md) | `items:write`, humans only | `proposal.approved` / `proposal.rejected` | no |
+| [`inviteMember`](inviteMember.md) / [`revokeInvitation`](revokeInvitation.md) | owners and admins | `invitation.created` / `invitation.revoked` | (creates) / yes |
+| [`changeMemberRole`](changeMemberRole.md) | owners and admins | `member.role_changed` | last writer wins |
+| [`removeMember`](removeMember.md) | owners and admins, or the member | `member.removed`, `actor.disabled` | yes |
 
 ## Shared rules
 
