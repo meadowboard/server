@@ -12,32 +12,29 @@ import (
 // server doesn't serve yet. Remove an entry in the change that implements
 // it; the test fails while a served operation is still listed here.
 var pendingOperations = []string{
-	"POST /search/similar",                     // needs an embedding provider
-	"GET /apps",                                // app installation
-	"POST /apps",                               //
-	"DELETE /apps/{appId}",                     //
-	"POST /apps/{appId}/webhook/secret",        //
-	"POST /apps/{appId}/webhook/enable",        //
-	"DELETE /me/passkeys/{passkeyId}",          // human sign-in
-	"GET /auth/oidc/callback",                  //
-	"GET /auth/oidc/providers",                 //
-	"GET /auth/oidc/{providerId}/start",        //
-	"GET /me/passkeys",                         //
-	"POST /auth/passkey/options",               //
-	"POST /auth/passkey/verify",                //
-	"POST /me/passkeys",                        //
-	"POST /me/passkeys/options",                //
-	"GET /exports/{exportId}",                  // export and import
-	"GET /imports/{importId}",                  //
-	"POST /exports",                            //
-	"POST /imports",                            //
-	"DELETE /me/connections/{grantId}",         // OAuth authorization code flow
-	"GET /me/connections",                      //
-	"GET /oauth/requests/{requestId}",          //
-	"POST /oauth/requests/{requestId}/approve", //
-	"POST /oauth/requests/{requestId}/deny",    //
-	"GET /apps/{appId}",                        // app installation
-	"POST /apps/{appId}/update",                //
+	"POST /search/similar",              // needs an embedding provider
+	"GET /apps",                         // app installation
+	"POST /apps",                        //
+	"DELETE /apps/{appId}",              //
+	"POST /apps/{appId}/webhook/secret", //
+	"POST /apps/{appId}/webhook/enable", //
+	"DELETE /me/passkeys/{passkeyId}",   // human sign-in
+	"GET /auth/oidc/callback",           //
+	"GET /auth/oidc/providers",          //
+	"GET /auth/oidc/{providerId}/start", //
+	"GET /me/passkeys",                  //
+	"POST /auth/passkey/options",        //
+	"POST /auth/passkey/verify",         //
+	"POST /me/passkeys",                 //
+	"POST /me/passkeys/options",         //
+	"GET /exports/{exportId}",           // export and import
+	"GET /imports/{importId}",           //
+	"POST /exports",                     //
+	"POST /imports",                     //
+	"DELETE /me/connections/{grantId}",  // OAuth authorization code flow
+	"GET /me/connections",               //
+	"GET /apps/{appId}",                 // app installation
+	"POST /apps/{appId}/update",         //
 }
 
 // TestAPI_ServesEveryOperation checks that every operation in the OpenAPI

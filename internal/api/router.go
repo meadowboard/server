@@ -82,6 +82,11 @@ func New(opts Options) *API {
 			a.postToken(w, r)
 		}
 	}))
+	a.Handle("POST /oauth/register", http.HandlerFunc(a.registerClient))
+	a.Handle("GET /oauth/authorize", http.HandlerFunc(a.authorize))
+	a.HandleAuthenticated("GET /v1/oauth/requests/{requestId}", http.HandlerFunc(a.getOAuthRequest))
+	a.HandleAuthenticated("POST /v1/oauth/requests/{requestId}/approve", http.HandlerFunc(a.approveOAuthRequest))
+	a.HandleAuthenticated("POST /v1/oauth/requests/{requestId}/deny", http.HandlerFunc(a.denyOAuthRequest))
 	a.HandleAuthenticated("GET /v1/projects", http.HandlerFunc(a.listProjects))
 	a.HandleAuthenticated("GET /v1/projects/{projectId}", http.HandlerFunc(a.getProject))
 	a.HandleAuthenticated("GET /v1/projects/{projectId}/items", http.HandlerFunc(a.listItems))
