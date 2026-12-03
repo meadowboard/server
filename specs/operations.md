@@ -11,6 +11,27 @@ Status: draft for maintainer review. Endpoints and settings for running the serv
 
 Neither endpoint needs authentication, and neither reveals versions, hostnames or error details.
 
+## Metrics
+
+When `MB_METRICS_ADDR` is set, the server serves `GET /metrics` on that address only, never on the public listener, in the Prometheus text exposition format (version 0.0.4). It needs no authentication, so bind it to a private interface. Metrics never carry workspace slugs or ids, actor ids, item ids or anything else from a workspace as label values, so one deployment's metrics reveal nothing about its tenants and label cardinality stays bounded.
+
+| Metric | Type | Labels | Meaning |
+|---|---|---|---|
+| `meadowboard_build_info` | gauge (always 1) | `version`, `go_version` | The running build. |
+| `meadowboard_http_requests_total` | counter | `method`, `route`, `code` | Finished HTTP requests. `route` is the matched route pattern, such as `/v1/items/{itemId}`, or `other` when no route matched. `code` is the status code. |
+| `meadowboard_http_request_duration_seconds` | histogram | `method`, `route` | Time from reading the request to writing the last byte. Buckets: 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10. Sync stream connections are not counted here. |
+| `meadowboard_mutations_total` | counter | `name`, `status` | Mutations by name and result status (`applied`, `proposed`, `conflict`, `rejected`), from the API and the sync socket. |
+| `meadowboard_sync_connections` | gauge | | Open sync stream connections. |
+| `meadowboard_outbox_pending` | gauge | `target_kind` (`webhook`) | Outbox rows not delivered yet, across all workspaces. |
+| `meadowboard_webhook_deliveries_total` | counter | `result` (`delivered`, `failed`, `dropped`) | Webhook delivery attempts. `dropped` is a delivery given up after its last retry. |
+| `meadowboard_rate_limited_total` | counter | `limit` (`requests`, `mutations`) | Requests answered with `429`. |
+
+Go runtime and process metrics (`go_*`, `process_*`) are served as well. New metrics may be added; a metric is renamed or removed only with the rules for breaking changes in `specs/api-conventions.md`.
+
+## Logs
+
+The server writes one JSON object per line to standard error, with at least `time` (RFC 3339), `level` and `msg`. Requests are logged at `info` with `method`, `route`, `status`, `duration_ms` and `request_id`; `request_id` is a UUIDv7 the server assigns to each request. It is returned in the `Meadowboard-Request-Id` header of every response and as `instance` (`urn:uuid:<request_id>`) in problem documents, so a user's error report can be matched to the log line. The server ignores a request id sent by the client. Logs never contain access tokens, client or webhook secrets, cookies, request or response bodies, or email addresses. They may contain actor ids and workspace slugs, because operators need them to investigate.
+
 ## Configuration
 
 The server reads its settings from environment variables.
@@ -25,6 +46,8 @@ The server reads its settings from environment variables.
 | `MB_RATE_LIMIT_MUTATIONS` | `300` | Mutations per minute per actor. `0` disables the limit. |
 | `MB_SYNC_REPLAY_DAYS` | `30` | How many days of events the sync feed replays before a client must load a new snapshot (`specs/events.md`). At least 1. |
 | `MB_TRUSTED_PROXIES` | (none) | Comma-separated IP addresses and CIDR ranges of reverse proxies in front of the server, for example `10.0.0.0/8,fd00::/8`. See [Client addresses](#client-addresses). |
+| `MB_METRICS_ADDR` | (none) | Address of a separate listener that serves `GET /metrics`, for example `127.0.0.1:9090`. Unset means no metrics listener. See [Metrics](#metrics). |
+| `MB_LOG_LEVEL` | `info` | `debug`, `info`, `warn` or `error`. See [Logs](#logs). |
 | `MB_DEFAULT_WORKSPACE` | (none) | Slug of the workspace for requests whose host is not under `MB_BASE_DOMAIN`, for example a self-hosted install with one workspace. |
 
 A workspace's `db_dsn_ref` names where its connection string comes from. The only form so far is `env:<VARIABLE>`, which reads the connection string from that environment variable.

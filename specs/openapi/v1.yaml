@@ -4870,6 +4870,7 @@ components:
         title: { type: string }
         status: { type: integer }
         detail: { type: string }
+        instance: { type: string, format: uri, description: 'urn:uuid:<request id>, the same id as the Meadowboard-Request-Id response header (specs/operations.md)' }
         reason_key: { type: string }
   responses:
     Problem: { description: Error, content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
