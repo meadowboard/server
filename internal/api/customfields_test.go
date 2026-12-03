@@ -81,6 +81,7 @@ func TestSetCustomFieldValue_SetsChangesAndClears(t *testing.T) {
 	if r := decodeResult(t, env.send(t, "setCustomFieldValue", setField("tier", "gold"), 3)); r.Status != "applied" {
 		t.Fatalf("other field = %+v", r)
 	}
+	decodeResult(t, env.sendAs(t, env.colleague(t), "setCustomFieldValue", setField("size", 2048)))
 	if r := decodeResult(t, env.send(t, "setCustomFieldValue", setField("size", 7), 2)); r.Status != "conflict" {
 		t.Fatalf("same field = %+v", r)
 	}

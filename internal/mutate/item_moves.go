@@ -208,7 +208,13 @@ func deleteItem(ctx context.Context, m *Mutation) error {
 		return err
 	}
 	if base := m.Request.Base; base != nil && base.ItemVersion != nil && *base.ItemVersion < it.Version {
-		return &Conflict{Current: map[string]any{"version": it.Version}}
+		changed, err := m.Tx.ItemChangedSince(ctx, it.ID, *base.ItemVersion, author(m))
+		if err != nil {
+			return err
+		}
+		if changed {
+			return &Conflict{Current: map[string]any{"version": it.Version}}
+		}
 	}
 	if err := detachChildren(ctx, m, it); err != nil {
 		return err

@@ -101,11 +101,12 @@ func TestUpdateItemFields_Rejections(t *testing.T) {
 
 func TestUpdateItemFields_ConflictsPerField(t *testing.T) {
 	env := newItemsEnv(t)
+	grace := env.colleague(t)
 	decodeResult(t, env.send(t, "createItem", map[string]any{"item_id": item1, "project_id": newProject, "title": "One"}))
-	decodeResult(t, env.send(t, "updateItemFields", map[string]any{"item_id": item1, "fields": map[string]any{"title": "Two"}}))
+	decodeResult(t, env.sendAs(t, grace, "updateItemFields", map[string]any{"item_id": item1, "fields": map[string]any{"title": "Two"}}))
 
 	// Another field, based on version 1: no conflict.
-	if res := decodeResult(t, env.send(t, "updateItemFields", map[string]any{"item_id": item1, "fields": map[string]any{"priority": 3}}, 1)); res.Status != "applied" {
+	if res := decodeResult(t, env.sendAs(t, grace, "updateItemFields", map[string]any{"item_id": item1, "fields": map[string]any{"priority": 3}}, 1)); res.Status != "applied" {
 		t.Fatalf("result = %+v", res)
 	}
 	// The title, based on version 1: conflict with the current title.
@@ -162,4 +163,30 @@ func TestLabels_AddAndRemove(t *testing.T) {
 	assertProblem(t, env.send(t, "addLabel", map[string]any{"item_id": item1, "label_id": labelOther}), 422, "label.not_in_project")
 	assertProblem(t, env.send(t, "removeLabel", map[string]any{"item_id": item1, "label_id": labelOther}), 422, "label.not_in_project")
 	assertProblem(t, env.send(t, "addLabel", map[string]any{"item_id": item1, "label_id": "0193a5e0-0000-7000-8000-00000000f3ff"}), 404, "label.not_found")
+}
+
+// A client's queued mutations all carry the version it last saw, so its own
+// earlier changes must not count as conflicts.
+func TestOwnChangesDoNotConflict(t *testing.T) {
+	env := newItemsEnv(t)
+	decodeResult(t, env.send(t, "createItem", map[string]any{"item_id": item1, "project_id": newProject, "title": "One"}))
+
+	steps := []struct {
+		name string
+		args map[string]any
+	}{
+		{"setStatus", map[string]any{"item_id": item1, "status_id": env.statuses["todo"]}},
+		{"setStatus", map[string]any{"item_id": item1, "status_id": env.statuses["done"]}},
+		{"updateItemFields", map[string]any{"item_id": item1, "fields": map[string]any{"title": "Two"}}},
+		{"updateItemFields", map[string]any{"item_id": item1, "fields": map[string]any{"title": "Three"}}},
+		{"deleteItem", map[string]any{"item_id": item1}},
+	}
+	for _, s := range steps {
+		if res := decodeResult(t, env.send(t, s.name, s.args, 1)); res.Status != "applied" {
+			t.Fatalf("%s %v based on version 1 = %+v, want applied", s.name, s.args, res)
+		}
+	}
+	if ev := env.lastEvent(t, "item.deleted"); ev.Subject.ID != item1 {
+		t.Fatalf("item.deleted = %+v", ev)
+	}
 }

@@ -54,7 +54,7 @@ func setCustomFieldValue(ctx context.Context, m *Mutation) error {
 		current = v
 	}
 	if base := m.Request.Base; base != nil && base.ItemVersion != nil && *base.ItemVersion < it.Version {
-		changed, err := m.Tx.CustomFieldChangedSince(ctx, it.ID, *base.ItemVersion, a.App, a.Key)
+		changed, err := m.Tx.CustomFieldChangedSince(ctx, it.ID, *base.ItemVersion, a.App, a.Key, author(m))
 		if err != nil {
 			return err
 		}

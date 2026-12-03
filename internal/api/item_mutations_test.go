@@ -153,7 +153,8 @@ func TestSetStatus_AppliesNoOpsAndConflicts(t *testing.T) {
 	env := newItemsEnv(t)
 	decodeResult(t, env.send(t, "createItem", map[string]any{"item_id": item1, "project_id": newProject, "title": "x"}))
 
-	res := decodeResult(t, env.send(t, "setStatus", map[string]any{"item_id": item1, "status_id": env.statuses["todo"]}, 1))
+	grace := env.colleague(t)
+	res := decodeResult(t, env.sendAs(t, grace, "setStatus", map[string]any{"item_id": item1, "status_id": env.statuses["todo"]}, 1))
 	ev := env.lastEvent(t, "item.updated")
 	if res.Status != "applied" || ev.Seq != res.Seq || env.item(t, item1).Item.Version != 2 {
 		t.Fatalf("result %+v, event %+v", res, ev)
@@ -162,7 +163,8 @@ func TestSetStatus_AppliesNoOpsAndConflicts(t *testing.T) {
 	if again := decodeResult(t, env.send(t, "setStatus", map[string]any{"item_id": item1, "status_id": env.statuses["todo"]})); again.Seq != res.Seq {
 		t.Fatalf("no-op seq = %d, want %d", again.Seq, res.Seq)
 	}
-	// A client that last saw version 1 conflicts on the status...
+	// A client that last saw version 1 conflicts on the status someone
+	// else changed...
 	conflict := decodeResult(t, env.send(t, "setStatus", map[string]any{"item_id": item1, "status_id": env.statuses["done"]}, 1))
 	var current map[string]any
 	_ = json.Unmarshal(conflict.Current, &current)
@@ -249,4 +251,29 @@ func TestItemMutations_GuestsCanOnlyComment(t *testing.T) {
 	env.token = writer
 	// A project the guest can't see is still not found.
 	assertProblem(t, env.send(t, "createItem", map[string]any{"item_id": item2, "project_id": newProject, "title": "y"}), 404, "project.not_found")
+}
+
+// colleague adds a second workspace member and returns a token for them,
+// for tests that need a change made by someone else.
+func (e *itemsEnv) colleague(t *testing.T) string {
+	t.Helper()
+	ctx := context.Background()
+	if err := e.db.InTx(ctx, func(tx *store.Tx) error {
+		return tx.InsertActor(ctx, store.Actor{ID: reviewerID, Kind: "human", AccountID: reviewerAccount, DisplayName: "Grace", Status: "active"}, e.clock.Now())
+	}); err != nil {
+		t.Fatal(err)
+	}
+	e.api.opts.Directory.(fakeDirectory)["role:"+reviewerAccount] = store.WorkspaceBySlug{Status: "member"}
+	return e.issue(t, reviewerID, "", "items:read", "items:write")
+}
+
+// sendAs is send with another actor's token.
+func (e *itemsEnv) sendAs(t *testing.T, token, name string, args map[string]any, base ...int64) *httptest.ResponseRecorder {
+	t.Helper()
+	e.n++
+	body := map[string]any{"client_mutation_id": mutationID(e.n), "name": name, "version": 1, "args": args}
+	if len(base) == 1 {
+		body["base"] = map[string]any{"item_version": base[0]}
+	}
+	return e.mutate(t, token, body)
 }
