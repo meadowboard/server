@@ -13,6 +13,9 @@ import (
 type Pools struct {
 	ResolveDSN func(ctx context.Context, ref string) (string, error)
 	Open       func(ctx context.Context, dsn string) (*store.DB, error)
+	// Check, when set, runs on a newly opened pool. A pool that fails it
+	// is closed and not kept, so the next request checks again.
+	Check func(ctx context.Context, db *store.DB) error
 
 	mu    sync.Mutex
 	pools map[string]*store.DB
@@ -36,6 +39,12 @@ func (p *Pools) Get(ctx context.Context, workspaceID, dsnRef string) (*store.DB,
 	db, err := open(ctx, dsn)
 	if err != nil {
 		return nil, fmt.Errorf("tenancy: open workspace %s: %w", workspaceID, err)
+	}
+	if p.Check != nil {
+		if err := p.Check(ctx, db); err != nil {
+			db.Close()
+			return nil, fmt.Errorf("tenancy: workspace %s: %w", workspaceID, err)
+		}
 	}
 	if p.pools == nil {
 		p.pools = map[string]*store.DB{}
