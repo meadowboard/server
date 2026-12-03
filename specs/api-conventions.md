@@ -18,6 +18,35 @@ Status: draft for maintainer review. Rules that apply to every operation in `spe
 - A cursor stays valid for at least 24 hours. An unknown, malformed or expired cursor, or one used with different filters, gets `400` with `problem.cursor_invalid`.
 - The event feed (`GET /v1/sync/events`) pages by `seq` instead, with its own limits, as described in `specs/events.md` (Pull feed).
 
+## Errors
+
+Every error is an RFC 9457 problem document (`application/problem+json`, the `Problem` schema) with these fields:
+
+- `type`: `https://meadowboard.com/problems/<reason_key>`. It identifies the problem; it is not guaranteed to resolve.
+- `title`: the reason's message in the language `Accept-Language` chose, for showing to a person. `Content-Language` names that language.
+- `status`: the HTTP status.
+- `reason_key`: the stable key clients branch on and translate. Every key is in `locales/en.json`.
+- `detail` (optional): a JSON pointer to the offending field, or another short machine-readable hint the operation documents.
+- `instance`: `urn:uuid:<request id>`, the same id as the `Meadowboard-Request-Id` header.
+
+Besides what an operation declares, any operation may answer with these:
+
+| Status | `reason_key` | When |
+|---|---|---|
+| 400 | `problem.bad_request` | Malformed request (see Requests) |
+| 400 | `problem.cursor_invalid` | Bad cursor (see Lists and pagination) |
+| 401 | `problem.unauthorized` | Missing or invalid credentials (`specs/auth.md`) |
+| 403 | `permission.scope_missing` | The token lacks the operation's scope (`specs/permissions.md`) |
+| 404 | `problem.not_found` | No such endpoint under `/v1` |
+| 404 | `problem.workspace_unknown` | No workspace at this host |
+| 413 | `problem.too_large` | Body over 1 MiB |
+| 415 | `problem.unsupported_media_type` | Body is not JSON |
+| 429 | `problem.rate_limited` | See Rate limits |
+| 500 | `problem.internal` | A server error; the log line has the request id |
+| 503 | `problem.workspace_unavailable` | The workspace is suspended or its database is unreachable |
+
+Clients treat an unknown `reason_key` by its status.
+
 ## Rate limits
 
 Every caller is limited per actor, across all its tokens and sessions on a workspace. Requests without credentials are limited per client IP address.
@@ -28,7 +57,7 @@ Every caller is limited per actor, across all its tokens and sessions on a works
 | Mutations (`POST /v1/mutations` and mutations on the sync socket) | 300 per minute | `MB_RATE_LIMIT_MUTATIONS` |
 
 - The limits are token buckets that refill evenly over the minute, so short bursts are fine.
-- Every response carries the `RateLimit-Policy` and `RateLimit` headers (IETF `draft-ietf-httpapi-ratelimit-headers`) for the limit closest to running out.
+- Every response to a counted request carries the `RateLimit-Policy` and `RateLimit` headers for the limit closest to running out, in the structured-field form of `draft-ietf-httpapi-ratelimit-headers` (revision 08 onwards): `RateLimit-Policy: "requests";q=1200;w=60` and `RateLimit: "requests";r=1187;t=1`. The policy name is `requests` or `mutations`, `q` is the limit per window `w` in seconds, `r` is the requests left, and `t` is the seconds until one more request is allowed (`0` while any are left), not the end of a window. A request that is not counted carries no such headers: one answered before the caller is known, such as an unknown workspace, and every request when a limit is set to `0` (disabled).
 - A request over a limit gets `429` with `problem.rate_limited` and a `Retry-After` header in seconds, and changes nothing. On the sync socket a mutation over the limit gets a `result` with status `rejected`, the same `reason_key` and `retry_after_seconds`, and the client retries it later with the same `client_mutation_id`. Neither is stored as the mutation's result (`specs/mutations/README.md`, Transient answers).
 - Agents are expected to back off: the SDKs and the MCP server retry after `Retry-After`.
 
