@@ -6,14 +6,19 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/cookiejar"
+	"net/netip"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/moby/moby/api/types/container"
+	mobynetwork "github.com/moby/moby/api/types/network"
 	"github.com/testcontainers/testcontainers-go"
 	"github.com/testcontainers/testcontainers-go/network"
 	"github.com/testcontainers/testcontainers-go/wait"
@@ -92,7 +97,17 @@ func startAuthentik(t *testing.T, image string) string {
 		NetworkAliases: map[string][]string{nw.Name: {"postgresql"}},
 		WaitingFor:     wait.ForLog("database system is ready to accept connections").WithOccurrence(2).WithStartupTimeout(time.Minute),
 	})
+	// Authentik needs to know its own URL, so the server gets a host port
+	// picked before it starts.
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	port := strconv.Itoa(l.Addr().(*net.TCPAddr).Port)
+	_ = l.Close()
+	base := "http://127.0.0.1:" + port
 	env := map[string]string{
+		"AUTHENTIK_WEB__BASE_URL":    base,
 		"AUTHENTIK_POSTGRESQL__HOST": "postgresql", "AUTHENTIK_POSTGRESQL__USER": "authentik", "AUTHENTIK_POSTGRESQL__PASSWORD": "authentik",
 		"AUTHENTIK_POSTGRESQL__NAME": "authentik", "AUTHENTIK_SECRET_KEY": "meadowboard-test-secret-key-0123456789abcdef",
 		"AUTHENTIK_BOOTSTRAP_PASSWORD": "meadowboard-admin", "AUTHENTIK_BOOTSTRAP_TOKEN": authentikToken, "AUTHENTIK_BOOTSTRAP_EMAIL": "admin@example.org",
@@ -100,13 +115,12 @@ func startAuthentik(t *testing.T, image string) string {
 	}
 	server := start(testcontainers.ContainerRequest{
 		Image: image, Cmd: []string{"server"}, Env: env, ExposedPorts: []string{"9000/tcp"},
+		HostConfigModifier: func(hc *container.HostConfig) {
+			hc.PortBindings = mobynetwork.PortMap{mobynetwork.MustParsePort("9000/tcp"): {{HostIP: netip.MustParseAddr("127.0.0.1"), HostPort: port}}}
+		},
 		WaitingFor: wait.ForHTTP("/-/health/ready/").WithPort("9000/tcp").WithStartupTimeout(5 * time.Minute),
 	})
 	worker := start(testcontainers.ContainerRequest{Image: image, Cmd: []string{"worker"}, Env: env})
-	base, err := server.PortEndpoint(ctx, "9000/tcp", "http")
-	if err != nil {
-		t.Fatal(err)
-	}
 
 	// The worker applies the default blueprints: flows, scope mappings,
 	// the signing certificate and the bootstrap token.
@@ -307,7 +321,7 @@ func runAuthentikFlow(t *testing.T, browser *http.Client, base, slug, query stri
 			raw, _ := json.Marshal(in)
 			body = bytes.NewReader(raw)
 		}
-		req, err := http.NewRequestWithContext(t.Context(), method, endpoint, body) //nolint:gosec // the test's own container
+		req, err := http.NewRequestWithContext(t.Context(), method, endpoint, body)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -318,7 +332,7 @@ func runAuthentikFlow(t *testing.T, browser *http.Client, base, slug, query stri
 				req.Header.Set("X-authentik-CSRF", c.Value)
 			}
 		}
-		res, err := browser.Do(req) //nolint:gosec // the test's own container
+		res, err := browser.Do(req)
 		if err != nil {
 			t.Fatal(err)
 		}
