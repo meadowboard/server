@@ -20,22 +20,26 @@ const (
 	FormatVersion = 1
 )
 
-type source struct {
+// Source names where a document came from.
+type Source struct {
 	WorkspaceID   string `json:"workspace_id"`
 	ServerVersion string `json:"server_version,omitempty"`
 }
 
-type projectMember struct {
+// ProjectMember is a project membership in a document.
+type ProjectMember struct {
 	ProjectID string `json:"project_id"`
 	ActorID   string `json:"actor_id"`
 }
 
-type itemAccess struct {
+// ItemAccess is an explicit grant of access to an item in a document.
+type ItemAccess struct {
 	ItemID  string `json:"item_id"`
 	ActorID string `json:"actor_id"`
 }
 
-type actor struct {
+// Actor is an actor a document refers to.
+type Actor struct {
 	ID          string `json:"id"`
 	Kind        string `json:"kind"`
 	DisplayName string `json:"display_name"`
@@ -48,7 +52,7 @@ type Document struct {
 	FormatVersion  int               `json:"format_version"`
 	ExportedAt     time.Time         `json:"exported_at"`
 	Seq            int64             `json:"seq"`
-	Source         source            `json:"source"`
+	Source         Source            `json:"source"`
 	Projects       []wire.Project    `json:"projects"`
 	Statuses       []wire.Status     `json:"statuses"`
 	Labels         []wire.Label      `json:"labels"`
@@ -59,10 +63,10 @@ type Document struct {
 	ItemLinks      []wire.ItemLink   `json:"item_links"`
 	Comments       []wire.Comment    `json:"comments"`
 	Attachments    []wire.Attachment `json:"attachments"`
-	ProjectMembers []projectMember   `json:"project_members"`
-	ItemAccess     []itemAccess      `json:"item_access"`
+	ProjectMembers []ProjectMember   `json:"project_members"`
+	ItemAccess     []ItemAccess      `json:"item_access"`
 	Proposals      []wire.Proposal   `json:"proposals"`
-	Actors         []actor           `json:"actors"`
+	Actors         []Actor           `json:"actors"`
 	Events         *[]wire.Event     `json:"events,omitempty"`
 }
 
@@ -79,7 +83,7 @@ func mapSorted[T, U any](in []T, f func(T) U, key func(U) string) []U {
 // id (links by their ends and kind, memberships and grants by their ids).
 func New(workspaceID, serverVersion string, d store.ExportData, includeEvents bool, at time.Time) Document {
 	doc := Document{Format: Format, FormatVersion: FormatVersion, ExportedAt: at.UTC(), Seq: d.Seq,
-		Source:      source{WorkspaceID: workspaceID, ServerVersion: serverVersion},
+		Source:      Source{WorkspaceID: workspaceID, ServerVersion: serverVersion},
 		Projects:    mapSorted(d.Projects, wire.FromProject, func(p wire.Project) string { return p.ID }),
 		Statuses:    mapSorted(d.Statuses, wire.FromStatus, func(s wire.Status) string { return s.ID }),
 		Labels:      mapSorted(d.Labels, wire.FromLabel, func(l wire.Label) string { return l.ID }),
@@ -92,14 +96,14 @@ func New(workspaceID, serverVersion string, d store.ExportData, includeEvents bo
 		Proposals:   mapSorted(d.Proposals, wire.FromProposal, func(p wire.Proposal) string { return p.ID }),
 		ItemLinks: mapSorted(d.ItemLinks, func(l store.ItemLink) wire.ItemLink { return wire.ItemLink(l) },
 			func(l wire.ItemLink) string { return l.FromItemID + l.ToItemID + l.Kind }),
-		ProjectMembers: mapSorted(d.ProjectMembers, func(m store.ProjectMember) projectMember { return projectMember(m) },
-			func(m projectMember) string { return m.ProjectID + m.ActorID }),
-		ItemAccess: mapSorted(d.ItemAccess, func(g store.ItemAccessGrant) itemAccess { return itemAccess(g) },
-			func(g itemAccess) string { return g.ItemID + g.ActorID }),
-		Actors: mapSorted(d.Actors, func(a store.Actor) actor {
-			return actor{ID: a.ID, Kind: a.Kind, DisplayName: a.DisplayName, Status: a.Status}
+		ProjectMembers: mapSorted(d.ProjectMembers, func(m store.ProjectMember) ProjectMember { return ProjectMember(m) },
+			func(m ProjectMember) string { return m.ProjectID + m.ActorID }),
+		ItemAccess: mapSorted(d.ItemAccess, func(g store.ItemAccessGrant) ItemAccess { return ItemAccess(g) },
+			func(g ItemAccess) string { return g.ItemID + g.ActorID }),
+		Actors: mapSorted(d.Actors, func(a store.Actor) Actor {
+			return Actor{ID: a.ID, Kind: a.Kind, DisplayName: a.DisplayName, Status: a.Status}
 		},
-			func(a actor) string { return a.ID }),
+			func(a Actor) string { return a.ID }),
 	}
 	if includeEvents {
 		events := make([]wire.Event, 0, len(d.Events))

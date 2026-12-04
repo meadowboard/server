@@ -89,6 +89,7 @@
   "import.invalid": "This export file is damaged or incomplete.",
   "import.project_key_taken": "A project in this file uses a key that this workspace already has.",
   "import.reference_missing": "This file refers to something it doesn't contain.",
+  "import.team_key_taken": "A team in this file uses a key that this workspace already has.",
   "import.too_large": "This file is too large to import.",
   "item.anchor_not_found": "The item to place this next to isn't in the target project.",
   "item.confidential_not_allowed": "You don't have permission to change who can see this item.",
