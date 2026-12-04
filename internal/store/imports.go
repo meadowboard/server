@@ -405,3 +405,51 @@ func (tx *Tx) AddImportedEvents(ctx context.Context, importID string, events []I
 	}
 	return nil
 }
+
+// HistoryCursor is the position after which ItemHistory continues.
+type HistoryCursor struct {
+	OccurredAt time.Time
+	ImportID   string
+	Position   int
+}
+
+// HistoryEvent is an imported event in an item's history.
+type HistoryEvent struct {
+	ImportID   string
+	Position   int
+	OccurredAt time.Time
+	Event      json.RawMessage
+}
+
+// ItemHistory returns up to limit events that imports brought for an
+// item, newest first, after the cursor (nil for the newest). The caller
+// has checked that the viewer can see the item. The rules of the live
+// timeline apply: comment events need comments:read, item.access_* events
+// explicit access, and link events a visible other item.
+func (db *DB) ItemHistory(ctx context.Context, v Viewer, itemID string, after *HistoryCursor, limit int) ([]HistoryEvent, error) {
+	q := newVisibility(v, itemID)
+	where := `h.item_id = $1`
+	if !v.has("comments:read") {
+		where += ` AND h.event->>'type' NOT LIKE 'comment.%'`
+	}
+	where += ` AND (h.event->>'type' NOT LIKE 'item.access\_%' OR EXISTS (SELECT 1 FROM items i WHERE i.id = h.item_id AND ` + q.explicit("i") + `))`
+	where += ` AND (h.event->>'type' NOT IN ('item.link_added', 'item.link_removed') OR EXISTS (SELECT 1 FROM items o JOIN projects op ON op.id = o.project_id
+		WHERE o.id::text = CASE WHEN h.subject_id = $1 THEN h.event->'payload'->>'to_item_id' ELSE h.subject_id::text END AND ` + q.item("o", "op") + `))`
+	if after != nil {
+		where += ` AND (h.occurred_at, h.import_id, h.position) < (` + q.arg(after.OccurredAt) + `, ` + q.arg(after.ImportID) + `::uuid, ` + q.arg(after.Position) + `)`
+	}
+	rows, err := db.pool.Query(ctx, `SELECT h.import_id::text, h.position, h.occurred_at, h.event FROM imported_events h WHERE `+where+`
+		ORDER BY h.occurred_at DESC, h.import_id DESC, h.position DESC LIMIT `+q.arg(limit), q.args...)
+	if err != nil {
+		return nil, fmt.Errorf("store: item history: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (HistoryEvent, error) {
+		var h HistoryEvent
+		err := r.Scan(&h.ImportID, &h.Position, &h.OccurredAt, &h.Event)
+		return h, err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("store: item history: %w", err)
+	}
+	return out, nil
+}

@@ -322,6 +322,7 @@ type Event struct {
 	Subject       EventSubject    `json:"subject"`
 	Mutation      *EventMutation  `json:"mutation,omitempty"`
 	ImportID      string          `json:"import_id,omitempty"`
+	Imported      bool            `json:"imported,omitempty"`
 	Payload       json.RawMessage `json:"payload"`
 }
 
