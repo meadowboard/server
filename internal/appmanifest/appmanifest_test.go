@@ -56,6 +56,10 @@ func TestParse(t *testing.T) {
 	if err != nil || m.ID != "com.example.files" || m.WebhookURL() != "https://files.example.com/hooks" || len(m.Events) != 1 {
 		t.Fatalf("manifest = %+v, %v", m, err)
 	}
+	m, err = Parse(cat, []byte(manifest(`,"redirect_uris":["/app/callback","https://files.example.com/other/cb?x=1"]`)), manifestURL)
+	if err != nil || strings.Join(m.AbsoluteRedirectURIs(), " ") != "https://files.example.com/app/callback https://files.example.com/other/cb?x=1" {
+		t.Fatalf("redirect URIs = %v, %v", m.AbsoluteRedirectURIs(), err)
+	}
 	for name, tc := range map[string]struct{ manifest, url, detail string }{
 		"unknown manifest version": {strings.Replace(manifest(""), `"manifest_version":1`, `"manifest_version":2`, 1), manifestURL, "/manifest_version"},
 		"no en locale":             {strings.Replace(manifest(""), `["en"]`, `["de"]`, 1), manifestURL, "/locales/0"},
@@ -64,6 +68,11 @@ func TestParse(t *testing.T) {
 		"plain webhook":            {manifest(`,"webhook":{"url":"http://files.example.com/hook"}`), manifestURL, "/webhook/url"},
 		"tool schema not object": {manifest(`,"mcp_tool_prefix":"files","mcp_tools":[{"name":"find","description_key":"tools.find","input_schema":{"type":"string"},"endpoint":"/find"}]`),
 			manifestURL, "/mcp_tools/0/input_schema"},
+		"redirect to another host": {manifest(`,"redirect_uris":["https://evil.example.com/cb"]`), manifestURL, "/redirect_uris"},
+		"redirect with a fragment": {manifest(`,"redirect_uris":["/cb#x"]`), manifestURL, "/redirect_uris"},
+		"redirect with user info":  {manifest(`,"redirect_uris":["https://u@files.example.com/cb"]`), manifestURL, "/redirect_uris"},
+		"redirect over plain http": {manifest(`,"redirect_uris":["http://files.example.com/cb"]`), manifestURL, "/redirect_uris/0"},
+		"no redirect URIs":         {manifest(`,"redirect_uris":[]`), manifestURL, "/redirect_uris"},
 		"tools without prefix": {manifest(`,"mcp_tools":[{"name":"find","description_key":"tools.find","input_schema":{"type":"object"},"endpoint":"/find"}]`),
 			manifestURL, ""},
 	} {

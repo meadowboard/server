@@ -45,6 +45,7 @@ type Manifest struct {
 	Scopes        []string `json:"scopes"`
 	Events        []string `json:"events"`
 	MCPToolPrefix string   `json:"mcp_tool_prefix"`
+	RedirectURIs  []string `json:"redirect_uris"`
 	Webhook       *struct {
 		URL string `json:"url"`
 	} `json:"webhook"`
@@ -64,6 +65,29 @@ func (m Manifest) WebhookURL() string {
 	}
 	u, _ := Resolve(m.BaseURL, m.Webhook.URL)
 	return u
+}
+
+// AbsoluteRedirectURIs returns the manifest's redirect URIs resolved
+// against base_url, keeping only https URIs on the base_url host without
+// user info or a fragment, as Parse requires them.
+func (m Manifest) AbsoluteRedirectURIs() []string {
+	base, err := url.Parse(m.BaseURL)
+	if err != nil {
+		return nil
+	}
+	var out []string
+	for _, ref := range m.RedirectURIs {
+		abs, err := Resolve(m.BaseURL, ref)
+		if err != nil {
+			continue
+		}
+		u, err := url.Parse(abs)
+		if err != nil || u.Scheme != "https" || !strings.EqualFold(u.Host, base.Host) || u.User != nil || u.Fragment != "" || strings.Contains(ref, "#") {
+			continue
+		}
+		out = append(out, abs)
+	}
+	return out
 }
 
 // Resolve resolves a manifest URL, which may be relative, against the
@@ -146,6 +170,9 @@ func Parse(cat *spec.Catalog, raw []byte, manifestURL string) (Manifest, error) 
 		if u, err := url.Parse(m.WebhookURL()); err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil {
 			return Manifest{}, &InvalidError{Detail: "/webhook/url"}
 		}
+	}
+	if len(m.AbsoluteRedirectURIs()) != len(m.RedirectURIs) {
+		return Manifest{}, &InvalidError{Detail: "/redirect_uris"}
 	}
 	for i, t := range m.MCPTools {
 		if typ, _ := t.InputSchema["type"].(string); typ != "object" {

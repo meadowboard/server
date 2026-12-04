@@ -2,9 +2,12 @@ package api
 
 import (
 	"context"
+	"crypto/subtle"
 	"errors"
 	"net/http"
 	"strings"
+
+	"github.com/google/uuid"
 
 	"github.com/meadowboard/server/internal/auth"
 	"github.com/meadowboard/server/internal/store"
@@ -37,10 +40,31 @@ func (a *API) isMemberOf(ws Workspace) auth.IsMember {
 	}
 }
 
+// authenticateGrantClient checks the client of an authorization_code or
+// refresh_token request: an installed app must authenticate with its
+// secret, and every other client is public and must send none.
+func (a *API) authenticateGrantClient(ctx context.Context, ws Workspace, id, secret string, withSecret bool) (bool, error) {
+	if _, err := uuid.Parse(id); err != nil {
+		return !withSecret, nil
+	}
+	c, err := ws.DB.GetOAuthClient(ctx, id)
+	if errors.Is(err, store.ErrNotFound) {
+		return !withSecret, nil // the grant itself is then refused
+	}
+	if err != nil {
+		return false, err
+	}
+	if c.Kind != "app" {
+		return !withSecret, nil
+	}
+	return withSecret && !c.Revoked && subtle.ConstantTimeCompare(c.SecretHash, auth.HashSecret(secret)) == 1, nil
+}
+
 // postToken is the OAuth 2.1 token endpoint. It supports the client
-// credentials grant for agents, where the client authenticates with HTTP
-// Basic or with client_id and client_secret in the form, never both, and
-// the authorization code and refresh token grants for public clients.
+// credentials grant for agents and apps, where the client authenticates
+// with HTTP Basic or with client_id and client_secret in the form, never
+// both, and the authorization code and refresh token grants for public
+// clients and installed apps.
 func (a *API) postToken(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	r.Body = http.MaxBytesReader(w, r.Body, maxTokenRequestBytes)
@@ -68,12 +92,17 @@ func (a *API) postToken(w http.ResponseWriter, r *http.Request) {
 	switch form.Get("grant_type") {
 	case "client_credentials":
 	case "authorization_code", "refresh_token":
-		if basic || form.Has("client_secret") {
-			// Only public clients use these grants for now.
+		if ok, err := a.authenticateGrantClient(r.Context(), ws, id, secret, basic || form.Has("client_secret")); err != nil {
+			a.internalError(w, r, "token grant", err)
+			return
+		} else if !ok {
+			if basic {
+				w.Header().Set("WWW-Authenticate", `Basic realm="meadowboard"`)
+			}
 			writeJSON(w, http.StatusUnauthorized, oauthError{"invalid_client"})
 			return
 		}
-		a.grantTokens(w, r, ws, form)
+		a.grantTokens(w, r, ws, id, form)
 		return
 	case "":
 		writeJSON(w, http.StatusBadRequest, oauthError{"invalid_request"})

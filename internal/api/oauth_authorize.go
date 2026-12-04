@@ -15,6 +15,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/meadowboard/server/internal/appmanifest"
 	"github.com/meadowboard/server/internal/auth"
 	"github.com/meadowboard/server/internal/clientmeta"
 	"github.com/meadowboard/server/internal/mutate"
@@ -168,16 +169,24 @@ func all(s []string, ok func(string) bool) bool {
 // authorizeClient is a client as the authorization endpoint sees it.
 type authorizeClient struct {
 	ID           string
-	Kind         string // registered or metadata_document (apps are not supported yet)
+	Kind         string // registered, metadata_document or app
 	Name         string
 	RedirectURIs []string
 	LogoURI      string
+	// AppID and AppHost are set for installed apps: the app actor and
+	// the host of the manifest's base_url.
+	AppID   string
+	AppHost string
 }
 
 // summary is the client as the consent page and the connections list
 // show it.
 func (c authorizeClient) summary() oauthClientSummaryJSON {
 	j := oauthClientSummaryJSON{ClientID: c.ID, Name: c.Name, Kind: c.Kind}
+	if c.Kind == "app" {
+		host := c.AppHost
+		j.ClientHost, j.AppID = &host, c.AppID
+	}
 	if c.Kind == "metadata_document" {
 		if u, err := url.Parse(c.ID); err == nil {
 			host := u.Hostname()
@@ -201,13 +210,39 @@ func (a *API) lookupAuthorizeClient(ctx context.Context, ws Workspace, clientID 
 		return authorizeClient{}, false, nil
 	}
 	c, err := ws.DB.GetOAuthClient(ctx, clientID)
-	if errors.Is(err, store.ErrNotFound) || (err == nil && (c.Revoked || c.Kind != "registered")) {
+	if errors.Is(err, store.ErrNotFound) || (err == nil && (c.Revoked || (c.Kind != "registered" && c.Kind != "app"))) {
 		return authorizeClient{}, false, nil
 	}
 	if err != nil {
 		return authorizeClient{}, false, err
 	}
+	if c.Kind == "app" {
+		return appAuthorizeClient(ctx, ws, c)
+	}
 	return authorizeClient{ID: c.ID, Kind: c.Kind, Name: c.Name, RedirectURIs: c.RedirectURIs}, true, nil
+}
+
+// appAuthorizeClient is an installed app's client. Its redirect URIs
+// are those of the installed manifest; an app that declares none, or is
+// no longer installed, can't use the authorization endpoint.
+func appAuthorizeClient(ctx context.Context, ws Workspace, c store.OAuthClient) (authorizeClient, bool, error) {
+	app, err := ws.DB.GetInstalledApp(ctx, c.ActorID)
+	if errors.Is(err, store.ErrNotFound) {
+		return authorizeClient{}, false, nil
+	}
+	if err != nil {
+		return authorizeClient{}, false, err
+	}
+	var m appmanifest.Manifest
+	if err := json.Unmarshal(app.Manifest, &m); err != nil {
+		return authorizeClient{}, false, err
+	}
+	uris := m.AbsoluteRedirectURIs()
+	base, err := url.Parse(m.BaseURL)
+	if len(uris) == 0 || err != nil {
+		return authorizeClient{}, false, nil
+	}
+	return authorizeClient{ID: c.ID, Kind: "app", Name: app.AppKey, RedirectURIs: uris, AppID: app.ActorID, AppHost: base.Hostname()}, true, nil
 }
 
 // metadataDocumentClient fetches and checks a client ID metadata
@@ -340,6 +375,7 @@ type oauthClientSummaryJSON struct {
 	ClientHost *string `json:"client_host"`
 	LogoURI    *string `json:"logo_uri"`
 	Kind       string  `json:"kind"`
+	AppID      string  `json:"app_id,omitempty"`
 }
 
 type oauthRequestJSON struct {
@@ -407,7 +443,7 @@ type redirectJSON struct {
 
 // approveOAuthRequest is POST /v1/oauth/requests/{requestId}/approve.
 func (a *API) approveOAuthRequest(w http.ResponseWriter, r *http.Request) {
-	p, req, _, ok := a.pendingOAuthRequest(w, r)
+	p, req, client, ok := a.pendingOAuthRequest(w, r)
 	if !ok {
 		return
 	}
@@ -426,7 +462,10 @@ func (a *API) approveOAuthRequest(w http.ResponseWriter, r *http.Request) {
 	case in.Scopes == nil:
 		writeProblemDetail(w, r, a.opts.Messages, http.StatusBadRequest, "problem.bad_request", "/scopes")
 		return
-	case (in.AgentID == nil) == (in.NewAgent == nil):
+	case client.Kind == "app" && (in.AgentID != nil || in.NewAgent != nil),
+		client.Kind != "app" && (in.AgentID == nil) == (in.NewAgent == nil):
+		// An app acts itself; any other client acts as one of the
+		// person's agents.
 		writeProblemDetail(w, r, a.opts.Messages, http.StatusBadRequest, "problem.bad_request", "/agent_id")
 		return
 	case len(in.Scopes) == 0 || !subset(in.Scopes, req.Scopes):
@@ -436,7 +475,9 @@ func (a *API) approveOAuthRequest(w http.ResponseWriter, r *http.Request) {
 	scopes := slices.Compact(slices.Sorted(slices.Values(in.Scopes)))
 	ws, _ := WorkspaceFrom(r.Context())
 	var agentID string
-	if in.NewAgent != nil {
+	if client.Kind == "app" {
+		agentID = client.AppID
+	} else if in.NewAgent != nil {
 		id, ok := a.createConsentAgent(w, r, p, ws, in.NewAgent.AgentID, in.NewAgent.DisplayName, scopes)
 		if !ok {
 			return
