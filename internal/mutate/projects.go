@@ -2,7 +2,9 @@ package mutate
 
 import (
 	"context"
+	"errors"
 	"net/http"
+	"slices"
 
 	"github.com/meadowboard/server/internal/domain"
 	"github.com/meadowboard/server/internal/store"
@@ -70,10 +72,13 @@ func Handlers() map[string]Handler {
 }
 
 type createProjectArgs struct {
-	ProjectID  string `json:"project_id"`
-	Key        string `json:"key"`
-	Name       string `json:"name"`
-	Visibility string `json:"visibility"`
+	ProjectID     string   `json:"project_id"`
+	Key           string   `json:"key"`
+	Name          string   `json:"name"`
+	Visibility    string   `json:"visibility"`
+	DescriptionMD string   `json:"description_md"`
+	LeadActorID   *string  `json:"lead_actor_id"`
+	Features      []string `json:"features"`
 }
 
 type projectCreatedPayload struct {
@@ -94,6 +99,16 @@ func createProject(ctx context.Context, m *Mutation) error {
 	if a.Visibility == "" {
 		a.Visibility = "workspace"
 	}
+	if !domain.TextLengthBetween(a.DescriptionMD, 0, 20000) {
+		return InvalidArg("/description_md")
+	}
+	features := []string{"cycles"}
+	if a.Features != nil {
+		var ok bool
+		if features, ok = domain.NormalizeProjectFeatures(a.Features); !ok {
+			return InvalidArg("/features")
+		}
+	}
 	if m.Caller.Viewer.Role == "guest" {
 		return Reject(http.StatusForbidden, "permission.denied")
 	}
@@ -108,7 +123,26 @@ func createProject(ctx context.Context, m *Mutation) error {
 		return m.Reject("project.key_taken")
 	}
 
-	p := store.Project{ID: a.ProjectID, Key: a.Key, Name: a.Name, Visibility: a.Visibility, CreatedAt: m.Now, UpdatedAt: m.Now, Version: 1}
+	lead := deref(a.LeadActorID)
+	if lead != "" {
+		// The project doesn't exist yet: a lead who isn't the caller must be
+		// a member or above, who can see every non-private project and is
+		// added to a private one below.
+		l, err := m.DB.GetActor(ctx, lead)
+		if errors.Is(err, store.ErrNotFound) || (err == nil && l.Status != "active") {
+			return m.Reject("project.lead_invalid")
+		} else if err != nil {
+			return err
+		}
+		role, err := m.RoleOf(ctx, l)
+		if errors.Is(err, store.ErrNotFound) || (err == nil && role == "guest" && a.Visibility != "public") {
+			return m.Reject("project.lead_invalid")
+		} else if err != nil {
+			return err
+		}
+	}
+	p := store.Project{ID: a.ProjectID, Key: a.Key, Name: a.Name, Visibility: a.Visibility,
+		DescriptionMD: domain.NormalizeMarkdown(a.DescriptionMD), LeadActorID: lead, Features: features, CreatedAt: m.Now, UpdatedAt: m.Now, Version: 1}
 	if err := m.Tx.InsertProject(ctx, p); err != nil {
 		return err
 	}
@@ -125,6 +159,9 @@ func createProject(ctx context.Context, m *Mutation) error {
 		members := []string{m.Caller.Viewer.PrincipalID}
 		if m.Caller.Actor.ID != m.Caller.Viewer.PrincipalID {
 			members = append(members, m.Caller.Actor.ID)
+		}
+		if lead != "" && !slices.Contains(members, lead) {
+			members = append(members, lead)
 		}
 		for _, id := range members {
 			if err := m.Tx.AddProjectMember(ctx, p.ID, id, m.Caller.Actor.ID, m.Now); err != nil {

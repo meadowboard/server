@@ -6,12 +6,13 @@ import (
 	"time"
 )
 
-// UpdateProject changes a project's name and visibility (nil keeps one)
-// and bumps its version.
-func (tx *Tx) UpdateProject(ctx context.Context, id string, name, visibility *string, at time.Time) (int64, error) {
+// UpdateProject replaces a project's name, visibility, description, lead
+// and features, and bumps its version.
+func (tx *Tx) UpdateProject(ctx context.Context, p Project, at time.Time) (int64, error) {
 	var version int64
-	err := tx.tx.QueryRow(ctx, `UPDATE projects SET name = coalesce($2, name), visibility = coalesce($3, visibility),
-		updated_at = $4, version = version + 1 WHERE id = $1 RETURNING version`, id, name, visibility, at).Scan(&version)
+	err := tx.tx.QueryRow(ctx, `UPDATE projects SET name = $2, visibility = $3, description_md = $4, lead_actor_id = $5, features = $6,
+		updated_at = $7, version = version + 1 WHERE id = $1 RETURNING version`,
+		p.ID, p.Name, p.Visibility, p.DescriptionMD, nullIfEmpty(p.LeadActorID), p.Features, at).Scan(&version)
 	if err != nil {
 		return 0, fmt.Errorf("store: update project: %w", err)
 	}

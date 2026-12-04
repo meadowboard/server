@@ -1332,6 +1332,27 @@ func (e CreateLabelMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for CreateProjectArgsFeatures.
+const (
+	CreateProjectArgsFeaturesCycles    CreateProjectArgsFeatures = "cycles"
+	CreateProjectArgsFeaturesEstimates CreateProjectArgsFeatures = "estimates"
+	CreateProjectArgsFeaturesReleases  CreateProjectArgsFeatures = "releases"
+)
+
+// Valid indicates whether the value is a known member of the CreateProjectArgsFeatures enum.
+func (e CreateProjectArgsFeatures) Valid() bool {
+	switch e {
+	case CreateProjectArgsFeaturesCycles:
+		return true
+	case CreateProjectArgsFeaturesEstimates:
+		return true
+	case CreateProjectArgsFeaturesReleases:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CreateProjectArgsVisibility.
 const (
 	CreateProjectArgsVisibilityPrivate   CreateProjectArgsVisibility = "private"
@@ -3207,6 +3228,27 @@ func (e PresenceState) Valid() bool {
 	}
 }
 
+// Defines values for ProjectFeatures.
+const (
+	ProjectFeaturesCycles    ProjectFeatures = "cycles"
+	ProjectFeaturesEstimates ProjectFeatures = "estimates"
+	ProjectFeaturesReleases  ProjectFeatures = "releases"
+)
+
+// Valid indicates whether the value is a known member of the ProjectFeatures enum.
+func (e ProjectFeatures) Valid() bool {
+	switch e {
+	case ProjectFeaturesCycles:
+		return true
+	case ProjectFeaturesEstimates:
+		return true
+	case ProjectFeaturesReleases:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProjectVisibility.
 const (
 	ProjectVisibilityPrivate   ProjectVisibility = "private"
@@ -4323,6 +4365,27 @@ const (
 func (e UpdateLabelMutationVersion) Valid() bool {
 	switch e {
 	case UpdateLabelMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateProjectArgsFieldsFeatures.
+const (
+	UpdateProjectArgsFieldsFeaturesCycles    UpdateProjectArgsFieldsFeatures = "cycles"
+	UpdateProjectArgsFieldsFeaturesEstimates UpdateProjectArgsFieldsFeatures = "estimates"
+	UpdateProjectArgsFieldsFeaturesReleases  UpdateProjectArgsFieldsFeatures = "releases"
+)
+
+// Valid indicates whether the value is a known member of the UpdateProjectArgsFieldsFeatures enum.
+func (e UpdateProjectArgsFieldsFeatures) Valid() bool {
+	switch e {
+	case UpdateProjectArgsFieldsFeaturesCycles:
+		return true
+	case UpdateProjectArgsFieldsFeaturesEstimates:
+		return true
+	case UpdateProjectArgsFieldsFeaturesReleases:
 		return true
 	default:
 		return false
@@ -5950,9 +6013,18 @@ type CreateLabelMutationVersion int
 
 // CreateProjectArgs Create a project with the default statuses. See specs/mutations/createProject.md.
 type CreateProjectArgs struct {
+	// DescriptionMd What the project is for. CommonMark plus GFM tables and task lists.
+	DescriptionMd *string `json:"description_md,omitempty"`
+
+	// Features Optional parts of the project that clients show. They never limit what the API accepts. See specs/data-model.md.
+	Features *[]CreateProjectArgsFeatures `json:"features,omitempty"`
+
 	// Key Short project key used in item references such as `MDW-12`: 2–10 upper-case letters or digits, starting with a letter. Unique in the workspace.
-	Key  string `json:"key"`
-	Name string `json:"name"`
+	Key string `json:"key"`
+
+	// LeadActorId The person or agent who leads the project. Default: none. Must be an active member of the workspace who can see the project.
+	LeadActorId nullable.Nullable[openapi_types.UUID] `json:"lead_actor_id,omitempty"`
+	Name        string                                `json:"name"`
 
 	// ProjectId Id of the new project, a client-generated UUIDv7.
 	ProjectId openapi_types.UUID `json:"project_id"`
@@ -5960,6 +6032,9 @@ type CreateProjectArgs struct {
 	// Visibility `workspace`: every member. `private`: members added to the project. `public`: also readable without signing in.
 	Visibility *CreateProjectArgsVisibility `json:"visibility,omitempty"`
 }
+
+// CreateProjectArgsFeatures defines model for CreateProjectArgs.Features.
+type CreateProjectArgsFeatures string
 
 // CreateProjectArgsVisibility `workspace`: every member. `private`: members added to the project. `public`: also readable without signing in.
 type CreateProjectArgsVisibility string
@@ -7498,15 +7573,23 @@ type Problem struct {
 
 // Project defines model for Project.
 type Project struct {
-	ArchivedAt nullable.Nullable[time.Time] `json:"archived_at"`
-	CreatedAt  time.Time                    `json:"created_at"`
-	Id         openapi_types.UUID           `json:"id"`
-	Key        string                       `json:"key"`
-	Name       string                       `json:"name"`
-	UpdatedAt  time.Time                    `json:"updated_at"`
-	Version    int                          `json:"version"`
-	Visibility ProjectVisibility            `json:"visibility"`
+	ArchivedAt    nullable.Nullable[time.Time] `json:"archived_at"`
+	CreatedAt     time.Time                    `json:"created_at"`
+	DescriptionMd string                       `json:"description_md"`
+
+	// Features Optional parts of the project that clients show: cycles, releases, estimates.
+	Features    []ProjectFeatures                     `json:"features"`
+	Id          openapi_types.UUID                    `json:"id"`
+	Key         string                                `json:"key"`
+	LeadActorId nullable.Nullable[openapi_types.UUID] `json:"lead_actor_id"`
+	Name        string                                `json:"name"`
+	UpdatedAt   time.Time                             `json:"updated_at"`
+	Version     int                                   `json:"version"`
+	Visibility  ProjectVisibility                     `json:"visibility"`
 }
+
+// ProjectFeatures defines model for Project.Features.
+type ProjectFeatures string
 
 // ProjectVisibility defines model for Project.Visibility.
 type ProjectVisibility string
@@ -7545,6 +7628,18 @@ type ProjectUnarchivedPayload struct {
 type ProjectUpdatedPayload struct {
 	// Changes Only the fields that changed, each with its value before and after.
 	Changes struct {
+		DescriptionMd *struct {
+			From string `json:"from"`
+			To   string `json:"to"`
+		} `json:"description_md,omitempty"`
+		Features *struct {
+			From []string `json:"from"`
+			To   []string `json:"to"`
+		} `json:"features,omitempty"`
+		LeadActorId *struct {
+			From nullable.Nullable[openapi_types.UUID] `json:"from"`
+			To   nullable.Nullable[openapi_types.UUID] `json:"to"`
+		} `json:"lead_actor_id,omitempty"`
 		Name *struct {
 			From string `json:"from"`
 			To   string `json:"to"`
@@ -8738,11 +8833,19 @@ type UpdateLabelMutationName string
 // UpdateLabelMutationVersion defines model for UpdateLabelMutation.Version.
 type UpdateLabelMutationVersion int
 
-// UpdateProjectArgs Rename a project or change its visibility. See specs/mutations/updateProject.md.
+// UpdateProjectArgs Rename a project or change its visibility, description, lead or features. See specs/mutations/updateProject.md.
 type UpdateProjectArgs struct {
 	// Fields Only the fields to change.
 	Fields struct {
-		Name *string `json:"name,omitempty"`
+		// DescriptionMd What the project is for. CommonMark plus GFM tables and task lists.
+		DescriptionMd *string `json:"description_md,omitempty"`
+
+		// Features Optional parts of the project that clients show. They never limit what the API accepts. See specs/data-model.md.
+		Features *[]UpdateProjectArgsFieldsFeatures `json:"features,omitempty"`
+
+		// LeadActorId The person or agent who leads the project. Must be an active member of the workspace who can see the project.
+		LeadActorId nullable.Nullable[openapi_types.UUID] `json:"lead_actor_id,omitempty"`
+		Name        *string                               `json:"name,omitempty"`
 
 		// Visibility `workspace`: every member. `private`: members added to the project. `public`: also readable without signing in.
 		Visibility *UpdateProjectArgsFieldsVisibility `json:"visibility,omitempty"`
@@ -8752,12 +8855,15 @@ type UpdateProjectArgs struct {
 	ProjectId openapi_types.UUID `json:"project_id"`
 }
 
+// UpdateProjectArgsFieldsFeatures defines model for UpdateProjectArgs.Fields.Features.
+type UpdateProjectArgsFieldsFeatures string
+
 // UpdateProjectArgsFieldsVisibility `workspace`: every member. `private`: members added to the project. `public`: also readable without signing in.
 type UpdateProjectArgsFieldsVisibility string
 
 // UpdateProjectMutation defines model for UpdateProjectMutation.
 type UpdateProjectMutation struct {
-	// Args Rename a project or change its visibility. See specs/mutations/updateProject.md.
+	// Args Rename a project or change its visibility, description, lead or features. See specs/mutations/updateProject.md.
 	Args UpdateProjectArgs `json:"args"`
 
 	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.

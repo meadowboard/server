@@ -1658,9 +1658,29 @@ components:
           - public
           description: '`workspace`: every member. `private`: members added to the project. `public`: also readable without signing in.'
           default: workspace
+        description_md:
+          type: string
+          maxLength: 20000
+          description: What the project is for. CommonMark plus GFM tables and task lists.
+        lead_actor_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: 'The person or agent who leads the project. Default: none. Must be an active member of the workspace who can see the project.'
+        features:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            enum:
+            - cycles
+            - releases
+            - estimates
+          description: Optional parts of the project that clients show. They never limit what the API accepts. See specs/data-model.md.
     UpdateProjectArgs:
       type: object
-      description: Rename a project or change its visibility. See specs/mutations/updateProject.md.
+      description: Rename a project or change its visibility, description, lead or features. See specs/mutations/updateProject.md.
       additionalProperties: false
       required:
       - project_id
@@ -1687,6 +1707,26 @@ components:
               - private
               - public
               description: '`workspace`: every member. `private`: members added to the project. `public`: also readable without signing in.'
+            description_md:
+              type: string
+              maxLength: 20000
+              description: What the project is for. CommonMark plus GFM tables and task lists.
+            lead_actor_id:
+              type:
+              - string
+              - 'null'
+              format: uuid
+              description: The person or agent who leads the project. Must be an active member of the workspace who can see the project.
+            features:
+              type: array
+              uniqueItems: true
+              items:
+                type: string
+                enum:
+                - cycles
+                - releases
+                - estimates
+              description: Optional parts of the project that clients show. They never limit what the API accepts. See specs/data-model.md.
     ArchiveProjectArgs:
       type: object
       description: Archive a project. See specs/mutations/archiveProject.md.
@@ -3081,6 +3121,7 @@ components:
         commutative: false
         reasons:
           project.key_taken: 422
+          project.lead_invalid: 422
         proposable: false
         actors:
         - human
@@ -3115,6 +3156,7 @@ components:
         commutative: false
         reasons:
           project.not_found: 404
+          project.lead_invalid: 422
         proposable: false
         actors:
         - human
@@ -4515,6 +4557,9 @@ components:
       - key
       - name
       - visibility
+      - description_md
+      - lead_actor_id
+      - features
       - archived_at
       - version
       - created_at
@@ -4526,6 +4571,23 @@ components:
         key:
           type: string
           pattern: '^[A-Z][A-Z0-9]{1,9}$'
+        description_md:
+          type: string
+        lead_actor_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        features:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            enum:
+            - cycles
+            - releases
+            - estimates
+          description: 'Optional parts of the project that clients show: cycles, releases, estimates.'
         name:
           type: string
         visibility:
@@ -4970,6 +5032,27 @@ components:
           description: Only the fields that changed, each with its value before and after.
           additionalProperties: false
           properties:
+            description_md:
+              type: object
+              required: [from, to]
+              additionalProperties: false
+              properties:
+                from: { type: string }
+                to: { type: string }
+            lead_actor_id:
+              type: object
+              required: [from, to]
+              additionalProperties: false
+              properties:
+                from: { type: [string, 'null'], format: uuid }
+                to: { type: [string, 'null'], format: uuid }
+            features:
+              type: object
+              required: [from, to]
+              additionalProperties: false
+              properties:
+                from: { type: array, items: { type: string } }
+                to: { type: array, items: { type: string } }
             name:
               type: object
               required:
