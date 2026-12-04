@@ -58,6 +58,7 @@ func TestOIDC_Authentik(t *testing.T) {
 	session := sessionCookieOf(env.signIn(t, "ada@example.org"))
 	f := e.start(t, "?link=true&return_to=/settings", session)
 	callback := authentikLogin(t, browser, base, f.authorize.String())
+	t.Logf("authentik redirected to %s", callback)
 	wantRedirect(t, e.get(callback.RequestURI(), f.browser, session), "/settings")
 
 	f = e.start(t, "?return_to=/items")
