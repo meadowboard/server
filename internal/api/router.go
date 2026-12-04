@@ -121,6 +121,7 @@ func New(opts Options) *API {
 	a.HandleAuthenticated("POST /v1/oauth/requests/{requestId}/deny", http.HandlerFunc(a.denyOAuthRequest))
 	a.HandleAuthenticated("GET /v1/projects", http.HandlerFunc(a.listProjects))
 	a.HandleAuthenticated("POST /v1/items/query", http.HandlerFunc(a.queryItems))
+	a.HandleAuthenticated("POST /v1/insights/series", http.HandlerFunc(a.getInsightSeries))
 	a.HandleAuthenticated("GET /v1/teams", http.HandlerFunc(a.listTeams))
 	a.HandleAuthenticated("GET /v1/views", http.HandlerFunc(a.listViews))
 	a.HandleAuthenticated("GET /v1/views/{viewId}", http.HandlerFunc(a.getView))
