@@ -8,7 +8,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
-| `preferences` | object | yes | The keys to change, each with its new value (`theme`, `contrast`, `density`, `language`). At least one key. `system` resets a key to the default. |
+| `preferences` | object | yes | The keys to change, each with its new value (`theme`, `contrast`, `density`, `motion`, `sidebar`, `language`). At least one key. A key's default (`system`, or `start` for `sidebar`) resets it. |
 
 ## Permissions
 

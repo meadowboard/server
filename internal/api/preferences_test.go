@@ -19,7 +19,7 @@ func (e *itemsEnv) preferences(t *testing.T, token string) map[string]string {
 
 func TestPreferences(t *testing.T) {
 	env := newItemsEnv(t)
-	defaults := map[string]string{"theme": "system", "contrast": "system", "density": "system", "language": "system"}
+	defaults := map[string]string{"theme": "system", "contrast": "system", "density": "system", "motion": "system", "sidebar": "start", "language": "system"}
 	if got := env.preferences(t, env.token); !maps.Equal(got, defaults) {
 		t.Fatalf("defaults = %v", got)
 	}
@@ -30,8 +30,8 @@ func TestPreferences(t *testing.T) {
 		t.Fatalf("payload = %s", ev.Payload)
 	}
 	// Only the given keys change; system resets one.
-	decodeResult(t, env.send(t, "setPreferences", map[string]any{"preferences": map[string]string{"density": "compact", "language": "system"}}))
-	want := map[string]string{"theme": "dark", "contrast": "system", "density": "compact", "language": "system"}
+	decodeResult(t, env.send(t, "setPreferences", map[string]any{"preferences": map[string]string{"density": "compact", "motion": "reduced", "sidebar": "end", "language": "system"}}))
+	want := map[string]string{"theme": "dark", "contrast": "system", "density": "compact", "motion": "reduced", "sidebar": "end", "language": "system"}
 	if got := env.preferences(t, env.token); !maps.Equal(got, want) {
 		t.Fatalf("after = %v", got)
 	}

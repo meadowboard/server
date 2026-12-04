@@ -3822,6 +3822,45 @@ func (e PreferenceDensity) Valid() bool {
 	}
 }
 
+// Defines values for PreferenceMotion.
+const (
+	PreferenceMotionOff     PreferenceMotion = "off"
+	PreferenceMotionReduced PreferenceMotion = "reduced"
+	PreferenceMotionSystem  PreferenceMotion = "system"
+)
+
+// Valid indicates whether the value is a known member of the PreferenceMotion enum.
+func (e PreferenceMotion) Valid() bool {
+	switch e {
+	case PreferenceMotionOff:
+		return true
+	case PreferenceMotionReduced:
+		return true
+	case PreferenceMotionSystem:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PreferenceSidebar.
+const (
+	End   PreferenceSidebar = "end"
+	Start PreferenceSidebar = "start"
+)
+
+// Valid indicates whether the value is a known member of the PreferenceSidebar enum.
+func (e PreferenceSidebar) Valid() bool {
+	switch e {
+	case End:
+		return true
+	case Start:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PreferenceTheme.
 const (
 	PreferenceThemeDark   PreferenceTheme = "dark"
@@ -8979,6 +9018,12 @@ type PreferenceDensity string
 // PreferenceLanguage system, or a BCP 47 language tag such as cs or de-AT.
 type PreferenceLanguage = string
 
+// PreferenceMotion defines model for PreferenceMotion.
+type PreferenceMotion string
+
+// PreferenceSidebar The side of the navigation sidebar, in the writing direction. start is left in left-to-right languages.
+type PreferenceSidebar string
+
 // PreferenceTheme defines model for PreferenceTheme.
 type PreferenceTheme string
 
@@ -8989,7 +9034,11 @@ type Preferences struct {
 
 	// Language system, or a BCP 47 language tag such as cs or de-AT.
 	Language PreferenceLanguage `json:"language"`
-	Theme    PreferenceTheme    `json:"theme"`
+	Motion   PreferenceMotion   `json:"motion"`
+
+	// Sidebar The side of the navigation sidebar, in the writing direction. start is left in left-to-right languages.
+	Sidebar PreferenceSidebar `json:"sidebar"`
+	Theme   PreferenceTheme   `json:"theme"`
 }
 
 // PreferencesChangedPayload Payload of `preferences.changed`, with every key after the change. Delivered only to the person.
@@ -9761,14 +9810,18 @@ type SetNotificationPreferencesMutationVersion int
 
 // SetPreferencesArgs Change some of the caller's preferences. See specs/mutations/setPreferences.md.
 type SetPreferencesArgs struct {
-	// Preferences The keys to change. system resets a key.
+	// Preferences The keys to change. A key's default (system, or start for sidebar) resets it.
 	Preferences struct {
 		Contrast *PreferenceContrast `json:"contrast,omitempty"`
 		Density  *PreferenceDensity  `json:"density,omitempty"`
 
 		// Language system, or a BCP 47 language tag such as cs or de-AT.
 		Language *PreferenceLanguage `json:"language,omitempty"`
-		Theme    *PreferenceTheme    `json:"theme,omitempty"`
+		Motion   *PreferenceMotion   `json:"motion,omitempty"`
+
+		// Sidebar The side of the navigation sidebar, in the writing direction. start is left in left-to-right languages.
+		Sidebar *PreferenceSidebar `json:"sidebar,omitempty"`
+		Theme   *PreferenceTheme   `json:"theme,omitempty"`
 	} `json:"preferences"`
 }
 

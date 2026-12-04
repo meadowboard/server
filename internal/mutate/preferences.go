@@ -15,6 +15,8 @@ var (
 		"theme":    {"system", "light", "dark"},
 		"contrast": {"system", "standard", "more"},
 		"density":  {"system", "compact", "comfortable"},
+		"motion":   {"system", "reduced", "off"},
+		"sidebar":  {"start", "end"},
 	}
 	// languageTag is a BCP 47 language tag, loosely: a language and
 	// optional subtags.
@@ -23,7 +25,7 @@ var (
 
 func validPreference(key, value string) bool {
 	if key == "language" {
-		return value == store.PreferenceDefault || (len(value) <= 35 && languageTag.MatchString(value))
+		return value == "system" || (len(value) <= 35 && languageTag.MatchString(value))
 	}
 	choices, ok := preferenceChoices[key]
 	return ok && slices.Contains(choices, value)

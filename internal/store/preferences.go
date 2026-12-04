@@ -9,10 +9,16 @@ import (
 )
 
 // PreferenceKeys are the preferences a person can set (specs/preferences.md).
-var PreferenceKeys = []string{"theme", "contrast", "density", "language"}
+var PreferenceKeys = []string{"theme", "contrast", "density", "motion", "sidebar", "language"}
 
-// PreferenceDefault is the value of a preference that was never set.
-const PreferenceDefault = "system"
+// PreferenceDefault returns the value of a preference that was never set:
+// system for every key but sidebar, which starts at start.
+func PreferenceDefault(key string) string {
+	if key == "sidebar" {
+		return "start"
+	}
+	return "system"
+}
 
 // Preferences maps every preference key to its value.
 type Preferences map[string]string
@@ -20,7 +26,7 @@ type Preferences map[string]string
 func defaultPreferences() Preferences {
 	p := Preferences{}
 	for _, k := range PreferenceKeys {
-		p[k] = PreferenceDefault
+		p[k] = PreferenceDefault(k)
 	}
 	return p
 }
@@ -70,7 +76,7 @@ func (tx *Tx) SetPreferences(ctx context.Context, actorID string, changes Prefer
 		}
 		changed = true
 		current[k] = v
-		if v == PreferenceDefault {
+		if v == PreferenceDefault(k) {
 			_, err = tx.tx.Exec(ctx, `DELETE FROM preferences WHERE actor_id = $1 AND key = $2`, actorID, k)
 		} else {
 			_, err = tx.tx.Exec(ctx, `INSERT INTO preferences (actor_id, key, value, updated_at) VALUES ($1, $2, $3, $4)
