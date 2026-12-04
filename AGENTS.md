@@ -101,6 +101,7 @@ docs/adr/           Architecture decision records
   printf '%s' "$MB_SIGNING_KEY" | base64 -d > ~/.ssh/meadowboard_signing
   chmod 600 ~/.ssh/meadowboard_signing
   git config --global gpg.format ssh
+  git config --global gpg.ssh.program ssh-keygen
   git config --global user.signingkey ~/.ssh/meadowboard_signing
   git config --global commit.gpgsign true
   ```
