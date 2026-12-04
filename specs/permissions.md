@@ -81,7 +81,7 @@ Every read operation names the scopes it needs in its `x-meadowboard-scopes` ext
 | Scope | Reads |
 |---|---|
 | `projects:read` | projects with their statuses, labels, cycles and releases, and teams |
-| `items:read` | items, search, timelines, proposals |
+| `items:read` | items, search, filter queries, timelines, proposals |
 | `comments:read` | comments |
 | `members:read` | agents and agent statistics |
 

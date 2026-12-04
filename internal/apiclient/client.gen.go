@@ -836,28 +836,28 @@ func (e AppBridgeThemeName) Valid() bool {
 
 // Defines values for AppManifestCustomFieldsType.
 const (
-	Boolean AppManifestCustomFieldsType = "boolean"
-	Date    AppManifestCustomFieldsType = "date"
-	Enum    AppManifestCustomFieldsType = "enum"
-	Number  AppManifestCustomFieldsType = "number"
-	String  AppManifestCustomFieldsType = "string"
-	Url     AppManifestCustomFieldsType = "url"
+	AppManifestCustomFieldsTypeBoolean AppManifestCustomFieldsType = "boolean"
+	AppManifestCustomFieldsTypeDate    AppManifestCustomFieldsType = "date"
+	AppManifestCustomFieldsTypeEnum    AppManifestCustomFieldsType = "enum"
+	AppManifestCustomFieldsTypeNumber  AppManifestCustomFieldsType = "number"
+	AppManifestCustomFieldsTypeString  AppManifestCustomFieldsType = "string"
+	AppManifestCustomFieldsTypeUrl     AppManifestCustomFieldsType = "url"
 )
 
 // Valid indicates whether the value is a known member of the AppManifestCustomFieldsType enum.
 func (e AppManifestCustomFieldsType) Valid() bool {
 	switch e {
-	case Boolean:
+	case AppManifestCustomFieldsTypeBoolean:
 		return true
-	case Date:
+	case AppManifestCustomFieldsTypeDate:
 		return true
-	case Enum:
+	case AppManifestCustomFieldsTypeEnum:
 		return true
-	case Number:
+	case AppManifestCustomFieldsTypeNumber:
 		return true
-	case String:
+	case AppManifestCustomFieldsTypeString:
 		return true
-	case Url:
+	case AppManifestCustomFieldsTypeUrl:
 		return true
 	default:
 		return false
@@ -2523,6 +2523,129 @@ func (e InviteMemberMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for ItemFilterConditionField.
+const (
+	ItemFilterConditionFieldAssignee       ItemFilterConditionField = "assignee"
+	ItemFilterConditionFieldConfidential   ItemFilterConditionField = "confidential"
+	ItemFilterConditionFieldCreatedAt      ItemFilterConditionField = "created_at"
+	ItemFilterConditionFieldCreatedBy      ItemFilterConditionField = "created_by"
+	ItemFilterConditionFieldCycle          ItemFilterConditionField = "cycle"
+	ItemFilterConditionFieldDueOn          ItemFilterConditionField = "due_on"
+	ItemFilterConditionFieldEstimate       ItemFilterConditionField = "estimate"
+	ItemFilterConditionFieldLabel          ItemFilterConditionField = "label"
+	ItemFilterConditionFieldParent         ItemFilterConditionField = "parent"
+	ItemFilterConditionFieldPriority       ItemFilterConditionField = "priority"
+	ItemFilterConditionFieldProject        ItemFilterConditionField = "project"
+	ItemFilterConditionFieldRelease        ItemFilterConditionField = "release"
+	ItemFilterConditionFieldStartOn        ItemFilterConditionField = "start_on"
+	ItemFilterConditionFieldStatus         ItemFilterConditionField = "status"
+	ItemFilterConditionFieldStatusCategory ItemFilterConditionField = "status_category"
+	ItemFilterConditionFieldTeam           ItemFilterConditionField = "team"
+	ItemFilterConditionFieldUpdatedAt      ItemFilterConditionField = "updated_at"
+)
+
+// Valid indicates whether the value is a known member of the ItemFilterConditionField enum.
+func (e ItemFilterConditionField) Valid() bool {
+	switch e {
+	case ItemFilterConditionFieldAssignee:
+		return true
+	case ItemFilterConditionFieldConfidential:
+		return true
+	case ItemFilterConditionFieldCreatedAt:
+		return true
+	case ItemFilterConditionFieldCreatedBy:
+		return true
+	case ItemFilterConditionFieldCycle:
+		return true
+	case ItemFilterConditionFieldDueOn:
+		return true
+	case ItemFilterConditionFieldEstimate:
+		return true
+	case ItemFilterConditionFieldLabel:
+		return true
+	case ItemFilterConditionFieldParent:
+		return true
+	case ItemFilterConditionFieldPriority:
+		return true
+	case ItemFilterConditionFieldProject:
+		return true
+	case ItemFilterConditionFieldRelease:
+		return true
+	case ItemFilterConditionFieldStartOn:
+		return true
+	case ItemFilterConditionFieldStatus:
+		return true
+	case ItemFilterConditionFieldStatusCategory:
+		return true
+	case ItemFilterConditionFieldTeam:
+		return true
+	case ItemFilterConditionFieldUpdatedAt:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ItemFilterConditionOp.
+const (
+	After      ItemFilterConditionOp = "after"
+	Before     ItemFilterConditionOp = "before"
+	Eq         ItemFilterConditionOp = "eq"
+	Gt         ItemFilterConditionOp = "gt"
+	Gte        ItemFilterConditionOp = "gte"
+	HasAll     ItemFilterConditionOp = "has_all"
+	HasAny     ItemFilterConditionOp = "has_any"
+	HasNone    ItemFilterConditionOp = "has_none"
+	In         ItemFilterConditionOp = "in"
+	IsNotSet   ItemFilterConditionOp = "is_not_set"
+	IsSet      ItemFilterConditionOp = "is_set"
+	Lt         ItemFilterConditionOp = "lt"
+	Lte        ItemFilterConditionOp = "lte"
+	NotIn      ItemFilterConditionOp = "not_in"
+	OnOrAfter  ItemFilterConditionOp = "on_or_after"
+	OnOrBefore ItemFilterConditionOp = "on_or_before"
+)
+
+// Valid indicates whether the value is a known member of the ItemFilterConditionOp enum.
+func (e ItemFilterConditionOp) Valid() bool {
+	switch e {
+	case After:
+		return true
+	case Before:
+		return true
+	case Eq:
+		return true
+	case Gt:
+		return true
+	case Gte:
+		return true
+	case HasAll:
+		return true
+	case HasAny:
+		return true
+	case HasNone:
+		return true
+	case In:
+		return true
+	case IsNotSet:
+		return true
+	case IsSet:
+		return true
+	case Lt:
+		return true
+	case Lte:
+		return true
+	case NotIn:
+		return true
+	case OnOrAfter:
+		return true
+	case OnOrBefore:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ItemLinkKind.
 const (
 	ItemLinkKindBlocks     ItemLinkKind = "blocks"
@@ -2580,6 +2703,60 @@ func (e ItemLinkRemovedPayloadKind) Valid() bool {
 	case ItemLinkRemovedPayloadKindDuplicates:
 		return true
 	case ItemLinkRemovedPayloadKindRelates:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ItemOrderDirection.
+const (
+	Asc  ItemOrderDirection = "asc"
+	Desc ItemOrderDirection = "desc"
+)
+
+// Valid indicates whether the value is a known member of the ItemOrderDirection enum.
+func (e ItemOrderDirection) Valid() bool {
+	switch e {
+	case Asc:
+		return true
+	case Desc:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ItemOrderField.
+const (
+	ItemOrderFieldCreatedAt ItemOrderField = "created_at"
+	ItemOrderFieldDueOn     ItemOrderField = "due_on"
+	ItemOrderFieldEstimate  ItemOrderField = "estimate"
+	ItemOrderFieldNumber    ItemOrderField = "number"
+	ItemOrderFieldPriority  ItemOrderField = "priority"
+	ItemOrderFieldRank      ItemOrderField = "rank"
+	ItemOrderFieldStartOn   ItemOrderField = "start_on"
+	ItemOrderFieldUpdatedAt ItemOrderField = "updated_at"
+)
+
+// Valid indicates whether the value is a known member of the ItemOrderField enum.
+func (e ItemOrderField) Valid() bool {
+	switch e {
+	case ItemOrderFieldCreatedAt:
+		return true
+	case ItemOrderFieldDueOn:
+		return true
+	case ItemOrderFieldEstimate:
+		return true
+	case ItemOrderFieldNumber:
+		return true
+	case ItemOrderFieldPriority:
+		return true
+	case ItemOrderFieldRank:
+		return true
+	case ItemOrderFieldStartOn:
+		return true
+	case ItemOrderFieldUpdatedAt:
 		return true
 	default:
 		return false
@@ -7398,6 +7575,48 @@ type ItemEmbargoEndedPayload struct {
 	EmbargoUntil time.Time `json:"embargo_until"`
 }
 
+// ItemFilter An item filter: a group (all, any, not) or a condition. The fields,
+// operators, values and limits are defined in specs/filters.md; this
+// schema gives the shape only. Default when omitted: {"all": []},
+// which matches every item.
+type ItemFilter struct {
+	union json.RawMessage
+}
+
+// ItemFilter0 defines model for ItemFilter.0.
+type ItemFilter0 struct {
+	All []ItemFilter `json:"all"`
+}
+
+// ItemFilter1 defines model for ItemFilter.1.
+type ItemFilter1 struct {
+	Any []ItemFilter `json:"any"`
+}
+
+// ItemFilter2 defines model for ItemFilter.2.
+type ItemFilter2 struct {
+	// Not An item filter: a group (all, any, not) or a condition. The fields,
+	// operators, values and limits are defined in specs/filters.md; this
+	// schema gives the shape only. Default when omitted: {"all": []},
+	// which matches every item.
+	Not ItemFilter `json:"not"`
+}
+
+// ItemFilterCondition One condition of an item filter. See specs/filters.md for which operators and values each field takes.
+type ItemFilterCondition struct {
+	Field ItemFilterConditionField `json:"field"`
+	Op    ItemFilterConditionOp    `json:"op"`
+
+	// Value A list for in, not_in and the label operators; a date, instant, integer or boolean for comparisons; absent for is_set and is_not_set. Relative values: "@me", "@today+N", "@now-Nd".
+	Value any `json:"value,omitempty"`
+}
+
+// ItemFilterConditionField defines model for ItemFilterCondition.Field.
+type ItemFilterConditionField string
+
+// ItemFilterConditionOp defines model for ItemFilterCondition.Op.
+type ItemFilterConditionOp string
+
 // ItemLink defines model for ItemLink.
 type ItemLink struct {
 	FromItemId openapi_types.UUID `json:"from_item_id"`
@@ -7431,6 +7650,36 @@ type ItemLinkRemovedPayload struct {
 
 // ItemLinkRemovedPayloadKind defines model for ItemLinkRemovedPayload.Kind.
 type ItemLinkRemovedPayloadKind string
+
+// ItemOrder How items are ordered (specs/filters.md, Order). Ties are broken by item id. Default: rank, ascending.
+type ItemOrder struct {
+	Direction *ItemOrderDirection `json:"direction,omitempty"`
+	Field     ItemOrderField      `json:"field"`
+}
+
+// ItemOrderDirection defines model for ItemOrder.Direction.
+type ItemOrderDirection string
+
+// ItemOrderField defines model for ItemOrder.Field.
+type ItemOrderField string
+
+// ItemQuery A query for POST /v1/items/query. See specs/filters.md.
+type ItemQuery struct {
+	// Filter An item filter: a group (all, any, not) or a condition. The fields,
+	// operators, values and limits are defined in specs/filters.md; this
+	// schema gives the shape only. Default when omitted: {"all": []},
+	// which matches every item.
+	Filter *ItemFilter `json:"filter,omitempty"`
+
+	// IncludeArchived Include items of archived projects.
+	IncludeArchived *bool `json:"include_archived,omitempty"`
+
+	// OrderBy How items are ordered (specs/filters.md, Order). Ties are broken by item id. Default: rank, ascending.
+	OrderBy *ItemOrder `json:"order_by,omitempty"`
+
+	// Today The caller's current date, for relative dates such as @today+7. Default: the UTC date.
+	Today *openapi_types.Date `json:"today,omitempty"`
+}
 
 // ItemUpdatedPayload Payload of `item.updated`.
 type ItemUpdatedPayload struct {
@@ -9856,6 +10105,13 @@ type ListInvitationsParams struct {
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// QueryItemsParams defines parameters for QueryItems.
+type QueryItemsParams struct {
+	// Cursor Opaque cursor from a previous next_cursor
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // ListCommentsParams defines parameters for ListComments.
 type ListCommentsParams struct {
 	// Cursor Opaque cursor from a previous next_cursor
@@ -10099,6 +10355,9 @@ type CreateImportJSONRequestBody = ExportDocument
 
 // CreateImportMultipartRequestBody defines body for CreateImport for multipart/form-data ContentType.
 type CreateImportMultipartRequestBody CreateImportMultipartBody
+
+// QueryItemsJSONRequestBody defines body for QueryItems for application/json ContentType.
+type QueryItemsJSONRequestBody = ItemQuery
 
 // AddPasskeyJSONRequestBody defines body for AddPasskey for application/json ContentType.
 type AddPasskeyJSONRequestBody AddPasskeyJSONBody
@@ -10967,6 +11226,120 @@ func (t *AppUiSlot) UnmarshalJSON(b []byte) error {
 		}
 	}
 
+	return err
+}
+
+// AsItemFilter0 returns the union data inside the ItemFilter as a ItemFilter0
+func (t ItemFilter) AsItemFilter0() (ItemFilter0, error) {
+	var body ItemFilter0
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromItemFilter0 overwrites any union data inside the ItemFilter as the provided ItemFilter0
+func (t *ItemFilter) FromItemFilter0(v ItemFilter0) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeItemFilter0 performs a merge with any union data inside the ItemFilter, using the provided ItemFilter0
+func (t *ItemFilter) MergeItemFilter0(v ItemFilter0) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsItemFilter1 returns the union data inside the ItemFilter as a ItemFilter1
+func (t ItemFilter) AsItemFilter1() (ItemFilter1, error) {
+	var body ItemFilter1
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromItemFilter1 overwrites any union data inside the ItemFilter as the provided ItemFilter1
+func (t *ItemFilter) FromItemFilter1(v ItemFilter1) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeItemFilter1 performs a merge with any union data inside the ItemFilter, using the provided ItemFilter1
+func (t *ItemFilter) MergeItemFilter1(v ItemFilter1) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsItemFilter2 returns the union data inside the ItemFilter as a ItemFilter2
+func (t ItemFilter) AsItemFilter2() (ItemFilter2, error) {
+	var body ItemFilter2
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromItemFilter2 overwrites any union data inside the ItemFilter as the provided ItemFilter2
+func (t *ItemFilter) FromItemFilter2(v ItemFilter2) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeItemFilter2 performs a merge with any union data inside the ItemFilter, using the provided ItemFilter2
+func (t *ItemFilter) MergeItemFilter2(v ItemFilter2) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsItemFilterCondition returns the union data inside the ItemFilter as a ItemFilterCondition
+func (t ItemFilter) AsItemFilterCondition() (ItemFilterCondition, error) {
+	var body ItemFilterCondition
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromItemFilterCondition overwrites any union data inside the ItemFilter as the provided ItemFilterCondition
+func (t *ItemFilter) FromItemFilterCondition(v ItemFilterCondition) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeItemFilterCondition performs a merge with any union data inside the ItemFilter, using the provided ItemFilterCondition
+func (t *ItemFilter) MergeItemFilterCondition(v ItemFilterCondition) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t ItemFilter) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ItemFilter) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
 	return err
 }
 
@@ -13773,6 +14146,34 @@ type ClientInterface interface {
 	// Corresponds with GET /item-refs/{ref} (the `GetItemByRef` operationId).
 	GetItemByRef(ctx context.Context, ref string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// QueryItemsWithBody List the items that match a filter, across the projects the caller can see
+	//
+	// Evaluates an item filter (specs/filters.md), the same language saved
+	// views use, so agents and apps can ask precise questions such as
+	// "unassigned urgent items in the Web team due this week". Ordered as
+	// order_by says, then by item id. An invalid filter is rejected with
+	// filter.invalid and the JSON pointer of the node at fault as detail.
+	// A cursor works only with the body it was issued for.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /items/query (the `QueryItems` operationId).
+	QueryItemsWithBody(ctx context.Context, params *QueryItemsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// QueryItems List the items that match a filter, across the projects the caller can see
+	//
+	// Evaluates an item filter (specs/filters.md), the same language saved
+	// views use, so agents and apps can ask precise questions such as
+	// "unassigned urgent items in the Web team due this week". Ordered as
+	// order_by says, then by item id. An invalid filter is rejected with
+	// filter.invalid and the JSON pointer of the node at fault as detail.
+	// A cursor works only with the body it was issued for.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /items/query (the `QueryItems` operationId).
+	QueryItems(ctx context.Context, params *QueryItemsParams, body QueryItemsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetItem Get an item with its links and attachments
 	//
 	// Corresponds with GET /items/{itemId} (the `GetItem` operationId).
@@ -14787,6 +15188,54 @@ func (c *Client) ListInvitations(ctx context.Context, params *ListInvitationsPar
 // Corresponds with GET /item-refs/{ref} (the `GetItemByRef` operationId).
 func (c *Client) GetItemByRef(ctx context.Context, ref string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetItemByRefRequest(c.Server, ref)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// QueryItemsWithBody List the items that match a filter, across the projects the caller can see
+//
+// Evaluates an item filter (specs/filters.md), the same language saved
+// views use, so agents and apps can ask precise questions such as
+// "unassigned urgent items in the Web team due this week". Ordered as
+// order_by says, then by item id. An invalid filter is rejected with
+// filter.invalid and the JSON pointer of the node at fault as detail.
+// A cursor works only with the body it was issued for.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /items/query (the `QueryItems` operationId).
+func (c *Client) QueryItemsWithBody(ctx context.Context, params *QueryItemsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewQueryItemsRequestWithBody(c.Server, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// QueryItems List the items that match a filter, across the projects the caller can see
+//
+// Evaluates an item filter (specs/filters.md), the same language saved
+// views use, so agents and apps can ask precise questions such as
+// "unassigned urgent items in the Web team due this week". Ordered as
+// order_by says, then by item id. An invalid filter is rejected with
+// filter.invalid and the JSON pointer of the node at fault as detail.
+// A cursor works only with the body it was issued for.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /items/query (the `QueryItems` operationId).
+func (c *Client) QueryItems(ctx context.Context, params *QueryItemsParams, body QueryItemsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewQueryItemsRequest(c.Server, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -16923,6 +17372,85 @@ func NewGetItemByRefRequest(server string, ref string) (*http.Request, error) {
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewQueryItemsRequest calls the generic QueryItems builder with application/json body
+func NewQueryItemsRequest(server string, params *QueryItemsParams, body QueryItemsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewQueryItemsRequestWithBody(server, params, "application/json", bodyReader)
+}
+
+// NewQueryItemsRequestWithBody constructs an http.Request for the QueryItems method, with any body, and a specified content type
+func NewQueryItemsRequestWithBody(server string, params *QueryItemsParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/items/query"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -19210,6 +19738,34 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /item-refs/{ref} (the `GetItemByRef` operationId).
 	GetItemByRefWithResponse(ctx context.Context, ref string, reqEditors ...RequestEditorFn) (*GetItemByRefResponse, error)
 
+	// QueryItemsWithBodyWithResponse List the items that match a filter, across the projects the caller can see
+	//
+	// Evaluates an item filter (specs/filters.md), the same language saved
+	// views use, so agents and apps can ask precise questions such as
+	// "unassigned urgent items in the Web team due this week". Ordered as
+	// order_by says, then by item id. An invalid filter is rejected with
+	// filter.invalid and the JSON pointer of the node at fault as detail.
+	// A cursor works only with the body it was issued for.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /items/query (the `QueryItems` operationId).
+	QueryItemsWithBodyWithResponse(ctx context.Context, params *QueryItemsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*QueryItemsResponse, error)
+
+	// QueryItemsWithResponse List the items that match a filter, across the projects the caller can see
+	//
+	// Evaluates an item filter (specs/filters.md), the same language saved
+	// views use, so agents and apps can ask precise questions such as
+	// "unassigned urgent items in the Web team due this week". Ordered as
+	// order_by says, then by item id. An invalid filter is rejected with
+	// filter.invalid and the JSON pointer of the node at fault as detail.
+	// A cursor works only with the body it was issued for.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /items/query (the `QueryItems` operationId).
+	QueryItemsWithResponse(ctx context.Context, params *QueryItemsParams, body QueryItemsJSONRequestBody, reqEditors ...RequestEditorFn) (*QueryItemsResponse, error)
+
 	// GetItemWithResponse Get an item with its links and attachments
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -21051,6 +21607,74 @@ func (r GetItemByRefResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetItemByRefResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type QueryItemsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Items      []Item                    `json:"items"`
+		NextCursor nullable.Nullable[string] `json:"next_cursor"`
+	}
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON415 the response for an HTTP 415 `application/problem+json` response
+	ApplicationproblemJSON415 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r QueryItemsResponse) GetJSON200() *struct {
+	Items      []Item                    `json:"items"`
+	NextCursor nullable.Nullable[string] `json:"next_cursor"`
+} {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r QueryItemsResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r QueryItemsResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON415 returns the response for an HTTP 415 `application/problem+json` response
+func (r QueryItemsResponse) GetApplicationproblemJSON415() *Problem {
+	return r.ApplicationproblemJSON415
+}
+
+// GetBody returns the raw response body bytes
+func (r QueryItemsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r QueryItemsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r QueryItemsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r QueryItemsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -23847,6 +24471,46 @@ func (c *ClientWithResponses) GetItemByRefWithResponse(ctx context.Context, ref 
 	return ParseGetItemByRefResponse(rsp)
 }
 
+// QueryItemsWithBodyWithResponse List the items that match a filter, across the projects the caller can see
+//
+// Evaluates an item filter (specs/filters.md), the same language saved
+// views use, so agents and apps can ask precise questions such as
+// "unassigned urgent items in the Web team due this week". Ordered as
+// order_by says, then by item id. An invalid filter is rejected with
+// filter.invalid and the JSON pointer of the node at fault as detail.
+// A cursor works only with the body it was issued for.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /items/query (the `QueryItems` operationId).
+func (c *ClientWithResponses) QueryItemsWithBodyWithResponse(ctx context.Context, params *QueryItemsParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*QueryItemsResponse, error) {
+	rsp, err := c.QueryItemsWithBody(ctx, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseQueryItemsResponse(rsp)
+}
+
+// QueryItemsWithResponse List the items that match a filter, across the projects the caller can see
+//
+// Evaluates an item filter (specs/filters.md), the same language saved
+// views use, so agents and apps can ask precise questions such as
+// "unassigned urgent items in the Web team due this week". Ordered as
+// order_by says, then by item id. An invalid filter is rejected with
+// filter.invalid and the JSON pointer of the node at fault as detail.
+// A cursor works only with the body it was issued for.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /items/query (the `QueryItems` operationId).
+func (c *ClientWithResponses) QueryItemsWithResponse(ctx context.Context, params *QueryItemsParams, body QueryItemsJSONRequestBody, reqEditors ...RequestEditorFn) (*QueryItemsResponse, error) {
+	rsp, err := c.QueryItems(ctx, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseQueryItemsResponse(rsp)
+}
+
 // GetItemWithResponse Get an item with its links and attachments
 //
 // Returns a wrapper object for the known response body format(s).
@@ -25563,6 +26227,56 @@ func ParseGetItemByRefResponse(rsp *http.Response) (*GetItemByRefResponse, error
 			return nil, err
 		}
 		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseQueryItemsResponse parses an HTTP response from a QueryItemsWithResponse call
+func ParseQueryItemsResponse(rsp *http.Response) (*QueryItemsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &QueryItemsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Items      []Item                    `json:"items"`
+			NextCursor nullable.Nullable[string] `json:"next_cursor"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 415:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON415 = &dest
 
 	}
 

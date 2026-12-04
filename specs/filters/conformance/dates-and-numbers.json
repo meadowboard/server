@@ -1,0 +1,218 @@
+{
+  "description": "Comparisons on dates, instants and estimates, with relative values. today is 2026-12-04 and now is 2026-12-04T12:00:00Z.",
+  "cases": [
+    {
+      "name": "due before today",
+      "filter": {
+        "field": "due_on",
+        "op": "before",
+        "value": "@today"
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f006a"
+      ]
+    },
+    {
+      "name": "due on or before today",
+      "filter": {
+        "field": "due_on",
+        "op": "on_or_before",
+        "value": "@today"
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0066",
+        "0193a5e0-0000-7000-8000-0000000f006a"
+      ]
+    },
+    {
+      "name": "due after today plus 6",
+      "filter": {
+        "field": "due_on",
+        "op": "after",
+        "value": "@today+6"
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0068",
+        "0193a5e0-0000-7000-8000-0000000f0069"
+      ]
+    },
+    {
+      "name": "due on or after an absolute date",
+      "filter": {
+        "field": "due_on",
+        "op": "on_or_after",
+        "value": "2026-12-11"
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0068",
+        "0193a5e0-0000-7000-8000-0000000f0069"
+      ]
+    },
+    {
+      "name": "due date not set",
+      "filter": {
+        "field": "due_on",
+        "op": "is_not_set"
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0067"
+      ]
+    },
+    {
+      "name": "start date set",
+      "filter": {
+        "field": "start_on",
+        "op": "is_set"
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0065",
+        "0193a5e0-0000-7000-8000-0000000f0068"
+      ]
+    },
+    {
+      "name": "start on or after today minus 3",
+      "filter": {
+        "field": "start_on",
+        "op": "on_or_after",
+        "value": "@today-3"
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0065",
+        "0193a5e0-0000-7000-8000-0000000f0068"
+      ]
+    },
+    {
+      "name": "not due before today includes items without a due date",
+      "filter": {
+        "not": {
+          "field": "due_on",
+          "op": "before",
+          "value": "@today"
+        }
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0065",
+        "0193a5e0-0000-7000-8000-0000000f0066",
+        "0193a5e0-0000-7000-8000-0000000f0067",
+        "0193a5e0-0000-7000-8000-0000000f0068",
+        "0193a5e0-0000-7000-8000-0000000f0069"
+      ]
+    },
+    {
+      "name": "estimate equals zero",
+      "filter": {
+        "field": "estimate",
+        "op": "eq",
+        "value": 0
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0068"
+      ]
+    },
+    {
+      "name": "estimate at least 5",
+      "filter": {
+        "field": "estimate",
+        "op": "gte",
+        "value": 5
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0066",
+        "0193a5e0-0000-7000-8000-0000000f0069"
+      ]
+    },
+    {
+      "name": "estimate below 3",
+      "filter": {
+        "field": "estimate",
+        "op": "lt",
+        "value": 3
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0068",
+        "0193a5e0-0000-7000-8000-0000000f006a"
+      ]
+    },
+    {
+      "name": "estimate above 3",
+      "filter": {
+        "field": "estimate",
+        "op": "gt",
+        "value": 3
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0066",
+        "0193a5e0-0000-7000-8000-0000000f0069"
+      ]
+    },
+    {
+      "name": "estimate at most 3",
+      "filter": {
+        "field": "estimate",
+        "op": "lte",
+        "value": 3
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0065",
+        "0193a5e0-0000-7000-8000-0000000f0068",
+        "0193a5e0-0000-7000-8000-0000000f006a"
+      ]
+    },
+    {
+      "name": "not estimated",
+      "filter": {
+        "field": "estimate",
+        "op": "is_not_set"
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0067"
+      ]
+    },
+    {
+      "name": "created in the last 7 days",
+      "filter": {
+        "field": "created_at",
+        "op": "after",
+        "value": "@now-7d"
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0068",
+        "0193a5e0-0000-7000-8000-0000000f006a"
+      ]
+    },
+    {
+      "name": "updated in the last 24 hours",
+      "filter": {
+        "field": "updated_at",
+        "op": "after",
+        "value": "@now-24h"
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0066",
+        "0193a5e0-0000-7000-8000-0000000f006a"
+      ]
+    },
+    {
+      "name": "updated before an instant",
+      "filter": {
+        "field": "updated_at",
+        "op": "before",
+        "value": "2026-11-02T00:00:00Z"
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0069"
+      ]
+    },
+    {
+      "name": "instant with an offset",
+      "filter": {
+        "field": "created_at",
+        "op": "before",
+        "value": "2026-11-01T11:00:00+01:00"
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0069"
+      ]
+    }
+  ]
+}

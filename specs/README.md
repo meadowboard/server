@@ -15,6 +15,7 @@ Each release attaches `specs-vX.Y.Z.tar.gz`, which holds this directory and `loc
 | [`openapi/v1.yaml`](openapi/v1.yaml) | Every machine-readable schema: the `/v1` operations, mutation args, event payloads, the app manifest and the sync stream messages (see `docs/adr/0002-mutation-args-in-openapi.md`). |
 | [`api-conventions.md`](api-conventions.md) | Rules every operation shares: request bodies, paging, rate limits, caching, cross-origin requests and deprecation. |
 | [`auth.md`](auth.md) | Actors, access tokens, scopes and the OAuth token endpoint. |
+| [`filters.md`](filters.md) | The item filter language that views, queries and offline clients share, with conformance vectors in [`filters/conformance/`](filters/conformance/README.md). |
 | [`teams.md`](teams.md) | Teams: grouping projects and people inside a workspace, and what team membership lets you see. |
 | [`permissions.md`](permissions.md) | Who may see and change what: roles, project visibility, confidential and embargoed items. |
 | [`data-model.md`](data-model.md) | Tables and the rules they follow: statuses, priority, rank, item references. |
