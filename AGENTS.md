@@ -93,7 +93,7 @@ docs/adr/           Architecture decision records
 - Branches are named `agent/<short-topic>`.
 - Commits use Conventional Commits (`feat:`, `fix:`, `docs:`, `spec:`, `refactor:`, `test:`, `chore:`).
 - **DCO:** every commit is signed off (`git commit -s`). An agent works under the direction of a maintainer who has agreed to certify its work: its commits are authored as that maintainer (using their GitHub noreply address), carry that maintainer's `Signed-off-by:`, and credit the agent with a `Co-Authored-By:` trailer. Agents never sign off as anyone who has not agreed to this. A maintainer reviews every agent PR and squash-merges it on GitHub, so the human who certified the change is responsible for it.
-- **Signed commits:** agent commits are SSH-signed so GitHub shows them as Verified. When the environment provides `MB_SIGNING_KEY` (a base64-encoded SSH private key whose public half is registered as a GitHub signing key for the commit author), run this once per session before the first commit, never print the key, and keep the `-s` sign-off:
+- **Signed commits:** agent commits are SSH-signed so GitHub shows them as Verified. When the environment provides `MB_SIGNING_KEY` (a base64-encoded SSH private key whose public half is registered as a GitHub signing key for the commit author), run this once per session before the first commit, never print the key, and keep following the DCO rule above:
 
   ```sh
   command -v ssh-keygen >/dev/null || sudo apt-get install -y openssh-client
