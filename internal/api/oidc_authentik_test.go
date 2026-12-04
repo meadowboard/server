@@ -257,6 +257,7 @@ func (ak *authentikAPI) configure() string {
 		"name": "Meadowboard", "authorization_flow": flow("default-provider-authorization-implicit-consent"),
 		"invalidation_flow": flow("default-provider-invalidation-flow"), "client_type": "confidential", "client_id": "meadowboard",
 		"client_secret": "s3cret", "signing_key": keys.first(), "property_mappings": scopes,
+		"grant_types":   []string{"authorization_code", "refresh_token"},
 		"redirect_uris": []map[string]string{{"matching_mode": "strict", "url": "https://example.com/v1/auth/oidc/callback"}},
 	}, &provider)
 	ak.must(http.MethodPost, "/core/applications/", map[string]any{"name": "Meadowboard", "slug": "meadowboard", "provider": provider.PK}, nil)
