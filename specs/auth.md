@@ -134,15 +134,15 @@ A signed-in person manages their passkeys under `/v1/me/passkeys`: `POST /v1/me/
 
 ### OIDC
 
-`GET /v1/auth/oidc/providers` lists the providers a person can use on this workspace (deployment-wide ones and the workspace's own), as `{ id, name }`. Sign-in is the authorization code flow with PKCE (`S256`), `state` and `nonce`:
+`GET /v1/auth/oidc/providers` lists the providers a person can use on this workspace (deployment-wide ones and the workspace's own), as `{ id, name }`, sorted by name. Deployment-wide providers are configured with `MB_OIDC_PROVIDERS` (`specs/operations.md`). (Not yet: a workspace can't add its own providers.) Sign-in is the authorization code flow with PKCE (`S256`), `state` and `nonce`, asking for the scopes `openid email profile`:
 
-1. `GET /v1/auth/oidc/{providerId}/start?return_to=<path>` redirects to the provider. `return_to` must be a path on the same host. Anything else is replaced with `/`.
-2. The provider redirects to `GET /v1/auth/oidc/callback`, which checks `state`, exchanges the code, validates the ID token (issuer, audience, expiry, `nonce`, signature from the provider's JWKS) and redirects to `return_to`. On failure it redirects to `/sign-in?error=<reason_key>` instead.
+1. `GET /v1/auth/oidc/{providerId}/start?return_to=<path>` redirects to the provider. `return_to` must be a path on the same host. Anything else is replaced with `/`. An unknown provider gets `404`. `link=true` needs a session (`401` otherwise). The redirect sets the `mb_oidc` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/v1/auth/oidc/callback`, 10 minutes), which ties the callback to this browser. The sign-in is valid for 10 minutes and one use. If the provider's discovery document can't be read, it redirects to `/sign-in?error=auth.oidc_failed`.
+2. The provider redirects to `GET /v1/auth/oidc/callback`, which checks `state` and the `mb_oidc` cookie, exchanges the code with the PKCE verifier, validates the ID token (issuer, audience, expiry, `nonce`, signature from the provider's JWKS) and redirects to `return_to`, with a new session when signing in. On failure it redirects to `/sign-in?error=<reason_key>` instead: `auth.oidc_failed` for anything wrong with the flow or the token, or one of the reasons below. Both answers clear the `mb_oidc` cookie. `email_verified` counts as true when it is `true` or `"true"`.
 
 An account is found by the provider and the token's `sub`, never by email alone:
 
-- A known `sub` signs in to its account.
-- An unknown `sub` while the person is already signed in, after `start?link=true`, adds the provider to that account.
+- A known `sub` signs in to its account. If the account is not a member of the workspace, it signs in only by accepting a pending invitation for the account's email, like an email code.
+- An unknown `sub` while the person is already signed in, after `start?link=true`, adds the provider to that account. The session that started the link must still be signed in when the callback arrives. A `sub` linked to another account fails with `auth.oidc_failed`; one linked to the same account changes nothing. Linking starts no new session and is recorded in the account's audit log.
 - An unknown `sub` with `email_verified: true` and an email that matches a pending invitation, when no account has that email yet, creates the account and accepts the invitation.
 - Otherwise the sign-in fails with `auth.oidc_account_exists` (an account has that email, so the person must sign in another way and link the provider) or `auth.oidc_not_invited`.
 

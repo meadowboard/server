@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -8,6 +9,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/meadowboard/server/internal/api"
 	"github.com/meadowboard/server/internal/mail"
@@ -32,6 +34,42 @@ type config struct {
 	ModelProviders   api.ModelProviderPolicy
 	Mailer           *mail.SMTP // nil when MB_SMTP_URL is not set
 	PublicURL        *url.URL   // nil when MB_PUBLIC_URL is not set
+	OIDCProviders    []oidcProviderConfig
+}
+
+// oidcProviderConfig is one entry of MB_OIDC_PROVIDERS.
+type oidcProviderConfig struct {
+	Name         string `json:"name"`
+	Issuer       string `json:"issuer"`
+	ClientID     string `json:"client_id"`
+	ClientSecret string `json:"client_secret"`
+}
+
+// parseOIDCProviders reads MB_OIDC_PROVIDERS: a JSON array of providers.
+func parseOIDCProviders(v string) ([]oidcProviderConfig, error) {
+	dec := json.NewDecoder(strings.NewReader(v))
+	dec.DisallowUnknownFields()
+	var list []oidcProviderConfig
+	if err := dec.Decode(&list); err != nil {
+		return nil, errors.New("not a JSON array of providers with name, issuer, client_id and client_secret")
+	}
+	seen := map[string]bool{}
+	for i, p := range list {
+		u, err := url.Parse(p.Issuer)
+		switch {
+		case utf8.RuneCountInString(strings.TrimSpace(p.Name)) == 0 || utf8.RuneCountInString(p.Name) > 100:
+			return nil, fmt.Errorf("provider %d: name must have 1 to 100 characters", i)
+		case err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "":
+			return nil, fmt.Errorf("provider %d: issuer %q is not an http or https URL", i, p.Issuer)
+		case p.ClientID == "":
+			return nil, fmt.Errorf("provider %d: client_id is required", i)
+		case seen[p.Issuer]:
+			return nil, fmt.Errorf("provider %d: issuer %q is listed twice", i, p.Issuer)
+		}
+		seen[p.Issuer] = true
+		list[i].Name = strings.TrimSpace(p.Name)
+	}
+	return list, nil
 }
 
 // workspaceURL returns the URL people open for a workspace, or nil when
@@ -174,6 +212,14 @@ func loadConfig(getenv func(string) string) (config, error) {
 			return config{}, fmt.Errorf("MB_PUBLIC_URL: %q is not an http or https URL", v)
 		}
 		cfg.PublicURL = u
+	}
+	if v := getenv("MB_OIDC_PROVIDERS"); v != "" {
+		list, err := parseOIDCProviders(v)
+		if err != nil {
+			// The error never contains a client secret.
+			return config{}, fmt.Errorf("MB_OIDC_PROVIDERS: %w", err)
+		}
+		cfg.OIDCProviders = list
 	}
 	return cfg, nil
 }

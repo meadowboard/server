@@ -59,6 +59,22 @@ const embedInterval = 30 * time.Second
 // committed but not applied to the control plane are retried.
 const memberChangeInterval = 30 * time.Second
 
+// saveOIDCProviders records the configured OIDC providers in the control
+// plane, which keeps their ids stable for the accounts linked to them.
+func saveOIDCProviders(ctx context.Context, cp *store.DB, list []oidcProviderConfig) ([]api.OIDCProvider, error) {
+	out := make([]api.OIDCProvider, 0, len(list))
+	ids := system.UUIDv7{}
+	for _, p := range list {
+		id, err := cp.UpsertDeploymentOIDCProvider(ctx, store.OIDCProvider{ID: ids.NewID().String(), Name: p.Name, Issuer: p.Issuer,
+			ClientID: p.ClientID}, time.Now())
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, api.OIDCProvider{ID: id, Name: p.Name, Issuer: p.Issuer, ClientID: p.ClientID, ClientSecret: p.ClientSecret})
+	}
+	return out, nil
+}
+
 // serve runs the server on ln until ctx is cancelled, then shuts down
 // gracefully.
 func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string) string, log *slog.Logger) error {
@@ -92,6 +108,10 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 	reg := metrics.NewRegistry()
 	reg.RegisterRuntime()
 	apiMetrics := api.NewMetrics(reg, version)
+	oidcProviders, err := saveOIDCProviders(ctx, controlPlane, cfg.OIDCProviders)
+	if err != nil {
+		return err
+	}
 	var mailer mail.Sender
 	if cfg.Mailer != nil {
 		mailer = cfg.Mailer
@@ -114,6 +134,7 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 		Mailer:         mailer,
 		EmailText:      catalog,
 		ModelProviders: cfg.ModelProviders,
+		OIDCProviders:  oidcProviders,
 		// Invitations are emailed only when there is a mail server and
 		// the workspaces' URLs are known for the link.
 		InvitationEmails: mailer != nil && (cfg.BaseDomain != "" || cfg.PublicURL != nil),
