@@ -90,6 +90,7 @@ docs/adr/           Architecture decision records
 ## 7. Workflow
 
 - One logical change per PR, small enough to review in 15 minutes. Split larger work.
+- Every PR has exactly one commit. Put follow-up changes into that commit (`git commit --amend`) and update your own PR branch with `git push --force-with-lease`.
 - Branches are named `agent/<short-topic>`.
 - Commits use Conventional Commits (`feat:`, `fix:`, `docs:`, `spec:`, `refactor:`, `test:`, `chore:`).
 - **DCO:** every commit is signed off (`git commit -s`). An agent works under the direction of a maintainer who has agreed to certify its work: its commits are authored as that maintainer (using their GitHub noreply address), carry that maintainer's `Signed-off-by:`, and credit the agent with a `Co-Authored-By:` trailer. Agents never sign off as anyone who has not agreed to this. A maintainer reviews every agent PR and squash-merges it on GitHub, so the human who certified the change is responsible for it.
@@ -106,7 +107,7 @@ docs/adr/           Architecture decision records
   git config --global commit.gpgsign true
   ```
 
-  After pushing, `gh api repos/<owner>/<repo>/commits/<sha> --jq .commit.verification` should report `"verified": true`.
+  The commit author (`git config user.email`) must be the account that owns the key, as the DCO rule above describes; otherwise GitHub reports `unknown_key`. After pushing, `gh api repos/<owner>/<repo>/commits/<sha> --jq .commit.verification` should report `"verified": true`.
 - Every PR description covers what changed, why, which spec changed, how it was tested, "Manual a11y check needed" if any, and any new dependencies with their licenses.
 - Record significant decisions as an ADR in `docs/adr/`.
 - **Public text stays clean.** Everything in these repositories is public: PR titles and descriptions, commit messages, branch names, code comments, docs, issues and review replies. Describe each change on its own terms, as an outside contributor would read it. Never mention internal planning or tooling: milestone or phase codes, roadmaps and planning notes, chats, threads, sessions, internal links, file paths outside the repo, customers, pricing or business plans, or who asked for the change.
