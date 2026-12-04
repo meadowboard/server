@@ -109,3 +109,28 @@ func (a *API) getNotificationPreferences(w http.ResponseWriter, r *http.Request)
 		Push map[string]bool `json:"push"`
 	}{push})
 }
+
+// listFavorites is GET /v1/favorites (specs/favorites.md).
+func (a *API) listFavorites(w http.ResponseWriter, r *http.Request) {
+	p, ok := a.requirePerson(w, r)
+	if !ok {
+		return
+	}
+	ws, _ := WorkspaceFrom(r.Context())
+	list, err := ws.DB.ListFavorites(r.Context(), p.Viewer(a.opts.Clock.Now()))
+	if err != nil {
+		a.internalError(w, r, "list favorites", err)
+		return
+	}
+	type favorite struct {
+		Kind string `json:"kind"`
+		ID   string `json:"id"`
+	}
+	out := struct {
+		Favorites []favorite `json:"favorites"`
+	}{Favorites: []favorite{}}
+	for _, f := range list {
+		out.Favorites = append(out.Favorites, favorite(f))
+	}
+	writeJSON(w, http.StatusOK, out)
+}

@@ -2072,6 +2072,7 @@ const (
 	CycleUpdated                   EventType = "cycle.updated"
 	ExportCreated                  EventType = "export.created"
 	ExportReady                    EventType = "export.ready"
+	FavoritesChanged               EventType = "favorites.changed"
 	ImportCompleted                EventType = "import.completed"
 	InvitationAccepted             EventType = "invitation.accepted"
 	InvitationCreated              EventType = "invitation.created"
@@ -2176,6 +2177,8 @@ func (e EventType) Valid() bool {
 	case ExportCreated:
 		return true
 	case ExportReady:
+		return true
+	case FavoritesChanged:
 		return true
 	case ImportCompleted:
 		return true
@@ -2415,6 +2418,33 @@ func (e ExportJobStatus) Valid() bool {
 	case ExportJobStatusReady:
 		return true
 	case ExportJobStatusRunning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FavoriteKind.
+const (
+	FavoriteKindCycle   FavoriteKind = "cycle"
+	FavoriteKindProject FavoriteKind = "project"
+	FavoriteKindRelease FavoriteKind = "release"
+	FavoriteKindTeam    FavoriteKind = "team"
+	FavoriteKindView    FavoriteKind = "view"
+)
+
+// Valid indicates whether the value is a known member of the FavoriteKind enum.
+func (e FavoriteKind) Valid() bool {
+	switch e {
+	case FavoriteKindCycle:
+		return true
+	case FavoriteKindProject:
+		return true
+	case FavoriteKindRelease:
+		return true
+	case FavoriteKindTeam:
+		return true
+	case FavoriteKindView:
 		return true
 	default:
 		return false
@@ -3360,6 +3390,7 @@ const (
 	MutationNameRevokeItemAccess           MutationName = "revokeItemAccess"
 	MutationNameSetConfidential            MutationName = "setConfidential"
 	MutationNameSetCustomFieldValue        MutationName = "setCustomFieldValue"
+	MutationNameSetFavorites               MutationName = "setFavorites"
 	MutationNameSetNotificationPreferences MutationName = "setNotificationPreferences"
 	MutationNameSetStatus                  MutationName = "setStatus"
 	MutationNameShipRelease                MutationName = "shipRelease"
@@ -3472,6 +3503,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameSetConfidential:
 		return true
 	case MutationNameSetCustomFieldValue:
+		return true
+	case MutationNameSetFavorites:
 		return true
 	case MutationNameSetNotificationPreferences:
 		return true
@@ -4182,6 +4215,36 @@ const (
 func (e SetCustomFieldValueMutationVersion) Valid() bool {
 	switch e {
 	case SetCustomFieldValueMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SetFavoritesMutationName.
+const (
+	SetFavoritesMutationNameSetFavorites SetFavoritesMutationName = "setFavorites"
+)
+
+// Valid indicates whether the value is a known member of the SetFavoritesMutationName enum.
+func (e SetFavoritesMutationName) Valid() bool {
+	switch e {
+	case SetFavoritesMutationNameSetFavorites:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SetFavoritesMutationVersion.
+const (
+	SetFavoritesMutationVersionN1 SetFavoritesMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the SetFavoritesMutationVersion enum.
+func (e SetFavoritesMutationVersion) Valid() bool {
+	switch e {
+	case SetFavoritesMutationVersionN1:
 		return true
 	default:
 		return false
@@ -7729,6 +7792,21 @@ type ExportReadyPayload struct {
 	Seq int64 `json:"seq"`
 }
 
+// Favorite Something pinned to a person's sidebar.
+type Favorite struct {
+	Id   openapi_types.UUID `json:"id"`
+	Kind FavoriteKind       `json:"kind"`
+}
+
+// FavoriteKind defines model for Favorite.Kind.
+type FavoriteKind string
+
+// FavoritesChangedPayload Payload of `favorites.changed`. Delivered only to the person.
+type FavoritesChangedPayload struct {
+	// Favorites The whole list after the change.
+	Favorites []Favorite `json:"favorites"`
+}
+
 // GrantItemAccessArgs Give an actor explicit access to a restricted item. See specs/mutations/grantItemAccess.md.
 type GrantItemAccessArgs struct {
 	// ActorId A human, agent or app of the workspace.
@@ -9293,6 +9371,41 @@ type SetCustomFieldValueMutationName string
 
 // SetCustomFieldValueMutationVersion defines model for SetCustomFieldValueMutation.Version.
 type SetCustomFieldValueMutationVersion int
+
+// SetFavoritesArgs Replace the caller's favourites. See specs/mutations/setFavorites.md.
+type SetFavoritesArgs struct {
+	// Favorites The whole list, in the order the sidebar shows it. An empty list removes every favourite.
+	Favorites []Favorite `json:"favorites"`
+}
+
+// SetFavoritesMutation defines model for SetFavoritesMutation.
+type SetFavoritesMutation struct {
+	// Args Replace the caller's favourites. See specs/mutations/setFavorites.md.
+	Args SetFavoritesArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                  `json:"issued_at,omitempty"`
+	Name     SetFavoritesMutationName    `json:"name"`
+	Version  SetFavoritesMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// SetFavoritesMutationName defines model for SetFavoritesMutation.Name.
+type SetFavoritesMutationName string
+
+// SetFavoritesMutationVersion defines model for SetFavoritesMutation.Version.
+type SetFavoritesMutationVersion int
 
 // SetNotificationPreferencesArgs Choose which notifications are also pushed to the caller's devices. See specs/mutations/setNotificationPreferences.md.
 type SetNotificationPreferencesArgs struct {
@@ -14029,6 +14142,40 @@ func (t *Mutation) MergeSetNotificationPreferencesMutation(v SetNotificationPref
 	return err
 }
 
+// AsSetFavoritesMutation returns the union data inside the Mutation as a SetFavoritesMutation
+func (t Mutation) AsSetFavoritesMutation() (SetFavoritesMutation, error) {
+	var body SetFavoritesMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSetFavoritesMutation overwrites any union data inside the Mutation as the provided SetFavoritesMutation
+func (t *Mutation) FromSetFavoritesMutation(v SetFavoritesMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"setFavorites"}`))
+	t.union = b
+	return err
+}
+
+// MergeSetFavoritesMutation performs a merge with any union data inside the Mutation, using the provided SetFavoritesMutation
+func (t *Mutation) MergeSetFavoritesMutation(v SetFavoritesMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"setFavorites"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 func (t Mutation) Discriminator() (string, error) {
 	var discriminator struct {
 		Discriminator string `json:"name"`
@@ -14135,6 +14282,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsSetConfidentialMutation()
 	case "setCustomFieldValue":
 		return t.AsSetCustomFieldValueMutation()
+	case "setFavorites":
+		return t.AsSetFavoritesMutation()
 	case "setNotificationPreferences":
 		return t.AsSetNotificationPreferencesMutation()
 	case "setStatus":
@@ -14794,6 +14943,13 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /exports/{exportId}/download (the `DownloadExport` operationId).
 	DownloadExport(ctx context.Context, exportId openapi_types.UUID, params *DownloadExportParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListFavorites List the caller's favourites
+	//
+	// Humans only, in the order the caller chose. Favourites whose target no longer exists, or that the caller can no longer see, are left out. Changed with setFavorites. See specs/favorites.md.
+	//
+	// Corresponds with GET /favorites (the `ListFavorites` operationId).
+	ListFavorites(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CreateImportWithBody Import an export document into this workspace
 	//
@@ -15801,6 +15957,23 @@ func (c *Client) GetExport(ctx context.Context, exportId openapi_types.UUID, req
 // Corresponds with GET /exports/{exportId}/download (the `DownloadExport` operationId).
 func (c *Client) DownloadExport(ctx context.Context, exportId openapi_types.UUID, params *DownloadExportParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDownloadExportRequest(c.Server, exportId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListFavorites List the caller's favourites
+//
+// Humans only, in the order the caller chose. Favourites whose target no longer exists, or that the caller can no longer see, are left out. Changed with setFavorites. See specs/favorites.md.
+//
+// Corresponds with GET /favorites (the `ListFavorites` operationId).
+func (c *Client) ListFavorites(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListFavoritesRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -17887,6 +18060,33 @@ func NewDownloadExportRequest(server string, exportId openapi_types.UUID, params
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
 		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListFavoritesRequest constructs an http.Request for the ListFavorites method
+func NewListFavoritesRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/favorites"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -20553,6 +20753,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /exports/{exportId}/download (the `DownloadExport` operationId).
 	DownloadExportWithResponse(ctx context.Context, exportId openapi_types.UUID, params *DownloadExportParams, reqEditors ...RequestEditorFn) (*DownloadExportResponse, error)
 
+	// ListFavoritesWithResponse List the caller's favourites
+	//
+	// Humans only, in the order the caller chose. Favourites whose target no longer exists, or that the caller can no longer see, are left out. Changed with setFavorites. See specs/favorites.md.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /favorites (the `ListFavorites` operationId).
+	ListFavoritesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListFavoritesResponse, error)
+
 	// CreateImportWithBodyWithResponse Import an export document into this workspace
 	//
 	// Owners and admins only, with a session. See specs/export.md.
@@ -22271,6 +22480,58 @@ func (r DownloadExportResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r DownloadExportResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListFavoritesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Favorites []Favorite `json:"favorites"`
+	}
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListFavoritesResponse) GetJSON200() *struct {
+	Favorites []Favorite `json:"favorites"`
+} {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ListFavoritesResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r ListFavoritesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListFavoritesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListFavoritesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListFavoritesResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -25390,6 +25651,21 @@ func (c *ClientWithResponses) DownloadExportWithResponse(ctx context.Context, ex
 	return ParseDownloadExportResponse(rsp)
 }
 
+// ListFavoritesWithResponse List the caller's favourites
+//
+// Humans only, in the order the caller chose. Favourites whose target no longer exists, or that the caller can no longer see, are left out. Changed with setFavorites. See specs/favorites.md.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /favorites (the `ListFavorites` operationId).
+func (c *ClientWithResponses) ListFavoritesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListFavoritesResponse, error) {
+	rsp, err := c.ListFavorites(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListFavoritesResponse(rsp)
+}
+
 // CreateImportWithBodyWithResponse Import an export document into this workspace
 //
 // Owners and admins only, with a session. See specs/export.md.
@@ -27100,6 +27376,41 @@ func ParseDownloadExportResponse(rsp *http.Response) (*DownloadExportResponse, e
 			return nil, err
 		}
 		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListFavoritesResponse parses an HTTP response from a ListFavoritesWithResponse call
+func ParseListFavoritesResponse(rsp *http.Response) (*ListFavoritesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListFavoritesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Favorites []Favorite `json:"favorites"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
 
 	}
 

@@ -768,6 +768,15 @@ paths:
       responses:
         '200': { description: The count, content: { application/json: { schema: { type: object, required: [unread], properties: { unread: { type: integer, minimum: 0 } } } } } }
         '403': { $ref: '#/components/responses/Problem' }
+  /favorites:
+    get:
+      operationId: listFavorites
+      summary: List the caller's favourites
+      description: Humans only, in the order the caller chose. Favourites whose target no longer exists, or that the caller can no longer see, are left out. Changed with setFavorites. See specs/favorites.md.
+      tags: [favorites]
+      responses:
+        '200': { description: Favourites, content: { application/json: { schema: { type: object, required: [favorites], properties: { favorites: { type: array, items: { $ref: '#/components/schemas/Favorite' } } } } } } }
+        '403': { $ref: '#/components/responses/Problem' }
   /notifications/preferences:
     get:
       operationId: getNotificationPreferences
@@ -1286,6 +1295,7 @@ components:
       - unwatchItem
       - markNotificationsRead
       - setNotificationPreferences
+      - setFavorites
       description: Every mutation the server accepts. See specs/mutations/<name>.md.
     CreateItemArgs:
       type: object
@@ -2731,6 +2741,32 @@ components:
           description: Mark every notification created at or before this time. Use instead of `notification_ids`.
       minProperties: 1
       maxProperties: 1
+    SetFavoritesArgs:
+      type: object
+      description: Replace the caller's favourites. See specs/mutations/setFavorites.md.
+      additionalProperties: false
+      required: [favorites]
+      properties:
+        favorites:
+          type: array
+          maxItems: 50
+          description: The whole list, in the order the sidebar shows it. An empty list removes every favourite.
+          items: { $ref: '#/components/schemas/Favorite' }
+    Favorite:
+      type: object
+      description: Something pinned to a person's sidebar.
+      additionalProperties: false
+      required: [kind, id]
+      properties:
+        kind: { type: string, enum: [project, team, view, cycle, release] }
+        id: { type: string, format: uuid }
+    FavoritesChangedPayload:
+      type: object
+      required: [favorites]
+      additionalProperties: false
+      properties:
+        favorites: { type: array, items: { $ref: '#/components/schemas/Favorite' }, description: The whole list after the change. }
+      description: Payload of `favorites.changed`. Delivered only to the person.
     SetNotificationPreferencesArgs:
       type: object
       description: Choose which notifications are also pushed to the caller's devices. See specs/mutations/setNotificationPreferences.md.
@@ -4864,6 +4900,36 @@ components:
         proposable: false
         actors:
         - human
+    SetFavoritesMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - setFavorites
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/SetFavoritesArgs'
+      x-meadowboard-mutation:
+        scopes: []
+        events:
+        - favorites.changed
+        risk: low
+        commutative: false
+        reasons:
+          favorite.not_found: 422
+        proposable: false
+        actors:
+        - human
     MutationEnvelope:
       type: object
       additionalProperties: false
@@ -5094,6 +5160,7 @@ components:
       - $ref: '#/components/schemas/UnwatchItemMutation'
       - $ref: '#/components/schemas/MarkNotificationsReadMutation'
       - $ref: '#/components/schemas/SetNotificationPreferencesMutation'
+      - $ref: '#/components/schemas/SetFavoritesMutation'
       discriminator:
         propertyName: name
         mapping:
@@ -5159,6 +5226,7 @@ components:
           unwatchItem: '#/components/schemas/UnwatchItemMutation'
           markNotificationsRead: '#/components/schemas/MarkNotificationsReadMutation'
           setNotificationPreferences: '#/components/schemas/SetNotificationPreferencesMutation'
+          setFavorites: '#/components/schemas/SetFavoritesMutation'
     MutationResult:
       type: object
       required: [status]
@@ -5701,6 +5769,7 @@ components:
       - notification.created
       - notification.read
       - notification.preferences_changed
+      - favorites.changed
       - access.revoked
       - access.granted
       - item.embargo_ended
@@ -7511,6 +7580,7 @@ components:
         notification.created: '#/components/schemas/NotificationCreatedPayload'
         notification.read: '#/components/schemas/NotificationReadPayload'
         notification.preferences_changed: '#/components/schemas/NotificationPreferencesChangedPayload'
+        favorites.changed: '#/components/schemas/FavoritesChangedPayload'
         access.revoked: '#/components/schemas/AccessRevokedPayload'
         access.granted: '#/components/schemas/AccessGrantedPayload'
         item.embargo_ended: '#/components/schemas/ItemEmbargoEndedPayload'
