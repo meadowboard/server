@@ -133,6 +133,12 @@ func (tx *Tx) MarkProjectImported(ctx context.Context, id, projectID string) err
 // FinishImport ends an import as done or failed and deletes its document.
 // problems is a JSON array of ImportProblem.
 func (db *DB) FinishImport(ctx context.Context, id, status string, counts map[string]int, problems json.RawMessage, at time.Time) error {
+	return db.InTx(ctx, func(tx *Tx) error { return tx.FinishImport(ctx, id, status, counts, problems, at) })
+}
+
+// FinishImport is DB.FinishImport inside a transaction, so the last
+// writes of an import commit together with its end.
+func (tx *Tx) FinishImport(ctx context.Context, id, status string, counts map[string]int, problems json.RawMessage, at time.Time) error {
 	if counts == nil {
 		counts = map[string]int{}
 	}
@@ -143,7 +149,7 @@ func (db *DB) FinishImport(ctx context.Context, id, status string, counts map[st
 	if problems == nil {
 		problems = json.RawMessage(`[]`)
 	}
-	if _, err := db.pool.Exec(ctx, `UPDATE imports SET status = $2, counts = $3, problems = $4, finished_at = $5, document = NULL, lease_until = NULL
+	if _, err := tx.tx.Exec(ctx, `UPDATE imports SET status = $2, counts = $3, problems = $4, finished_at = $5, document = NULL, lease_until = NULL
 		WHERE id = $1`, id, status, raw, []byte(problems), at); err != nil {
 		return fmt.Errorf("store: finish import: %w", err)
 	}

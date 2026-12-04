@@ -167,6 +167,20 @@ func TestCheck(t *testing.T) {
 			d.Labels[0].ProjectID = "0193a5e0-0000-7000-8000-0000000000c1"
 		}, want: []Problem{{ReasonKey: ReasonInvalid, Pointer: "/items/0/label_ids/0", Detail: "belongs to another project"},
 			{ReasonKey: ReasonInvalid, Pointer: "/items/1/label_ids/0", Detail: "belongs to another project"}}},
+		{name: "parent in another project", change: func(d *export.Document) {
+			d.Projects = append(d.Projects, wire.Project{ID: "0193a5e0-0000-7000-8000-0000000000c1", Key: "APP"})
+			d.Items[0].ProjectID = "0193a5e0-0000-7000-8000-0000000000c1"
+			d.Items[0].LabelIDs, d.Items[0].StatusID, d.Items[0].CycleID, d.Items[0].ReleaseID = nil, status, nil, nil
+		}, want: []Problem{{ReasonKey: ReasonInvalid, Pointer: "/items/0/status_id", Detail: "belongs to another project"},
+			{ReasonKey: ReasonInvalid, Pointer: "/items/1/parent_item_id", Detail: "belongs to another project"}}},
+		{name: "proposed createItem", change: func(d *export.Document) {
+			d.Proposals[0].ItemID = nil
+			d.Proposals[0].Mutation = wire.ProposedMutation{Name: "createItem", Version: 1, Args: json.RawMessage(`{"project_id":"` + project + `"}`)}
+		}},
+		{name: "proposed createItem elsewhere", change: func(d *export.Document) {
+			d.Proposals[0].ItemID = nil
+			d.Proposals[0].Mutation = wire.ProposedMutation{Name: "createItem", Version: 1, Args: json.RawMessage(`{"project_id":"` + other + `"}`)}
+		}, want: []Problem{{ReasonKey: ReasonReferenceMissing, Pointer: "/proposals/0/mutation/args/project_id"}}},
 		{name: "bad actor map", change: func(*export.Document) {},
 			opts: Options{ActorMap: map[string]string{human: other, agent: "0193a5e0-0000-7000-8000-0000000000b2"}},
 			ex:   Existing{Actors: map[string]string{other: "agent"}},
@@ -268,5 +282,16 @@ func TestMapActors(t *testing.T) {
 	if out.Items[0].CreatedByActorID != other || *out.Comments[0].OnBehalfOfActorID != other || out.Teams[0].MemberActorIDs[0] != other ||
 		(*out.Events)[0].Actor.ID != other || out.Actors[0].ID != human {
 		t.Fatalf("doc = %+v", out)
+	}
+}
+
+func TestParentsFirst(t *testing.T) {
+	a, b, c := wire.Item{ID: "a", ParentItemID: ptr("b")}, wire.Item{ID: "b", ParentItemID: ptr("c")}, wire.Item{ID: "c"}
+	var ids []string
+	for _, it := range parentsFirst([]wire.Item{a, b, c, {ID: "d", ParentItemID: ptr("elsewhere")}}) {
+		ids = append(ids, it.ID)
+	}
+	if !slices.Equal(ids, []string{"c", "b", "a", "d"}) {
+		t.Fatalf("order = %v", ids)
 	}
 }

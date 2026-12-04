@@ -160,6 +160,8 @@ func New(opts Options) *API {
 	a.HandleAuthenticated("POST /v1/exports", http.HandlerFunc(a.createExport))
 	a.HandleAuthenticated("GET /v1/exports/{exportId}", http.HandlerFunc(a.getExport))
 	a.Handle("GET /v1/exports/{exportId}/download", http.HandlerFunc(a.downloadExport))
+	a.HandleAuthenticated("POST /v1/imports", http.HandlerFunc(a.createImport))
+	a.HandleAuthenticated("GET /v1/imports/{importId}", http.HandlerFunc(a.getImport))
 	a.HandleAuthenticated("GET /v1/apps", http.HandlerFunc(a.listApps))
 	a.HandleAuthenticated("POST /v1/apps", http.HandlerFunc(a.installApp))
 	a.HandleAuthenticated("GET /v1/apps/{appId}", http.HandlerFunc(a.getApp))
