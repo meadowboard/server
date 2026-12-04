@@ -319,14 +319,15 @@ func mustParse(t *testing.T, s string) *url.URL {
 func runAuthentikFlow(t *testing.T, browser *http.Client, base, slug, query string) string {
 	t.Helper()
 	endpoint := base + "/api/v3/flows/executor/" + slug + "/?query=" + url.QueryEscape(query)
-	do := func(method string, in any) map[string]any {
+	var do func(method, target string, in any) map[string]any
+	do = func(method, target string, in any) map[string]any {
 		t.Helper()
 		var body io.Reader
 		if in != nil {
 			raw, _ := json.Marshal(in)
 			body = bytes.NewReader(raw)
 		}
-		req, err := http.NewRequestWithContext(t.Context(), method, endpoint, body)
+		req, err := http.NewRequestWithContext(t.Context(), method, target, body)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -343,13 +344,21 @@ func runAuthentikFlow(t *testing.T, browser *http.Client, base, slug, query stri
 		}
 		defer func() { _ = res.Body.Close() }()
 		raw, _ := io.ReadAll(res.Body)
+		if res.StatusCode == http.StatusFound {
+			// An answer redirects to the executor for the next challenge.
+			loc, err := res.Location()
+			if err != nil {
+				t.Fatal(err)
+			}
+			return do(http.MethodGet, loc.String(), nil)
+		}
 		var out map[string]any
 		if res.StatusCode != http.StatusOK || json.Unmarshal(raw, &out) != nil {
-			t.Fatalf("%s %s = %d: %.800s", method, endpoint, res.StatusCode, raw)
+			t.Fatalf("%s %s = %d: %.800s", method, target, res.StatusCode, raw)
 		}
 		return out
 	}
-	challenge := do(http.MethodGet, nil)
+	challenge := do(http.MethodGet, endpoint, nil)
 	for range 10 {
 		switch component, _ := challenge["component"].(string); component {
 		case "xak-flow-redirect":
@@ -360,11 +369,11 @@ func runAuthentikFlow(t *testing.T, browser *http.Client, base, slug, query stri
 			if challenge["password_fields"] == true {
 				answer["password"] = "ada-password"
 			}
-			challenge = do(http.MethodPost, answer)
+			challenge = do(http.MethodPost, endpoint, answer)
 		case "ak-stage-password":
-			challenge = do(http.MethodPost, map[string]any{"component": component, "password": "ada-password"})
+			challenge = do(http.MethodPost, endpoint, map[string]any{"component": component, "password": "ada-password"})
 		case "ak-stage-consent":
-			challenge = do(http.MethodPost, map[string]any{"component": component, "token": challenge["token"]})
+			challenge = do(http.MethodPost, endpoint, map[string]any{"component": component, "token": challenge["token"]})
 		default:
 			raw, _ := json.Marshal(challenge)
 			t.Fatalf("flow %s: unexpected challenge %.800s", slug, raw)
