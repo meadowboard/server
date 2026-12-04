@@ -122,6 +122,8 @@ func New(opts Options) *API {
 	a.HandleAuthenticated("GET /v1/projects", http.HandlerFunc(a.listProjects))
 	a.HandleAuthenticated("POST /v1/items/query", http.HandlerFunc(a.queryItems))
 	a.HandleAuthenticated("GET /v1/teams", http.HandlerFunc(a.listTeams))
+	a.HandleAuthenticated("GET /v1/views", http.HandlerFunc(a.listViews))
+	a.HandleAuthenticated("GET /v1/views/{viewId}", http.HandlerFunc(a.getView))
 	a.HandleAuthenticated("GET /v1/teams/{teamId}", http.HandlerFunc(a.getTeam))
 	a.HandleAuthenticated("GET /v1/projects/{projectId}", http.HandlerFunc(a.getProject))
 	a.HandleAuthenticated("GET /v1/projects/{projectId}/items", http.HandlerFunc(a.listItems))

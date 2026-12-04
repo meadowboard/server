@@ -79,6 +79,7 @@
   "team.has_projects": "Move this team's projects to another team or out of the team before deleting it.",
   "team.key_taken": "Another team already uses this key.",
   "team.not_found": "This team doesn't exist or you can't see it.",
+  "view.not_found": "This view doesn't exist or you can't see it.",
   "export.not_found": "This export doesn't exist, or it has expired.",
   "import.actor_map_invalid": "The actor mapping names someone who doesn't exist here, or maps different kinds of actors.",
   "import.format_unknown": "This file isn't a Meadowboard export, or it comes from a newer version.",

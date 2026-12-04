@@ -30,6 +30,8 @@ Each operation with an `x-meadowboard-mcp-tool` extension is one read tool:
 | `get_project` | `getProject` |
 | `list_teams` | `listTeams` |
 | `get_team` | `getTeam` |
+| `list_views` | `listViews` |
+| `get_view` | `getView` |
 | `list_items` | `listItems` |
 | `search_items` | `searchItems` |
 | `query_items` | `queryItems` |

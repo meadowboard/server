@@ -27,7 +27,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 
 ## Effects
 
-Events: `team.deleted`. The memberships go with the team.
+Events: `view.deleted` for each view scoped to the team, then `team.deleted`. The memberships and views go with the team.
 
 ## Concurrency
 

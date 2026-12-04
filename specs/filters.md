@@ -86,4 +86,4 @@ Ties are broken by item id, ascending, so the order is total and paging is stabl
 
 ## Which items are considered
 
-The filter is applied to the items the caller may see (`permissions.md`). Items in archived projects are left out unless the query asks for them with `include_archived: true`.
+The filter is applied to the items the caller may see (`permissions.md`). Items in archived projects are left out unless the query asks for them with `include_archived: true`. A view scoped to a team or project adds its scope to the filter ([`views.md`](views.md)).

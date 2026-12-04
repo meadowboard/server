@@ -56,7 +56,7 @@ type catalog struct {
 
 // destructive lists the mutations whose tools carry destructiveHint.
 var destructive = map[string]bool{
-	"deleteItem": true, "deleteComment": true, "deleteStatus": true, "deleteLabel": true, "deleteCycle": true, "deleteRelease": true, "deleteTeam": true,
+	"deleteItem": true, "deleteComment": true, "deleteStatus": true, "deleteLabel": true, "deleteCycle": true, "deleteRelease": true, "deleteTeam": true, "deleteView": true,
 	"removeAttachment": true, "removeProjectMember": true, "revokeItemAccess": true, "archiveProject": true,
 }
 

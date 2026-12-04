@@ -388,3 +388,52 @@ func FromTeam(t store.Team) Team {
 	return Team{ID: t.ID, Key: t.Key, Name: t.Name, DescriptionMD: t.DescriptionMD, ColorToken: t.ColorToken,
 		MemberActorIDs: members, Version: t.Version, CreatedAt: t.CreatedAt.UTC(), UpdatedAt: t.UpdatedAt.UTC()}
 }
+
+// ViewScope is the scope of a View.
+type ViewScope struct {
+	Kind string  `json:"kind"`
+	ID   *string `json:"id"`
+}
+
+// ViewOrder is the order_by of a View.
+type ViewOrder struct {
+	Field     string `json:"field"`
+	Direction string `json:"direction"`
+}
+
+// View is the View schema.
+type View struct {
+	ID           string          `json:"id"`
+	Name         string          `json:"name"`
+	Scope        ViewScope       `json:"scope"`
+	OwnerActorID string          `json:"owner_actor_id"`
+	Shared       bool            `json:"shared"`
+	Layout       string          `json:"layout"`
+	Filter       json.RawMessage `json:"filter"`
+	GroupBy      *string         `json:"group_by"`
+	SubGroupBy   *string         `json:"sub_group_by"`
+	OrderBy      ViewOrder       `json:"order_by"`
+	Properties   []string        `json:"properties"`
+	Version      int64           `json:"version"`
+	CreatedAt    time.Time       `json:"created_at"`
+	UpdatedAt    time.Time       `json:"updated_at"`
+}
+
+// Order returns the wire form of an order.
+func Order(field string, desc bool) ViewOrder {
+	if desc {
+		return ViewOrder{Field: field, Direction: "desc"}
+	}
+	return ViewOrder{Field: field, Direction: "asc"}
+}
+
+// FromView converts a store view.
+func FromView(w store.View) View {
+	props := w.Properties
+	if props == nil {
+		props = []string{}
+	}
+	return View{ID: w.ID, Name: w.Name, Scope: ViewScope{Kind: w.ScopeKind, ID: Nullable(w.ScopeID)}, OwnerActorID: w.OwnerActorID,
+		Shared: w.Shared, Layout: w.Layout, Filter: w.Filter, GroupBy: Nullable(w.GroupBy), SubGroupBy: Nullable(w.SubGroupBy),
+		OrderBy: Order(w.OrderField, w.OrderDesc), Properties: props, Version: w.Version, CreatedAt: w.CreatedAt.UTC(), UpdatedAt: w.UpdatedAt.UTC()}
+}

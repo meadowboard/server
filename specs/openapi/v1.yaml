@@ -39,6 +39,36 @@ paths:
         - $ref: '#/components/parameters/cursor'
         - $ref: '#/components/parameters/limit'
       responses: { '200': { $ref: '#/components/responses/ProjectList' }, '400': { $ref: '#/components/responses/Problem' }, '403': { $ref: '#/components/responses/Problem' } }
+  /views:
+    get:
+      operationId: listViews
+      x-meadowboard-scopes: [projects:read, items:read]
+      x-meadowboard-mcp-tool: list_views
+      summary: List the saved views the caller can see
+      description: Shared views whose scope the caller can see, and the caller's own personal views, oldest first. scope_kind and scope_id narrow the list to one scope.
+      tags: [views]
+      parameters:
+        - { name: scope_kind, in: query, schema: { type: string, enum: [workspace, team, project] } }
+        - { name: scope_id, in: query, description: 'The team or project, with scope_kind team or project', schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limit'
+      responses:
+        '200': { description: Views, content: { application/json: { schema: { type: object, required: [views, next_cursor], properties: { views: { type: array, items: { $ref: '#/components/schemas/View' } }, next_cursor: { type: [string, 'null'] } } } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /views/{viewId}:
+    get:
+      operationId: getView
+      x-meadowboard-scopes: [projects:read, items:read]
+      x-meadowboard-mcp-tool: get_view
+      summary: Get a saved view
+      description: To list its items, pass its filter, combined with its scope, to queryItems (specs/views.md).
+      tags: [views]
+      parameters: [ { name: viewId, in: path, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: The view, content: { application/json: { schema: { $ref: '#/components/schemas/View' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
   /teams:
     get:
       operationId: listTeams
@@ -1233,6 +1263,9 @@ components:
       - deleteTeam
       - addTeamMember
       - removeTeamMember
+      - createView
+      - updateView
+      - deleteView
       - createRelease
       - updateRelease
       - shipRelease
@@ -2351,6 +2384,85 @@ components:
           type: string
           format: uuid
           description: The member to remove.
+    CreateViewArgs:
+      type: object
+      description: 'Save a view. See specs/mutations/createView.md. Defaults: personal (shared false), layout list, filter {"all": []}, no grouping, order by rank, and the properties key, status, priority and assignee.'
+      additionalProperties: false
+      required: [view_id, name, scope]
+      properties:
+        view_id:
+          type: string
+          format: uuid
+          description: Id of the new view, a client-generated UUIDv7.
+        scope: { $ref: '#/components/schemas/ViewScope' }
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        shared:
+          type: boolean
+          description: Shared views are visible to everyone who can see the scope; personal views only to their owner.
+        layout: { $ref: '#/components/schemas/ViewLayout' }
+        filter: { $ref: '#/components/schemas/ItemFilter' }
+        group_by:
+          oneOf: [ { $ref: '#/components/schemas/ViewGroupField' }, { type: 'null' } ]
+        sub_group_by:
+          oneOf: [ { $ref: '#/components/schemas/ViewGroupField' }, { type: 'null' } ]
+          description: Swimlanes on a board, or a second level of groups in a list. Needs group_by and differs from it.
+        order_by: { $ref: '#/components/schemas/ItemOrder' }
+        properties:
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/ViewProperty' }
+          description: The item properties the view shows, in order.
+    UpdateViewArgs:
+      type: object
+      description: Change a saved view. Its scope never changes. See specs/mutations/updateView.md.
+      additionalProperties: false
+      required: [view_id, fields]
+      properties:
+        view_id:
+          type: string
+          format: uuid
+          description: The view.
+        fields:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          description: Only the fields to change.
+          properties:
+            name:
+              type: string
+              minLength: 1
+              maxLength: 100
+            shared:
+              type: boolean
+              description: Shared views are visible to everyone who can see the scope; personal views only to their owner.
+            layout: { $ref: '#/components/schemas/ViewLayout' }
+            filter: { $ref: '#/components/schemas/ItemFilter' }
+            group_by:
+              oneOf: [ { $ref: '#/components/schemas/ViewGroupField' }, { type: 'null' } ]
+            sub_group_by:
+              oneOf: [ { $ref: '#/components/schemas/ViewGroupField' }, { type: 'null' } ]
+              description: Swimlanes on a board, or a second level of groups in a list. Needs group_by and differs from it.
+            order_by: { $ref: '#/components/schemas/ItemOrder' }
+            properties:
+              type: array
+              maxItems: 20
+              uniqueItems: true
+              items: { $ref: '#/components/schemas/ViewProperty' }
+              description: The item properties the view shows, in order.
+    DeleteViewArgs:
+      type: object
+      description: Delete a saved view. See specs/mutations/deleteView.md.
+      additionalProperties: false
+      required: [view_id]
+      properties:
+        view_id:
+          type: string
+          format: uuid
+          description: The view.
     CreateProposalArgs:
       type: object
       description: Propose a mutation for human review instead of applying it. See specs/mutations/createProposal.md.
@@ -4091,6 +4203,7 @@ components:
         scopes:
         - 'projects:write'
         events:
+        - view.deleted
         - team.deleted
         risk: high
         commutative: true
@@ -4164,6 +4277,108 @@ components:
         commutative: true
         reasons:
           team.not_found: 404
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    CreateViewMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - createView
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/CreateViewArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - view.created
+        risk: low
+        commutative: false
+        reasons:
+          team.not_found: 422
+          project.not_found: 422
+          filter.invalid: 400
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    UpdateViewMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - updateView
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/UpdateViewArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - view.updated
+        risk: low
+        commutative: false
+        reasons:
+          view.not_found: 404
+          filter.invalid: 400
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    DeleteViewMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - deleteView
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/DeleteViewArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - view.deleted
+        risk: low
+        commutative: true
+        reasons:
+          view.not_found: 404
         proposable: false
         actors:
         - human
@@ -4856,6 +5071,9 @@ components:
       - $ref: '#/components/schemas/DeleteTeamMutation'
       - $ref: '#/components/schemas/AddTeamMemberMutation'
       - $ref: '#/components/schemas/RemoveTeamMemberMutation'
+      - $ref: '#/components/schemas/CreateViewMutation'
+      - $ref: '#/components/schemas/UpdateViewMutation'
+      - $ref: '#/components/schemas/DeleteViewMutation'
       - $ref: '#/components/schemas/CreateReleaseMutation'
       - $ref: '#/components/schemas/UpdateReleaseMutation'
       - $ref: '#/components/schemas/ShipReleaseMutation'
@@ -4918,6 +5136,9 @@ components:
           deleteTeam: '#/components/schemas/DeleteTeamMutation'
           addTeamMember: '#/components/schemas/AddTeamMemberMutation'
           removeTeamMember: '#/components/schemas/RemoveTeamMemberMutation'
+          createView: '#/components/schemas/CreateViewMutation'
+          updateView: '#/components/schemas/UpdateViewMutation'
+          deleteView: '#/components/schemas/DeleteViewMutation'
           createRelease: '#/components/schemas/CreateReleaseMutation'
           updateRelease: '#/components/schemas/UpdateReleaseMutation'
           shipRelease: '#/components/schemas/ShipReleaseMutation'
@@ -5084,6 +5305,57 @@ components:
           - pink
         version:
           type: integer
+    ViewLayout:
+      type: string
+      enum: [list, board, table, timeline]
+      description: 'How a view shows its items. Default: list.'
+    ViewGroupField:
+      type: string
+      enum: [status, status_category, priority, assignee, label, cycle, release, project, team, parent]
+      description: A field items can be grouped by. Items with several labels appear in the group of each label.
+    ViewProperty:
+      type: string
+      enum: [key, status, priority, assignee, labels, cycle, release, start_on, due_on, estimate, project, parent, created_at, updated_at]
+    ViewScope:
+      type: object
+      description: 'Where a view lives: the whole workspace, a team or a project. A team or project scope also limits the items to that team or project.'
+      additionalProperties: false
+      required: [kind]
+      properties:
+        kind: { type: string, enum: [workspace, team, project] }
+        id:
+          type: [string, 'null']
+          format: uuid
+          description: The team or project; absent or null for the workspace.
+    View:
+      type: object
+      description: A saved view. See specs/views.md.
+      required: [id, name, scope, owner_actor_id, shared, layout, filter, group_by, sub_group_by, order_by, properties, version, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, maxLength: 100 }
+        scope:
+          type: object
+          required: [kind, id]
+          properties:
+            kind: { type: string, enum: [workspace, team, project] }
+            id: { type: [string, 'null'], format: uuid }
+        owner_actor_id: { type: string, format: uuid, description: The person who created the view. }
+        shared: { type: boolean }
+        layout: { $ref: '#/components/schemas/ViewLayout' }
+        filter: { $ref: '#/components/schemas/ItemFilter' }
+        group_by: { oneOf: [ { $ref: '#/components/schemas/ViewGroupField' }, { type: 'null' } ] }
+        sub_group_by: { oneOf: [ { $ref: '#/components/schemas/ViewGroupField' }, { type: 'null' } ] }
+        order_by:
+          type: object
+          required: [field, direction]
+          properties:
+            field: { type: string }
+            direction: { type: string, enum: [asc, desc] }
+        properties: { type: array, items: { $ref: '#/components/schemas/ViewProperty' } }
+        version: { type: integer }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
     Team:
       type: object
       description: A group of people and agents with the projects they work on. See specs/teams.md.
@@ -5379,6 +5651,9 @@ components:
       - team.deleted
       - team.member_added
       - team.member_removed
+      - view.created
+      - view.updated
+      - view.deleted
       - item.created
       - item.updated
       - item.deleted
@@ -5893,6 +6168,88 @@ components:
           type: integer
           description: The team version after this change.
       description: Payload of `team.updated`.
+    ViewCreatedPayload:
+      type: object
+      required: [view]
+      additionalProperties: false
+      properties:
+        view: { $ref: '#/components/schemas/View' }
+      description: Payload of `view.created`.
+    ViewUpdatedPayload:
+      type: object
+      required: [changes, version]
+      additionalProperties: false
+      properties:
+        changes:
+          type: object
+          description: Only the fields that changed, each with its value before and after.
+          additionalProperties: false
+          properties:
+            name:
+              type: object
+              required: [from, to]
+              additionalProperties: false
+              properties:
+                from: { type: string }
+                to: { type: string }
+            shared:
+              type: object
+              required: [from, to]
+              additionalProperties: false
+              properties:
+                from: { type: boolean }
+                to: { type: boolean }
+            layout:
+              type: object
+              required: [from, to]
+              additionalProperties: false
+              properties:
+                from: { type: string }
+                to: { type: string }
+            filter:
+              type: object
+              required: [from, to]
+              additionalProperties: false
+              properties:
+                from: { $ref: '#/components/schemas/ItemFilter' }
+                to: { $ref: '#/components/schemas/ItemFilter' }
+            group_by:
+              type: object
+              required: [from, to]
+              additionalProperties: false
+              properties:
+                from: { type: [string, 'null'] }
+                to: { type: [string, 'null'] }
+            sub_group_by:
+              type: object
+              required: [from, to]
+              additionalProperties: false
+              properties:
+                from: { type: [string, 'null'] }
+                to: { type: [string, 'null'] }
+            order_by:
+              type: object
+              required: [from, to]
+              additionalProperties: false
+              properties:
+                from: { type: object }
+                to: { type: object }
+            properties:
+              type: object
+              required: [from, to]
+              additionalProperties: false
+              properties:
+                from: { type: array, items: { type: string } }
+                to: { type: array, items: { type: string } }
+        version:
+          type: integer
+          description: The view version after this change.
+      description: Payload of `view.updated`.
+    ViewDeletedPayload:
+      type: object
+      description: Payload of `view.deleted`.
+      additionalProperties: false
+      properties: {}
     TeamDeletedPayload:
       type: object
       description: Payload of `team.deleted`.
@@ -6998,6 +7355,7 @@ components:
           - cycle
           - release
           - team
+          - view
           - item
           - comment
           - attachment
@@ -7103,6 +7461,9 @@ components:
         team.deleted: '#/components/schemas/TeamDeletedPayload'
         team.member_added: '#/components/schemas/TeamMemberAddedPayload'
         team.member_removed: '#/components/schemas/TeamMemberRemovedPayload'
+        view.created: '#/components/schemas/ViewCreatedPayload'
+        view.updated: '#/components/schemas/ViewUpdatedPayload'
+        view.deleted: '#/components/schemas/ViewDeletedPayload'
         item.created: '#/components/schemas/ItemCreatedPayload'
         item.updated: '#/components/schemas/ItemUpdatedPayload'
         item.deleted: '#/components/schemas/ItemDeletedPayload'
