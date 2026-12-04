@@ -9718,20 +9718,28 @@ type SimilarItem struct {
 
 // Snapshot Everything the caller may see in the requested projects at `seq`.
 // Apply events with a greater seq on top. Comments are included only
-// for items in the snapshot.
+// for items in the snapshot. Teams, views and favourites are
+// workspace-wide: every team the caller can see, the views it can see
+// except views of projects outside the requested ones, and its own
+// favourites, so saved views and the sidebar work offline.
 type Snapshot struct {
 	// Actors Every actor referenced by the rest of the snapshot
 	Actors      []Actor      `json:"actors"`
 	Attachments []Attachment `json:"attachments"`
 	Comments    []Comment    `json:"comments"`
 	Cycles      []Cycle      `json:"cycles"`
-	ItemLinks   []ItemLink   `json:"item_links"`
-	Items       []Item       `json:"items"`
-	Labels      []Label      `json:"labels"`
-	Projects    []Project    `json:"projects"`
-	Releases    []Release    `json:"releases"`
-	Seq         int64        `json:"seq"`
-	Statuses    []Status     `json:"statuses"`
+
+	// Favorites The caller's favourites, in order; empty for agents and apps
+	Favorites []Favorite `json:"favorites"`
+	ItemLinks []ItemLink `json:"item_links"`
+	Items     []Item     `json:"items"`
+	Labels    []Label    `json:"labels"`
+	Projects  []Project  `json:"projects"`
+	Releases  []Release  `json:"releases"`
+	Seq       int64      `json:"seq"`
+	Statuses  []Status   `json:"statuses"`
+	Teams     []Team     `json:"teams"`
+	Views     []View     `json:"views"`
 }
 
 // Status defines model for Status.

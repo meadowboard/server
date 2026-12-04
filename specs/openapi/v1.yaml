@@ -7709,8 +7709,11 @@ components:
       description: |
         Everything the caller may see in the requested projects at `seq`.
         Apply events with a greater seq on top. Comments are included only
-        for items in the snapshot.
-      required: [seq, projects, statuses, labels, cycles, releases, items, item_links, comments, attachments, actors]
+        for items in the snapshot. Teams, views and favourites are
+        workspace-wide: every team the caller can see, the views it can see
+        except views of projects outside the requested ones, and its own
+        favourites, so saved views and the sidebar work offline.
+      required: [seq, projects, statuses, labels, cycles, releases, teams, views, favorites, items, item_links, comments, attachments, actors]
       properties:
         seq: { type: integer, format: int64 }
         projects: { type: array, items: { $ref: '#/components/schemas/Project' } }
@@ -7718,6 +7721,9 @@ components:
         labels: { type: array, items: { $ref: '#/components/schemas/Label' } }
         cycles: { type: array, items: { $ref: '#/components/schemas/Cycle' } }
         releases: { type: array, items: { $ref: '#/components/schemas/Release' } }
+        teams: { type: array, items: { $ref: '#/components/schemas/Team' } }
+        views: { type: array, items: { $ref: '#/components/schemas/View' } }
+        favorites: { type: array, items: { $ref: '#/components/schemas/Favorite' }, description: 'The caller''s favourites, in order; empty for agents and apps' }
         items: { type: array, items: { $ref: '#/components/schemas/Item' } }
         item_links: { type: array, items: { $ref: '#/components/schemas/ItemLink' } }
         comments: { type: array, items: { $ref: '#/components/schemas/Comment' } }

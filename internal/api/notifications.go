@@ -122,15 +122,17 @@ func (a *API) listFavorites(w http.ResponseWriter, r *http.Request) {
 		a.internalError(w, r, "list favorites", err)
 		return
 	}
-	type favorite struct {
-		Kind string `json:"kind"`
-		ID   string `json:"id"`
-	}
 	out := struct {
-		Favorites []favorite `json:"favorites"`
-	}{Favorites: []favorite{}}
+		Favorites []favoriteJSON `json:"favorites"`
+	}{Favorites: []favoriteJSON{}}
 	for _, f := range list {
-		out.Favorites = append(out.Favorites, favorite(f))
+		out.Favorites = append(out.Favorites, favoriteJSON(f))
 	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+// favoriteJSON is a Favorite on the wire.
+type favoriteJSON struct {
+	Kind string `json:"kind"`
+	ID   string `json:"id"`
 }
