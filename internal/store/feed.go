@@ -28,6 +28,8 @@ import (
 //     through the comment.created or attachment.added event so that events
 //     about deleted comments and attachments are filtered the same way.
 //   - proposal events need the proposal to be visible.
+//   - team events go to every member who isn't a guest, and to guests in
+//     the team.
 //   - actor events go to every member who isn't a guest.
 //   - notification events go to the notification's recipient, while they
 //     may see the event the notification is about.
@@ -93,6 +95,14 @@ func (q *visibility) eventVisibleTo(e string, notifications bool) string {
 	proposalEvents := gate(has("items:read"), func() string {
 		return `EXISTS (SELECT 1 FROM proposals pr WHERE pr.id = ` + e + `.subject_id AND ` + q.proposal("pr") + `)`
 	})
+	// Team events go to everyone who can see the team now; a deleted team
+	// is seen by everyone but guests.
+	teamEvents := gate(has("projects:read", "items:read"), func() string {
+		if q.v.Role != "guest" {
+			return "true"
+		}
+		return `EXISTS (SELECT 1 FROM teams t WHERE t.id = ` + e + `.subject_id AND ` + q.team("t") + `)`
+	})
 	actorEvents := "false"
 	if q.v.Role != "guest" && has("members:read") {
 		actorEvents = "true"
@@ -123,6 +133,7 @@ func (q *visibility) eventVisibleTo(e string, notifications bool) string {
 		WHEN ` + e + `.visibility_scope IS NOT NULL AND ` + e + `.visibility_scope <> '` + VisibilityPerson + `' THEN false
 		WHEN ` + e + `.subject_kind = 'project' THEN ` + gate(has("projects:read", "items:read"), func() string { return projectOf(e + ".subject_id") }) + `
 		WHEN ` + e + `.subject_kind IN ('status', 'label', 'cycle', 'release') THEN ` + projectEvents + `
+		WHEN ` + e + `.subject_kind = 'team' THEN ` + teamEvents + `
 		WHEN ` + e + `.subject_kind = 'item' THEN ` + itemEvents + `
 		WHEN ` + e + `.subject_kind = 'comment' THEN ` + childEvents("comment", "comment.created", "comment", "comments:read") + `
 		WHEN ` + e + `.subject_kind = 'attachment' THEN ` + childEvents("attachment", "attachment.added", "attachment") + `

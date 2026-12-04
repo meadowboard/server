@@ -43,8 +43,9 @@ A viewer can see a project when one of these is true:
 - The project is `public` (this includes the anonymous viewer, see above).
 - The project is `workspace` and the role is `member`.
 - The principal or the actor is in `project_members` for the project.
+- The principal or the actor is a member of the project's team (`team_members`, see [`teams.md`](teams.md)).
 
-So guests see only `public` projects and projects they were added to. A `private` project is visible only to its members, owners and admins. The creator of a `private` project is its first member.
+So guests see only `public` projects and projects they were added to, directly or through a team. A `private` project is visible only to its members, owners and admins. The creator of a `private` project is its first member.
 
 ## Items
 
@@ -79,7 +80,7 @@ Every read operation names the scopes it needs in its `x-meadowboard-scopes` ext
 
 | Scope | Reads |
 |---|---|
-| `projects:read` | projects with their statuses, labels, cycles and releases |
+| `projects:read` | projects with their statuses, labels, cycles and releases, and teams |
 | `items:read` | items, search, timelines, proposals |
 | `comments:read` | comments |
 | `members:read` | agents and agent statistics |
@@ -95,6 +96,7 @@ The pull feed, the sync stream and webhooks need no particular scope. They leave
 | Subject | Needs |
 |---|---|
 | project, status, label, cycle, release | `projects:read` or `items:read` |
+| team | `projects:read` or `items:read`; a guest gets only the events of teams it is in |
 | item, attachment, proposal | `items:read` |
 | comment | `items:read` and `comments:read` |
 | actor | `members:read`, and a principal who is not a guest |

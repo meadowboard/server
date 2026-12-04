@@ -11,8 +11,8 @@ import (
 func (tx *Tx) UpdateProject(ctx context.Context, p Project, at time.Time) (int64, error) {
 	var version int64
 	err := tx.tx.QueryRow(ctx, `UPDATE projects SET name = $2, visibility = $3, description_md = $4, lead_actor_id = $5, features = $6,
-		updated_at = $7, version = version + 1 WHERE id = $1 RETURNING version`,
-		p.ID, p.Name, p.Visibility, p.DescriptionMD, nullIfEmpty(p.LeadActorID), p.Features, at).Scan(&version)
+		team_id = $8, updated_at = $7, version = version + 1 WHERE id = $1 RETURNING version`,
+		p.ID, p.Name, p.Visibility, p.DescriptionMD, nullIfEmpty(p.LeadActorID), p.Features, at, nullIfEmpty(p.TeamID)).Scan(&version)
 	if err != nil {
 		return 0, fmt.Errorf("store: update project: %w", err)
 	}
@@ -20,10 +20,11 @@ func (tx *Tx) UpdateProject(ctx context.Context, p Project, at time.Time) (int64
 }
 
 // IsProjectMember reports whether the viewer's actor or principal is a
-// member of a project.
+// member of a project, directly or through the project's team.
 func (tx *Tx) IsProjectMember(ctx context.Context, v Viewer, projectID string) (bool, error) {
 	var ok bool
-	err := tx.tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM project_members WHERE project_id = $1 AND actor_id IN ($2, $3))`,
+	err := tx.tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM project_members WHERE project_id = $1 AND actor_id IN ($2, $3))
+		OR EXISTS (SELECT 1 FROM projects p JOIN team_members tm ON tm.team_id = p.team_id WHERE p.id = $1 AND tm.actor_id IN ($2, $3))`,
 		projectID, v.ActorID, v.principal()).Scan(&ok)
 	if err != nil {
 		return false, fmt.Errorf("store: is project member: %w", err)

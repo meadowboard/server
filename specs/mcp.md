@@ -28,6 +28,8 @@ Each operation with an `x-meadowboard-mcp-tool` extension is one read tool:
 | `whoami` | `getMe` |
 | `list_projects` | `listProjects` |
 | `get_project` | `getProject` |
+| `list_teams` | `listTeams` |
+| `get_team` | `getTeam` |
 | `list_items` | `listItems` |
 | `search_items` | `searchItems` |
 | `find_similar_items` | `findSimilarItems` |

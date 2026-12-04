@@ -18,9 +18,9 @@ func (tx *Tx) InsertProject(ctx context.Context, p Project) error {
 	if p.Features == nil {
 		p.Features = []string{"cycles"} // the default for new projects
 	}
-	_, err := tx.tx.Exec(ctx, `INSERT INTO projects (id, key, name, visibility, description_md, lead_actor_id, features, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8)`,
-		p.ID, p.Key, p.Name, p.Visibility, p.DescriptionMD, nullIfEmpty(p.LeadActorID), p.Features, p.CreatedAt)
+	_, err := tx.tx.Exec(ctx, `INSERT INTO projects (id, key, name, visibility, description_md, lead_actor_id, features, team_id, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)`,
+		p.ID, p.Key, p.Name, p.Visibility, p.DescriptionMD, nullIfEmpty(p.LeadActorID), p.Features, nullIfEmpty(p.TeamID), p.CreatedAt)
 	if err != nil {
 		return fmt.Errorf("store: insert project: %w", err)
 	}

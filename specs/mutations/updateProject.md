@@ -14,6 +14,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `fields.visibility` | `workspace` \| `private` \| `public` | no | `workspace`: every member. `private`: members added to the project. `public`: also readable without signing in. |
 | `fields.description_md` | string | no | What the project is for. CommonMark plus GFM tables and task lists. (at most 20000 characters) |
 | `fields.lead_actor_id` | string \| null (uuid) | no | The person or agent who leads the project, or null for none. Must be an active member of the workspace who can see the project. |
+| `fields.team_id` | string \| null (uuid) | no | The team the project belongs to, or null for none. To move a project into or out of a team, the caller must be a member of that team, unless its role is `owner` or `admin`. When a `private` project leaves a team, the caller becomes a direct member so it keeps access. |
 | `fields.features` | array of `cycles` \| `releases` \| `estimates` | no | Optional parts of the project that clients show. They never limit what the API accepts. Replaces the whole set. |
 
 ## Permissions
@@ -30,6 +31,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 |---|---|
 | `project.not_found` | The project does not exist or the actor cannot see it. |
 | `project.lead_invalid` | The new lead does not exist, is disabled, is not a member of the workspace or cannot see the project. |
+| `team.not_found` | The team does not exist or the caller cannot see it. |
 
 ## Effects
 

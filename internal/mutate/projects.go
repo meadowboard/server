@@ -15,6 +15,11 @@ import (
 func Handlers() map[string]Handler {
 	return map[string]Handler{
 		"createProject":              createProject,
+		"createTeam":                 createTeam,
+		"updateTeam":                 updateTeam,
+		"deleteTeam":                 deleteTeam,
+		"addTeamMember":              addTeamMember,
+		"removeTeamMember":           removeTeamMember,
 		"changeMemberRole":           changeMemberRole,
 		"removeMember":               removeMember,
 		"inviteMember":               inviteMember,
@@ -79,6 +84,7 @@ type createProjectArgs struct {
 	DescriptionMD string   `json:"description_md"`
 	LeadActorID   *string  `json:"lead_actor_id"`
 	Features      []string `json:"features"`
+	TeamID        *string  `json:"team_id"`
 }
 
 type projectCreatedPayload struct {
@@ -141,8 +147,14 @@ func createProject(ctx context.Context, m *Mutation) error {
 			return err
 		}
 	}
+	team := deref(a.TeamID)
+	if team != "" {
+		if err := projectTeam(ctx, m, team); err != nil {
+			return err
+		}
+	}
 	p := store.Project{ID: a.ProjectID, Key: a.Key, Name: a.Name, Visibility: a.Visibility,
-		DescriptionMD: domain.NormalizeMarkdown(a.DescriptionMD), LeadActorID: lead, Features: features, CreatedAt: m.Now, UpdatedAt: m.Now, Version: 1}
+		DescriptionMD: domain.NormalizeMarkdown(a.DescriptionMD), LeadActorID: lead, Features: features, TeamID: team, CreatedAt: m.Now, UpdatedAt: m.Now, Version: 1}
 	if err := m.Tx.InsertProject(ctx, p); err != nil {
 		return err
 	}
