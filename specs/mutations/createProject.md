@@ -12,6 +12,9 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `key` | string | yes | Short project key used in item references such as `MDW-12`: 2–10 upper-case letters or digits, starting with a letter. Unique in the workspace. |
 | `name` | string | yes | (1–200 characters) |
 | `visibility` | `workspace` \| `private` \| `public` | no | `workspace`: every member. `private`: members added to the project. `public`: also readable without signing in. (default `workspace`) |
+| `description_md` | string | no | What the project is for. Default: empty. (at most 20000 characters) |
+| `lead_actor_id` | string \| null (uuid) | no | The person or agent who leads the project. Default: none. |
+| `features` | array of `cycles` \| `releases` \| `estimates` | no | Optional parts of the project that clients show. Default: `["cycles"]`. |
 
 ## Permissions
 
@@ -26,12 +29,13 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 | `reason_key` | When |
 |---|---|
 | `project.key_taken` | Another project, including an archived one, already uses the key. |
+| `project.lead_invalid` | The lead does not exist or is disabled, or is a guest of the workspace and the project is not `public`. A lead of a `private` project becomes one of its members, like the creator. |
 
 ## Effects
 
 Events: `project.created`.
 
-The project gets a copy of the default statuses, one per category, with server-generated ids. They are part of the `project.created` payload. A `private` project starts with the caller's principal as a member and, when an agent or app acts for that principal, the agent or app too. No `project.member_added` events are recorded for them.
+The project gets a copy of the default statuses, one per category, with server-generated ids. They are part of the `project.created` payload. A `private` project starts with the caller's principal as a member and, when an agent or app acts for that principal, the agent or app too, and the lead if one is given. No `project.member_added` events are recorded for them.
 
 ## Concurrency
 

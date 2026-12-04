@@ -1,6 +1,6 @@
 # updateProject (version 1)
 
-Rename a project or change its visibility.
+Rename a project or change its visibility, description, lead or features.
 
 Status: draft for maintainer review. Shared rules are in [`README.md`](README.md). The args schema is `UpdateProjectArgs` in `specs/openapi/v1.yaml`.
 
@@ -12,6 +12,9 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `fields` | object | yes | Only the fields to change. |
 | `fields.name` | string | no | (1–200 characters) |
 | `fields.visibility` | `workspace` \| `private` \| `public` | no | `workspace`: every member. `private`: members added to the project. `public`: also readable without signing in. |
+| `fields.description_md` | string | no | What the project is for. CommonMark plus GFM tables and task lists. (at most 20000 characters) |
+| `fields.lead_actor_id` | string \| null (uuid) | no | The person or agent who leads the project, or null for none. Must be an active member of the workspace who can see the project. |
+| `fields.features` | array of `cycles` \| `releases` \| `estimates` | no | Optional parts of the project that clients show. They never limit what the API accepts. Replaces the whole set. |
 
 ## Permissions
 
@@ -26,6 +29,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 | `reason_key` | When |
 |---|---|
 | `project.not_found` | The project does not exist or the actor cannot see it. |
+| `project.lead_invalid` | The new lead does not exist, is disabled, is not a member of the workspace or cannot see the project. |
 
 ## Effects
 

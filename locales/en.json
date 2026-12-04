@@ -95,6 +95,7 @@
   "project.archived": "This project is archived. Restore it to make changes.",
   "project.key_taken": "Another project already uses this key.",
   "project.last_member": "A private project needs at least one member.",
+  "project.lead_invalid": "The project lead must be an active member of the workspace who can see the project.",
   "proposal.not_found": "This proposal doesn't exist or you can't see it.",
   "proposal.not_open": "This proposal has already been decided.",
   "proposal.reviewer_not_human": "Only people can approve or reject proposals.",

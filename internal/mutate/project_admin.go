@@ -2,12 +2,15 @@ package mutate
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/meadowboard/server/internal/domain"
 	"github.com/meadowboard/server/internal/store"
+	"github.com/meadowboard/server/internal/wire"
 )
 
 // lockManagedProject locks a project the caller can see and may manage:
@@ -40,8 +43,11 @@ func lockManagedProject(ctx context.Context, m *Mutation, id string) (store.Proj
 type updateProjectArgs struct {
 	ProjectID string `json:"project_id"`
 	Fields    struct {
-		Name       *string `json:"name"`
-		Visibility *string `json:"visibility"`
+		Name          *string         `json:"name"`
+		Visibility    *string         `json:"visibility"`
+		DescriptionMD *string         `json:"description_md"`
+		LeadActorID   json.RawMessage `json:"lead_actor_id"`
+		Features      []string        `json:"features"`
 	} `json:"fields"`
 }
 
@@ -65,21 +71,51 @@ func updateProject(ctx context.Context, m *Mutation) error {
 	if p.ArchivedAt != nil {
 		return Reject(http.StatusBadRequest, "project.archived")
 	}
+	lead, err := nullableID(a.Fields.LeadActorID)
+	if err != nil {
+		return InvalidArg("/fields/lead_actor_id")
+	}
+	next := p
 	changes := map[string]fieldChange{}
 	if n := a.Fields.Name; n != nil && *n != p.Name {
-		changes["name"] = fieldChange{From: p.Name, To: *n}
-	} else {
-		a.Fields.Name = nil
+		next.Name, changes["name"] = *n, fieldChange{From: p.Name, To: *n}
 	}
 	if v := a.Fields.Visibility; v != nil && *v != p.Visibility {
-		changes["visibility"] = fieldChange{From: p.Visibility, To: *v}
+		next.Visibility, changes["visibility"] = *v, fieldChange{From: p.Visibility, To: *v}
 	} else {
 		a.Fields.Visibility = nil
+	}
+	if d := a.Fields.DescriptionMD; d != nil {
+		if !domain.TextLengthBetween(*d, 0, 20000) {
+			return InvalidArg("/fields/description_md")
+		}
+		if desc := domain.NormalizeMarkdown(*d); desc != p.DescriptionMD {
+			next.DescriptionMD, changes["description_md"] = desc, fieldChange{From: p.DescriptionMD, To: desc}
+		}
+	}
+	if lead != nil {
+		if id := deref(*lead); id != p.LeadActorID {
+			if id != "" {
+				if err := leadCheck(ctx, m, id, p.ID); err != nil {
+					return err
+				}
+			}
+			next.LeadActorID, changes["lead_actor_id"] = id, fieldChange{From: wire.Nullable(p.LeadActorID), To: wire.Nullable(id)}
+		}
+	}
+	if a.Fields.Features != nil {
+		features, ok := domain.NormalizeProjectFeatures(a.Fields.Features)
+		if !ok {
+			return InvalidArg("/fields/features")
+		}
+		if !slices.Equal(features, p.Features) {
+			next.Features, changes["features"] = features, fieldChange{From: nonNil(p.Features), To: features}
+		}
 	}
 	if len(changes) == 0 {
 		return nil
 	}
-	version, err := m.Tx.UpdateProject(ctx, p.ID, a.Fields.Name, a.Fields.Visibility, m.Now)
+	version, err := m.Tx.UpdateProject(ctx, next, m.Now)
 	if err != nil {
 		return err
 	}
@@ -91,6 +127,22 @@ func updateProject(ctx context.Context, m *Mutation) error {
 	// Viewers that lose access through a new visibility get access.revoked
 	// from the event stream, which checks visibility at delivery time.
 	return m.Emit(ctx, "project.updated", projectSubject(p.ID), versionedChanges{Changes: changes, Version: version})
+}
+
+// leadCheck verifies that actorID can lead the project: an active member
+// of the workspace who can see it.
+func leadCheck(ctx context.Context, m *Mutation, actorID, projectID string) error {
+	a, err := m.DB.GetActor(ctx, actorID)
+	if errors.Is(err, store.ErrNotFound) || (err == nil && a.Status != "active") {
+		return m.Reject("project.lead_invalid")
+	} else if err != nil {
+		return err
+	}
+	sees, err := assigneeSees(ctx, m, a, projectID, false)
+	if errors.Is(err, store.ErrNotFound) || (err == nil && !sees) {
+		return m.Reject("project.lead_invalid")
+	}
+	return err
 }
 
 func projectSubject(id string) store.Subject {

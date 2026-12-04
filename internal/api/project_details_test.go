@@ -1,0 +1,77 @@
+package api
+
+import (
+	"encoding/json"
+	"slices"
+	"testing"
+)
+
+func TestProjectDetails_DefaultsAndUpdates(t *testing.T) {
+	env := newItemsEnv(t)
+	p := env.workflow(t).Project
+	if p.DescriptionMD != "" || p.LeadActorID != nil || !slices.Equal(p.Features, []string{"cycles"}) {
+		t.Fatalf("new project = %+v", p)
+	}
+	env.colleague(t)
+
+	decodeResult(t, env.send(t, "updateProject", map[string]any{"project_id": newProject, "fields": map[string]any{
+		"description_md": "The <i>web</i> client", "lead_actor_id": reviewerID, "features": []string{"releases", "estimates", "cycles"},
+	}}))
+	p = env.workflow(t).Project
+	if p.DescriptionMD != "The web client" || p.LeadActorID == nil || *p.LeadActorID != reviewerID || !slices.Equal(p.Features, []string{"cycles", "estimates", "releases"}) {
+		t.Fatalf("project = %+v", p)
+	}
+	var payload struct {
+		Changes map[string]struct{ From, To any } `json:"changes"`
+	}
+	_ = json.Unmarshal(env.lastEvent(t, "project.updated").Payload, &payload)
+	if len(payload.Changes) != 3 || payload.Changes["lead_actor_id"].From != nil || payload.Changes["lead_actor_id"].To != reviewerID {
+		t.Fatalf("payload = %+v", payload)
+	}
+
+	// The same features in another order change nothing; clearing the lead does.
+	decodeResult(t, env.send(t, "updateProject", map[string]any{"project_id": newProject, "fields": map[string]any{"features": []string{"estimates", "releases", "cycles"}, "lead_actor_id": nil}}))
+	_ = json.Unmarshal(env.lastEvent(t, "project.updated").Payload, &payload)
+	if p := env.workflow(t).Project; p.LeadActorID != nil || p.Version != 3 {
+		t.Fatalf("project = %+v", p)
+	}
+}
+
+func TestProjectDetails_Rejections(t *testing.T) {
+	env := newItemsEnv(t)
+	tests := []struct {
+		name   string
+		fields map[string]any
+		status int
+		reason string
+	}{
+		{"unknown lead", map[string]any{"lead_actor_id": "0193a5e0-0000-7000-8000-00000000ffff"}, 422, "project.lead_invalid"},
+		{"unknown feature", map[string]any{"features": []string{"sprints"}}, 400, "mutation.args_invalid"},
+		{"repeated feature", map[string]any{"features": []string{"cycles", "cycles"}}, 400, "mutation.args_invalid"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assertProblem(t, env.send(t, "updateProject", map[string]any{"project_id": newProject, "fields": tt.fields}), tt.status, tt.reason)
+		})
+	}
+}
+
+func TestProjectDetails_CreateWithLead(t *testing.T) {
+	env := newItemsEnv(t)
+	env.colleague(t)
+	decodeResult(t, env.send(t, "createProject", map[string]any{
+		"project_id": otherProj, "key": "APP", "name": "App", "visibility": "private",
+		"lead_actor_id": reviewerID, "features": []string{}, "description_md": "Mobile",
+	}))
+	var d projectDetailJSON
+	_ = json.Unmarshal(env.get("/v1/projects/"+otherProj, "Bearer "+env.token).Body.Bytes(), &d)
+	if d.Project.LeadActorID == nil || *d.Project.LeadActorID != reviewerID || len(d.Project.Features) != 0 || d.Project.DescriptionMD != "Mobile" {
+		t.Fatalf("project = %+v", d.Project)
+	}
+	// The lead of a private project can see it.
+	grace := env.issue(t, reviewerID, "", "projects:read")
+	if rec := env.get("/v1/projects/"+otherProj, "Bearer "+grace); rec.Code != 200 {
+		t.Fatalf("lead gets %d", rec.Code)
+	}
+	assertProblem(t, env.send(t, "createProject", map[string]any{"project_id": "0193a5e0-0000-7000-8000-00000000f003", "key": "BAD", "name": "x", "lead_actor_id": "0193a5e0-0000-7000-8000-00000000ffff"}), 422, "project.lead_invalid")
+}

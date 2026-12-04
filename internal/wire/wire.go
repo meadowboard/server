@@ -12,19 +12,31 @@ import (
 
 // Project is the Project schema.
 type Project struct {
-	ID         string     `json:"id"`
-	Key        string     `json:"key"`
-	Name       string     `json:"name"`
-	Visibility string     `json:"visibility"`
-	ArchivedAt *time.Time `json:"archived_at"`
-	Version    int64      `json:"version"`
-	CreatedAt  time.Time  `json:"created_at"`
-	UpdatedAt  time.Time  `json:"updated_at"`
+	ID         string `json:"id"`
+	Key        string `json:"key"`
+	Name       string `json:"name"`
+	Visibility string `json:"visibility"`
+	// DescriptionMD, LeadActorID and Features describe the project.
+	DescriptionMD string     `json:"description_md"`
+	LeadActorID   *string    `json:"lead_actor_id"`
+	Features      []string   `json:"features"`
+	ArchivedAt    *time.Time `json:"archived_at"`
+	Version       int64      `json:"version"`
+	CreatedAt     time.Time  `json:"created_at"`
+	UpdatedAt     time.Time  `json:"updated_at"`
+}
+
+func features(f []string) []string {
+	if f == nil {
+		return []string{}
+	}
+	return f
 }
 
 // FromProject converts a store project.
 func FromProject(p store.Project) Project {
-	return Project{ID: p.ID, Key: p.Key, Name: p.Name, Visibility: p.Visibility, ArchivedAt: utcPtr(p.ArchivedAt), Version: p.Version, CreatedAt: p.CreatedAt.UTC(), UpdatedAt: p.UpdatedAt.UTC()}
+	return Project{ID: p.ID, Key: p.Key, Name: p.Name, Visibility: p.Visibility, DescriptionMD: p.DescriptionMD,
+		LeadActorID: Nullable(p.LeadActorID), Features: features(p.Features), ArchivedAt: utcPtr(p.ArchivedAt), Version: p.Version, CreatedAt: p.CreatedAt.UTC(), UpdatedAt: p.UpdatedAt.UTC()}
 }
 
 // Status is the Status schema.
