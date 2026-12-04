@@ -2848,15 +2848,22 @@ components:
       type: object
       description: How a person likes the client to look and read (specs/preferences.md). system follows the operating system or browser.
       additionalProperties: false
-      required: [theme, contrast, density, language]
+      required: [theme, contrast, density, motion, sidebar, language]
       properties:
         theme: { $ref: '#/components/schemas/PreferenceTheme' }
         contrast: { $ref: '#/components/schemas/PreferenceContrast' }
         density: { $ref: '#/components/schemas/PreferenceDensity' }
+        motion: { $ref: '#/components/schemas/PreferenceMotion' }
+        sidebar: { $ref: '#/components/schemas/PreferenceSidebar' }
         language: { $ref: '#/components/schemas/PreferenceLanguage' }
     PreferenceTheme: { type: string, enum: [system, light, dark] }
     PreferenceContrast: { type: string, enum: [system, standard, more] }
     PreferenceDensity: { type: string, enum: [system, compact, comfortable] }
+    PreferenceMotion: { type: string, enum: [system, reduced, 'off'] }
+    PreferenceSidebar:
+      type: string
+      enum: [start, end]
+      description: The side of the navigation sidebar, in the writing direction. start is left in left-to-right languages.
     PreferenceLanguage:
       type: string
       maxLength: 35
@@ -2872,11 +2879,13 @@ components:
           type: object
           additionalProperties: false
           minProperties: 1
-          description: The keys to change. system resets a key.
+          description: The keys to change. A key's default (system, or start for sidebar) resets it.
           properties:
             theme: { $ref: '#/components/schemas/PreferenceTheme' }
             contrast: { $ref: '#/components/schemas/PreferenceContrast' }
             density: { $ref: '#/components/schemas/PreferenceDensity' }
+            motion: { $ref: '#/components/schemas/PreferenceMotion' }
+            sidebar: { $ref: '#/components/schemas/PreferenceSidebar' }
             language: { $ref: '#/components/schemas/PreferenceLanguage' }
     PreferencesChangedPayload:
       type: object
