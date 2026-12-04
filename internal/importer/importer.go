@@ -248,6 +248,9 @@ func Check(doc export.Document, opts Options, ex Existing) []Problem {
 			r.actor(ptrf("teams", i, "member_actor_ids")+"/"+strconv.Itoa(j), a)
 		}
 	}
+	for _, it := range doc.Items {
+		projectOf[it.ID] = it.ProjectID
+	}
 	numbers := map[string]bool{}
 	for i, it := range doc.Items {
 		r.entity(ptrf("items", i, "project_id"), it.ProjectID, "projects")
@@ -257,7 +260,10 @@ func Check(doc export.Document, opts Options, ex Existing) []Problem {
 		}
 		numbers[number] = true
 		samePlace := func(field string, id *string) {
-			if id != nil && ids[*id] != "" && projectOf[*id] != it.ProjectID {
+			if id == nil {
+				return
+			}
+			if p, ok := projectOf[*id]; ok && p != it.ProjectID {
 				c.add(ReasonInvalid, ptrf("items", i, field), "belongs to another project")
 			}
 		}
@@ -268,6 +274,7 @@ func Check(doc export.Document, opts Options, ex Existing) []Problem {
 		r.optEntity(ptrf("items", i, "release_id"), it.ReleaseID, "releases")
 		samePlace("release_id", it.ReleaseID)
 		r.optEntity(ptrf("items", i, "parent_item_id"), it.ParentItemID, "items")
+		samePlace("parent_item_id", it.ParentItemID)
 		for j, l := range it.LabelIDs {
 			r.entity(ptrf("items", i, "label_ids")+"/"+strconv.Itoa(j), l, "labels")
 			samePlace("label_ids/"+strconv.Itoa(j), &l)
@@ -299,6 +306,14 @@ func Check(doc export.Document, opts Options, ex Existing) []Problem {
 	}
 	for i, p := range doc.Proposals {
 		r.optEntity(ptrf("proposals", i, "item_id"), p.ItemID, "items")
+		if p.ItemID == nil {
+			// A proposed createItem names its project in its args.
+			var args struct {
+				ProjectID string `json:"project_id"`
+			}
+			_ = json.Unmarshal(p.Mutation.Args, &args)
+			r.entity(ptrf("proposals", i, "mutation")+"/args/project_id", args.ProjectID, "projects")
+		}
 		r.actor(ptrf("proposals", i, "proposer_actor_id"), p.ProposerActorID)
 		r.optActor(ptrf("proposals", i, "on_behalf_of_actor_id"), p.OnBehalfOfActorID)
 		r.optActor(ptrf("proposals", i, "reviewed_by_actor_id"), p.ReviewedByActorID)

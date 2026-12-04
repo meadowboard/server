@@ -11,10 +11,7 @@ import (
 // pendingOperations lists operations in specs/openapi/v1.yaml that the
 // server doesn't serve yet. Remove an entry in the change that implements
 // it; the test fails while a served operation is still listed here.
-var pendingOperations = []string{
-	"GET /imports/{importId}", // import
-	"POST /imports",           //
-}
+var pendingOperations = []string{}
 
 // TestAPI_ServesEveryOperation checks that every operation in the OpenAPI
 // document has a handler. The contract checker covers the other direction:

@@ -86,6 +86,7 @@
   "import.actor_map_invalid": "The actor mapping names someone who doesn't exist here, or maps different kinds of actors.",
   "import.format_unknown": "This file isn't a Meadowboard export, or it comes from a newer version.",
   "import.id_conflict": "Some of this data already exists in this workspace. Import it with new ids instead.",
+  "import.not_found": "This import doesn't exist.",
   "import.invalid": "This export file is damaged or incomplete.",
   "import.project_key_taken": "A project in this file uses a key that this workspace already has.",
   "import.reference_missing": "This file refers to something it doesn't contain.",
