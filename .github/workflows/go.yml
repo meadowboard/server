@@ -55,14 +55,22 @@ jobs:
         run: go test -race -count=1 ./...
 
   oidc:
-    name: oidc (keycloak)
+    name: oidc (${{ matrix.provider }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - provider: keycloak
+            test: TestOIDC_Keycloak
+            env: MB_TEST_KEYCLOAK_IMAGE=keycloak/keycloak:26.8
+          - provider: authentik
+            test: TestOIDC_Authentik
+            env: MB_TEST_AUTHENTIK_IMAGE=ghcr.io/goauthentik/server:2026.11.0
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-go@v6
         with:
           go-version: stable
-      - name: Sign in through a real provider
-        env:
-          MB_TEST_KEYCLOAK_IMAGE: keycloak/keycloak:26.8
-        run: go test -race -count=1 -run 'TestOIDC_' ./internal/api/
+      - name: Sign in through ${{ matrix.provider }}
+        run: env ${{ matrix.env }} go test -race -count=1 -v -run '^${{ matrix.test }}$' ./internal/api/
