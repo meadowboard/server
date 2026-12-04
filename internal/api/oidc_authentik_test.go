@@ -121,10 +121,14 @@ func startAuthentik(t *testing.T, image string) string {
 			for name, c := range map[string]testcontainers.Container{"server": server, "worker": worker} {
 				if logs, err := c.Logs(ctx); err == nil {
 					raw, _ := io.ReadAll(logs)
-					if len(raw) > 6000 {
-						raw = raw[len(raw)-6000:]
+					var errs []string
+					for line := range strings.Lines(string(raw)) {
+						if strings.Contains(line, `"level": "error"`) || strings.Contains(line, `"level":"error"`) ||
+							strings.Contains(line, "Traceback") || strings.Contains(line, "Error") {
+							errs = append(errs, line)
+						}
 					}
-					t.Logf("authentik %s log:\n%s", name, raw)
+					t.Logf("authentik %s errors:\n%s", name, strings.Join(errs[:min(len(errs), 40)], ""))
 				}
 			}
 			t.Fatalf("authentik did not get ready: %s", why)
