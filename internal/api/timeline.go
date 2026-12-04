@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
 	"time"
@@ -16,10 +17,19 @@ type timelineJSON struct {
 
 type timelineCursor struct {
 	Seq int64 `json:"s"`
+	// History is set once the page reached the imported history.
+	History *historyCursor `json:"h,omitempty"`
+}
+
+type historyCursor struct {
+	At       time.Time `json:"a"`
+	ImportID string    `json:"i"`
+	Position int       `json:"p"`
 }
 
 // getItemTimeline is GET /v1/items/{itemId}/events: the audit timeline of
-// an item the caller can see, newest first.
+// an item the caller can see, newest first, followed by the history an
+// import brought for it.
 func (a *API) getItemTimeline(w http.ResponseWriter, r *http.Request) {
 	p, ok := a.requireScope(w, r, "items:read")
 	if !ok {
@@ -32,7 +42,7 @@ func (a *API) getItemTimeline(w http.ResponseWriter, r *http.Request) {
 	}
 	var before timelineCursor
 	limit, hasCursor, err := paging(r, &before)
-	if err == nil && hasCursor && before.Seq < 1 {
+	if err == nil && hasCursor && before.Seq < 1 && (before.History == nil || !isUUID(before.History.ImportID)) {
 		err = errBadCursor
 	}
 	if err != nil {
@@ -40,22 +50,55 @@ func (a *API) getItemTimeline(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ws, _ := WorkspaceFrom(r.Context())
-	events, err := ws.DB.ItemTimeline(r.Context(), p.Viewer(a.opts.Clock.Now()), itemID, before.Seq, limit+1)
-	if errors.Is(err, store.ErrNotFound) {
-		writeProblem(w, r, a.opts.Messages, http.StatusNotFound, "item.not_found")
-		return
-	}
-	if err != nil {
-		a.internalError(w, r, "item timeline", err)
-		return
+	v := p.Viewer(a.opts.Clock.Now())
+	notFound := func(err error) bool {
+		if errors.Is(err, store.ErrNotFound) {
+			writeProblem(w, r, a.opts.Messages, http.StatusNotFound, "item.not_found")
+			return true
+		}
+		if err != nil {
+			a.internalError(w, r, "item timeline", err)
+			return true
+		}
+		return false
 	}
 	out := timelineJSON{Events: []wire.Event{}}
-	if len(events) > limit {
-		events = events[:limit]
-		out.NextCursor = encodeCursor(r, timelineCursor{Seq: events[limit-1].Seq})
+	var cursors []timelineCursor
+	if before.History == nil {
+		events, err := ws.DB.ItemTimeline(r.Context(), v, itemID, before.Seq, limit+1)
+		if notFound(err) {
+			return
+		}
+		for _, e := range events {
+			out.Events = append(out.Events, wire.FromEvent(ws.ID, e))
+			cursors = append(cursors, timelineCursor{Seq: e.Seq})
+		}
+	} else if _, err := ws.DB.GetItem(r.Context(), v, itemID); notFound(err) {
+		return
 	}
-	for _, e := range events {
-		out.Events = append(out.Events, wire.FromEvent(ws.ID, e))
+	if len(out.Events) <= limit {
+		var after *store.HistoryCursor
+		if h := before.History; h != nil {
+			after = &store.HistoryCursor{OccurredAt: h.At, ImportID: h.ImportID, Position: h.Position}
+		}
+		history, err := ws.DB.ItemHistory(r.Context(), v, itemID, after, limit+1-len(out.Events))
+		if notFound(err) {
+			return
+		}
+		for _, h := range history {
+			var e wire.Event
+			if err := json.Unmarshal(h.Event, &e); err != nil {
+				a.internalError(w, r, "item history", err)
+				return
+			}
+			e.Imported, e.ImportID = true, h.ImportID
+			out.Events = append(out.Events, e)
+			cursors = append(cursors, timelineCursor{History: &historyCursor{At: h.OccurredAt, ImportID: h.ImportID, Position: h.Position}})
+		}
+	}
+	if len(out.Events) > limit {
+		out.Events = out.Events[:limit]
+		out.NextCursor = encodeCursor(r, cursors[limit-1])
 	}
 	writeJSON(w, http.StatusOK, out)
 }

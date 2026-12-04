@@ -84,10 +84,15 @@ func (e *testEnv) startImport(t *testing.T, query string, doc []byte, actorMap m
 	return j
 }
 
-// exportDocument exports what the test human can see, without events.
-func (e *proposalsEnv) exportDocument(t *testing.T) []byte {
+// exportDocument exports what the test human can see, with events when
+// asked.
+func (e *proposalsEnv) exportDocument(t *testing.T, withEvents ...bool) []byte {
 	t.Helper()
-	job := decodeJob(t, e.postJSON(t, e.token, "/v1/exports", `{}`))
+	body := `{}`
+	if len(withEvents) == 1 && withEvents[0] {
+		body = `{"include_events":true}`
+	}
+	job := decodeJob(t, e.postJSON(t, e.token, "/v1/exports", body))
 	e.buildExports(t)
 	ready := decodeJob(t, e.get("/v1/exports/"+job.ID, "Bearer "+e.token))
 	rec := e.download(t, *ready.DownloadURL, false)
@@ -280,5 +285,67 @@ func TestImports_Requests(t *testing.T) {
 	env.api.ServeHTTP(rec, req)
 	if rec.Code != http.StatusForbidden {
 		t.Fatalf("agent import = %d %s", rec.Code, rec.Body)
+	}
+}
+
+func TestImports_TimelineShowsHistory(t *testing.T) {
+	src := sourceData(t)
+	doc := src.exportDocument(t, true)
+	dst := newTestEnv(t)
+	job := dst.startImport(t, "", doc, map[string]string{})
+	dst.runImports(t)
+	if got := dst.importJob(t, job.ID); got.Status != "done" || got.Counts["events"] == 0 {
+		t.Fatalf("import = %+v %s", got, got.Problems)
+	}
+
+	type page struct {
+		Events []struct {
+			Seq      int64  `json:"seq"`
+			Type     string `json:"type"`
+			ImportID string `json:"import_id"`
+			Imported bool   `json:"imported"`
+		} `json:"events"`
+		NextCursor *string `json:"next_cursor"`
+	}
+	timeline := func(token string) (types []string, imported []bool) {
+		t.Helper()
+		path := "/v1/items/" + item1 + "/events?limit=2"
+		for range 50 {
+			rec := dst.get(path, "Bearer "+token)
+			var p page
+			if err := json.Unmarshal(rec.Body.Bytes(), &p); err != nil || rec.Code != http.StatusOK {
+				t.Fatalf("timeline = %d %s", rec.Code, rec.Body)
+			}
+			for _, e := range p.Events {
+				if e.ImportID != job.ID {
+					t.Fatalf("event without the import: %+v", e)
+				}
+				types = append(types, e.Type)
+				imported = append(imported, e.Imported)
+			}
+			if p.NextCursor == nil {
+				return types, imported
+			}
+			path = "/v1/items/" + item1 + "/events?limit=2&cursor=" + *p.NextCursor
+		}
+		t.Fatal("too many pages")
+		return nil, nil
+	}
+
+	types, imported := timeline(dst.issue(t, testHumanID, "", "items:read", "comments:read"))
+	// The import's own events come first, then the history, newest first.
+	first := slices.Index(imported, true)
+	if first < 1 || slices.Contains(imported[first:], false) {
+		t.Fatalf("order = %v %v", types, imported)
+	}
+	history := types[first:]
+	if history[len(history)-1] != "item.created" || !slices.Contains(history, "comment.created") || !slices.Contains(history, "item.link_added") ||
+		!slices.Contains(history, "proposal.created") {
+		t.Fatalf("history = %v", history)
+	}
+	// Without comments:read the imported comment events are hidden too.
+	types, _ = timeline(dst.issue(t, testHumanID, "", "items:read"))
+	if slices.Contains(types, "comment.created") {
+		t.Fatalf("comment events without comments:read: %v", types)
 	}
 }

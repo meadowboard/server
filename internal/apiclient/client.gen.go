@@ -7877,8 +7877,11 @@ type Event struct {
 	Actor ActorRef           `json:"actor"`
 	Id    openapi_types.UUID `json:"id"`
 
-	// ImportId Present when the event was written by an import (specs/export.md).
+	// ImportId Present when the event was written by an import, or, with `imported`, brought in by one (specs/export.md).
 	ImportId *openapi_types.UUID `json:"import_id,omitempty"`
+
+	// Imported Present and true on an event from an imported document, which item timelines show as history after the item's own events. Its seq, workspace_id and mutation are those of the workspace it came from; it is never in the event feed (specs/export.md).
+	Imported *bool `json:"imported,omitempty"`
 
 	// Mutation Present when the event came from a named mutation, so a client can confirm its optimistic change.
 	Mutation *struct {
@@ -15514,7 +15517,7 @@ type ClientInterface interface {
 
 	// GetItemTimeline Get the audit timeline of an item
 	//
-	// The events about the item, its comments, attachments, proposals and links, newest first. Each event is included only if the caller may receive it in the pull feed (specs/permissions.md and specs/events.md): comment events need comments:read, item.access_* events need explicit access, and link events need the other item to be visible. 404 when the caller cannot see the item, and for every caller once the item is deleted (specs/events.md, Retention).
+	// The events about the item, its comments, attachments, proposals and links, newest first, followed by the history an import brought for it (marked imported; specs/export.md). Each event is included only if the caller may receive it in the pull feed (specs/permissions.md and specs/events.md): comment events need comments:read, item.access_* events need explicit access, and link events need the other item to be visible. 404 when the caller cannot see the item, and for every caller once the item is deleted (specs/events.md, Retention).
 	//
 	// Corresponds with GET /items/{itemId}/events (the `GetItemTimeline` operationId).
 	GetItemTimeline(ctx context.Context, itemId ItemId, params *GetItemTimelineParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -16692,7 +16695,7 @@ func (c *Client) ListComments(ctx context.Context, itemId ItemId, params *ListCo
 
 // GetItemTimeline Get the audit timeline of an item
 //
-// The events about the item, its comments, attachments, proposals and links, newest first. Each event is included only if the caller may receive it in the pull feed (specs/permissions.md and specs/events.md): comment events need comments:read, item.access_* events need explicit access, and link events need the other item to be visible. 404 when the caller cannot see the item, and for every caller once the item is deleted (specs/events.md, Retention).
+// The events about the item, its comments, attachments, proposals and links, newest first, followed by the history an import brought for it (marked imported; specs/export.md). Each event is included only if the caller may receive it in the pull feed (specs/permissions.md and specs/events.md): comment events need comments:read, item.access_* events need explicit access, and link events need the other item to be visible. 404 when the caller cannot see the item, and for every caller once the item is deleted (specs/events.md, Retention).
 //
 // Corresponds with GET /items/{itemId}/events (the `GetItemTimeline` operationId).
 func (c *Client) GetItemTimeline(ctx context.Context, itemId ItemId, params *GetItemTimelineParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -21502,7 +21505,7 @@ type ClientWithResponsesInterface interface {
 
 	// GetItemTimelineWithResponse Get the audit timeline of an item
 	//
-	// The events about the item, its comments, attachments, proposals and links, newest first. Each event is included only if the caller may receive it in the pull feed (specs/permissions.md and specs/events.md): comment events need comments:read, item.access_* events need explicit access, and link events need the other item to be visible. 404 when the caller cannot see the item, and for every caller once the item is deleted (specs/events.md, Retention).
+	// The events about the item, its comments, attachments, proposals and links, newest first, followed by the history an import brought for it (marked imported; specs/export.md). Each event is included only if the caller may receive it in the pull feed (specs/permissions.md and specs/events.md): comment events need comments:read, item.access_* events need explicit access, and link events need the other item to be visible. 404 when the caller cannot see the item, and for every caller once the item is deleted (specs/events.md, Retention).
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -26626,7 +26629,7 @@ func (c *ClientWithResponses) ListCommentsWithResponse(ctx context.Context, item
 
 // GetItemTimelineWithResponse Get the audit timeline of an item
 //
-// The events about the item, its comments, attachments, proposals and links, newest first. Each event is included only if the caller may receive it in the pull feed (specs/permissions.md and specs/events.md): comment events need comments:read, item.access_* events need explicit access, and link events need the other item to be visible. 404 when the caller cannot see the item, and for every caller once the item is deleted (specs/events.md, Retention).
+// The events about the item, its comments, attachments, proposals and links, newest first, followed by the history an import brought for it (marked imported; specs/export.md). Each event is included only if the caller may receive it in the pull feed (specs/permissions.md and specs/events.md): comment events need comments:read, item.access_* events need explicit access, and link events need the other item to be visible. 404 when the caller cannot see the item, and for every caller once the item is deleted (specs/events.md, Retention).
 //
 // Returns a wrapper object for the known response body format(s).
 //
