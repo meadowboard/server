@@ -1,0 +1,246 @@
+{
+  "description": "The items every vector in this directory is evaluated against. Ids are shortened in the comments of the vectors as I1\u2013I7, P1\u2013P3 and so on.",
+  "today": "2026-12-04",
+  "now": "2026-12-04T12:00:00Z",
+  "me": "0193a5e0-0000-7000-8000-0000000f003d",
+  "teams": [
+    {
+      "id": "0193a5e0-0000-7000-8000-0000000f0001"
+    }
+  ],
+  "projects": [
+    {
+      "id": "0193a5e0-0000-7000-8000-0000000f000b",
+      "team_id": "0193a5e0-0000-7000-8000-0000000f0001",
+      "archived": false
+    },
+    {
+      "id": "0193a5e0-0000-7000-8000-0000000f000c",
+      "team_id": null,
+      "archived": false
+    },
+    {
+      "id": "0193a5e0-0000-7000-8000-0000000f000d",
+      "team_id": null,
+      "archived": true
+    }
+  ],
+  "statuses": [
+    {
+      "id": "0193a5e0-0000-7000-8000-0000000f0015",
+      "project_id": "0193a5e0-0000-7000-8000-0000000f000b",
+      "category": "backlog"
+    },
+    {
+      "id": "0193a5e0-0000-7000-8000-0000000f0016",
+      "project_id": "0193a5e0-0000-7000-8000-0000000f000b",
+      "category": "todo"
+    },
+    {
+      "id": "0193a5e0-0000-7000-8000-0000000f0017",
+      "project_id": "0193a5e0-0000-7000-8000-0000000f000b",
+      "category": "in_progress"
+    },
+    {
+      "id": "0193a5e0-0000-7000-8000-0000000f0018",
+      "project_id": "0193a5e0-0000-7000-8000-0000000f000b",
+      "category": "done"
+    },
+    {
+      "id": "0193a5e0-0000-7000-8000-0000000f0019",
+      "project_id": "0193a5e0-0000-7000-8000-0000000f000c",
+      "category": "todo"
+    },
+    {
+      "id": "0193a5e0-0000-7000-8000-0000000f001a",
+      "project_id": "0193a5e0-0000-7000-8000-0000000f000c",
+      "category": "cancelled"
+    },
+    {
+      "id": "0193a5e0-0000-7000-8000-0000000f001b",
+      "project_id": "0193a5e0-0000-7000-8000-0000000f000d",
+      "category": "todo"
+    }
+  ],
+  "labels": [
+    {
+      "id": "0193a5e0-0000-7000-8000-0000000f001f",
+      "project_id": "0193a5e0-0000-7000-8000-0000000f000b"
+    },
+    {
+      "id": "0193a5e0-0000-7000-8000-0000000f0020",
+      "project_id": "0193a5e0-0000-7000-8000-0000000f000b"
+    },
+    {
+      "id": "0193a5e0-0000-7000-8000-0000000f0021",
+      "project_id": "0193a5e0-0000-7000-8000-0000000f000c"
+    }
+  ],
+  "cycles": [
+    {
+      "id": "0193a5e0-0000-7000-8000-0000000f0029",
+      "project_id": "0193a5e0-0000-7000-8000-0000000f000b"
+    }
+  ],
+  "releases": [
+    {
+      "id": "0193a5e0-0000-7000-8000-0000000f0033",
+      "project_id": "0193a5e0-0000-7000-8000-0000000f000b"
+    }
+  ],
+  "actors": [
+    "0193a5e0-0000-7000-8000-0000000f003d",
+    "0193a5e0-0000-7000-8000-0000000f003e"
+  ],
+  "items": [
+    {
+      "id": "0193a5e0-0000-7000-8000-0000000f0065",
+      "project_id": "0193a5e0-0000-7000-8000-0000000f000b",
+      "number": 1,
+      "rank": "a",
+      "status_id": "0193a5e0-0000-7000-8000-0000000f0016",
+      "priority": 1,
+      "assignee_actor_id": "0193a5e0-0000-7000-8000-0000000f003d",
+      "created_by": "0193a5e0-0000-7000-8000-0000000f003d",
+      "label_ids": [
+        "0193a5e0-0000-7000-8000-0000000f001f"
+      ],
+      "cycle_id": "0193a5e0-0000-7000-8000-0000000f0029",
+      "release_id": "0193a5e0-0000-7000-8000-0000000f0033",
+      "parent_item_id": null,
+      "start_on": "2026-12-01",
+      "due_on": "2026-12-05",
+      "estimate": 3,
+      "created_at": "2026-11-01T10:00:00Z",
+      "updated_at": "2026-12-03T10:00:00Z",
+      "confidential": false
+    },
+    {
+      "id": "0193a5e0-0000-7000-8000-0000000f0066",
+      "project_id": "0193a5e0-0000-7000-8000-0000000f000b",
+      "number": 2,
+      "rank": "b",
+      "status_id": "0193a5e0-0000-7000-8000-0000000f0017",
+      "priority": 2,
+      "assignee_actor_id": "0193a5e0-0000-7000-8000-0000000f003e",
+      "created_by": "0193a5e0-0000-7000-8000-0000000f003d",
+      "label_ids": [
+        "0193a5e0-0000-7000-8000-0000000f001f",
+        "0193a5e0-0000-7000-8000-0000000f0020"
+      ],
+      "cycle_id": null,
+      "release_id": "0193a5e0-0000-7000-8000-0000000f0033",
+      "parent_item_id": null,
+      "start_on": null,
+      "due_on": "2026-12-04",
+      "estimate": 5,
+      "created_at": "2026-11-20T10:00:00Z",
+      "updated_at": "2026-12-04T09:00:00Z",
+      "confidential": false
+    },
+    {
+      "id": "0193a5e0-0000-7000-8000-0000000f0067",
+      "project_id": "0193a5e0-0000-7000-8000-0000000f000b",
+      "number": 3,
+      "rank": "c",
+      "status_id": "0193a5e0-0000-7000-8000-0000000f0018",
+      "priority": 0,
+      "assignee_actor_id": null,
+      "created_by": "0193a5e0-0000-7000-8000-0000000f003e",
+      "label_ids": [],
+      "cycle_id": "0193a5e0-0000-7000-8000-0000000f0029",
+      "release_id": null,
+      "parent_item_id": "0193a5e0-0000-7000-8000-0000000f0065",
+      "start_on": null,
+      "due_on": null,
+      "estimate": null,
+      "created_at": "2026-11-27T10:00:00Z",
+      "updated_at": "2026-11-28T10:00:00Z",
+      "confidential": true
+    },
+    {
+      "id": "0193a5e0-0000-7000-8000-0000000f0068",
+      "project_id": "0193a5e0-0000-7000-8000-0000000f000b",
+      "number": 4,
+      "rank": "B",
+      "status_id": "0193a5e0-0000-7000-8000-0000000f0015",
+      "priority": 4,
+      "assignee_actor_id": null,
+      "created_by": "0193a5e0-0000-7000-8000-0000000f003e",
+      "label_ids": [
+        "0193a5e0-0000-7000-8000-0000000f0020"
+      ],
+      "cycle_id": null,
+      "release_id": null,
+      "parent_item_id": "0193a5e0-0000-7000-8000-0000000f0065",
+      "start_on": "2026-12-10",
+      "due_on": "2026-12-20",
+      "estimate": 0,
+      "created_at": "2026-12-01T10:00:00Z",
+      "updated_at": "2026-12-01T10:00:00Z",
+      "confidential": false
+    },
+    {
+      "id": "0193a5e0-0000-7000-8000-0000000f0069",
+      "project_id": "0193a5e0-0000-7000-8000-0000000f000c",
+      "number": 1,
+      "rank": "a",
+      "status_id": "0193a5e0-0000-7000-8000-0000000f0019",
+      "priority": 3,
+      "assignee_actor_id": "0193a5e0-0000-7000-8000-0000000f003d",
+      "created_by": "0193a5e0-0000-7000-8000-0000000f003e",
+      "label_ids": [
+        "0193a5e0-0000-7000-8000-0000000f0021"
+      ],
+      "cycle_id": null,
+      "release_id": null,
+      "parent_item_id": null,
+      "start_on": null,
+      "due_on": "2026-12-11",
+      "estimate": 8,
+      "created_at": "2026-10-01T10:00:00Z",
+      "updated_at": "2026-11-01T10:00:00Z",
+      "confidential": false
+    },
+    {
+      "id": "0193a5e0-0000-7000-8000-0000000f006a",
+      "project_id": "0193a5e0-0000-7000-8000-0000000f000c",
+      "number": 2,
+      "rank": "d",
+      "status_id": "0193a5e0-0000-7000-8000-0000000f001a",
+      "priority": 1,
+      "assignee_actor_id": "0193a5e0-0000-7000-8000-0000000f003e",
+      "created_by": "0193a5e0-0000-7000-8000-0000000f003d",
+      "label_ids": [],
+      "cycle_id": null,
+      "release_id": null,
+      "parent_item_id": null,
+      "start_on": null,
+      "due_on": "2026-11-30",
+      "estimate": 2,
+      "created_at": "2026-12-04T11:00:00Z",
+      "updated_at": "2026-12-04T11:30:00Z",
+      "confidential": false
+    },
+    {
+      "id": "0193a5e0-0000-7000-8000-0000000f006b",
+      "project_id": "0193a5e0-0000-7000-8000-0000000f000d",
+      "number": 1,
+      "rank": "a",
+      "status_id": "0193a5e0-0000-7000-8000-0000000f001b",
+      "priority": 2,
+      "assignee_actor_id": "0193a5e0-0000-7000-8000-0000000f003d",
+      "created_by": "0193a5e0-0000-7000-8000-0000000f003d",
+      "label_ids": [],
+      "cycle_id": null,
+      "release_id": null,
+      "parent_item_id": null,
+      "start_on": null,
+      "due_on": null,
+      "estimate": null,
+      "created_at": "2026-09-01T10:00:00Z",
+      "updated_at": "2026-09-01T10:00:00Z",
+      "confidential": false
+    }
+  ]
+}

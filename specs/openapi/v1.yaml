@@ -88,6 +88,33 @@ paths:
         - $ref: '#/components/parameters/cursor'
         - $ref: '#/components/parameters/limit'
       responses: { '200': { $ref: '#/components/responses/ItemList' }, '400': { $ref: '#/components/responses/Problem' }, '403': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } }
+  /items/query:
+    post:
+      operationId: queryItems
+      x-meadowboard-scopes: [items:read]
+      x-meadowboard-mcp-tool: query_items
+      summary: List the items that match a filter, across the projects the caller can see
+      description: |
+        Evaluates an item filter (specs/filters.md), the same language saved
+        views use, so agents and apps can ask precise questions such as
+        "unassigned urgent items in the Web team due this week". Ordered as
+        order_by says, then by item id. An invalid filter is rejected with
+        filter.invalid and the JSON pointer of the node at fault as detail.
+        A cursor works only with the body it was issued for.
+      tags: [items]
+      parameters:
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limit'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ItemQuery' }
+      responses:
+        '200': { description: 'Matching items, in the requested order', content: { application/json: { schema: { type: object, required: [items, next_cursor], properties: { items: { type: array, items: { $ref: '#/components/schemas/Item' } }, next_cursor: { type: [string, 'null'] } } } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '415': { $ref: '#/components/responses/Problem' }
   /search/items:
     get:
       operationId: searchItems
@@ -1035,6 +1062,62 @@ components:
         scopes: { type: array, items: { $ref: '#/components/schemas/OAuthScope' }, description: 'The scopes the request may use. A session has every scope.' }
         role: { type: string, enum: [owner, admin, member, guest], description: 'The workspace role the request acts with (specs/permissions.md, The caller)' }
         autonomy_level: { type: string, enum: [propose, auto_low_risk, auto], description: 'The agent''s autonomy level. Present only when the actor is an agent.' }
+    ItemQuery:
+      type: object
+      description: A query for POST /v1/items/query. See specs/filters.md.
+      additionalProperties: false
+      properties:
+        filter: { $ref: '#/components/schemas/ItemFilter' }
+        order_by: { $ref: '#/components/schemas/ItemOrder' }
+        today:
+          type: string
+          format: date
+          description: 'The caller''s current date, for relative dates such as @today+7. Default: the UTC date.'
+        include_archived:
+          type: boolean
+          default: false
+          description: Include items of archived projects.
+    ItemOrder:
+      type: object
+      description: 'How items are ordered (specs/filters.md, Order). Ties are broken by item id. Default: rank, ascending.'
+      additionalProperties: false
+      required: [field]
+      properties:
+        field: { type: string, enum: [rank, priority, due_on, start_on, estimate, created_at, updated_at, number] }
+        direction: { type: string, enum: [asc, desc], default: asc }
+    ItemFilter:
+      description: |
+        An item filter: a group (all, any, not) or a condition. The fields,
+        operators, values and limits are defined in specs/filters.md; this
+        schema gives the shape only. Default when omitted: {"all": []},
+        which matches every item.
+      oneOf:
+      - type: object
+        additionalProperties: false
+        required: [all]
+        properties:
+          all: { type: array, items: { $ref: '#/components/schemas/ItemFilter' } }
+      - type: object
+        additionalProperties: false
+        required: [any]
+        properties:
+          any: { type: array, items: { $ref: '#/components/schemas/ItemFilter' } }
+      - type: object
+        additionalProperties: false
+        required: [not]
+        properties:
+          not: { $ref: '#/components/schemas/ItemFilter' }
+      - $ref: '#/components/schemas/ItemFilterCondition'
+    ItemFilterCondition:
+      type: object
+      description: One condition of an item filter. See specs/filters.md for which operators and values each field takes.
+      additionalProperties: false
+      required: [field, op]
+      properties:
+        field: { type: string, enum: [project, team, status, status_category, priority, assignee, created_by, label, cycle, release, parent, start_on, due_on, estimate, created_at, updated_at, confidential] }
+        op: { type: string, enum: [in, not_in, has_any, has_all, has_none, before, on_or_before, after, on_or_after, eq, lt, lte, gt, gte, is_set, is_not_set] }
+        value:
+          description: 'A list for in, not_in and the label operators; a date, instant, integer or boolean for comparisons; absent for is_set and is_not_set. Relative values: "@me", "@today+N", "@now-Nd".'
     Item:
       type: object
       required: [id, project_id, number, title, body_md, status_id, priority, assignee_actor_id, cycle_id, release_id, parent_item_id, start_on, due_on, estimate, label_ids, custom_fields, rank, confidential, embargo_until, version, created_by_actor_id, created_at, updated_at]

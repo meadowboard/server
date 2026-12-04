@@ -1,0 +1,642 @@
+{
+  "description": "Invalid filters. invalid is the JSON pointer of the node at fault.",
+  "cases": [
+    {
+      "name": "unknown field",
+      "filter": {
+        "field": "colour",
+        "op": "in",
+        "value": [
+          "red"
+        ]
+      },
+      "invalid": ""
+    },
+    {
+      "name": "operator the field does not take",
+      "filter": {
+        "field": "label",
+        "op": "in",
+        "value": [
+          "0193a5e0-0000-7000-8000-0000000f001f"
+        ]
+      },
+      "invalid": ""
+    },
+    {
+      "name": "missing value",
+      "filter": {
+        "field": "status",
+        "op": "in"
+      },
+      "invalid": ""
+    },
+    {
+      "name": "empty list",
+      "filter": {
+        "field": "status",
+        "op": "in",
+        "value": []
+      },
+      "invalid": ""
+    },
+    {
+      "name": "repeated value",
+      "filter": {
+        "field": "priority",
+        "op": "in",
+        "value": [
+          1,
+          1
+        ]
+      },
+      "invalid": ""
+    },
+    {
+      "name": "priority out of range",
+      "filter": {
+        "all": [
+          {
+            "field": "project",
+            "op": "in",
+            "value": [
+              "0193a5e0-0000-7000-8000-0000000f000b"
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              5
+            ]
+          }
+        ]
+      },
+      "invalid": "/all/1"
+    },
+    {
+      "name": "value for is_set",
+      "filter": {
+        "field": "due_on",
+        "op": "is_set",
+        "value": "2026-12-01"
+      },
+      "invalid": ""
+    },
+    {
+      "name": "two group keys",
+      "filter": {
+        "all": [],
+        "any": []
+      },
+      "invalid": ""
+    },
+    {
+      "name": "group and condition keys",
+      "filter": {
+        "all": [],
+        "field": "status"
+      },
+      "invalid": ""
+    },
+    {
+      "name": "extra key on a condition",
+      "filter": {
+        "field": "priority",
+        "op": "in",
+        "value": [
+          1
+        ],
+        "note": "x"
+      },
+      "invalid": ""
+    },
+    {
+      "name": "null where the field is always set",
+      "filter": {
+        "field": "status",
+        "op": "in",
+        "value": [
+          null
+        ]
+      },
+      "invalid": ""
+    },
+    {
+      "name": "me on a field without people",
+      "filter": {
+        "field": "project",
+        "op": "in",
+        "value": [
+          "@me"
+        ]
+      },
+      "invalid": ""
+    },
+    {
+      "name": "relative date on an instant field",
+      "filter": {
+        "field": "created_at",
+        "op": "after",
+        "value": "@today-7"
+      },
+      "invalid": ""
+    },
+    {
+      "name": "relative instant on a date field",
+      "filter": {
+        "field": "due_on",
+        "op": "before",
+        "value": "@now-7d"
+      },
+      "invalid": ""
+    },
+    {
+      "name": "today plus zero",
+      "filter": {
+        "field": "due_on",
+        "op": "before",
+        "value": "@today+0"
+      },
+      "invalid": ""
+    },
+    {
+      "name": "impossible date",
+      "filter": {
+        "field": "due_on",
+        "op": "before",
+        "value": "2026-02-30"
+      },
+      "invalid": ""
+    },
+    {
+      "name": "instant without an offset",
+      "filter": {
+        "field": "created_at",
+        "op": "before",
+        "value": "2026-11-01T10:00:00"
+      },
+      "invalid": ""
+    },
+    {
+      "name": "estimate above 1000",
+      "filter": {
+        "field": "estimate",
+        "op": "gt",
+        "value": 1001
+      },
+      "invalid": ""
+    },
+    {
+      "name": "estimate as a decimal",
+      "filter": {
+        "field": "estimate",
+        "op": "gt",
+        "value": 1.5
+      },
+      "invalid": ""
+    },
+    {
+      "name": "not of something other than a node",
+      "filter": {
+        "not": []
+      },
+      "invalid": "/not"
+    },
+    {
+      "name": "not a uuid",
+      "filter": {
+        "any": [
+          {
+            "not": {
+              "field": "cycle",
+              "op": "in",
+              "value": [
+                "C1"
+              ]
+            }
+          }
+        ]
+      },
+      "invalid": "/any/0/not"
+    },
+    {
+      "name": "category unknown",
+      "filter": {
+        "field": "status_category",
+        "op": "in",
+        "value": [
+          "open"
+        ]
+      },
+      "invalid": ""
+    },
+    {
+      "name": "six levels deep",
+      "filter": {
+        "not": {
+          "not": {
+            "not": {
+              "not": {
+                "not": {
+                  "all": []
+                }
+              }
+            }
+          }
+        }
+      },
+      "invalid": "/not/not/not/not/not"
+    },
+    {
+      "name": "51 conditions",
+      "filter": {
+        "all": [
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          }
+        ]
+      },
+      "invalid": "/all/50"
+    },
+    {
+      "name": "node is not an object",
+      "filter": {
+        "all": [
+          {
+            "field": "priority",
+            "op": "in",
+            "value": [
+              1
+            ]
+          },
+          "x"
+        ]
+      },
+      "invalid": "/all/1"
+    },
+    {
+      "name": "boolean as a string",
+      "filter": {
+        "field": "confidential",
+        "op": "eq",
+        "value": "true"
+      },
+      "invalid": ""
+    }
+  ]
+}
