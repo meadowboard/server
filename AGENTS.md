@@ -104,6 +104,8 @@ docs/adr/           Architecture decision records
   git config --global user.signingkey ~/.ssh/meadowboard_signing
   git config --global commit.gpgsign true
   ```
+
+  After pushing, `gh api repos/<owner>/<repo>/commits/<sha> --jq .commit.verification` should report `"verified": true`.
 - Every PR description covers what changed, why, which spec changed, how it was tested, "Manual a11y check needed" if any, and any new dependencies with their licenses.
 - Record significant decisions as an ADR in `docs/adr/`.
 - **Public text stays clean.** Everything in these repositories is public: PR titles and descriptions, commit messages, branch names, code comments, docs, issues and review replies. Describe each change on its own terms, as an outside contributor would read it. Never mention internal planning or tooling: milestone or phase codes, roadmaps and planning notes, chats, threads, sessions, internal links, file paths outside the repo, customers, pricing or business plans, or who asked for the change.
