@@ -84,6 +84,9 @@ type Item struct {
 	AssigneeActorID  *string                   `json:"assignee_actor_id"`
 	CycleID          *string                   `json:"cycle_id"`
 	ParentItemID     *string                   `json:"parent_item_id"`
+	StartOn          *string                   `json:"start_on"`
+	DueOn            *string                   `json:"due_on"`
+	Estimate         *int                      `json:"estimate"`
 	LabelIDs         []string                  `json:"label_ids"`
 	CustomFields     map[string]map[string]any `json:"custom_fields"`
 	Rank             string                    `json:"rank"`
@@ -93,6 +96,15 @@ type Item struct {
 	CreatedByActorID string                    `json:"created_by_actor_id"`
 	CreatedAt        time.Time                 `json:"created_at"`
 	UpdatedAt        time.Time                 `json:"updated_at"`
+}
+
+// DatePtr formats a date as YYYY-MM-DD, or returns nil for nil.
+func DatePtr(d *time.Time) *string {
+	if d == nil {
+		return nil
+	}
+	s := d.Format(time.DateOnly)
+	return &s
 }
 
 // Nullable returns nil for an empty string.
@@ -116,7 +128,7 @@ func FromItem(it store.Item) Item {
 	return Item{
 		ID: it.ID, ProjectID: it.ProjectID, Number: it.Number, Title: it.Title, BodyMD: it.BodyMD, StatusID: it.StatusID,
 		Priority: it.Priority, AssigneeActorID: Nullable(it.AssigneeActorID), CycleID: Nullable(it.CycleID),
-		ParentItemID: Nullable(it.ParentItemID), LabelIDs: labels, CustomFields: custom, Rank: it.Rank, Confidential: it.Confidential,
+		ParentItemID: Nullable(it.ParentItemID), StartOn: DatePtr(it.StartOn), DueOn: DatePtr(it.DueOn), Estimate: it.Estimate, LabelIDs: labels, CustomFields: custom, Rank: it.Rank, Confidential: it.Confidential,
 		EmbargoUntil: utcPtr(it.EmbargoUntil), Version: it.Version, CreatedByActorID: it.CreatedBy, CreatedAt: it.CreatedAt.UTC(), UpdatedAt: it.UpdatedAt.UTC(),
 	}
 }

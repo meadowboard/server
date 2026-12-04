@@ -161,9 +161,7 @@ func (db *DB) SimilarItems(ctx context.Context, v Viewer, s SimilarQuery) ([]Sim
 	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (SimilarItem, error) {
 		var it Item
 		var score float64
-		err := r.Scan(&it.ID, &it.ProjectID, &it.Number, &it.Title, &it.BodyMD, &it.StatusID, &it.Priority,
-			&it.AssigneeActorID, &it.CycleID, &it.ParentItemID, &it.Rank, &it.Confidential, &it.EmbargoUntil,
-			&it.LabelIDs, &it.CreatedBy, &it.CreatedAt, &it.UpdatedAt, &it.Version, &it.CustomFields, &score)
+		err := r.Scan(append(it.scanTargets(), &score)...)
 		return SimilarItem{Item: it, Score: min(max(score, 0), 1)}, err
 	})
 	if err != nil {

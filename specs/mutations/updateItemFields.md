@@ -1,6 +1,6 @@
 # updateItemFields (version 1)
 
-Change the title, body, priority, cycle or parent of an item.
+Change the title, body, priority, cycle, parent, dates or estimate of an item.
 
 Status: draft for maintainer review. Shared rules are in [`README.md`](README.md). The args schema is `UpdateItemFieldsArgs` in `specs/openapi/v1.yaml`.
 
@@ -15,6 +15,9 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `fields.priority` | integer | no | 0 none, 1 urgent, 2 high, 3 medium, 4 low. (0–4) |
 | `fields.cycle_id` | string \| null (uuid) | no | Cycle of the item's project, or null to clear. |
 | `fields.parent_item_id` | string \| null (uuid) | no | Parent in the same project, or null to clear. |
+| `fields.start_on` | string \| null (date) | no | Planned start day, or null to clear. |
+| `fields.due_on` | string \| null (date) | no | Due day, or null to clear. Must not be before the item's start day after the change. |
+| `fields.estimate` | integer \| null | no | Estimated size in the project's own units, or null to clear. (0–1000) |
 
 ## Permissions
 
@@ -32,6 +35,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 | `cycle.not_in_project` | `cycle_id` does not exist or belongs to another project. |
 | `item.parent_not_found` | The parent does not exist, is in another project, or is not visible. |
 | `item.parent_cycle` | The new parent is the item itself or one of its descendants. |
+| `item.due_before_start` | After the change, the item's due day would be before its start day. Setting only one of them is checked against the item's current value of the other. |
 
 ## Effects
 

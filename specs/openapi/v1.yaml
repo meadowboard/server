@@ -1007,7 +1007,7 @@ components:
         autonomy_level: { type: string, enum: [propose, auto_low_risk, auto], description: 'The agent''s autonomy level. Present only when the actor is an agent.' }
     Item:
       type: object
-      required: [id, project_id, number, title, body_md, status_id, priority, assignee_actor_id, cycle_id, parent_item_id, label_ids, custom_fields, rank, confidential, embargo_until, version, created_by_actor_id, created_at, updated_at]
+      required: [id, project_id, number, title, body_md, status_id, priority, assignee_actor_id, cycle_id, parent_item_id, start_on, due_on, estimate, label_ids, custom_fields, rank, confidential, embargo_until, version, created_by_actor_id, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
         project_id: { type: string, format: uuid }
@@ -1019,6 +1019,9 @@ components:
         assignee_actor_id: { type: [string, 'null'], format: uuid }
         cycle_id: { type: [string, 'null'], format: uuid }
         parent_item_id: { type: [string, 'null'], format: uuid }
+        start_on: { type: [string, 'null'], format: date, description: 'The day work is planned to start, in the workspace''s calendar; null when not planned.' }
+        due_on: { type: [string, 'null'], format: date, description: 'The day the item is due; never before start_on. Null when it has no due date.' }
+        estimate: { type: [integer, 'null'], minimum: 0, maximum: 1000, description: 'Estimated size in the project''s own units (such as points); null when not estimated.' }
         label_ids: { type: array, items: { type: string, format: uuid } }
         custom_fields: { type: object, additionalProperties: { type: object, additionalProperties: { $ref: '#/components/schemas/CustomFieldValue' } }, description: 'Values of app-defined custom fields, by the app''s manifest id (App.manifest_id), then field key. Empty when there are none. Set with setCustomFieldValue.' }
         rank: { type: string, description: 'Position within the project, compared as a byte string. Computed by the server; see moveItem.' }
@@ -1181,6 +1184,25 @@ components:
           - 'null'
           format: uuid
           description: 'Cycle of the same project. Default: none.'
+        start_on:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: 'Planned start day. Default: none.'
+        due_on:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: 'Due day, not before start_on. Default: none.'
+        estimate:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          maximum: 1000
+          description: 'Estimated size in the project''s own units. Default: none.'
         label_ids:
           type: array
           items:
@@ -1200,7 +1222,7 @@ components:
           description: Hide the item from actors without explicit access until this time.
     UpdateItemFieldsArgs:
       type: object
-      description: Change the title, body, priority, cycle or parent of an item. See specs/mutations/updateItemFields.md.
+      description: Change the title, body, priority, cycle, parent, dates or estimate of an item. See specs/mutations/updateItemFields.md.
       additionalProperties: false
       required:
       - item_id
@@ -1242,6 +1264,25 @@ components:
               - 'null'
               format: uuid
               description: Parent in the same project, or null to clear.
+            start_on:
+              type:
+              - string
+              - 'null'
+              format: date
+              description: Planned start day, or null to clear.
+            due_on:
+              type:
+              - string
+              - 'null'
+              format: date
+              description: Due day, or null to clear. Must not be before the item's start day after the change.
+            estimate:
+              type:
+              - integer
+              - 'null'
+              minimum: 0
+              maximum: 1000
+              description: Estimated size in the project's own units, or null to clear.
     SetStatusArgs:
       type: object
       description: Move an item to another status of its project. See specs/mutations/setStatus.md.
@@ -2244,6 +2285,7 @@ components:
           label.not_in_project: 422
           cycle.not_in_project: 422
           item.parent_not_found: 422
+          item.due_before_start: 422
           assignee.not_member: 422
           assignee.cannot_see_item: 422
           item.confidential_not_allowed: 403
@@ -2283,6 +2325,7 @@ components:
           cycle.not_in_project: 422
           item.parent_not_found: 422
           item.parent_cycle: 422
+          item.due_before_start: 422
         proposable: true
         actors:
         - human
@@ -5032,6 +5075,55 @@ components:
                   - string
                   - 'null'
                   format: uuid
+            start_on:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type:
+                  - string
+                  - 'null'
+                  format: date
+                to:
+                  type:
+                  - string
+                  - 'null'
+                  format: date
+            due_on:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type:
+                  - string
+                  - 'null'
+                  format: date
+                to:
+                  type:
+                  - string
+                  - 'null'
+                  format: date
+            estimate:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type:
+                  - integer
+                  - 'null'
+                to:
+                  type:
+                  - integer
+                  - 'null'
             project_id:
               type: object
               required:

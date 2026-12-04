@@ -81,6 +81,7 @@
   "item.anchor_not_found": "The item to place this next to isn't in the target project.",
   "item.confidential_not_allowed": "You don't have permission to change who can see this item.",
   "item.parent_cycle": "An item can't be its own parent or the parent of its own parent.",
+  "item.due_before_start": "The due date can't be before the start date.",
   "item.parent_not_found": "The parent item doesn't exist, is in another project, or you can't see it.",
   "label.name_taken": "This project already has a label with that name.",
   "label.not_found": "This label doesn't exist or you can't see it.",

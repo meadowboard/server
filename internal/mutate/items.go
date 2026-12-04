@@ -23,6 +23,9 @@ type createItemArgs struct {
 	AssigneeActorID *string    `json:"assignee_actor_id"`
 	ParentItemID    *string    `json:"parent_item_id"`
 	CycleID         *string    `json:"cycle_id"`
+	StartOn         *string    `json:"start_on"`
+	DueOn           *string    `json:"due_on"`
+	Estimate        *int       `json:"estimate"`
 	LabelIDs        []string   `json:"label_ids"`
 	Confidential    bool       `json:"confidential"`
 	EmbargoUntil    *time.Time `json:"embargo_until"`
@@ -194,6 +197,17 @@ func createItem(ctx context.Context, m *Mutation) error {
 		return InvalidArg("/title")
 	}
 	a.BodyMD = domain.NormalizeMarkdown(a.BodyMD)
+	startOn, err := parseOptionalDate(a.StartOn)
+	if err != nil {
+		return InvalidArg("/start_on")
+	}
+	dueOn, err := parseOptionalDate(a.DueOn)
+	if err != nil {
+		return InvalidArg("/due_on")
+	}
+	if a.Estimate != nil && (*a.Estimate < 0 || *a.Estimate > maxEstimate) {
+		return InvalidArg("/estimate")
+	}
 	project, err := lockOpenProject(ctx, m, a.ProjectID)
 	if err != nil {
 		return err
@@ -235,6 +249,9 @@ func createItem(ctx context.Context, m *Mutation) error {
 			return m.Reject("cycle.not_in_project")
 		}
 	}
+	if !domain.DatesInOrder(startOn, dueOn) {
+		return m.Reject("item.due_before_start")
+	}
 	if a.ParentItemID != nil {
 		parent, err := m.DB.GetItem(ctx, m.Caller.Viewer, *a.ParentItemID)
 		if errors.Is(err, store.ErrNotFound) || (err == nil && parent.ProjectID != project.ID) {
@@ -265,13 +282,28 @@ func createItem(ctx context.Context, m *Mutation) error {
 	it := store.Item{
 		ID: a.ItemID, ProjectID: project.ID, Number: number, Title: a.Title, BodyMD: a.BodyMD, StatusID: a.StatusID,
 		Priority: a.Priority, AssigneeActorID: deref(a.AssigneeActorID), CycleID: deref(a.CycleID), ParentItemID: deref(a.ParentItemID),
-		Rank: r, Confidential: a.Confidential, EmbargoUntil: a.EmbargoUntil, LabelIDs: labels,
+		StartOn: startOn, DueOn: dueOn, Estimate: a.Estimate, Rank: r, Confidential: a.Confidential, EmbargoUntil: a.EmbargoUntil, LabelIDs: labels,
 		CreatedBy: m.Caller.Actor.ID, CreatedAt: m.Now, UpdatedAt: m.Now, Version: 1,
 	}
 	if err := m.Tx.InsertItem(ctx, it); err != nil {
 		return err
 	}
 	return m.Emit(ctx, "item.created", itemSubject(it), itemCreatedPayload{Item: wire.FromItem(it)})
+}
+
+// maxEstimate is the largest estimate an item may have (Item.estimate).
+const maxEstimate = 1000
+
+// parseOptionalDate parses an optional YYYY-MM-DD day.
+func parseOptionalDate(s *string) (*time.Time, error) {
+	if s == nil {
+		return nil, nil
+	}
+	d, err := time.Parse(time.DateOnly, *s)
+	if err != nil {
+		return nil, err
+	}
+	return &d, nil
 }
 
 func deref(s *string) string {
