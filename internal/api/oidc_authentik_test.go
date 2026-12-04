@@ -102,7 +102,7 @@ func startAuthentik(t *testing.T, image string) string {
 		Image: image, Cmd: []string{"server"}, Env: env, ExposedPorts: []string{"9000/tcp"},
 		WaitingFor: wait.ForHTTP("/-/health/ready/").WithPort("9000/tcp").WithStartupTimeout(5 * time.Minute),
 	})
-	start(testcontainers.ContainerRequest{Image: image, Cmd: []string{"worker"}, Env: env})
+	worker := start(testcontainers.ContainerRequest{Image: image, Cmd: []string{"worker"}, Env: env})
 	base, err := server.PortEndpoint(ctx, "9000/tcp", "http")
 	if err != nil {
 		t.Fatal(err)
@@ -118,6 +118,15 @@ func startAuthentik(t *testing.T, image string) string {
 			return base
 		}
 		if time.Now().After(deadline) {
+			for name, c := range map[string]testcontainers.Container{"server": server, "worker": worker} {
+				if logs, err := c.Logs(ctx); err == nil {
+					raw, _ := io.ReadAll(logs)
+					if len(raw) > 6000 {
+						raw = raw[len(raw)-6000:]
+					}
+					t.Logf("authentik %s log:\n%s", name, raw)
+				}
+			}
 			t.Fatalf("authentik did not get ready: %s", why)
 		}
 		time.Sleep(3 * time.Second)
