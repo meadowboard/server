@@ -43,6 +43,19 @@ func (a *API) requireScope(w http.ResponseWriter, r *http.Request, scope string)
 	return p, true
 }
 
+// requireAnyScope is requireScope for operations that need one of several
+// scopes.
+func (a *API) requireAnyScope(w http.ResponseWriter, r *http.Request, scopes ...string) (Principal, bool) {
+	p, _ := PrincipalFrom(r.Context())
+	for _, s := range scopes {
+		if p.Has(s) {
+			return p, true
+		}
+	}
+	writeProblem(w, r, a.opts.Messages, http.StatusForbidden, "permission.scope_missing")
+	return p, false
+}
+
 type principalKey struct{}
 
 // PrincipalFrom returns the authenticated principal of a request.

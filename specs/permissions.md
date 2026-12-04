@@ -80,7 +80,7 @@ Every read operation names the scopes it needs in its `x-meadowboard-scopes` ext
 
 | Scope | Reads |
 |---|---|
-| `projects:read` | projects with their statuses, labels, cycles and releases, and teams |
+| `projects:read` | projects with their statuses, labels, cycles and releases, teams, and views |
 | `items:read` | items, search, filter queries, timelines, proposals |
 | `comments:read` | comments |
 | `members:read` | agents and agent statistics |
@@ -97,6 +97,7 @@ The pull feed, the sync stream and webhooks need no particular scope. They leave
 |---|---|
 | project, status, label, cycle, release | `projects:read` or `items:read` |
 | team | `projects:read` or `items:read`; a guest gets only the events of teams it is in |
+| view | `projects:read` or `items:read`; see specs/views.md for who sees which view |
 | item, attachment, proposal | `items:read` |
 | comment | `items:read` and `comments:read` |
 | actor | `members:read`, and a principal who is not a guest |

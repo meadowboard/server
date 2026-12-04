@@ -30,6 +30,9 @@ import (
 //   - proposal events need the proposal to be visible.
 //   - team events go to every member who isn't a guest, and to guests in
 //     the team.
+//   - view events of personal views are person events for the owner;
+//     those of shared views need the view's project to be visible, or for
+//     other scopes a viewer who isn't a guest or can see the view.
 //   - actor events go to every member who isn't a guest.
 //   - notification events go to the notification's recipient, while they
 //     may see the event the notification is about.
@@ -103,6 +106,18 @@ func (q *visibility) eventVisibleTo(e string, notifications bool) string {
 		}
 		return `EXISTS (SELECT 1 FROM teams t WHERE t.id = ` + e + `.subject_id AND ` + q.team("t") + `)`
 	})
+	// Events about shared views (and views that stop or start being
+	// shared) go to whoever can see the view's scope: the project for
+	// project views, everyone but guests otherwise, and guests only while
+	// they can see the view. Personal views' events are person events.
+	viewEvents := gate(has("projects:read", "items:read"), func() string {
+		scope := `false`
+		if q.v.Role != "guest" {
+			scope = "true"
+		}
+		return `(CASE WHEN ` + e + `.subject_project_id IS NOT NULL THEN ` + projectOf(e+".subject_project_id") + `
+			ELSE (` + scope + ` OR EXISTS (SELECT 1 FROM views w WHERE w.id = ` + e + `.subject_id AND ` + q.view("w") + `)) END)`
+	})
 	actorEvents := "false"
 	if q.v.Role != "guest" && has("members:read") {
 		actorEvents = "true"
@@ -134,6 +149,8 @@ func (q *visibility) eventVisibleTo(e string, notifications bool) string {
 		WHEN ` + e + `.subject_kind = 'project' THEN ` + gate(has("projects:read", "items:read"), func() string { return projectOf(e + ".subject_id") }) + `
 		WHEN ` + e + `.subject_kind IN ('status', 'label', 'cycle', 'release') THEN ` + projectEvents + `
 		WHEN ` + e + `.subject_kind = 'team' THEN ` + teamEvents + `
+		WHEN ` + e + `.subject_kind = 'view' AND ` + e + `.visibility_scope = '` + VisibilityPerson + `' THEN ` + gate(has("projects:read", "items:read"), func() string { return "true" }) + `
+		WHEN ` + e + `.subject_kind = 'view' THEN ` + viewEvents + `
 		WHEN ` + e + `.subject_kind = 'item' THEN ` + itemEvents + `
 		WHEN ` + e + `.subject_kind = 'comment' THEN ` + childEvents("comment", "comment.created", "comment", "comments:read") + `
 		WHEN ` + e + `.subject_kind = 'attachment' THEN ` + childEvents("attachment", "attachment.added", "attachment") + `

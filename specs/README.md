@@ -16,6 +16,7 @@ Each release attaches `specs-vX.Y.Z.tar.gz`, which holds this directory and `loc
 | [`api-conventions.md`](api-conventions.md) | Rules every operation shares: request bodies, paging, rate limits, caching, cross-origin requests and deprecation. |
 | [`auth.md`](auth.md) | Actors, access tokens, scopes and the OAuth token endpoint. |
 | [`filters.md`](filters.md) | The item filter language that views, queries and offline clients share, with conformance vectors in [`filters/conformance/`](filters/conformance/README.md). |
+| [`views.md`](views.md) | Saved views: what they hold, which items they show, who sees and changes them, and the built-in views. |
 | [`teams.md`](teams.md) | Teams: grouping projects and people inside a workspace, and what team membership lets you see. |
 | [`permissions.md`](permissions.md) | Who may see and change what: roles, project visibility, confidential and embargoed items. |
 | [`data-model.md`](data-model.md) | Tables and the rules they follow: statuses, priority, rank, item references. |

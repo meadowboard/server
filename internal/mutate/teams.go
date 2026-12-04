@@ -184,6 +184,19 @@ func deleteTeam(ctx context.Context, m *Mutation) error {
 	} else if has {
 		return m.Reject("team.has_projects")
 	}
+	// The team's views go with it.
+	views, err := m.Tx.TeamViews(ctx, t.ID)
+	if err != nil {
+		return err
+	}
+	for _, w := range views {
+		if err := m.Tx.DeleteView(ctx, w.ID); err != nil {
+			return err
+		}
+		if err := emitView(ctx, m, "view.deleted", w, w.Shared, struct{}{}); err != nil {
+			return err
+		}
+	}
 	if err := m.Tx.DeleteTeam(ctx, t.ID); err != nil {
 		return err
 	}

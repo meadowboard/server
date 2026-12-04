@@ -947,34 +947,34 @@ func (e AppUiNodeTone) Valid() bool {
 
 // Defines values for AppUiNodeType.
 const (
-	Badge   AppUiNodeType = "badge"
-	Button  AppUiNodeType = "button"
-	Card    AppUiNodeType = "card"
-	Divider AppUiNodeType = "divider"
-	Field   AppUiNodeType = "field"
-	Link    AppUiNodeType = "link"
-	List    AppUiNodeType = "list"
-	Text    AppUiNodeType = "text"
+	AppUiNodeTypeBadge   AppUiNodeType = "badge"
+	AppUiNodeTypeButton  AppUiNodeType = "button"
+	AppUiNodeTypeCard    AppUiNodeType = "card"
+	AppUiNodeTypeDivider AppUiNodeType = "divider"
+	AppUiNodeTypeField   AppUiNodeType = "field"
+	AppUiNodeTypeLink    AppUiNodeType = "link"
+	AppUiNodeTypeList    AppUiNodeType = "list"
+	AppUiNodeTypeText    AppUiNodeType = "text"
 )
 
 // Valid indicates whether the value is a known member of the AppUiNodeType enum.
 func (e AppUiNodeType) Valid() bool {
 	switch e {
-	case Badge:
+	case AppUiNodeTypeBadge:
 		return true
-	case Button:
+	case AppUiNodeTypeButton:
 		return true
-	case Card:
+	case AppUiNodeTypeCard:
 		return true
-	case Divider:
+	case AppUiNodeTypeDivider:
 		return true
-	case Field:
+	case AppUiNodeTypeField:
 		return true
-	case Link:
+	case AppUiNodeTypeLink:
 		return true
-	case List:
+	case AppUiNodeTypeList:
 		return true
-	case Text:
+	case AppUiNodeTypeText:
 		return true
 	default:
 		return false
@@ -1620,6 +1620,36 @@ func (e CreateTeamMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for CreateViewMutationName.
+const (
+	CreateViewMutationNameCreateView CreateViewMutationName = "createView"
+)
+
+// Valid indicates whether the value is a known member of the CreateViewMutationName enum.
+func (e CreateViewMutationName) Valid() bool {
+	switch e {
+	case CreateViewMutationNameCreateView:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateViewMutationVersion.
+const (
+	CreateViewMutationVersionN1 CreateViewMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the CreateViewMutationVersion enum.
+func (e CreateViewMutationVersion) Valid() bool {
+	switch e {
+	case CreateViewMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DeleteCommentMutationName.
 const (
 	DeleteCommentMutationNameDeleteComment DeleteCommentMutationName = "deleteComment"
@@ -1830,6 +1860,36 @@ func (e DeleteTeamMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for DeleteViewMutationName.
+const (
+	DeleteViewMutationNameDeleteView DeleteViewMutationName = "deleteView"
+)
+
+// Valid indicates whether the value is a known member of the DeleteViewMutationName enum.
+func (e DeleteViewMutationName) Valid() bool {
+	switch e {
+	case DeleteViewMutationNameDeleteView:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeleteViewMutationVersion.
+const (
+	DeleteViewMutationVersionN1 DeleteViewMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the DeleteViewMutationVersion enum.
+func (e DeleteViewMutationVersion) Valid() bool {
+	switch e {
+	case DeleteViewMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DisableAgentMutationName.
 const (
 	DisableAgentMutationNameDisableAgent DisableAgentMutationName = "disableAgent"
@@ -1939,6 +1999,7 @@ const (
 	EventSubjectKindRelease       EventSubjectKind = "release"
 	EventSubjectKindStatus        EventSubjectKind = "status"
 	EventSubjectKindTeam          EventSubjectKind = "team"
+	EventSubjectKindView          EventSubjectKind = "view"
 )
 
 // Valid indicates whether the value is a known member of the EventSubjectKind enum.
@@ -1977,6 +2038,8 @@ func (e EventSubjectKind) Valid() bool {
 	case EventSubjectKindStatus:
 		return true
 	case EventSubjectKindTeam:
+		return true
+	case EventSubjectKindView:
 		return true
 	default:
 		return false
@@ -2058,6 +2121,9 @@ const (
 	TeamUpdated                    EventType = "team.updated"
 	TokenIssued                    EventType = "token.issued"
 	TokenRevoked                   EventType = "token.revoked"
+	ViewCreated                    EventType = "view.created"
+	ViewDeleted                    EventType = "view.deleted"
+	ViewUpdated                    EventType = "view.updated"
 )
 
 // Valid indicates whether the value is a known member of the EventType enum.
@@ -2208,6 +2274,12 @@ func (e EventType) Valid() bool {
 	case TokenIssued:
 		return true
 	case TokenRevoked:
+		return true
+	case ViewCreated:
+		return true
+	case ViewDeleted:
+		return true
+	case ViewUpdated:
 		return true
 	default:
 		return false
@@ -2711,16 +2783,16 @@ func (e ItemLinkRemovedPayloadKind) Valid() bool {
 
 // Defines values for ItemOrderDirection.
 const (
-	Asc  ItemOrderDirection = "asc"
-	Desc ItemOrderDirection = "desc"
+	ItemOrderDirectionAsc  ItemOrderDirection = "asc"
+	ItemOrderDirectionDesc ItemOrderDirection = "desc"
 )
 
 // Valid indicates whether the value is a known member of the ItemOrderDirection enum.
 func (e ItemOrderDirection) Valid() bool {
 	switch e {
-	case Asc:
+	case ItemOrderDirectionAsc:
 		return true
-	case Desc:
+	case ItemOrderDirectionDesc:
 		return true
 	default:
 		return false
@@ -3260,6 +3332,7 @@ const (
 	MutationNameCreateRelease              MutationName = "createRelease"
 	MutationNameCreateStatus               MutationName = "createStatus"
 	MutationNameCreateTeam                 MutationName = "createTeam"
+	MutationNameCreateView                 MutationName = "createView"
 	MutationNameDeleteComment              MutationName = "deleteComment"
 	MutationNameDeleteCycle                MutationName = "deleteCycle"
 	MutationNameDeleteItem                 MutationName = "deleteItem"
@@ -3267,6 +3340,7 @@ const (
 	MutationNameDeleteRelease              MutationName = "deleteRelease"
 	MutationNameDeleteStatus               MutationName = "deleteStatus"
 	MutationNameDeleteTeam                 MutationName = "deleteTeam"
+	MutationNameDeleteView                 MutationName = "deleteView"
 	MutationNameDisableAgent               MutationName = "disableAgent"
 	MutationNameEditComment                MutationName = "editComment"
 	MutationNameEnableAgent                MutationName = "enableAgent"
@@ -3300,6 +3374,7 @@ const (
 	MutationNameUpdateRelease              MutationName = "updateRelease"
 	MutationNameUpdateStatus               MutationName = "updateStatus"
 	MutationNameUpdateTeam                 MutationName = "updateTeam"
+	MutationNameUpdateView                 MutationName = "updateView"
 	MutationNameWatchItem                  MutationName = "watchItem"
 )
 
@@ -3342,6 +3417,8 @@ func (e MutationName) Valid() bool {
 		return true
 	case MutationNameCreateTeam:
 		return true
+	case MutationNameCreateView:
+		return true
 	case MutationNameDeleteComment:
 		return true
 	case MutationNameDeleteCycle:
@@ -3355,6 +3432,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameDeleteStatus:
 		return true
 	case MutationNameDeleteTeam:
+		return true
+	case MutationNameDeleteView:
 		return true
 	case MutationNameDisableAgent:
 		return true
@@ -3421,6 +3500,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameUpdateStatus:
 		return true
 	case MutationNameUpdateTeam:
+		return true
+	case MutationNameUpdateView:
 		return true
 	case MutationNameWatchItem:
 		return true
@@ -5007,6 +5088,195 @@ func (e UpdateTeamMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for UpdateViewMutationName.
+const (
+	UpdateViewMutationNameUpdateView UpdateViewMutationName = "updateView"
+)
+
+// Valid indicates whether the value is a known member of the UpdateViewMutationName enum.
+func (e UpdateViewMutationName) Valid() bool {
+	switch e {
+	case UpdateViewMutationNameUpdateView:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateViewMutationVersion.
+const (
+	UpdateViewMutationVersionN1 UpdateViewMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the UpdateViewMutationVersion enum.
+func (e UpdateViewMutationVersion) Valid() bool {
+	switch e {
+	case UpdateViewMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ViewOrderByDirection.
+const (
+	ViewOrderByDirectionAsc  ViewOrderByDirection = "asc"
+	ViewOrderByDirectionDesc ViewOrderByDirection = "desc"
+)
+
+// Valid indicates whether the value is a known member of the ViewOrderByDirection enum.
+func (e ViewOrderByDirection) Valid() bool {
+	switch e {
+	case ViewOrderByDirectionAsc:
+		return true
+	case ViewOrderByDirectionDesc:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ViewScopeKind.
+const (
+	ViewScopeKindProject   ViewScopeKind = "project"
+	ViewScopeKindTeam      ViewScopeKind = "team"
+	ViewScopeKindWorkspace ViewScopeKind = "workspace"
+)
+
+// Valid indicates whether the value is a known member of the ViewScopeKind enum.
+func (e ViewScopeKind) Valid() bool {
+	switch e {
+	case ViewScopeKindProject:
+		return true
+	case ViewScopeKindTeam:
+		return true
+	case ViewScopeKindWorkspace:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ViewGroupField.
+const (
+	ViewGroupFieldAssignee       ViewGroupField = "assignee"
+	ViewGroupFieldCycle          ViewGroupField = "cycle"
+	ViewGroupFieldLabel          ViewGroupField = "label"
+	ViewGroupFieldParent         ViewGroupField = "parent"
+	ViewGroupFieldPriority       ViewGroupField = "priority"
+	ViewGroupFieldProject        ViewGroupField = "project"
+	ViewGroupFieldRelease        ViewGroupField = "release"
+	ViewGroupFieldStatus         ViewGroupField = "status"
+	ViewGroupFieldStatusCategory ViewGroupField = "status_category"
+	ViewGroupFieldTeam           ViewGroupField = "team"
+)
+
+// Valid indicates whether the value is a known member of the ViewGroupField enum.
+func (e ViewGroupField) Valid() bool {
+	switch e {
+	case ViewGroupFieldAssignee:
+		return true
+	case ViewGroupFieldCycle:
+		return true
+	case ViewGroupFieldLabel:
+		return true
+	case ViewGroupFieldParent:
+		return true
+	case ViewGroupFieldPriority:
+		return true
+	case ViewGroupFieldProject:
+		return true
+	case ViewGroupFieldRelease:
+		return true
+	case ViewGroupFieldStatus:
+		return true
+	case ViewGroupFieldStatusCategory:
+		return true
+	case ViewGroupFieldTeam:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ViewLayout.
+const (
+	ViewLayoutBoard    ViewLayout = "board"
+	ViewLayoutList     ViewLayout = "list"
+	ViewLayoutTable    ViewLayout = "table"
+	ViewLayoutTimeline ViewLayout = "timeline"
+)
+
+// Valid indicates whether the value is a known member of the ViewLayout enum.
+func (e ViewLayout) Valid() bool {
+	switch e {
+	case ViewLayoutBoard:
+		return true
+	case ViewLayoutList:
+		return true
+	case ViewLayoutTable:
+		return true
+	case ViewLayoutTimeline:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ViewProperty.
+const (
+	ViewPropertyAssignee  ViewProperty = "assignee"
+	ViewPropertyCreatedAt ViewProperty = "created_at"
+	ViewPropertyCycle     ViewProperty = "cycle"
+	ViewPropertyDueOn     ViewProperty = "due_on"
+	ViewPropertyEstimate  ViewProperty = "estimate"
+	ViewPropertyKey       ViewProperty = "key"
+	ViewPropertyLabels    ViewProperty = "labels"
+	ViewPropertyParent    ViewProperty = "parent"
+	ViewPropertyPriority  ViewProperty = "priority"
+	ViewPropertyProject   ViewProperty = "project"
+	ViewPropertyRelease   ViewProperty = "release"
+	ViewPropertyStartOn   ViewProperty = "start_on"
+	ViewPropertyStatus    ViewProperty = "status"
+	ViewPropertyUpdatedAt ViewProperty = "updated_at"
+)
+
+// Valid indicates whether the value is a known member of the ViewProperty enum.
+func (e ViewProperty) Valid() bool {
+	switch e {
+	case ViewPropertyAssignee:
+		return true
+	case ViewPropertyCreatedAt:
+		return true
+	case ViewPropertyCycle:
+		return true
+	case ViewPropertyDueOn:
+		return true
+	case ViewPropertyEstimate:
+		return true
+	case ViewPropertyKey:
+		return true
+	case ViewPropertyLabels:
+		return true
+	case ViewPropertyParent:
+		return true
+	case ViewPropertyPriority:
+		return true
+	case ViewPropertyProject:
+		return true
+	case ViewPropertyRelease:
+		return true
+	case ViewPropertyStartOn:
+		return true
+	case ViewPropertyStatus:
+		return true
+	case ViewPropertyUpdatedAt:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WatchItemMutationName.
 const (
 	WatchItemMutationNameWatchItem WatchItemMutationName = "watchItem"
@@ -5208,6 +5478,27 @@ func (e SearchItemsParamsStatusCategory) Valid() bool {
 	case SearchItemsParamsStatusCategoryInProgress:
 		return true
 	case SearchItemsParamsStatusCategoryTodo:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ListViewsParamsScopeKind.
+const (
+	ListViewsParamsScopeKindProject   ListViewsParamsScopeKind = "project"
+	ListViewsParamsScopeKindTeam      ListViewsParamsScopeKind = "team"
+	ListViewsParamsScopeKindWorkspace ListViewsParamsScopeKind = "workspace"
+)
+
+// Valid indicates whether the value is a known member of the ListViewsParamsScopeKind enum.
+func (e ListViewsParamsScopeKind) Valid() bool {
+	switch e {
+	case ListViewsParamsScopeKindProject:
+		return true
+	case ListViewsParamsScopeKindTeam:
+		return true
+	case ListViewsParamsScopeKindWorkspace:
 		return true
 	default:
 		return false
@@ -6771,6 +7062,67 @@ type CreateTeamMutationName string
 // CreateTeamMutationVersion defines model for CreateTeamMutation.Version.
 type CreateTeamMutationVersion int
 
+// CreateViewArgs Save a view. See specs/mutations/createView.md. Defaults: personal (shared false), layout list, filter {"all": []}, no grouping, order by rank, and the properties key, status, priority and assignee.
+type CreateViewArgs struct {
+	// Filter An item filter: a group (all, any, not) or a condition. The fields,
+	// operators, values and limits are defined in specs/filters.md; this
+	// schema gives the shape only. Default when omitted: {"all": []},
+	// which matches every item.
+	Filter  *ItemFilter                       `json:"filter,omitempty"`
+	GroupBy nullable.Nullable[ViewGroupField] `json:"group_by,omitempty"`
+
+	// Layout How a view shows its items. Default: list.
+	Layout *ViewLayout `json:"layout,omitempty"`
+	Name   string      `json:"name"`
+
+	// OrderBy How items are ordered (specs/filters.md, Order). Ties are broken by item id. Default: rank, ascending.
+	OrderBy *ItemOrder `json:"order_by,omitempty"`
+
+	// Properties The item properties the view shows, in order.
+	Properties *[]ViewProperty `json:"properties,omitempty"`
+
+	// Scope Where a view lives: the whole workspace, a team or a project. A team or project scope also limits the items to that team or project.
+	Scope ViewScope `json:"scope"`
+
+	// Shared Shared views are visible to everyone who can see the scope; personal views only to their owner.
+	Shared *bool `json:"shared,omitempty"`
+
+	// SubGroupBy Swimlanes on a board, or a second level of groups in a list. Needs group_by and differs from it.
+	SubGroupBy nullable.Nullable[ViewGroupField] `json:"sub_group_by,omitempty"`
+
+	// ViewId Id of the new view, a client-generated UUIDv7.
+	ViewId openapi_types.UUID `json:"view_id"`
+}
+
+// CreateViewMutation defines model for CreateViewMutation.
+type CreateViewMutation struct {
+	// Args Save a view. See specs/mutations/createView.md. Defaults: personal (shared false), layout list, filter {"all": []}, no grouping, order by rank, and the properties key, status, priority and assignee.
+	Args CreateViewArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                `json:"issued_at,omitempty"`
+	Name     CreateViewMutationName    `json:"name"`
+	Version  CreateViewMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// CreateViewMutationName defines model for CreateViewMutation.Name.
+type CreateViewMutationName string
+
+// CreateViewMutationVersion defines model for CreateViewMutation.Version.
+type CreateViewMutationVersion int
+
 // CustomFieldValue A custom field value. Its type follows the field in the app manifest: string, url, date (YYYY-MM-DD) and enum are strings, number is a number and boolean is a boolean.
 type CustomFieldValue = any
 
@@ -7061,6 +7413,41 @@ type DeleteTeamMutationName string
 
 // DeleteTeamMutationVersion defines model for DeleteTeamMutation.Version.
 type DeleteTeamMutationVersion int
+
+// DeleteViewArgs Delete a saved view. See specs/mutations/deleteView.md.
+type DeleteViewArgs struct {
+	// ViewId The view.
+	ViewId openapi_types.UUID `json:"view_id"`
+}
+
+// DeleteViewMutation defines model for DeleteViewMutation.
+type DeleteViewMutation struct {
+	// Args Delete a saved view. See specs/mutations/deleteView.md.
+	Args DeleteViewArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                `json:"issued_at,omitempty"`
+	Name     DeleteViewMutationName    `json:"name"`
+	Version  DeleteViewMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// DeleteViewMutationName defines model for DeleteViewMutation.Name.
+type DeleteViewMutationName string
+
+// DeleteViewMutationVersion defines model for DeleteViewMutation.Version.
+type DeleteViewMutationVersion int
 
 // DisableAgentArgs Disable an agent and revoke its credentials. See specs/mutations/disableAgent.md.
 type DisableAgentArgs struct {
@@ -9813,6 +10200,182 @@ type UpdateTeamMutationName string
 // UpdateTeamMutationVersion defines model for UpdateTeamMutation.Version.
 type UpdateTeamMutationVersion int
 
+// UpdateViewArgs Change a saved view. Its scope never changes. See specs/mutations/updateView.md.
+type UpdateViewArgs struct {
+	// Fields Only the fields to change.
+	Fields struct {
+		// Filter An item filter: a group (all, any, not) or a condition. The fields,
+		// operators, values and limits are defined in specs/filters.md; this
+		// schema gives the shape only. Default when omitted: {"all": []},
+		// which matches every item.
+		Filter  *ItemFilter                       `json:"filter,omitempty"`
+		GroupBy nullable.Nullable[ViewGroupField] `json:"group_by,omitempty"`
+
+		// Layout How a view shows its items. Default: list.
+		Layout *ViewLayout `json:"layout,omitempty"`
+		Name   *string     `json:"name,omitempty"`
+
+		// OrderBy How items are ordered (specs/filters.md, Order). Ties are broken by item id. Default: rank, ascending.
+		OrderBy *ItemOrder `json:"order_by,omitempty"`
+
+		// Properties The item properties the view shows, in order.
+		Properties *[]ViewProperty `json:"properties,omitempty"`
+
+		// Shared Shared views are visible to everyone who can see the scope; personal views only to their owner.
+		Shared *bool `json:"shared,omitempty"`
+
+		// SubGroupBy Swimlanes on a board, or a second level of groups in a list. Needs group_by and differs from it.
+		SubGroupBy nullable.Nullable[ViewGroupField] `json:"sub_group_by,omitempty"`
+	} `json:"fields"`
+
+	// ViewId The view.
+	ViewId openapi_types.UUID `json:"view_id"`
+}
+
+// UpdateViewMutation defines model for UpdateViewMutation.
+type UpdateViewMutation struct {
+	// Args Change a saved view. Its scope never changes. See specs/mutations/updateView.md.
+	Args UpdateViewArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                `json:"issued_at,omitempty"`
+	Name     UpdateViewMutationName    `json:"name"`
+	Version  UpdateViewMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// UpdateViewMutationName defines model for UpdateViewMutation.Name.
+type UpdateViewMutationName string
+
+// UpdateViewMutationVersion defines model for UpdateViewMutation.Version.
+type UpdateViewMutationVersion int
+
+// View A saved view. See specs/views.md.
+type View struct {
+	CreatedAt time.Time `json:"created_at"`
+
+	// Filter An item filter: a group (all, any, not) or a condition. The fields,
+	// operators, values and limits are defined in specs/filters.md; this
+	// schema gives the shape only. Default when omitted: {"all": []},
+	// which matches every item.
+	Filter  ItemFilter                        `json:"filter"`
+	GroupBy nullable.Nullable[ViewGroupField] `json:"group_by"`
+	Id      openapi_types.UUID                `json:"id"`
+
+	// Layout How a view shows its items. Default: list.
+	Layout  ViewLayout `json:"layout"`
+	Name    string     `json:"name"`
+	OrderBy struct {
+		Direction ViewOrderByDirection `json:"direction"`
+		Field     string               `json:"field"`
+	} `json:"order_by"`
+
+	// OwnerActorId The person who created the view.
+	OwnerActorId openapi_types.UUID `json:"owner_actor_id"`
+	Properties   []ViewProperty     `json:"properties"`
+	Scope        struct {
+		Id   nullable.Nullable[openapi_types.UUID] `json:"id"`
+		Kind ViewScopeKind                         `json:"kind"`
+	} `json:"scope"`
+	Shared     bool                              `json:"shared"`
+	SubGroupBy nullable.Nullable[ViewGroupField] `json:"sub_group_by"`
+	UpdatedAt  time.Time                         `json:"updated_at"`
+	Version    int                               `json:"version"`
+}
+
+// ViewOrderByDirection defines model for View.OrderBy.Direction.
+type ViewOrderByDirection string
+
+// ViewScopeKind defines model for View.Scope.Kind.
+type ViewScopeKind string
+
+// ViewCreatedPayload Payload of `view.created`.
+type ViewCreatedPayload struct {
+	// View A saved view. See specs/views.md.
+	View View `json:"view"`
+}
+
+// ViewDeletedPayload Payload of `view.deleted`.
+type ViewDeletedPayload = map[string]any
+
+// ViewGroupField A field items can be grouped by. Items with several labels appear in the group of each label.
+type ViewGroupField string
+
+// ViewLayout How a view shows its items. Default: list.
+type ViewLayout string
+
+// ViewProperty defines model for ViewProperty.
+type ViewProperty string
+
+// ViewScope Where a view lives: the whole workspace, a team or a project. A team or project scope also limits the items to that team or project.
+type ViewScope struct {
+	// Id The team or project; absent or null for the workspace.
+	Id   nullable.Nullable[openapi_types.UUID] `json:"id,omitempty"`
+	Kind ViewScopeKind                         `json:"kind"`
+}
+
+// ViewUpdatedPayload Payload of `view.updated`.
+type ViewUpdatedPayload struct {
+	// Changes Only the fields that changed, each with its value before and after.
+	Changes struct {
+		Filter *struct {
+			// From An item filter: a group (all, any, not) or a condition. The fields,
+			// operators, values and limits are defined in specs/filters.md; this
+			// schema gives the shape only. Default when omitted: {"all": []},
+			// which matches every item.
+			From ItemFilter `json:"from"`
+
+			// To An item filter: a group (all, any, not) or a condition. The fields,
+			// operators, values and limits are defined in specs/filters.md; this
+			// schema gives the shape only. Default when omitted: {"all": []},
+			// which matches every item.
+			To ItemFilter `json:"to"`
+		} `json:"filter,omitempty"`
+		GroupBy *struct {
+			From nullable.Nullable[string] `json:"from"`
+			To   nullable.Nullable[string] `json:"to"`
+		} `json:"group_by,omitempty"`
+		Layout *struct {
+			From string `json:"from"`
+			To   string `json:"to"`
+		} `json:"layout,omitempty"`
+		Name *struct {
+			From string `json:"from"`
+			To   string `json:"to"`
+		} `json:"name,omitempty"`
+		OrderBy *struct {
+			From map[string]any `json:"from"`
+			To   map[string]any `json:"to"`
+		} `json:"order_by,omitempty"`
+		Properties *struct {
+			From []string `json:"from"`
+			To   []string `json:"to"`
+		} `json:"properties,omitempty"`
+		Shared *struct {
+			From bool `json:"from"`
+			To   bool `json:"to"`
+		} `json:"shared,omitempty"`
+		SubGroupBy *struct {
+			From nullable.Nullable[string] `json:"from"`
+			To   nullable.Nullable[string] `json:"to"`
+		} `json:"sub_group_by,omitempty"`
+	} `json:"changes"`
+
+	// Version The view version after this change.
+	Version int `json:"version"`
+}
+
 // WatchItemArgs Watch an item to be notified about its comments and status changes. See specs/mutations/watchItem.md.
 type WatchItemArgs struct {
 	// ItemId The item.
@@ -10309,6 +10872,21 @@ type ListTeamsParams struct {
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
+
+// ListViewsParams defines parameters for ListViews.
+type ListViewsParams struct {
+	ScopeKind *ListViewsParamsScopeKind `form:"scope_kind,omitempty" json:"scope_kind,omitempty"`
+
+	// ScopeId The team or project, with scope_kind team or project
+	ScopeId *openapi_types.UUID `form:"scope_id,omitempty" json:"scope_id,omitempty"`
+
+	// Cursor Opaque cursor from a previous next_cursor
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListViewsParamsScopeKind defines parameters for ListViews.
+type ListViewsParamsScopeKind string
 
 // ReceiveEventParams defines parameters for ReceiveEvent.
 type ReceiveEventParams struct {
@@ -12669,6 +13247,108 @@ func (t *Mutation) MergeRemoveTeamMemberMutation(v RemoveTeamMemberMutation) err
 	return err
 }
 
+// AsCreateViewMutation returns the union data inside the Mutation as a CreateViewMutation
+func (t Mutation) AsCreateViewMutation() (CreateViewMutation, error) {
+	var body CreateViewMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCreateViewMutation overwrites any union data inside the Mutation as the provided CreateViewMutation
+func (t *Mutation) FromCreateViewMutation(v CreateViewMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"createView"}`))
+	t.union = b
+	return err
+}
+
+// MergeCreateViewMutation performs a merge with any union data inside the Mutation, using the provided CreateViewMutation
+func (t *Mutation) MergeCreateViewMutation(v CreateViewMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"createView"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsUpdateViewMutation returns the union data inside the Mutation as a UpdateViewMutation
+func (t Mutation) AsUpdateViewMutation() (UpdateViewMutation, error) {
+	var body UpdateViewMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromUpdateViewMutation overwrites any union data inside the Mutation as the provided UpdateViewMutation
+func (t *Mutation) FromUpdateViewMutation(v UpdateViewMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"updateView"}`))
+	t.union = b
+	return err
+}
+
+// MergeUpdateViewMutation performs a merge with any union data inside the Mutation, using the provided UpdateViewMutation
+func (t *Mutation) MergeUpdateViewMutation(v UpdateViewMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"updateView"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsDeleteViewMutation returns the union data inside the Mutation as a DeleteViewMutation
+func (t Mutation) AsDeleteViewMutation() (DeleteViewMutation, error) {
+	var body DeleteViewMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromDeleteViewMutation overwrites any union data inside the Mutation as the provided DeleteViewMutation
+func (t *Mutation) FromDeleteViewMutation(v DeleteViewMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"deleteView"}`))
+	t.union = b
+	return err
+}
+
+// MergeDeleteViewMutation performs a merge with any union data inside the Mutation, using the provided DeleteViewMutation
+func (t *Mutation) MergeDeleteViewMutation(v DeleteViewMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"deleteView"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsCreateReleaseMutation returns the union data inside the Mutation as a CreateReleaseMutation
 func (t Mutation) AsCreateReleaseMutation() (CreateReleaseMutation, error) {
 	var body CreateReleaseMutation
@@ -13399,6 +14079,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsCreateStatusMutation()
 	case "createTeam":
 		return t.AsCreateTeamMutation()
+	case "createView":
+		return t.AsCreateViewMutation()
 	case "deleteComment":
 		return t.AsDeleteCommentMutation()
 	case "deleteCycle":
@@ -13413,6 +14095,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsDeleteStatusMutation()
 	case "deleteTeam":
 		return t.AsDeleteTeamMutation()
+	case "deleteView":
+		return t.AsDeleteViewMutation()
 	case "disableAgent":
 		return t.AsDisableAgentMutation()
 	case "editComment":
@@ -13479,6 +14163,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsUpdateStatusMutation()
 	case "updateTeam":
 		return t.AsUpdateTeamMutation()
+	case "updateView":
+		return t.AsUpdateViewMutation()
 	case "watchItem":
 		return t.AsWatchItemMutation()
 	default:
@@ -14540,6 +15226,20 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /teams/{teamId} (the `GetTeam` operationId).
 	GetTeam(ctx context.Context, teamId TeamId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListViews List the saved views the caller can see
+	//
+	// Shared views whose scope the caller can see, and the caller's own personal views, oldest first. scope_kind and scope_id narrow the list to one scope.
+	//
+	// Corresponds with GET /views (the `ListViews` operationId).
+	ListViews(ctx context.Context, params *ListViewsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetView Get a saved view
+	//
+	// To list its items, pass its filter, combined with its scope, to queryItems (specs/views.md).
+	//
+	// Corresponds with GET /views/{viewId} (the `GetView` operationId).
+	GetView(ctx context.Context, viewId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 }
 
 // ListActors List the people, agents and apps the caller can see
@@ -16053,6 +16753,40 @@ func (c *Client) ListTeams(ctx context.Context, params *ListTeamsParams, reqEdit
 // Corresponds with GET /teams/{teamId} (the `GetTeam` operationId).
 func (c *Client) GetTeam(ctx context.Context, teamId TeamId, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetTeamRequest(c.Server, teamId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListViews List the saved views the caller can see
+//
+// Shared views whose scope the caller can see, and the caller's own personal views, oldest first. scope_kind and scope_id narrow the list to one scope.
+//
+// Corresponds with GET /views (the `ListViews` operationId).
+func (c *Client) ListViews(ctx context.Context, params *ListViewsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListViewsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetView Get a saved view
+//
+// To list its items, pass its filter, combined with its scope, to queryItems (specs/views.md).
+//
+// Corresponds with GET /views/{viewId} (the `GetView` operationId).
+func (c *Client) GetView(ctx context.Context, viewId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetViewRequest(c.Server, viewId)
 	if err != nil {
 		return nil, err
 	}
@@ -19362,6 +20096,130 @@ func NewGetTeamRequest(server string, teamId TeamId) (*http.Request, error) {
 	return req, nil
 }
 
+// NewListViewsRequest constructs an http.Request for the ListViews method
+func NewListViewsRequest(server string, params *ListViewsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/views"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.ScopeKind != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "scope_kind", *params.ScopeKind, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ScopeId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "scope_id", *params.ScopeId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetViewRequest constructs an http.Request for the GetView method
+func NewGetViewRequest(server string, viewId openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "viewId", viewId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/views/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 func (c *Client) applyEditors(ctx context.Context, req *http.Request, additionalEditors []RequestEditorFn) error {
 	for _, r := range c.RequestEditors {
 		if err := r(ctx, req); err != nil {
@@ -20198,6 +21056,24 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /teams/{teamId} (the `GetTeam` operationId).
 	GetTeamWithResponse(ctx context.Context, teamId TeamId, reqEditors ...RequestEditorFn) (*GetTeamResponse, error)
+
+	// ListViewsWithResponse List the saved views the caller can see
+	//
+	// Shared views whose scope the caller can see, and the caller's own personal views, oldest first. scope_kind and scope_id narrow the list to one scope.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /views (the `ListViews` operationId).
+	ListViewsWithResponse(ctx context.Context, params *ListViewsParams, reqEditors ...RequestEditorFn) (*ListViewsResponse, error)
+
+	// GetViewWithResponse Get a saved view
+	//
+	// To list its items, pass its filter, combined with its scope, to queryItems (specs/views.md).
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /views/{viewId} (the `GetView` operationId).
+	GetViewWithResponse(ctx context.Context, viewId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetViewResponse, error)
 }
 
 type ListActorsResponse struct {
@@ -23923,6 +24799,122 @@ func (r GetTeamResponse) ContentType() string {
 	return ""
 }
 
+type ListViewsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		NextCursor nullable.Nullable[string] `json:"next_cursor"`
+		Views      []View                    `json:"views"`
+	}
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListViewsResponse) GetJSON200() *struct {
+	NextCursor nullable.Nullable[string] `json:"next_cursor"`
+	Views      []View                    `json:"views"`
+} {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r ListViewsResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ListViewsResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r ListViewsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListViewsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListViewsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListViewsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetViewResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *View
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetViewResponse) GetJSON200() *View {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r GetViewResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r GetViewResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetViewResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetViewResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetViewResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetViewResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // ListActorsWithResponse List the people, agents and apps the caller can see
 //
 // Active actors ordered by display name, then id. Use it to find an
@@ -25212,6 +26204,36 @@ func (c *ClientWithResponses) GetTeamWithResponse(ctx context.Context, teamId Te
 		return nil, err
 	}
 	return ParseGetTeamResponse(rsp)
+}
+
+// ListViewsWithResponse List the saved views the caller can see
+//
+// Shared views whose scope the caller can see, and the caller's own personal views, oldest first. scope_kind and scope_id narrow the list to one scope.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /views (the `ListViews` operationId).
+func (c *ClientWithResponses) ListViewsWithResponse(ctx context.Context, params *ListViewsParams, reqEditors ...RequestEditorFn) (*ListViewsResponse, error) {
+	rsp, err := c.ListViews(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListViewsResponse(rsp)
+}
+
+// GetViewWithResponse Get a saved view
+//
+// To list its items, pass its filter, combined with its scope, to queryItems (specs/views.md).
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /views/{viewId} (the `GetView` operationId).
+func (c *ClientWithResponses) GetViewWithResponse(ctx context.Context, viewId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetViewResponse, error) {
+	rsp, err := c.GetView(ctx, viewId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetViewResponse(rsp)
 }
 
 // ParseListActorsResponse parses an HTTP response from a ListActorsWithResponse call
@@ -27906,6 +28928,89 @@ func ParseGetTeamResponse(rsp *http.Response) (*GetTeamResponse, error) {
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest Team
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListViewsResponse parses an HTTP response from a ListViewsWithResponse call
+func ParseListViewsResponse(rsp *http.Response) (*ListViewsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListViewsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			NextCursor nullable.Nullable[string] `json:"next_cursor"`
+			Views      []View                    `json:"views"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetViewResponse parses an HTTP response from a GetViewWithResponse call
+func ParseGetViewResponse(rsp *http.Response) (*GetViewResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetViewResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest View
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
