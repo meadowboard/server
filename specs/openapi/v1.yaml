@@ -652,6 +652,15 @@ paths:
       responses:
         '200': { description: Sessions, content: { application/json: { schema: { type: object, required: [sessions], properties: { sessions: { type: array, items: { $ref: '#/components/schemas/Session' } } } } } } }
         '401': { $ref: '#/components/responses/Problem' }
+    delete:
+      operationId: endAllSessions
+      summary: Sign out everywhere on this workspace
+      description: Ends every one of your sessions on this workspace, including this one, and revokes every connection you approved (see listConnections) with its tokens. The cookie is cleared. See specs/auth.md.
+      tags: [auth]
+      security: [ { session: [] } ]
+      responses:
+        '204': { description: Signed out everywhere. The cookie is cleared. }
+        '401': { $ref: '#/components/responses/Problem' }
   /me/sessions/{sessionId}:
     delete:
       operationId: endSession

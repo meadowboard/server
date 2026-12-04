@@ -26,6 +26,7 @@ type Accounts interface {
 	GetSessionByHash(ctx context.Context, tokenHash []byte, now time.Time) (store.Session, error)
 	ListSessions(ctx context.Context, accountID, workspaceID string, now time.Time) ([]store.Session, error)
 	EndSession(ctx context.Context, accountID, workspaceID, sessionID, auditID string, at time.Time) error
+	EndAllSessions(ctx context.Context, accountID, workspaceID string, newID func() string, at time.Time) (int, error)
 	EnsureAccount(ctx context.Context, a store.NewAccount) (store.Account, error)
 
 	GetAccount(ctx context.Context, id string) (store.Account, error)
@@ -368,6 +369,32 @@ func (a *API) listSessions(w http.ResponseWriter, r *http.Request) {
 			ExpiresAt: s.Expiry().UTC(), CredentialKind: s.CredentialKind, UserAgent: s.UserAgent, Current: s.ID == p.SessionID})
 	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+// endAllSessions is DELETE /v1/me/sessions: it signs the person out
+// everywhere on this workspace, including here, and revokes every
+// connection they approved, with its tokens.
+func (a *API) endAllSessions(w http.ResponseWriter, r *http.Request) {
+	p, _ := PrincipalFrom(r.Context())
+	if p.SessionID == "" {
+		writeProblem(w, r, a.opts.Messages, http.StatusUnauthorized, "problem.unauthorized")
+		return
+	}
+	ws, _ := WorkspaceFrom(r.Context())
+	// Connections first: if ending the sessions fails, the person is still
+	// signed in and can try again.
+	if err := a.grants(ws).RevokeAllConnections(r.Context(), p.Actor.ID); err != nil {
+		a.internalError(w, r, "revoke connections", err)
+		return
+	}
+	a.streams.notify(ws.ID)
+	if _, err := a.opts.Accounts.EndAllSessions(r.Context(), p.Actor.AccountID, ws.ID, func() string { return a.opts.IDs.NewID().String() },
+		a.opts.Clock.Now()); err != nil {
+		a.internalError(w, r, "end all sessions", err)
+		return
+	}
+	http.SetCookie(w, &http.Cookie{Name: sessionCookie, Value: "", Path: "/", HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode, MaxAge: -1})
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // endSession is DELETE /v1/me/sessions/{sessionId}.

@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 )
@@ -88,5 +89,43 @@ func TestEmailCodesAndSessions(t *testing.T) {
 	var audits int
 	if err := db.pool.QueryRow(ctx, `SELECT count(*) FROM account_audit WHERE account_id = $1`, ada).Scan(&audits); err != nil || audits != 2 {
 		t.Fatalf("audit rows = %d, %v", audits, err)
+	}
+}
+
+func TestEndAllSessions(t *testing.T) {
+	ctx := context.Background()
+	db := migratedControlPlane(t)
+	const ws, other, ada, grace = "0193a5e0-0000-7000-8000-0000000c0011", "0193a5e0-0000-7000-8000-0000000c0012",
+		"0193a5e0-0000-7000-8000-0000000c0111", "0193a5e0-0000-7000-8000-0000000c0112"
+	insertWorkspace(t, db, ws, "acme", "active")
+	insertWorkspace(t, db, other, "other", "active")
+	insertAccount(t, db, ada, "ada@example.com")
+	insertAccount(t, db, grace, "grace@example.com")
+	n := 0
+	id := func() string {
+		n++
+		return fmt.Sprintf("0193a5e0-0000-7000-8000-%012d", n)
+	}
+	for _, s := range []struct{ account, workspace string }{{ada, ws}, {ada, ws}, {ada, other}, {grace, ws}} {
+		sid := id()
+		if err := db.CreateSession(ctx, Session{ID: sid, AccountID: s.account, WorkspaceID: s.workspace, CredentialKind: "email_code",
+			CreatedAt: testTime, LastSeenAt: testTime, ExpiresAt: testTime.Add(SessionMaximum)}, []byte("hash-"+sid), id()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if ended, err := db.EndAllSessions(ctx, ada, ws, id, testTime); err != nil || ended != 2 {
+		t.Fatalf("EndAllSessions = %d, %v", ended, err)
+	}
+	for _, c := range []struct {
+		account, workspace string
+		want               int
+	}{{ada, ws, 0}, {ada, other, 1}, {grace, ws, 1}} {
+		if list, err := db.ListSessions(ctx, c.account, c.workspace, testTime); err != nil || len(list) != c.want {
+			t.Fatalf("sessions of %s on %s = %d, %v", c.account, c.workspace, len(list), err)
+		}
+	}
+	var signOuts int
+	if err := db.pool.QueryRow(ctx, `SELECT count(*) FROM account_audit WHERE account_id = $1 AND kind = 'sign_out'`, ada).Scan(&signOuts); err != nil || signOuts != 2 {
+		t.Fatalf("sign-outs = %d, %v", signOuts, err)
 	}
 }

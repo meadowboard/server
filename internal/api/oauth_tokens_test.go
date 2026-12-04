@@ -203,3 +203,36 @@ func TestOAuthDiscovery(t *testing.T) {
 		t.Fatalf("unknown resource = %d", rec.Code)
 	}
 }
+
+func TestSignOutEverywhere_EndsSessionsAndRevokesConnections(t *testing.T) {
+	env := newOAuthEnv(t)
+	ada := env.signIn(t, "ada@example.org")
+	other := env.signIn(t, "ada@example.org")
+	grace := env.signIn(t, "grace@example.org")
+	_, first := env.exchange(env.approvedCode(t, ada, ""), nil)
+	_, second := env.exchange(env.approvedCode(t, other, ""), nil)
+	_, graces := env.exchange(env.approvedCode(t, grace, ""), nil)
+
+	assertProblem(t, env.do(http.MethodDelete, "/v1/me/sessions", "", "", "https://example.com"), http.StatusUnauthorized, "problem.unauthorized")
+	rec := env.do(http.MethodDelete, "/v1/me/sessions", "", ada, "https://example.com")
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("sign out everywhere = %d %s", rec.Code, rec.Body)
+	}
+	if c := rec.Result().Cookies(); len(c) != 1 || c[0].Name != sessionCookie || c[0].MaxAge >= 0 {
+		t.Fatalf("cookie = %v", c)
+	}
+	// Both of Ada's sessions and both of her connections are gone;
+	// Grace's are not.
+	for _, s := range []string{ada, other} {
+		assertProblem(t, env.do(http.MethodGet, "/v1/me/sessions", "", s, ""), http.StatusUnauthorized, "problem.unauthorized")
+	}
+	if env.works(t, first.AccessToken) || env.works(t, second.AccessToken) {
+		t.Fatal("a connection still works after signing out everywhere")
+	}
+	if status, _ := env.refresh(first.RefreshToken); status != http.StatusBadRequest {
+		t.Fatalf("refresh after signing out everywhere = %d", status)
+	}
+	if rec := env.do(http.MethodGet, "/v1/me/sessions", "", grace, ""); rec.Code != http.StatusOK || !env.works(t, graces.AccessToken) {
+		t.Fatalf("someone else's session = %d", rec.Code)
+	}
+}
