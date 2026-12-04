@@ -65,6 +65,7 @@ type snapshotJSON struct {
 	Statuses    []wire.Status     `json:"statuses"`
 	Labels      []wire.Label      `json:"labels"`
 	Cycles      []wire.Cycle      `json:"cycles"`
+	Releases    []wire.Release    `json:"releases"`
 	Items       []wire.Item       `json:"items"`
 	ItemLinks   []wire.ItemLink   `json:"item_links"`
 	Comments    []wire.Comment    `json:"comments"`
@@ -107,7 +108,7 @@ func (a *API) syncSnapshot(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out := snapshotJSON{Seq: s.Seq, Projects: mapTo(s.Projects, wire.FromProject), Statuses: mapTo(s.Statuses, wire.FromStatus),
-		Labels: mapTo(s.Labels, wire.FromLabel), Cycles: mapTo(s.Cycles, wire.FromCycle), Items: mapTo(s.Items, wire.FromItem),
+		Labels: mapTo(s.Labels, wire.FromLabel), Cycles: mapTo(s.Cycles, wire.FromCycle), Releases: mapTo(s.Releases, wire.FromRelease), Items: mapTo(s.Items, wire.FromItem),
 		ItemLinks: mapTo(s.ItemLinks, func(l store.ItemLink) wire.ItemLink { return wire.ItemLink(l) }),
 		Comments:  mapTo(s.Comments, wire.FromComment), Attachments: mapTo(s.Attachments, wire.FromAttachment),
 		Actors: mapTo(s.Actors, func(ac store.Actor) wire.Actor {

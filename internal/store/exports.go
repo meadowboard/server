@@ -232,6 +232,9 @@ func (db *DB) ReadExport(ctx context.Context, v Viewer, projectIDs []string, eve
 		for _, c := range d.Cycles {
 			subjects = append(subjects, c.ID)
 		}
+		for _, r := range d.Releases {
+			subjects = append(subjects, r.ID)
+		}
 		q := newVisibility(v, subjects, d.Seq)
 		if d.Events, err = collect(ctx, tx, func(r pgx.Row) (Event, error) {
 			var er eventRow

@@ -1,6 +1,6 @@
 # Data model (draft)
 
-Status: draft for maintainer review. All IDs are UUIDv7. All timestamps are UTC `timestamptz`. Every table carries `created_at`, except `custom_field_values` and `outbox`. The tables of entities that clients sync or that mutations change (`actors`, `agents`, `apps`, `projects`, `statuses`, `labels`, `cycles`, `items`, `comments`, `proposals`) also carry `updated_at` and `version` (an integer, incremented on every change, used for optimistic concurrency and three-way merge). Credential and delivery tables (`account_credentials`, `sessions`, `oauth_clients`, `tokens`, `outbox`) change only through their own timestamps (`last_used_at`, `revoked_at`, `delivered_at`) and have no `version`. `custom_field_values` has `updated_at` but no `version`; a change to one is detected through the item's events (see `setCustomFieldValue`).
+Status: draft for maintainer review. All IDs are UUIDv7. All timestamps are UTC `timestamptz`. Every table carries `created_at`, except `custom_field_values` and `outbox`. The tables of entities that clients sync or that mutations change (`actors`, `agents`, `apps`, `projects`, `statuses`, `labels`, `cycles`, `releases`, `items`, `comments`, `proposals`) also carry `updated_at` and `version` (an integer, incremented on every change, used for optimistic concurrency and three-way merge). Credential and delivery tables (`account_credentials`, `sessions`, `oauth_clients`, `tokens`, `outbox`) change only through their own timestamps (`last_used_at`, `revoked_at`, `delivered_at`) and have no `version`. `custom_field_values` has `updated_at` but no `version`; a change to one is detected through the item's events (see `setCustomFieldValue`).
 
 ## Control-plane database (one per deployment)
 
@@ -41,13 +41,14 @@ The control-plane and workspace schemas are applied by forward-only migrations i
 | Table | Purpose | Key columns |
 |---|---|---|
 | `projects` | Containers of items | id, key (e.g. `MDW`; 2–10 upper-case letters or digits, starting with a letter), name, visibility (`workspace` \| `private` \| `public`), next_item_number (taken under the project row lock), archived_at |
-| `items` | Tasks, bugs, etc. | id, project_id, number (per-project sequence), title, body_md, status_id, priority (0–4, see Rules), assignee_actor_id, cycle_id, parent_item_id, start_on and due_on (dates, see Rules), estimate (see Rules), rank (ordering within the project, see Rules), confidential (bool), embargo_until, created_by, version |
+| `items` | Tasks, bugs, etc. | id, project_id, number (per-project sequence), title, body_md, status_id, priority (0–4, see Rules), assignee_actor_id, cycle_id, release_id, parent_item_id, start_on and due_on (dates, see Rules), estimate (see Rules), rank (ordering within the project, see Rules), confidential (bool), embargo_until, created_by, version |
 | `statuses` | Workflow states, owned by one project | id, project_id, name_key (default statuses, translated), name (custom name; exactly one of name_key and name is set), category (`backlog` \| `todo` \| `in_progress` \| `done` \| `cancelled`), position |
 | `labels`, `item_labels` | Labels | id, project_id, name (unique per project, case-insensitive), color_token (`gray` \| `red` \| `orange` \| `yellow` \| `green` \| `teal` \| `blue` \| `purple` \| `pink`) |
 | `project_members` | Who may see a `private` project, and which projects a guest may see (see specs/permissions.md) | project_id, actor_id, added_by |
 | `item_access` | Explicit access to a confidential or embargoed item (see specs/permissions.md) | item_id, actor_id, granted_by |
 | `item_links` | Relations | from_item_id, to_item_id, kind (`blocks` \| `relates` \| `duplicates`) |
 | `cycles` | Time boxes | id, project_id, name, starts_on, ends_on |
+| `releases` | Named deliveries of a project, such as versions (see Rules) | id, project_id, name (unique per project, case-insensitive), description_md, starts_on, target_on, released_at (null while unreleased) |
 | `comments` | Discussion | id, item_id, author_actor_id, on_behalf_of_actor_id, body_md, edited_at |
 | `attachments` | Links to external files, never the files themselves | id, item_id, source_app_actor_id, url, name, mime_type, preview_url, created_by, created_at |
 | `item_watches` | Who watches an item, for notifications (see specs/notifications.md, Watching). Humans only | item_id, actor_id, watching, explicit (set by `watchItem` or `unwatchItem`; automatic rows never override it) |
@@ -83,10 +84,10 @@ The schema enforces these, and the code relies on them:
 - `actors.account_id` is unique, and set exactly when `kind` is `human`.
 - `projects.key` matches `^[A-Z][A-Z0-9]{1,9}$` and is unique. `items.title` is 1–500 characters. A custom status `name` is 1–100 characters and a label `name` at most 50; label names are unique per project ignoring case.
 - `cycles.ends_on >= starts_on` and `items.due_on >= start_on` when both are set. `items.estimate` is 0–1000. An item is never its own parent, and a link never joins an item to itself.
-- An item's status and cycle belong to the item's project (composite foreign keys on `(project_id, status_id)` and `(project_id, cycle_id)`).
+- An item's status, cycle and release belong to the item's project (composite foreign keys on `(project_id, status_id)`, `(project_id, cycle_id)` and `(project_id, release_id)`). `releases.target_on >= starts_on` when both are set, and a release `name` is 1–100 characters.
 - `events.on_behalf_of_actor_id` and `comments.on_behalf_of_actor_id` are always set: an actor acting for itself is its own principal. On `tokens`, `on_behalf_of_actor_id` and `client_id` may be null (see `specs/auth.md` for which tokens act for whom).
 - `events` is append-only: the database refuses updates, deletes and truncation. Events refer to actors, so an actor row is never deleted; it is disabled instead.
-- Deleting an item deletes its labels, links (both directions), comments, attachments, custom field values, `item_access` rows and the proposals about it. Deleting a label removes it from every item. Projects, statuses, cycles and actors still referenced elsewhere cannot be deleted: mutations move or clear those references first (for example `deleteStatus` and `deleteCycle`).
+- Deleting an item deletes its labels, links (both directions), comments, attachments, custom field values, `item_access` rows and the proposals about it. Deleting a label removes it from every item. Projects, statuses, cycles, releases and actors still referenced elsewhere cannot be deleted: mutations move or clear those references first (for example `deleteStatus`, `deleteCycle` and `deleteRelease`).
 
 ## Rules
 
@@ -101,4 +102,5 @@ The schema enforces these, and the code relies on them:
 - `priority` is a fixed scale, the same in every workspace: `0` none (the default), `1` urgent, `2` high, `3` medium, `4` low. It is not configurable. Clients show it through translated message keys. When sorting by priority, `0` sorts last. Workspaces that need other dimensions use labels or app-namespaced custom fields.
 - `items.start_on` and `items.due_on` are calendar days without a time or time zone, like a cycle's `starts_on` and `ends_on`: "due on 12 March" means the same day for everyone. Clients compare them with the viewer's local date. Either may be set without the other. Timelines draw an item from its start day to its due day.
 - `items.estimate` is a whole number in the project's own unit (points, ideal days, t-shirt sizes mapped to numbers). The server never converts or sums it across projects; charts sum it within what they show. Null means not estimated, which is different from `0`.
+- A release is a named delivery of one project: a version such as `1.4`, or a launch. An item is planned for at most one release (`items.release_id`). Cycles say *when* work happens; releases say *what ships together*, so an item can have both. A release is unreleased until `shipRelease` sets `released_at`; `reopenRelease` clears it. Moving an item to another project takes it out of its release, as it does for its cycle.
 - `items.rank` orders items within a project. It is a string compared byte by byte (a fractional index of base-62 digits `0-9A-Za-z`: a length-prefixed integer part such as `a0`, then an optional fraction that never ends in `0`; ties are ordered by `number`), so moving one item writes one row. Only the server computes ranks; clients may compute a provisional one for their optimistic effect, which the server's value replaces.

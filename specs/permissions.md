@@ -79,7 +79,7 @@ Every read operation names the scopes it needs in its `x-meadowboard-scopes` ext
 
 | Scope | Reads |
 |---|---|
-| `projects:read` | projects with their statuses, labels and cycles |
+| `projects:read` | projects with their statuses, labels, cycles and releases |
 | `items:read` | items, search, timelines, proposals |
 | `comments:read` | comments |
 | `members:read` | agents and agent statistics |
@@ -94,7 +94,7 @@ The pull feed, the sync stream and webhooks need no particular scope. They leave
 
 | Subject | Needs |
 |---|---|
-| project, status, label, cycle | `projects:read` or `items:read` |
+| project, status, label, cycle, release | `projects:read` or `items:read` |
 | item, attachment, proposal | `items:read` |
 | comment | `items:read` and `comments:read` |
 | actor | `members:read`, and a principal who is not a guest |

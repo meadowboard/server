@@ -14,10 +14,11 @@ type projectListJSON struct {
 }
 
 type projectDetailJSON struct {
-	Project  wire.Project  `json:"project"`
-	Statuses []wire.Status `json:"statuses"`
-	Labels   []wire.Label  `json:"labels"`
-	Cycles   []wire.Cycle  `json:"cycles"`
+	Project  wire.Project   `json:"project"`
+	Statuses []wire.Status  `json:"statuses"`
+	Labels   []wire.Label   `json:"labels"`
+	Cycles   []wire.Cycle   `json:"cycles"`
+	Releases []wire.Release `json:"releases"`
 }
 
 type projectCursor struct {
@@ -90,7 +91,7 @@ func (a *API) getProject(w http.ResponseWriter, r *http.Request) {
 		a.internalError(w, r, "get project workflow", err)
 		return
 	}
-	out := projectDetailJSON{Project: wire.FromProject(project), Statuses: []wire.Status{}, Labels: []wire.Label{}, Cycles: []wire.Cycle{}}
+	out := projectDetailJSON{Project: wire.FromProject(project), Statuses: []wire.Status{}, Labels: []wire.Label{}, Cycles: []wire.Cycle{}, Releases: []wire.Release{}}
 	for _, s := range wf.Statuses {
 		out.Statuses = append(out.Statuses, wire.FromStatus(s))
 	}
@@ -99,6 +100,9 @@ func (a *API) getProject(w http.ResponseWriter, r *http.Request) {
 	}
 	for _, c := range wf.Cycles {
 		out.Cycles = append(out.Cycles, wire.FromCycle(c))
+	}
+	for _, rel := range wf.Releases {
+		out.Releases = append(out.Releases, wire.FromRelease(rel))
 	}
 	writeJSON(w, http.StatusOK, out)
 }

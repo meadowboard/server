@@ -53,6 +53,7 @@ type Document struct {
 	Statuses       []wire.Status     `json:"statuses"`
 	Labels         []wire.Label      `json:"labels"`
 	Cycles         []wire.Cycle      `json:"cycles"`
+	Releases       []wire.Release    `json:"releases"`
 	Items          []wire.Item       `json:"items"`
 	ItemLinks      []wire.ItemLink   `json:"item_links"`
 	Comments       []wire.Comment    `json:"comments"`
@@ -82,6 +83,7 @@ func New(workspaceID, serverVersion string, d store.ExportData, includeEvents bo
 		Statuses:    mapSorted(d.Statuses, wire.FromStatus, func(s wire.Status) string { return s.ID }),
 		Labels:      mapSorted(d.Labels, wire.FromLabel, func(l wire.Label) string { return l.ID }),
 		Cycles:      mapSorted(d.Cycles, wire.FromCycle, func(c wire.Cycle) string { return c.ID }),
+		Releases:    mapSorted(d.Releases, wire.FromRelease, func(r wire.Release) string { return r.ID }),
 		Items:       mapSorted(d.Items, wire.FromItem, func(it wire.Item) string { return it.ID }),
 		Comments:    mapSorted(d.Comments, wire.FromComment, func(c wire.Comment) string { return c.ID }),
 		Attachments: mapSorted(d.Attachments, wire.FromAttachment, func(a wire.Attachment) string { return a.ID }),
@@ -109,7 +111,7 @@ func New(workspaceID, serverVersion string, d store.ExportData, includeEvents bo
 
 // Counts returns the number of entities of each kind in the document.
 func (d Document) Counts() map[string]int {
-	c := map[string]int{"projects": len(d.Projects), "statuses": len(d.Statuses), "labels": len(d.Labels), "cycles": len(d.Cycles),
+	c := map[string]int{"projects": len(d.Projects), "statuses": len(d.Statuses), "labels": len(d.Labels), "cycles": len(d.Cycles), "releases": len(d.Releases),
 		"items": len(d.Items), "item_links": len(d.ItemLinks), "comments": len(d.Comments), "attachments": len(d.Attachments),
 		"project_members": len(d.ProjectMembers), "item_access": len(d.ItemAccess), "proposals": len(d.Proposals), "actors": len(d.Actors)}
 	if d.Events != nil {

@@ -71,6 +71,7 @@ type Item struct {
 	Priority        int
 	AssigneeActorID string     // empty when unassigned
 	CycleID         string     // empty when not in a cycle
+	ReleaseID       string     // empty when not planned for a release
 	ParentItemID    string     // empty for top-level items
 	StartOn         *time.Time // a date, at midnight UTC; nil when not planned
 	DueOn           *time.Time // a date, at midnight UTC; nil without a due date
@@ -88,7 +89,7 @@ type Item struct {
 }
 
 const itemColumns = `i.id::text, i.project_id::text, i.number, i.title, i.body_md, i.status_id::text, i.priority,
-	coalesce(i.assignee_actor_id::text, ''), coalesce(i.cycle_id::text, ''), coalesce(i.parent_item_id::text, ''),
+	coalesce(i.assignee_actor_id::text, ''), coalesce(i.cycle_id::text, ''), coalesce(i.release_id::text, ''), coalesce(i.parent_item_id::text, ''),
 	i.start_on, i.due_on, i.estimate, i.rank, i.confidential, i.embargo_until,
 	(SELECT coalesce(array_agg(il.label_id::text ORDER BY il.label_id::text), '{}') FROM item_labels il WHERE il.item_id = i.id),
 	i.created_by::text, i.created_at, i.updated_at, i.version, ` + customFieldsColumn
@@ -107,7 +108,7 @@ func scanItem(row pgx.Row) (Item, error) {
 // scanTargets are the destinations for itemColumns, in order.
 func (it *Item) scanTargets() []any {
 	return []any{&it.ID, &it.ProjectID, &it.Number, &it.Title, &it.BodyMD, &it.StatusID, &it.Priority,
-		&it.AssigneeActorID, &it.CycleID, &it.ParentItemID, &it.StartOn, &it.DueOn, &it.Estimate, &it.Rank, &it.Confidential, &it.EmbargoUntil,
+		&it.AssigneeActorID, &it.CycleID, &it.ReleaseID, &it.ParentItemID, &it.StartOn, &it.DueOn, &it.Estimate, &it.Rank, &it.Confidential, &it.EmbargoUntil,
 		&it.LabelIDs, &it.CreatedBy, &it.CreatedAt, &it.UpdatedAt, &it.Version, &it.CustomFields}
 }
 
@@ -154,6 +155,7 @@ type ItemFilter struct {
 	AssigneeID     string
 	LabelID        string
 	CycleID        string
+	ReleaseID      string
 }
 
 // ListItems returns up to limit items of a project that the viewer can
@@ -178,6 +180,9 @@ func (db *DB) ListItems(ctx context.Context, v Viewer, projectID string, f ItemF
 	}
 	if f.CycleID != "" {
 		where = append(where, "i.cycle_id = "+q.arg(f.CycleID)+"::uuid")
+	}
+	if f.ReleaseID != "" {
+		where = append(where, "i.release_id = "+q.arg(f.ReleaseID)+"::uuid")
 	}
 	rows, err := db.pool.Query(ctx, `SELECT `+itemColumns+` FROM items i JOIN projects p ON p.id = i.project_id
 		WHERE `+strings.Join(where, " AND ")+` ORDER BY i.rank, i.number LIMIT $4`, q.args...)
@@ -286,12 +291,35 @@ type Cycle struct {
 	Version   int64
 }
 
-// ProjectWorkflow is a project's statuses (by position), labels (by name)
-// and cycles (by start date).
+// Release is a named delivery of a project. Dates are calendar dates.
+type Release struct {
+	ID            string
+	ProjectID     string
+	Name          string
+	DescriptionMD string
+	StartsOn      *time.Time
+	TargetOn      *time.Time
+	ReleasedAt    *time.Time
+	Version       int64
+}
+
+const releaseColumns = `id::text, project_id::text, name, description_md, starts_on, target_on, released_at, version`
+
+func (r *Release) scanTargets() []any {
+	return []any{&r.ID, &r.ProjectID, &r.Name, &r.DescriptionMD, &r.StartsOn, &r.TargetOn, &r.ReleasedAt, &r.Version}
+}
+
+// releaseOrder lists unreleased releases first, by target day (those
+// without one last), then released ones, newest first.
+const releaseOrder = `released_at IS NOT NULL, CASE WHEN released_at IS NULL THEN target_on END NULLS LAST, released_at DESC, lower(name), id`
+
+// ProjectWorkflow is a project's statuses (by position), labels (by name),
+// cycles (by start date) and releases (see releaseOrder).
 type ProjectWorkflow struct {
 	Statuses []Status
 	Labels   []Label
 	Cycles   []Cycle
+	Releases []Release
 }
 
 // GetProjectWorkflow returns the statuses, labels and cycles of a project
@@ -336,6 +364,16 @@ func (db *DB) GetProjectWorkflow(ctx context.Context, v Viewer, projectID string
 	}
 	if err != nil {
 		return ProjectWorkflow{}, fmt.Errorf("store: list cycles: %w", err)
+	}
+	rows, err = db.pool.Query(ctx, `SELECT `+releaseColumns+` FROM releases WHERE project_id = $1 ORDER BY `+releaseOrder, projectID)
+	if err == nil {
+		wf.Releases, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (Release, error) {
+			var rel Release
+			return rel, r.Scan(rel.scanTargets()...)
+		})
+	}
+	if err != nil {
+		return ProjectWorkflow{}, fmt.Errorf("store: list releases: %w", err)
 	}
 	return wf, nil
 }

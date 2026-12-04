@@ -45,8 +45,8 @@ func (a *API) listItems(w http.ResponseWriter, r *http.Request) {
 	var after itemCursor
 	limit, hasCursor, err := paging(r, &after)
 	q := r.URL.Query()
-	f := store.ItemFilter{StatusID: q.Get("status"), StatusCategory: q.Get("status_category"), AssigneeID: q.Get("assignee"), LabelID: q.Get("label"), CycleID: q.Get("cycle")}
-	for _, id := range []string{f.StatusID, f.AssigneeID, f.LabelID, f.CycleID} {
+	f := store.ItemFilter{StatusID: q.Get("status"), StatusCategory: q.Get("status_category"), AssigneeID: q.Get("assignee"), LabelID: q.Get("label"), CycleID: q.Get("cycle"), ReleaseID: q.Get("release")}
+	for _, id := range []string{f.StatusID, f.AssigneeID, f.LabelID, f.CycleID, f.ReleaseID} {
 		if id != "" && !isUUID(id) {
 			err = errBadPaging
 		}

@@ -23,6 +23,7 @@ type createItemArgs struct {
 	AssigneeActorID *string    `json:"assignee_actor_id"`
 	ParentItemID    *string    `json:"parent_item_id"`
 	CycleID         *string    `json:"cycle_id"`
+	ReleaseID       *string    `json:"release_id"`
 	StartOn         *string    `json:"start_on"`
 	DueOn           *string    `json:"due_on"`
 	Estimate        *int       `json:"estimate"`
@@ -249,6 +250,13 @@ func createItem(ctx context.Context, m *Mutation) error {
 			return m.Reject("cycle.not_in_project")
 		}
 	}
+	if a.ReleaseID != nil {
+		if p, ok, err := m.Tx.ProjectOfEntity(ctx, "releases", *a.ReleaseID); err != nil {
+			return err
+		} else if !ok || p != project.ID {
+			return m.Reject("release.not_in_project")
+		}
+	}
 	if !domain.DatesInOrder(startOn, dueOn) {
 		return m.Reject("item.due_before_start")
 	}
@@ -281,7 +289,7 @@ func createItem(ctx context.Context, m *Mutation) error {
 	labels := slices.Sorted(slices.Values(a.LabelIDs))
 	it := store.Item{
 		ID: a.ItemID, ProjectID: project.ID, Number: number, Title: a.Title, BodyMD: a.BodyMD, StatusID: a.StatusID,
-		Priority: a.Priority, AssigneeActorID: deref(a.AssigneeActorID), CycleID: deref(a.CycleID), ParentItemID: deref(a.ParentItemID),
+		Priority: a.Priority, AssigneeActorID: deref(a.AssigneeActorID), CycleID: deref(a.CycleID), ReleaseID: deref(a.ReleaseID), ParentItemID: deref(a.ParentItemID),
 		StartOn: startOn, DueOn: dueOn, Estimate: a.Estimate, Rank: r, Confidential: a.Confidential, EmbargoUntil: a.EmbargoUntil, LabelIDs: labels,
 		CreatedBy: m.Caller.Actor.ID, CreatedAt: m.Now, UpdatedAt: m.Now, Version: 1,
 	}
