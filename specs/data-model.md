@@ -55,6 +55,7 @@ The control-plane and workspace schemas are applied by forward-only migrations i
 | `attachments` | Links to external files, never the files themselves | id, item_id, source_app_actor_id, url, name, mime_type, preview_url, created_by, created_at |
 | `item_watches` | Who watches an item, for notifications (see specs/notifications.md, Watching). Humans only | item_id, actor_id, watching, explicit (set by `watchItem` or `unwatchItem`; automatic rows never override it) |
 | `notifications` | Each person's inbox (see specs/notifications.md). Text is never stored | id, recipient_actor_id, reason, event_seq (the event it is about; one notification per recipient and event), item_id, created_at, read_at |
+| `favorites` | Each person's pinned projects, teams, views, cycles and releases (see specs/favorites.md). Targets are not foreign keys; reads leave out what is gone or hidden | actor_id, position, kind, target_id |
 | `notification_preferences` | Whether each notification reason is also pushed to a person's devices; a missing row means the default | actor_id, reason, push |
 | `push_subscriptions` | Devices registered for push notifications (see specs/notifications.md, Push delivery) | id, actor_id, channel (`web_push`), endpoint (unique), p256dh, auth_secret, device_label, last_used_at |
 | `custom_field_values` | App-namespaced fields | item_id, namespace (the app's manifest `id`), key, value (JSONB) |

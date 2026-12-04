@@ -69,6 +69,7 @@ Each mutation also has a page here (`<name>.md`) with its permissions, validatio
 | [`watchItem`](watchItem.md) / [`unwatchItem`](unwatchItem.md) | `items:read`, humans only | `item.watch_changed` | yes |
 | [`markNotificationsRead`](markNotificationsRead.md) | humans only | `notification.read` | yes |
 | [`setNotificationPreferences`](setNotificationPreferences.md) | humans only | `notification.preferences_changed` | last writer wins |
+| [`setFavorites`](setFavorites.md) | humans only | `favorites.changed` | last writer wins |
 
 ## Shared rules
 

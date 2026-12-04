@@ -23,6 +23,7 @@
   "problem.rate_limited": "Too many requests. Try again in a moment.",
   "permission.scope_missing": "This app or agent wasn't granted access to this.",
   "project.not_found": "This project doesn't exist or you can't see it.",
+  "favorite.not_found": "Something in this list doesn't exist or you can't see it.",
   "filter.invalid": "This filter can't be used. Check its fields, operators and values.",
   "item.not_found": "This item doesn't exist or you can't see it.",
   "mutation.unknown": "This change isn't supported.",
