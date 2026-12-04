@@ -2523,6 +2523,120 @@ func (e ImportJobStatus) Valid() bool {
 	}
 }
 
+// Defines values for InsightQueryChart.
+const (
+	InsightQueryChartBurnUp         InsightQueryChart = "burn_up"
+	InsightQueryChartCumulativeFlow InsightQueryChart = "cumulative_flow"
+	InsightQueryChartCycleTime      InsightQueryChart = "cycle_time"
+)
+
+// Valid indicates whether the value is a known member of the InsightQueryChart enum.
+func (e InsightQueryChart) Valid() bool {
+	switch e {
+	case InsightQueryChartBurnUp:
+		return true
+	case InsightQueryChartCumulativeFlow:
+		return true
+	case InsightQueryChartCycleTime:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InsightQueryInterval.
+const (
+	InsightQueryIntervalDay  InsightQueryInterval = "day"
+	InsightQueryIntervalWeek InsightQueryInterval = "week"
+)
+
+// Valid indicates whether the value is a known member of the InsightQueryInterval enum.
+func (e InsightQueryInterval) Valid() bool {
+	switch e {
+	case InsightQueryIntervalDay:
+		return true
+	case InsightQueryIntervalWeek:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InsightQueryMeasure.
+const (
+	InsightQueryMeasureCount    InsightQueryMeasure = "count"
+	InsightQueryMeasureEstimate InsightQueryMeasure = "estimate"
+)
+
+// Valid indicates whether the value is a known member of the InsightQueryMeasure enum.
+func (e InsightQueryMeasure) Valid() bool {
+	switch e {
+	case InsightQueryMeasureCount:
+		return true
+	case InsightQueryMeasureEstimate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InsightSeriesChart.
+const (
+	InsightSeriesChartBurnUp         InsightSeriesChart = "burn_up"
+	InsightSeriesChartCumulativeFlow InsightSeriesChart = "cumulative_flow"
+	InsightSeriesChartCycleTime      InsightSeriesChart = "cycle_time"
+)
+
+// Valid indicates whether the value is a known member of the InsightSeriesChart enum.
+func (e InsightSeriesChart) Valid() bool {
+	switch e {
+	case InsightSeriesChartBurnUp:
+		return true
+	case InsightSeriesChartCumulativeFlow:
+		return true
+	case InsightSeriesChartCycleTime:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InsightSeriesInterval.
+const (
+	InsightSeriesIntervalDay  InsightSeriesInterval = "day"
+	InsightSeriesIntervalWeek InsightSeriesInterval = "week"
+)
+
+// Valid indicates whether the value is a known member of the InsightSeriesInterval enum.
+func (e InsightSeriesInterval) Valid() bool {
+	switch e {
+	case InsightSeriesIntervalDay:
+		return true
+	case InsightSeriesIntervalWeek:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InsightSeriesMeasure.
+const (
+	InsightSeriesMeasureCount    InsightSeriesMeasure = "count"
+	InsightSeriesMeasureEstimate InsightSeriesMeasure = "estimate"
+)
+
+// Valid indicates whether the value is a known member of the InsightSeriesMeasure enum.
+func (e InsightSeriesMeasure) Valid() bool {
+	switch e {
+	case InsightSeriesMeasureCount:
+		return true
+	case InsightSeriesMeasureEstimate:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for InvitationRole.
 const (
 	InvitationRoleAdmin  InvitationRole = "admin"
@@ -7882,6 +7996,75 @@ type ImportProblem struct {
 	ReasonKey string `json:"reason_key"`
 }
 
+// InsightPoint defines model for InsightPoint.
+type InsightPoint struct {
+	// Date The first day of the bucket.
+	Date openapi_types.Date `json:"date"`
+
+	// Values The chart's values for the bucket, by name: scope and completed (burn_up); backlog, todo, in_progress, done and cancelled (cumulative_flow); completed, p50_hours and p85_hours (cycle_time).
+	Values map[string]*float32 `json:"values"`
+}
+
+// InsightQuery A query for POST /v1/insights/series. See specs/insights.md.
+type InsightQuery struct {
+	Chart InsightQueryChart `json:"chart"`
+
+	// Filter An item filter: a group (all, any, not) or a condition. The fields,
+	// operators, values and limits are defined in specs/filters.md; this
+	// schema gives the shape only. Default when omitted: {"all": []},
+	// which matches every item.
+	Filter *ItemFilter `json:"filter,omitempty"`
+
+	// From The first day charted.
+	From openapi_types.Date `json:"from"`
+
+	// IncludeArchived Include items of archived projects.
+	IncludeArchived *bool                 `json:"include_archived,omitempty"`
+	Interval        *InsightQueryInterval `json:"interval,omitempty"`
+
+	// Measure Count items, or sum their estimates. Ignored by cycle_time.
+	Measure *InsightQueryMeasure `json:"measure,omitempty"`
+
+	// TimeZone IANA time zone name that decides where days begin.
+	TimeZone *string `json:"time_zone,omitempty"`
+
+	// To The last day charted, inclusive.
+	To openapi_types.Date `json:"to"`
+
+	// Today The caller's current date, for relative dates in the filter. Default: today in time_zone.
+	Today *openapi_types.Date `json:"today,omitempty"`
+}
+
+// InsightQueryChart defines model for InsightQuery.Chart.
+type InsightQueryChart string
+
+// InsightQueryInterval defines model for InsightQuery.Interval.
+type InsightQueryInterval string
+
+// InsightQueryMeasure Count items, or sum their estimates. Ignored by cycle_time.
+type InsightQueryMeasure string
+
+// InsightSeries A chart series (specs/insights.md).
+type InsightSeries struct {
+	Chart    InsightSeriesChart    `json:"chart"`
+	Interval InsightSeriesInterval `json:"interval"`
+
+	// Items The number of items charted.
+	Items    int                  `json:"items"`
+	Measure  InsightSeriesMeasure `json:"measure"`
+	Points   []InsightPoint       `json:"points"`
+	TimeZone string               `json:"time_zone"`
+}
+
+// InsightSeriesChart defines model for InsightSeries.Chart.
+type InsightSeriesChart string
+
+// InsightSeriesInterval defines model for InsightSeries.Interval.
+type InsightSeriesInterval string
+
+// InsightSeriesMeasure defines model for InsightSeries.Measure.
+type InsightSeriesMeasure string
+
 // Invitation defines model for Invitation.
 type Invitation struct {
 	CreatedAt        time.Time           `json:"created_at"`
@@ -11046,6 +11229,9 @@ type CreateImportJSONRequestBody = ExportDocument
 
 // CreateImportMultipartRequestBody defines body for CreateImport for multipart/form-data ContentType.
 type CreateImportMultipartRequestBody CreateImportMultipartBody
+
+// GetInsightSeriesJSONRequestBody defines body for GetInsightSeries for application/json ContentType.
+type GetInsightSeriesJSONRequestBody = InsightQuery
 
 // QueryItemsJSONRequestBody defines body for QueryItems for application/json ContentType.
 type QueryItemsJSONRequestBody = ItemQuery
@@ -14974,6 +15160,34 @@ type ClientInterface interface {
 	// Corresponds with GET /imports/{importId} (the `GetImport` operationId).
 	GetImport(ctx context.Context, importId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetInsightSeriesWithBody Chart how the items that match a filter moved over time
+	//
+	// Computes a burn-up, cumulative flow or cycle time series from the
+	// audit log for the items that match a filter (specs/insights.md), so
+	// agents and clients can tell whether a cycle or release is on track
+	// and where work piles up. Only items the caller may see are charted.
+	// More than 10,000 matching items are rejected with
+	// insight.too_many_items.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /insights/series (the `GetInsightSeries` operationId).
+	GetInsightSeriesWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetInsightSeries Chart how the items that match a filter moved over time
+	//
+	// Computes a burn-up, cumulative flow or cycle time series from the
+	// audit log for the items that match a filter (specs/insights.md), so
+	// agents and clients can tell whether a cycle or release is on track
+	// and where work piles up. Only items the caller may see are charted.
+	// More than 10,000 matching items are rejected with
+	// insight.too_many_items.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /insights/series (the `GetInsightSeries` operationId).
+	GetInsightSeries(ctx context.Context, body GetInsightSeriesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListInvitations List pending invitations
 	//
 	// Owners and admins only. Create and revoke invitations with the inviteMember and revokeInvitation mutations.
@@ -16027,6 +16241,54 @@ func (c *Client) CreateImport(ctx context.Context, params *CreateImportParams, b
 // Corresponds with GET /imports/{importId} (the `GetImport` operationId).
 func (c *Client) GetImport(ctx context.Context, importId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetImportRequest(c.Server, importId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetInsightSeriesWithBody Chart how the items that match a filter moved over time
+//
+// Computes a burn-up, cumulative flow or cycle time series from the
+// audit log for the items that match a filter (specs/insights.md), so
+// agents and clients can tell whether a cycle or release is on track
+// and where work piles up. Only items the caller may see are charted.
+// More than 10,000 matching items are rejected with
+// insight.too_many_items.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /insights/series (the `GetInsightSeries` operationId).
+func (c *Client) GetInsightSeriesWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetInsightSeriesRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetInsightSeries Chart how the items that match a filter moved over time
+//
+// Computes a burn-up, cumulative flow or cycle time series from the
+// audit log for the items that match a filter (specs/insights.md), so
+// agents and clients can tell whether a cycle or release is on track
+// and where work piles up. Only items the caller may see are charted.
+// More than 10,000 matching items are rejected with
+// insight.too_many_items.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /insights/series (the `GetInsightSeries` operationId).
+func (c *Client) GetInsightSeries(ctx context.Context, body GetInsightSeriesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetInsightSeriesRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -18206,6 +18468,46 @@ func NewGetImportRequest(server string, importId openapi_types.UUID) (*http.Requ
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewGetInsightSeriesRequest calls the generic GetInsightSeries builder with application/json body
+func NewGetInsightSeriesRequest(server string, body GetInsightSeriesJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewGetInsightSeriesRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewGetInsightSeriesRequestWithBody constructs an http.Request for the GetInsightSeries method, with any body, and a specified content type
+func NewGetInsightSeriesRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/insights/series"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -20787,6 +21089,34 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /imports/{importId} (the `GetImport` operationId).
 	GetImportWithResponse(ctx context.Context, importId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetImportResponse, error)
 
+	// GetInsightSeriesWithBodyWithResponse Chart how the items that match a filter moved over time
+	//
+	// Computes a burn-up, cumulative flow or cycle time series from the
+	// audit log for the items that match a filter (specs/insights.md), so
+	// agents and clients can tell whether a cycle or release is on track
+	// and where work piles up. Only items the caller may see are charted.
+	// More than 10,000 matching items are rejected with
+	// insight.too_many_items.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /insights/series (the `GetInsightSeries` operationId).
+	GetInsightSeriesWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GetInsightSeriesResponse, error)
+
+	// GetInsightSeriesWithResponse Chart how the items that match a filter moved over time
+	//
+	// Computes a burn-up, cumulative flow or cycle time series from the
+	// audit log for the items that match a filter (specs/insights.md), so
+	// agents and clients can tell whether a cycle or release is on track
+	// and where work piles up. Only items the caller may see are charted.
+	// More than 10,000 matching items are rejected with
+	// insight.too_many_items.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /insights/series (the `GetInsightSeries` operationId).
+	GetInsightSeriesWithResponse(ctx context.Context, body GetInsightSeriesJSONRequestBody, reqEditors ...RequestEditorFn) (*GetInsightSeriesResponse, error)
+
 	// ListInvitationsWithResponse List pending invitations
 	//
 	// Owners and admins only. Create and revoke invitations with the inviteMember and revokeInvitation mutations.
@@ -22635,6 +22965,75 @@ func (r GetImportResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetImportResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetInsightSeriesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *InsightSeries
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON415 the response for an HTTP 415 `application/problem+json` response
+	ApplicationproblemJSON415 *Problem
+	// ApplicationproblemJSON422 the response for an HTTP 422 `application/problem+json` response
+	ApplicationproblemJSON422 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetInsightSeriesResponse) GetJSON200() *InsightSeries {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r GetInsightSeriesResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r GetInsightSeriesResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON415 returns the response for an HTTP 415 `application/problem+json` response
+func (r GetInsightSeriesResponse) GetApplicationproblemJSON415() *Problem {
+	return r.ApplicationproblemJSON415
+}
+
+// GetApplicationproblemJSON422 returns the response for an HTTP 422 `application/problem+json` response
+func (r GetInsightSeriesResponse) GetApplicationproblemJSON422() *Problem {
+	return r.ApplicationproblemJSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r GetInsightSeriesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetInsightSeriesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetInsightSeriesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetInsightSeriesResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -25709,6 +26108,46 @@ func (c *ClientWithResponses) GetImportWithResponse(ctx context.Context, importI
 	return ParseGetImportResponse(rsp)
 }
 
+// GetInsightSeriesWithBodyWithResponse Chart how the items that match a filter moved over time
+//
+// Computes a burn-up, cumulative flow or cycle time series from the
+// audit log for the items that match a filter (specs/insights.md), so
+// agents and clients can tell whether a cycle or release is on track
+// and where work piles up. Only items the caller may see are charted.
+// More than 10,000 matching items are rejected with
+// insight.too_many_items.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /insights/series (the `GetInsightSeries` operationId).
+func (c *ClientWithResponses) GetInsightSeriesWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GetInsightSeriesResponse, error) {
+	rsp, err := c.GetInsightSeriesWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetInsightSeriesResponse(rsp)
+}
+
+// GetInsightSeriesWithResponse Chart how the items that match a filter moved over time
+//
+// Computes a burn-up, cumulative flow or cycle time series from the
+// audit log for the items that match a filter (specs/insights.md), so
+// agents and clients can tell whether a cycle or release is on track
+// and where work piles up. Only items the caller may see are charted.
+// More than 10,000 matching items are rejected with
+// insight.too_many_items.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /insights/series (the `GetInsightSeries` operationId).
+func (c *ClientWithResponses) GetInsightSeriesWithResponse(ctx context.Context, body GetInsightSeriesJSONRequestBody, reqEditors ...RequestEditorFn) (*GetInsightSeriesResponse, error) {
+	rsp, err := c.GetInsightSeries(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetInsightSeriesResponse(rsp)
+}
+
 // ListInvitationsWithResponse List pending invitations
 //
 // Owners and admins only. Create and revoke invitations with the inviteMember and revokeInvitation mutations.
@@ -27484,6 +27923,60 @@ func ParseGetImportResponse(rsp *http.Response) (*GetImportResponse, error) {
 			return nil, err
 		}
 		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetInsightSeriesResponse parses an HTTP response from a GetInsightSeriesWithResponse call
+func ParseGetInsightSeriesResponse(rsp *http.Response) (*GetInsightSeriesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetInsightSeriesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest InsightSeries
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 415:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON415 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
 
 	}
 
