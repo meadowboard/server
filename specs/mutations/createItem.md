@@ -17,6 +17,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `assignee_actor_id` | string \| null (uuid) | no | Initial assignee. Default: none. |
 | `parent_item_id` | string \| null (uuid) | no | Parent item in the same project. Default: none. |
 | `cycle_id` | string \| null (uuid) | no | Cycle of the same project. Default: none. |
+| `release_id` | string \| null (uuid) | no | Release of the same project. Default: none. |
 | `start_on` | string \| null (date) | no | Planned start day. Default: none. |
 | `due_on` | string \| null (date) | no | Due day, not before start_on. Default: none. |
 | `estimate` | integer \| null | no | Estimated size in the project's own units. Default: none. (0–1000) |
@@ -41,6 +42,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 | `status.not_in_project` | `status_id` does not exist or belongs to another project. |
 | `label.not_in_project` | A label does not exist or belongs to another project. |
 | `cycle.not_in_project` | `cycle_id` does not exist or belongs to another project. |
+| `release.not_in_project` | `release_id` does not exist or belongs to another project. |
 | `item.due_before_start` | `due_on` is before `start_on`. |
 | `item.parent_not_found` | The parent does not exist, is in another project, or is not visible. |
 | `assignee.not_member` | The assignee is not an active actor of the workspace. |
