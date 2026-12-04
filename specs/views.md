@@ -45,13 +45,16 @@ Clients offer a few views that are not stored, so every project and person has t
 |---|---|---|---|
 | Project | All | `{"all": []}` | list |
 | Project | Active | `status_category` in `todo`, `in_progress` | list, grouped by status |
-| Project | Backlog | `status_category` in `backlog` | list |
+| Project | Backlog | `status_category` in `backlog`, `todo`; with cycles on, also `cycle` in `null` or one of the project's open cycles | list in rank order; with cycles on, grouped by cycle (see below) |
 | Project (cycles on) | Current cycle | the project's current cycle | board, grouped by status |
 | My work | Assigned | `assignee` in `@me`, `status_category` not in `done`, `cancelled` | list, grouped by project |
 | My work | Created | `created_by` in `@me` | list, ordered by `created_at` descending |
 | Workspace | Roadmap | `parent` in `null` and `due_on` set | timeline, grouped by project |
 
 A built-in view can be saved as a new view to change it.
+
+The Backlog is where work is planned. With cycles on, it shows one section per open cycle (the current one and those after it: every cycle that ends today or later), in date order and also when empty, and a last section for items without a cycle. Moving an item between sections sets or clears its cycle with `updateItemFields` (`cycle_id`), and ordering within a section uses `moveItem`. "Open" is evaluated by the client from the project's cycles, so the filter it evaluates lists those cycles' ids; a Backlog saved as a new view keeps the ids it had when saved.
+
 
 ## Reading and changing
 
