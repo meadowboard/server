@@ -507,7 +507,8 @@ paths:
         - { name: return_to, in: query, description: 'A path on this host to return to. Anything else is replaced with /.', schema: { type: string, maxLength: 2048 } }
         - { name: link, in: query, description: 'Add the provider to the signed-in account instead of signing in. Needs a session.', schema: { type: boolean, default: false } }
       responses:
-        '302': { description: Redirect to the provider }
+        '302': { description: "Redirect to the provider, or to /sign-in?error=auth.oidc_failed when its discovery document can't be read" }
+        '401': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
   /auth/oidc/callback:
     get:

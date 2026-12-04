@@ -37,6 +37,9 @@ type Accounts interface {
 	AddPasskey(ctx context.Context, p store.Passkey, workspaceID, sessionID, auditID string) error
 	UsePasskey(ctx context.Context, id string, signCount uint32, record []byte, at time.Time) error
 	RemovePasskey(ctx context.Context, accountID, id, workspaceID, sessionID, auditID string, at time.Time) error
+	GetAccountByOIDCSubject(ctx context.Context, providerID, subject string) (store.Account, string, error)
+	AddOIDCCredential(ctx context.Context, c store.OIDCCredential, workspaceID, sessionID, auditID string) error
+	UseOIDCCredential(ctx context.Context, id string, at time.Time) error
 }
 
 // EmailText formats localised email text. *locales.Catalog implements it.

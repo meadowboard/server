@@ -53,3 +53,16 @@ jobs:
         env:
           MB_TEST_PG_IMAGE: postgres:${{ matrix.postgres }}
         run: go test -race -count=1 ./...
+
+  oidc:
+    name: oidc (keycloak)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+      - name: Sign in through a real provider
+        env:
+          MB_TEST_KEYCLOAK_IMAGE: keycloak/keycloak:26.8
+        run: go test -race -count=1 -run 'TestOIDC_' ./internal/api/

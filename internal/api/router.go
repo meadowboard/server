@@ -65,6 +65,12 @@ type Options struct {
 	// AppManifests fetches app manifests; &appmanifest.Fetcher{} when
 	// nil.
 	AppManifests ManifestFetcher
+	// OIDCProviders are the OIDC providers people can sign in with
+	// (MB_OIDC_PROVIDERS).
+	OIDCProviders []OIDCProvider
+	// OIDCClient talks to the OIDC providers; a client with a 10 second
+	// timeout when nil.
+	OIDCClient *http.Client
 }
 
 // ClientMetadataFetcher fetches the metadata document of a client whose
@@ -79,6 +85,7 @@ type API struct {
 	mux     *http.ServeMux
 	limits  *rateLimiter
 	streams *streamHub
+	oidc    oidcClients
 
 	// observe, when set, sees every response the API writes. Tests use it
 	// to check responses against the OpenAPI document.
@@ -129,6 +136,9 @@ func New(opts Options) *API {
 	a.HandleAuthenticated("DELETE /v1/me/sessions/{sessionId}", http.HandlerFunc(a.endSession))
 	a.Handle("POST /v1/auth/passkey/options", http.HandlerFunc(a.passkeySignInOptions))
 	a.Handle("POST /v1/auth/passkey/verify", http.HandlerFunc(a.verifyPasskeySignIn))
+	a.Handle("GET /v1/auth/oidc/providers", http.HandlerFunc(a.listOidcProviders))
+	a.Handle("GET /v1/auth/oidc/{providerId}/start", http.HandlerFunc(a.startOidcSignIn))
+	a.Handle("GET /v1/auth/oidc/callback", http.HandlerFunc(a.finishOidcSignIn))
 	a.HandleAuthenticated("POST /v1/me/passkeys/options", http.HandlerFunc(a.passkeyRegistrationOptions))
 	a.HandleAuthenticated("POST /v1/me/passkeys", http.HandlerFunc(a.addPasskey))
 	a.HandleAuthenticated("GET /v1/me/passkeys", http.HandlerFunc(a.listPasskeys))

@@ -189,3 +189,27 @@ func TestLoadConfig_PublicURLAndWorkspaceURL(t *testing.T) {
 		}
 	}
 }
+
+func TestLoadConfig_OIDCProviders(t *testing.T) {
+	env := func(v string) func(string) string {
+		return func(k string) string {
+			return map[string]string{"MB_CONTROL_PLANE_URL": "postgres://cp", "MB_OIDC_PROVIDERS": v}[k]
+		}
+	}
+	cfg, err := loadConfig(env(`[{"name":" Company SSO ","issuer":"https://sso.example.com/realms/a","client_id":"mb","client_secret":"s"},
+		{"name":"Dev","issuer":"http://localhost:8081","client_id":"mb"}]`))
+	want := []oidcProviderConfig{{Name: "Company SSO", Issuer: "https://sso.example.com/realms/a", ClientID: "mb", ClientSecret: "s"},
+		{Name: "Dev", Issuer: "http://localhost:8081", ClientID: "mb"}}
+	if err != nil || !reflect.DeepEqual(cfg.OIDCProviders, want) {
+		t.Fatalf("providers = %+v, %v", cfg.OIDCProviders, err)
+	}
+	for _, bad := range []string{
+		`{}`, `[{"name":"A","issuer":"https://a","client_id":"x","secret":"s"}]`, `[{"name":"","issuer":"https://a","client_id":"x"}]`,
+		`[{"name":"A","issuer":"ftp://a","client_id":"x"}]`, `[{"name":"A","issuer":"https://a"}]`,
+		`[{"name":"A","issuer":"https://a","client_id":"x"},{"name":"B","issuer":"https://a","client_id":"y"}]`,
+	} {
+		if _, err := loadConfig(env(bad)); err == nil || strings.Contains(err.Error(), `"s"`) {
+			t.Errorf("%s: err = %v", bad, err)
+		}
+	}
+}
