@@ -245,6 +245,21 @@ func (g Grants) RevokeConnection(ctx context.Context, personID, grantID string) 
 	})
 }
 
+// RevokeAllConnections revokes every unrevoked grant the person approved,
+// with all its tokens.
+func (g Grants) RevokeAllConnections(ctx context.Context, personID string) error {
+	grants, err := g.DB.ListOAuthGrants(ctx, personID)
+	if err != nil {
+		return err
+	}
+	for _, grant := range grants {
+		if err := g.RevokeConnection(ctx, personID, grant.ID); err != nil && !errors.Is(err, ErrGrantNotFound) {
+			return err
+		}
+	}
+	return nil
+}
+
 // Revoke is RFC 7009 revocation by a public client: a refresh token
 // revokes its grant, an access token from a grant revokes that token.
 // Tokens of other clients, and unknown tokens, are left alone.

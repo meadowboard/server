@@ -115,6 +115,17 @@ func (f *fakeAccounts) EndSession(_ context.Context, account, ws, id, _ string, 
 	return store.ErrNotFound
 }
 
+func (f *fakeAccounts) EndAllSessions(_ context.Context, account, ws string, _ func() string, _ time.Time) (int, error) {
+	n := 0
+	for h, s := range f.sessions {
+		if s.AccountID == account && s.WorkspaceID == ws {
+			delete(f.sessions, h)
+			n++
+		}
+	}
+	return n, nil
+}
+
 func (f *fakeAccounts) EnsureAccount(_ context.Context, a store.NewAccount) (store.Account, error) {
 	key := strings.ToLower(a.Email)
 	if _, ok := f.accounts[key]; !ok {

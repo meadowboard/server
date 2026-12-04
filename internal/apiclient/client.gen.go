@@ -15571,6 +15571,13 @@ type ClientInterface interface {
 	// Corresponds with DELETE /me/passkeys/{passkeyId} (the `RemovePasskey` operationId).
 	RemovePasskey(ctx context.Context, passkeyId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// EndAllSessions Sign out everywhere on this workspace
+	//
+	// Ends every one of your sessions on this workspace, including this one, and revokes every connection you approved (see listConnections) with its tokens. The cookie is cleared. See specs/auth.md.
+	//
+	// Corresponds with DELETE /me/sessions (the `EndAllSessions` operationId).
+	EndAllSessions(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListSessions List your sessions on this workspace
 	//
 	// Corresponds with GET /me/sessions (the `ListSessions` operationId).
@@ -16829,6 +16836,23 @@ func (c *Client) GetPasskeyRegistrationOptions(ctx context.Context, reqEditors .
 // Corresponds with DELETE /me/passkeys/{passkeyId} (the `RemovePasskey` operationId).
 func (c *Client) RemovePasskey(ctx context.Context, passkeyId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewRemovePasskeyRequest(c.Server, passkeyId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// EndAllSessions Sign out everywhere on this workspace
+//
+// Ends every one of your sessions on this workspace, including this one, and revokes every connection you approved (see listConnections) with its tokens. The cookie is cleared. See specs/auth.md.
+//
+// Corresponds with DELETE /me/sessions (the `EndAllSessions` operationId).
+func (c *Client) EndAllSessions(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewEndAllSessionsRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -19384,6 +19408,33 @@ func NewRemovePasskeyRequest(server string, passkeyId openapi_types.UUID) (*http
 	return req, nil
 }
 
+// NewEndAllSessionsRequest constructs an http.Request for the EndAllSessions method
+func NewEndAllSessionsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/me/sessions"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListSessionsRequest constructs an http.Request for the ListSessions method
 func NewListSessionsRequest(server string) (*http.Request, error) {
 	var err error
@@ -21572,6 +21623,15 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with DELETE /me/passkeys/{passkeyId} (the `RemovePasskey` operationId).
 	RemovePasskeyWithResponse(ctx context.Context, passkeyId openapi_types.UUID, reqEditors ...RequestEditorFn) (*RemovePasskeyResponse, error)
+
+	// EndAllSessionsWithResponse Sign out everywhere on this workspace
+	//
+	// Ends every one of your sessions on this workspace, including this one, and revokes every connection you approved (see listConnections) with its tokens. The cookie is cleared. See specs/auth.md.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /me/sessions (the `EndAllSessions` operationId).
+	EndAllSessionsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*EndAllSessionsResponse, error)
 
 	// ListSessionsWithResponse List your sessions on this workspace
 	//
@@ -24102,6 +24162,47 @@ func (r RemovePasskeyResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r RemovePasskeyResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type EndAllSessionsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r EndAllSessionsResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetBody returns the raw response body bytes
+func (r EndAllSessionsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r EndAllSessionsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r EndAllSessionsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r EndAllSessionsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -26751,6 +26852,21 @@ func (c *ClientWithResponses) RemovePasskeyWithResponse(ctx context.Context, pas
 	return ParseRemovePasskeyResponse(rsp)
 }
 
+// EndAllSessionsWithResponse Sign out everywhere on this workspace
+//
+// Ends every one of your sessions on this workspace, including this one, and revokes every connection you approved (see listConnections) with its tokens. The cookie is cleared. See specs/auth.md.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /me/sessions (the `EndAllSessions` operationId).
+func (c *ClientWithResponses) EndAllSessionsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*EndAllSessionsResponse, error) {
+	rsp, err := c.EndAllSessions(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseEndAllSessionsResponse(rsp)
+}
+
 // ListSessionsWithResponse List your sessions on this workspace
 //
 // Returns a wrapper object for the known response body format(s).
@@ -28909,6 +29025,35 @@ func ParseRemovePasskeyResponse(rsp *http.Response) (*RemovePasskeyResponse, err
 			return nil, err
 		}
 		response.ApplicationproblemJSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseEndAllSessionsResponse parses an HTTP response from a EndAllSessionsWithResponse call
+func ParseEndAllSessionsResponse(rsp *http.Response) (*EndAllSessionsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &EndAllSessionsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
 
 	}
 

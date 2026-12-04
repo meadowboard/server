@@ -139,6 +139,7 @@ func New(opts Options) *API {
 	a.Handle("POST /v1/auth/email-code/verify", http.HandlerFunc(a.verifyEmailCode))
 	a.HandleAuthenticated("POST /v1/auth/sign-out", http.HandlerFunc(a.signOut))
 	a.HandleAuthenticated("GET /v1/me/sessions", http.HandlerFunc(a.listSessions))
+	a.HandleAuthenticated("DELETE /v1/me/sessions", http.HandlerFunc(a.endAllSessions))
 	a.HandleAuthenticated("DELETE /v1/me/sessions/{sessionId}", http.HandlerFunc(a.endSession))
 	a.Handle("POST /v1/auth/passkey/options", http.HandlerFunc(a.passkeySignInOptions))
 	a.Handle("POST /v1/auth/passkey/verify", http.HandlerFunc(a.verifyPasskeySignIn))

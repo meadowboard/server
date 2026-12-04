@@ -218,6 +218,30 @@ func (db *DB) ListSessions(ctx context.Context, accountID, workspaceID string, n
 	return list, nil
 }
 
+// EndAllSessions deletes every session of an account on a workspace and
+// records each sign-out, with ids from newID. It returns how many ended.
+func (db *DB) EndAllSessions(ctx context.Context, accountID, workspaceID string, newID func() string, at time.Time) (int, error) {
+	var n int
+	err := db.InTx(ctx, func(tx *Tx) error {
+		rows, err := tx.tx.Query(ctx, `DELETE FROM sessions WHERE account_id = $1 AND workspace_id = $2 RETURNING id::text`, accountID, workspaceID)
+		if err != nil {
+			return fmt.Errorf("store: end all sessions: %w", err)
+		}
+		ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		if err != nil {
+			return fmt.Errorf("store: end all sessions: %w", err)
+		}
+		for _, id := range ids {
+			if err := audit(ctx, tx, newID(), accountID, workspaceID, "sign_out", "", id, at); err != nil {
+				return err
+			}
+		}
+		n = len(ids)
+		return nil
+	})
+	return n, err
+}
+
 // EndSession deletes one of an account's sessions on a workspace and
 // records the sign-out, or returns ErrNotFound.
 func (db *DB) EndSession(ctx context.Context, accountID, workspaceID, sessionID, auditID string, at time.Time) error {
