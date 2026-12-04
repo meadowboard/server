@@ -20,6 +20,7 @@ type Project struct {
 	DescriptionMD string
 	LeadActorID   string   // empty without a lead
 	Features      []string // cycles, releases, estimates; sorted
+	TeamID        string   // empty without a team
 	ArchivedAt    *time.Time
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
@@ -27,11 +28,11 @@ type Project struct {
 }
 
 const projectColumns = `p.id::text, p.key, p.name, p.visibility, p.description_md, coalesce(p.lead_actor_id::text, ''),
-	(SELECT coalesce(array_agg(f ORDER BY f), '{}') FROM unnest(p.features) f), p.archived_at, p.created_at, p.updated_at, p.version`
+	(SELECT coalesce(array_agg(f ORDER BY f), '{}') FROM unnest(p.features) f), coalesce(p.team_id::text, ''), p.archived_at, p.created_at, p.updated_at, p.version`
 
 func scanProject(row pgx.Row) (Project, error) {
 	var p Project
-	err := row.Scan(&p.ID, &p.Key, &p.Name, &p.Visibility, &p.DescriptionMD, &p.LeadActorID, &p.Features, &p.ArchivedAt, &p.CreatedAt, &p.UpdatedAt, &p.Version)
+	err := row.Scan(&p.ID, &p.Key, &p.Name, &p.Visibility, &p.DescriptionMD, &p.LeadActorID, &p.Features, &p.TeamID, &p.ArchivedAt, &p.CreatedAt, &p.UpdatedAt, &p.Version)
 	return p, err
 }
 
@@ -50,11 +51,11 @@ func (db *DB) GetProject(ctx context.Context, v Viewer, id string) (Project, err
 
 // ListProjects returns up to limit projects the viewer can see, ordered by
 // key, starting after afterKey. Archived projects are left out unless
-// archived is true.
-func (db *DB) ListProjects(ctx context.Context, v Viewer, afterKey string, archived bool, limit int) ([]Project, error) {
-	q := newVisibility(v, afterKey, limit, archived)
+// archived is true. A non-empty teamID keeps only that team's projects.
+func (db *DB) ListProjects(ctx context.Context, v Viewer, afterKey string, archived bool, teamID string, limit int) ([]Project, error) {
+	q := newVisibility(v, afterKey, limit, archived, teamID)
 	rows, err := db.pool.Query(ctx, `SELECT `+projectColumns+` FROM projects p
-		WHERE p.key > $1 AND ($3 OR p.archived_at IS NULL) AND `+q.project("p")+` ORDER BY p.key LIMIT $2`, q.args...)
+		WHERE p.key > $1 AND ($3 OR p.archived_at IS NULL) AND ($4 = '' OR p.team_id::text = $4) AND `+q.project("p")+` ORDER BY p.key LIMIT $2`, q.args...)
 	if err != nil {
 		return nil, fmt.Errorf("store: list projects: %w", err)
 	}

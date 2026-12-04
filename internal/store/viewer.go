@@ -73,7 +73,8 @@ func (q *visibility) project(p string) string {
 	if q.v.Role == "member" {
 		or = append(or, p+".visibility = 'workspace'")
 	}
-	or = append(or, "EXISTS (SELECT 1 FROM project_members pm WHERE pm.project_id = "+p+".id AND pm.actor_id IN "+q.actors()+")")
+	or = append(or, "EXISTS (SELECT 1 FROM project_members pm WHERE pm.project_id = "+p+".id AND pm.actor_id IN "+q.actors()+")",
+		"EXISTS (SELECT 1 FROM team_members tm WHERE tm.team_id = "+p+".team_id AND tm.actor_id IN "+q.actors()+")")
 	return "(" + strings.Join(or, " OR ") + ")"
 }
 

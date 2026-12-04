@@ -48,6 +48,7 @@ type updateProjectArgs struct {
 		DescriptionMD *string         `json:"description_md"`
 		LeadActorID   json.RawMessage `json:"lead_actor_id"`
 		Features      []string        `json:"features"`
+		TeamID        json.RawMessage `json:"team_id"`
 	} `json:"fields"`
 }
 
@@ -74,6 +75,10 @@ func updateProject(ctx context.Context, m *Mutation) error {
 	lead, err := nullableID(a.Fields.LeadActorID)
 	if err != nil {
 		return InvalidArg("/fields/lead_actor_id")
+	}
+	team, err := nullableID(a.Fields.TeamID)
+	if err != nil {
+		return InvalidArg("/fields/team_id")
 	}
 	next := p
 	changes := map[string]fieldChange{}
@@ -112,6 +117,21 @@ func updateProject(ctx context.Context, m *Mutation) error {
 			next.Features, changes["features"] = features, fieldChange{From: nonNil(p.Features), To: features}
 		}
 	}
+	if team != nil {
+		if id := deref(*team); id != p.TeamID {
+			// Moving a project out of a team needs the same standing as
+			// moving it in.
+			for _, t := range []string{p.TeamID, id} {
+				if t == "" {
+					continue
+				}
+				if err := projectTeam(ctx, m, t); err != nil {
+					return err
+				}
+			}
+			next.TeamID, changes["team_id"] = id, fieldChange{From: wire.Nullable(p.TeamID), To: wire.Nullable(id)}
+		}
+	}
 	if len(changes) == 0 {
 		return nil
 	}
@@ -119,7 +139,7 @@ func updateProject(ctx context.Context, m *Mutation) error {
 	if err != nil {
 		return err
 	}
-	if v := a.Fields.Visibility; v != nil && *v == "private" {
+	if _, moved := changes["team_id"]; (moved && next.Visibility == "private") || (a.Fields.Visibility != nil && *a.Fields.Visibility == "private") {
 		if err := keepAccess(ctx, m, p.ID); err != nil {
 			return err
 		}

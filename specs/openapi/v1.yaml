@@ -35,9 +35,37 @@ paths:
       tags: [projects]
       parameters:
         - { name: archived, in: query, description: 'Include archived projects', schema: { type: boolean, default: false } }
+        - { name: team, in: query, description: 'Only projects of this team', schema: { type: string, format: uuid } }
         - $ref: '#/components/parameters/cursor'
         - $ref: '#/components/parameters/limit'
       responses: { '200': { $ref: '#/components/responses/ProjectList' }, '400': { $ref: '#/components/responses/Problem' }, '403': { $ref: '#/components/responses/Problem' } }
+  /teams:
+    get:
+      operationId: listTeams
+      x-meadowboard-scopes: [projects:read]
+      x-meadowboard-mcp-tool: list_teams
+      summary: List the teams the caller can see
+      description: Ordered by key. Guests see only the teams they are in.
+      tags: [teams]
+      parameters:
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limit'
+      responses:
+        '200': { description: Teams, content: { application/json: { schema: { type: object, required: [teams, next_cursor], properties: { teams: { type: array, items: { $ref: '#/components/schemas/Team' } }, next_cursor: { type: [string, 'null'] } } } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /teams/{teamId}:
+    get:
+      operationId: getTeam
+      x-meadowboard-scopes: [projects:read]
+      x-meadowboard-mcp-tool: get_team
+      summary: Get a team
+      tags: [teams]
+      parameters: [ { $ref: '#/components/parameters/teamId' } ]
+      responses:
+        '200': { description: The team, content: { application/json: { schema: { $ref: '#/components/schemas/Team' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
   /projects/{projectId}:
     get: { operationId: getProject, security: [ {}, { oauth2: [] }, { session: [] } ], x-meadowboard-scopes: [projects:read], x-meadowboard-mcp-tool: get_project, summary: 'Get a project with its statuses, labels and cycles', tags: [projects], parameters: [ { $ref: '#/components/parameters/projectId' } ], responses: { '200': { $ref: '#/components/responses/ProjectDetail' }, '403': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } } }
   /projects/{projectId}/items:
@@ -886,7 +914,7 @@ components:
             comments:write: Write comments
             attachments:write: Add attachment links
             projects:read: Read projects
-            projects:write: Create and change projects, statuses, labels, cycles and releases
+            projects:write: Create and change projects, teams, statuses, labels, cycles and releases
             members:read: Read members
             confidential:read: Read confidential items (explicit admin grant)
         clientCredentials:
@@ -898,6 +926,7 @@ components:
       name: mb_session
   parameters:
     projectId: { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
+    teamId: { name: teamId, in: path, required: true, schema: { type: string, format: uuid } }
     itemId: { name: itemId, in: path, required: true, schema: { type: string, format: uuid } }
     appId: { name: appId, in: path, required: true, description: 'The app actor id (App.id)', schema: { type: string, format: uuid } }
     requestId: { name: requestId, in: path, required: true, schema: { type: string, format: uuid } }
@@ -1116,6 +1145,11 @@ components:
       - createCycle
       - updateCycle
       - deleteCycle
+      - createTeam
+      - updateTeam
+      - deleteTeam
+      - addTeamMember
+      - removeTeamMember
       - createRelease
       - updateRelease
       - shipRelease
@@ -1668,6 +1702,12 @@ components:
           - 'null'
           format: uuid
           description: 'The person or agent who leads the project. Default: none. Must be an active member of the workspace who can see the project.'
+        team_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: 'Default: none. The team the project belongs to. The caller must be a member of it, unless an owner or admin.'
         features:
           type: array
           uniqueItems: true
@@ -1680,7 +1720,7 @@ components:
           description: Optional parts of the project that clients show. They never limit what the API accepts. See specs/data-model.md.
     UpdateProjectArgs:
       type: object
-      description: Rename a project or change its visibility, description, lead or features. See specs/mutations/updateProject.md.
+      description: Rename a project or change its visibility, description, lead, features or team. See specs/mutations/updateProject.md.
       additionalProperties: false
       required:
       - project_id
@@ -1717,6 +1757,12 @@ components:
               - 'null'
               format: uuid
               description: The person or agent who leads the project. Must be an active member of the workspace who can see the project.
+            team_id:
+              type:
+              - string
+              - 'null'
+              format: uuid
+              description: 'Null for none. The team the project belongs to. The caller must be a member of it, unless an owner or admin.'
             features:
               type: array
               uniqueItems: true
@@ -2132,6 +2178,96 @@ components:
           type: string
           format: uuid
           description: The release.
+    CreateTeamArgs:
+      type: object
+      description: Create a team. See specs/mutations/createTeam.md.
+      additionalProperties: false
+      required: [team_id, key, name]
+      properties:
+        team_id:
+          type: string
+          format: uuid
+          description: Id of the new team, a client-generated UUIDv7.
+        key:
+          type: string
+          pattern: ^[A-Z][A-Z0-9]{1,9}$
+          description: 'Short key used in addresses such as /teams/WEB: 2–10 upper-case letters or digits, starting with a letter. Unique among teams.'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description_md:
+          type: string
+          maxLength: 20000
+          description: 'What the team does. Default: empty.'
+        color_token:
+          type: string
+          enum: [gray, red, orange, yellow, green, teal, blue, purple, pink]
+          description: 'Default: gray.'
+    UpdateTeamArgs:
+      type: object
+      description: Rename a team or change its description or colour. See specs/mutations/updateTeam.md.
+      additionalProperties: false
+      required: [team_id, fields]
+      properties:
+        team_id:
+          type: string
+          format: uuid
+          description: The team.
+        fields:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          description: Only the fields to change.
+          properties:
+            name:
+              type: string
+              minLength: 1
+              maxLength: 100
+            description_md:
+              type: string
+              maxLength: 20000
+            color_token:
+              type: string
+              enum: [gray, red, orange, yellow, green, teal, blue, purple, pink]
+    DeleteTeamArgs:
+      type: object
+      description: Delete a team that has no projects. See specs/mutations/deleteTeam.md.
+      additionalProperties: false
+      required: [team_id]
+      properties:
+        team_id:
+          type: string
+          format: uuid
+          description: The team.
+    AddTeamMemberArgs:
+      type: object
+      description: Add a person or agent to a team. See specs/mutations/addTeamMember.md.
+      additionalProperties: false
+      required: [team_id, actor_id]
+      properties:
+        team_id:
+          type: string
+          format: uuid
+          description: The team.
+        actor_id:
+          type: string
+          format: uuid
+          description: An active person or agent of the workspace.
+    RemoveTeamMemberArgs:
+      type: object
+      description: Remove a person or agent from a team. See specs/mutations/removeTeamMember.md.
+      additionalProperties: false
+      required: [team_id, actor_id]
+      properties:
+        team_id:
+          type: string
+          format: uuid
+          description: The team.
+        actor_id:
+          type: string
+          format: uuid
+          description: The member to remove.
     CreateProposalArgs:
       type: object
       description: Propose a mutation for human review instead of applying it. See specs/mutations/createProposal.md.
@@ -3122,6 +3258,7 @@ components:
         reasons:
           project.key_taken: 422
           project.lead_invalid: 422
+          team.not_found: 422
         proposable: false
         actors:
         - human
@@ -3157,6 +3294,7 @@ components:
         reasons:
           project.not_found: 404
           project.lead_invalid: 422
+          team.not_found: 422
         proposable: false
         actors:
         - human
@@ -3776,6 +3914,173 @@ components:
         commutative: true
         reasons:
           release.not_found: 404
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    CreateTeamMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - createTeam
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/CreateTeamArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - team.created
+        risk: high
+        commutative: false
+        reasons:
+          team.key_taken: 422
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    UpdateTeamMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - updateTeam
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/UpdateTeamArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - team.updated
+        risk: high
+        commutative: false
+        reasons:
+          team.not_found: 404
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    DeleteTeamMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - deleteTeam
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/DeleteTeamArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - team.deleted
+        risk: high
+        commutative: true
+        reasons:
+          team.not_found: 404
+          team.has_projects: 422
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    AddTeamMemberMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - addTeamMember
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/AddTeamMemberArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - team.member_added
+        risk: high
+        commutative: true
+        reasons:
+          team.not_found: 404
+          actor.not_found: 404
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    RemoveTeamMemberMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - removeTeamMember
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/RemoveTeamMemberArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - team.member_removed
+        risk: high
+        commutative: true
+        reasons:
+          team.not_found: 404
         proposable: false
         actors:
         - human
@@ -4463,6 +4768,11 @@ components:
       - $ref: '#/components/schemas/CreateCycleMutation'
       - $ref: '#/components/schemas/UpdateCycleMutation'
       - $ref: '#/components/schemas/DeleteCycleMutation'
+      - $ref: '#/components/schemas/CreateTeamMutation'
+      - $ref: '#/components/schemas/UpdateTeamMutation'
+      - $ref: '#/components/schemas/DeleteTeamMutation'
+      - $ref: '#/components/schemas/AddTeamMemberMutation'
+      - $ref: '#/components/schemas/RemoveTeamMemberMutation'
       - $ref: '#/components/schemas/CreateReleaseMutation'
       - $ref: '#/components/schemas/UpdateReleaseMutation'
       - $ref: '#/components/schemas/ShipReleaseMutation'
@@ -4520,6 +4830,11 @@ components:
           createCycle: '#/components/schemas/CreateCycleMutation'
           updateCycle: '#/components/schemas/UpdateCycleMutation'
           deleteCycle: '#/components/schemas/DeleteCycleMutation'
+          createTeam: '#/components/schemas/CreateTeamMutation'
+          updateTeam: '#/components/schemas/UpdateTeamMutation'
+          deleteTeam: '#/components/schemas/DeleteTeamMutation'
+          addTeamMember: '#/components/schemas/AddTeamMemberMutation'
+          removeTeamMember: '#/components/schemas/RemoveTeamMemberMutation'
           createRelease: '#/components/schemas/CreateReleaseMutation'
           updateRelease: '#/components/schemas/UpdateReleaseMutation'
           shipRelease: '#/components/schemas/ShipReleaseMutation'
@@ -4560,6 +4875,7 @@ components:
       - description_md
       - lead_actor_id
       - features
+      - team_id
       - archived_at
       - version
       - created_at
@@ -4578,6 +4894,12 @@ components:
           - string
           - 'null'
           format: uuid
+        team_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: The team the project belongs to, if any.
         features:
           type: array
           uniqueItems: true
@@ -4679,6 +5001,20 @@ components:
           - pink
         version:
           type: integer
+    Team:
+      type: object
+      description: A group of people and agents with the projects they work on. See specs/teams.md.
+      required: [id, key, name, description_md, color_token, member_actor_ids, version, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        key: { type: string, pattern: '^[A-Z][A-Z0-9]{1,9}$' }
+        name: { type: string, maxLength: 100 }
+        description_md: { type: string }
+        color_token: { type: string, enum: [gray, red, orange, yellow, green, teal, blue, purple, pink] }
+        member_actor_ids: { type: array, items: { type: string, format: uuid }, description: 'People and agents in the team, sorted by id' }
+        version: { type: integer }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
     Release:
       type: object
       description: A named delivery of a project, such as a version. See specs/data-model.md.
@@ -4955,6 +5291,11 @@ components:
       - release.created
       - release.updated
       - release.deleted
+      - team.created
+      - team.updated
+      - team.deleted
+      - team.member_added
+      - team.member_removed
       - item.created
       - item.updated
       - item.deleted
@@ -5040,6 +5381,13 @@ components:
                 from: { type: string }
                 to: { type: string }
             lead_actor_id:
+              type: object
+              required: [from, to]
+              additionalProperties: false
+              properties:
+                from: { type: [string, 'null'], format: uuid }
+                to: { type: [string, 'null'], format: uuid }
+            team_id:
               type: object
               required: [from, to]
               additionalProperties: false
@@ -5420,6 +5768,67 @@ components:
           type: integer
           description: The release version after this change.
       description: Payload of `release.updated`.
+    TeamCreatedPayload:
+      type: object
+      required: [team]
+      additionalProperties: false
+      properties:
+        team: { $ref: '#/components/schemas/Team' }
+      description: Payload of `team.created`. The creator is already a member.
+    TeamUpdatedPayload:
+      type: object
+      required: [changes, version]
+      additionalProperties: false
+      properties:
+        changes:
+          type: object
+          description: Only the fields that changed, each with its value before and after.
+          additionalProperties: false
+          properties:
+            name:
+              type: object
+              required: [from, to]
+              additionalProperties: false
+              properties:
+                from: { type: string }
+                to: { type: string }
+            description_md:
+              type: object
+              required: [from, to]
+              additionalProperties: false
+              properties:
+                from: { type: string }
+                to: { type: string }
+            color_token:
+              type: object
+              required: [from, to]
+              additionalProperties: false
+              properties:
+                from: { type: string }
+                to: { type: string }
+        version:
+          type: integer
+          description: The team version after this change.
+      description: Payload of `team.updated`.
+    TeamDeletedPayload:
+      type: object
+      description: Payload of `team.deleted`.
+      additionalProperties: false
+      properties: {}
+    TeamMemberAddedPayload:
+      type: object
+      required: [actor_id]
+      additionalProperties: false
+      properties:
+        actor_id: { type: string, format: uuid }
+      description: Payload of `team.member_added`.
+    TeamMemberRemovedPayload:
+      type: object
+      required: [actor_id]
+      additionalProperties: false
+      properties:
+        actor_id: { type: string, format: uuid }
+      description: Payload of `team.member_removed`.
     ReleaseDeletedPayload:
       type: object
       description: Payload of `release.deleted`. Implies clearing the release on every item.
@@ -6505,6 +6914,7 @@ components:
           - label
           - cycle
           - release
+          - team
           - item
           - comment
           - attachment
@@ -6605,6 +7015,11 @@ components:
         release.created: '#/components/schemas/ReleaseCreatedPayload'
         release.updated: '#/components/schemas/ReleaseUpdatedPayload'
         release.deleted: '#/components/schemas/ReleaseDeletedPayload'
+        team.created: '#/components/schemas/TeamCreatedPayload'
+        team.updated: '#/components/schemas/TeamUpdatedPayload'
+        team.deleted: '#/components/schemas/TeamDeletedPayload'
+        team.member_added: '#/components/schemas/TeamMemberAddedPayload'
+        team.member_removed: '#/components/schemas/TeamMemberRemovedPayload'
         item.created: '#/components/schemas/ItemCreatedPayload'
         item.updated: '#/components/schemas/ItemUpdatedPayload'
         item.deleted: '#/components/schemas/ItemDeletedPayload'
@@ -7073,6 +7488,7 @@ components:
         labels: { type: array, items: { $ref: '#/components/schemas/Label' } }
         cycles: { type: array, items: { $ref: '#/components/schemas/Cycle' } }
         releases: { type: array, items: { $ref: '#/components/schemas/Release' }, description: 'Absent in documents from before releases existed' }
+        teams: { type: array, items: { $ref: '#/components/schemas/Team' }, description: 'The teams of the exported projects. Absent in documents from before teams existed' }
         items: { type: array, items: { $ref: '#/components/schemas/Item' } }
         item_links: { type: array, items: { $ref: '#/components/schemas/ItemLink' } }
         comments: { type: array, items: { $ref: '#/components/schemas/Comment' } }

@@ -279,6 +279,36 @@ func (e AddProjectMemberMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for AddTeamMemberMutationName.
+const (
+	AddTeamMemberMutationNameAddTeamMember AddTeamMemberMutationName = "addTeamMember"
+)
+
+// Valid indicates whether the value is a known member of the AddTeamMemberMutationName enum.
+func (e AddTeamMemberMutationName) Valid() bool {
+	switch e {
+	case AddTeamMemberMutationNameAddTeamMember:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AddTeamMemberMutationVersion.
+const (
+	AddTeamMemberMutationVersionN1 AddTeamMemberMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the AddTeamMemberMutationVersion enum.
+func (e AddTeamMemberMutationVersion) Valid() bool {
+	switch e {
+	case AddTeamMemberMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AgentStatus.
 const (
 	AgentStatusActive   AgentStatus = "active"
@@ -1521,6 +1551,75 @@ func (e CreateStatusMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for CreateTeamArgsColorToken.
+const (
+	CreateTeamArgsColorTokenBlue   CreateTeamArgsColorToken = "blue"
+	CreateTeamArgsColorTokenGray   CreateTeamArgsColorToken = "gray"
+	CreateTeamArgsColorTokenGreen  CreateTeamArgsColorToken = "green"
+	CreateTeamArgsColorTokenOrange CreateTeamArgsColorToken = "orange"
+	CreateTeamArgsColorTokenPink   CreateTeamArgsColorToken = "pink"
+	CreateTeamArgsColorTokenPurple CreateTeamArgsColorToken = "purple"
+	CreateTeamArgsColorTokenRed    CreateTeamArgsColorToken = "red"
+	CreateTeamArgsColorTokenTeal   CreateTeamArgsColorToken = "teal"
+	CreateTeamArgsColorTokenYellow CreateTeamArgsColorToken = "yellow"
+)
+
+// Valid indicates whether the value is a known member of the CreateTeamArgsColorToken enum.
+func (e CreateTeamArgsColorToken) Valid() bool {
+	switch e {
+	case CreateTeamArgsColorTokenBlue:
+		return true
+	case CreateTeamArgsColorTokenGray:
+		return true
+	case CreateTeamArgsColorTokenGreen:
+		return true
+	case CreateTeamArgsColorTokenOrange:
+		return true
+	case CreateTeamArgsColorTokenPink:
+		return true
+	case CreateTeamArgsColorTokenPurple:
+		return true
+	case CreateTeamArgsColorTokenRed:
+		return true
+	case CreateTeamArgsColorTokenTeal:
+		return true
+	case CreateTeamArgsColorTokenYellow:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateTeamMutationName.
+const (
+	CreateTeamMutationNameCreateTeam CreateTeamMutationName = "createTeam"
+)
+
+// Valid indicates whether the value is a known member of the CreateTeamMutationName enum.
+func (e CreateTeamMutationName) Valid() bool {
+	switch e {
+	case CreateTeamMutationNameCreateTeam:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateTeamMutationVersion.
+const (
+	CreateTeamMutationVersionN1 CreateTeamMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the CreateTeamMutationVersion enum.
+func (e CreateTeamMutationVersion) Valid() bool {
+	switch e {
+	case CreateTeamMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DeleteCommentMutationName.
 const (
 	DeleteCommentMutationNameDeleteComment DeleteCommentMutationName = "deleteComment"
@@ -1701,6 +1800,36 @@ func (e DeleteStatusMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for DeleteTeamMutationName.
+const (
+	DeleteTeamMutationNameDeleteTeam DeleteTeamMutationName = "deleteTeam"
+)
+
+// Valid indicates whether the value is a known member of the DeleteTeamMutationName enum.
+func (e DeleteTeamMutationName) Valid() bool {
+	switch e {
+	case DeleteTeamMutationNameDeleteTeam:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeleteTeamMutationVersion.
+const (
+	DeleteTeamMutationVersionN1 DeleteTeamMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the DeleteTeamMutationVersion enum.
+func (e DeleteTeamMutationVersion) Valid() bool {
+	switch e {
+	case DeleteTeamMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DisableAgentMutationName.
 const (
 	DisableAgentMutationNameDisableAgent DisableAgentMutationName = "disableAgent"
@@ -1809,6 +1938,7 @@ const (
 	EventSubjectKindProposal      EventSubjectKind = "proposal"
 	EventSubjectKindRelease       EventSubjectKind = "release"
 	EventSubjectKindStatus        EventSubjectKind = "status"
+	EventSubjectKindTeam          EventSubjectKind = "team"
 )
 
 // Valid indicates whether the value is a known member of the EventSubjectKind enum.
@@ -1845,6 +1975,8 @@ func (e EventSubjectKind) Valid() bool {
 	case EventSubjectKindRelease:
 		return true
 	case EventSubjectKindStatus:
+		return true
+	case EventSubjectKindTeam:
 		return true
 	default:
 		return false
@@ -1919,6 +2051,11 @@ const (
 	StatusCreated                  EventType = "status.created"
 	StatusDeleted                  EventType = "status.deleted"
 	StatusUpdated                  EventType = "status.updated"
+	TeamCreated                    EventType = "team.created"
+	TeamDeleted                    EventType = "team.deleted"
+	TeamMemberAdded                EventType = "team.member_added"
+	TeamMemberRemoved              EventType = "team.member_removed"
+	TeamUpdated                    EventType = "team.updated"
 	TokenIssued                    EventType = "token.issued"
 	TokenRevoked                   EventType = "token.revoked"
 )
@@ -2057,6 +2194,16 @@ func (e EventType) Valid() bool {
 	case StatusDeleted:
 		return true
 	case StatusUpdated:
+		return true
+	case TeamCreated:
+		return true
+	case TeamDeleted:
+		return true
+	case TeamMemberAdded:
+		return true
+	case TeamMemberRemoved:
+		return true
+	case TeamUpdated:
 		return true
 	case TokenIssued:
 		return true
@@ -2922,6 +3069,7 @@ const (
 	MutationNameAddComment                 MutationName = "addComment"
 	MutationNameAddLabel                   MutationName = "addLabel"
 	MutationNameAddProjectMember           MutationName = "addProjectMember"
+	MutationNameAddTeamMember              MutationName = "addTeamMember"
 	MutationNameApproveProposal            MutationName = "approveProposal"
 	MutationNameArchiveProject             MutationName = "archiveProject"
 	MutationNameAssign                     MutationName = "assign"
@@ -2934,12 +3082,14 @@ const (
 	MutationNameCreateProposal             MutationName = "createProposal"
 	MutationNameCreateRelease              MutationName = "createRelease"
 	MutationNameCreateStatus               MutationName = "createStatus"
+	MutationNameCreateTeam                 MutationName = "createTeam"
 	MutationNameDeleteComment              MutationName = "deleteComment"
 	MutationNameDeleteCycle                MutationName = "deleteCycle"
 	MutationNameDeleteItem                 MutationName = "deleteItem"
 	MutationNameDeleteLabel                MutationName = "deleteLabel"
 	MutationNameDeleteRelease              MutationName = "deleteRelease"
 	MutationNameDeleteStatus               MutationName = "deleteStatus"
+	MutationNameDeleteTeam                 MutationName = "deleteTeam"
 	MutationNameDisableAgent               MutationName = "disableAgent"
 	MutationNameEditComment                MutationName = "editComment"
 	MutationNameEnableAgent                MutationName = "enableAgent"
@@ -2953,6 +3103,7 @@ const (
 	MutationNameRemoveLabel                MutationName = "removeLabel"
 	MutationNameRemoveMember               MutationName = "removeMember"
 	MutationNameRemoveProjectMember        MutationName = "removeProjectMember"
+	MutationNameRemoveTeamMember           MutationName = "removeTeamMember"
 	MutationNameReopenRelease              MutationName = "reopenRelease"
 	MutationNameRevokeInvitation           MutationName = "revokeInvitation"
 	MutationNameRevokeItemAccess           MutationName = "revokeItemAccess"
@@ -2971,6 +3122,7 @@ const (
 	MutationNameUpdateProject              MutationName = "updateProject"
 	MutationNameUpdateRelease              MutationName = "updateRelease"
 	MutationNameUpdateStatus               MutationName = "updateStatus"
+	MutationNameUpdateTeam                 MutationName = "updateTeam"
 	MutationNameWatchItem                  MutationName = "watchItem"
 )
 
@@ -2984,6 +3136,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameAddLabel:
 		return true
 	case MutationNameAddProjectMember:
+		return true
+	case MutationNameAddTeamMember:
 		return true
 	case MutationNameApproveProposal:
 		return true
@@ -3009,6 +3163,8 @@ func (e MutationName) Valid() bool {
 		return true
 	case MutationNameCreateStatus:
 		return true
+	case MutationNameCreateTeam:
+		return true
 	case MutationNameDeleteComment:
 		return true
 	case MutationNameDeleteCycle:
@@ -3020,6 +3176,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameDeleteRelease:
 		return true
 	case MutationNameDeleteStatus:
+		return true
+	case MutationNameDeleteTeam:
 		return true
 	case MutationNameDisableAgent:
 		return true
@@ -3046,6 +3204,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameRemoveMember:
 		return true
 	case MutationNameRemoveProjectMember:
+		return true
+	case MutationNameRemoveTeamMember:
 		return true
 	case MutationNameReopenRelease:
 		return true
@@ -3082,6 +3242,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameUpdateRelease:
 		return true
 	case MutationNameUpdateStatus:
+		return true
+	case MutationNameUpdateTeam:
 		return true
 	case MutationNameWatchItem:
 		return true
@@ -3561,6 +3723,36 @@ const (
 func (e RemoveProjectMemberMutationVersion) Valid() bool {
 	switch e {
 	case RemoveProjectMemberMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RemoveTeamMemberMutationName.
+const (
+	RemoveTeamMemberMutationNameRemoveTeamMember RemoveTeamMemberMutationName = "removeTeamMember"
+)
+
+// Valid indicates whether the value is a known member of the RemoveTeamMemberMutationName enum.
+func (e RemoveTeamMemberMutationName) Valid() bool {
+	switch e {
+	case RemoveTeamMemberMutationNameRemoveTeamMember:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RemoveTeamMemberMutationVersion.
+const (
+	RemoveTeamMemberMutationVersionN1 RemoveTeamMemberMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the RemoveTeamMemberMutationVersion enum.
+func (e RemoveTeamMemberMutationVersion) Valid() bool {
+	switch e {
+	case RemoveTeamMemberMutationVersionN1:
 		return true
 	default:
 		return false
@@ -4080,6 +4272,45 @@ func (e SyncServerMessage6Type) Valid() bool {
 	}
 }
 
+// Defines values for TeamColorToken.
+const (
+	TeamColorTokenBlue   TeamColorToken = "blue"
+	TeamColorTokenGray   TeamColorToken = "gray"
+	TeamColorTokenGreen  TeamColorToken = "green"
+	TeamColorTokenOrange TeamColorToken = "orange"
+	TeamColorTokenPink   TeamColorToken = "pink"
+	TeamColorTokenPurple TeamColorToken = "purple"
+	TeamColorTokenRed    TeamColorToken = "red"
+	TeamColorTokenTeal   TeamColorToken = "teal"
+	TeamColorTokenYellow TeamColorToken = "yellow"
+)
+
+// Valid indicates whether the value is a known member of the TeamColorToken enum.
+func (e TeamColorToken) Valid() bool {
+	switch e {
+	case TeamColorTokenBlue:
+		return true
+	case TeamColorTokenGray:
+		return true
+	case TeamColorTokenGreen:
+		return true
+	case TeamColorTokenOrange:
+		return true
+	case TeamColorTokenPink:
+		return true
+	case TeamColorTokenPurple:
+		return true
+	case TeamColorTokenRed:
+		return true
+	case TeamColorTokenTeal:
+		return true
+	case TeamColorTokenYellow:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for UnarchiveProjectMutationName.
 const (
 	UnarchiveProjectMutationNameUnarchiveProject UnarchiveProjectMutationName = "unarchiveProject"
@@ -4530,6 +4761,75 @@ func (e UpdateStatusMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for UpdateTeamArgsFieldsColorToken.
+const (
+	UpdateTeamArgsFieldsColorTokenBlue   UpdateTeamArgsFieldsColorToken = "blue"
+	UpdateTeamArgsFieldsColorTokenGray   UpdateTeamArgsFieldsColorToken = "gray"
+	UpdateTeamArgsFieldsColorTokenGreen  UpdateTeamArgsFieldsColorToken = "green"
+	UpdateTeamArgsFieldsColorTokenOrange UpdateTeamArgsFieldsColorToken = "orange"
+	UpdateTeamArgsFieldsColorTokenPink   UpdateTeamArgsFieldsColorToken = "pink"
+	UpdateTeamArgsFieldsColorTokenPurple UpdateTeamArgsFieldsColorToken = "purple"
+	UpdateTeamArgsFieldsColorTokenRed    UpdateTeamArgsFieldsColorToken = "red"
+	UpdateTeamArgsFieldsColorTokenTeal   UpdateTeamArgsFieldsColorToken = "teal"
+	UpdateTeamArgsFieldsColorTokenYellow UpdateTeamArgsFieldsColorToken = "yellow"
+)
+
+// Valid indicates whether the value is a known member of the UpdateTeamArgsFieldsColorToken enum.
+func (e UpdateTeamArgsFieldsColorToken) Valid() bool {
+	switch e {
+	case UpdateTeamArgsFieldsColorTokenBlue:
+		return true
+	case UpdateTeamArgsFieldsColorTokenGray:
+		return true
+	case UpdateTeamArgsFieldsColorTokenGreen:
+		return true
+	case UpdateTeamArgsFieldsColorTokenOrange:
+		return true
+	case UpdateTeamArgsFieldsColorTokenPink:
+		return true
+	case UpdateTeamArgsFieldsColorTokenPurple:
+		return true
+	case UpdateTeamArgsFieldsColorTokenRed:
+		return true
+	case UpdateTeamArgsFieldsColorTokenTeal:
+		return true
+	case UpdateTeamArgsFieldsColorTokenYellow:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateTeamMutationName.
+const (
+	UpdateTeamMutationNameUpdateTeam UpdateTeamMutationName = "updateTeam"
+)
+
+// Valid indicates whether the value is a known member of the UpdateTeamMutationName enum.
+func (e UpdateTeamMutationName) Valid() bool {
+	switch e {
+	case UpdateTeamMutationNameUpdateTeam:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateTeamMutationVersion.
+const (
+	UpdateTeamMutationVersionN1 UpdateTeamMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the UpdateTeamMutationVersion enum.
+func (e UpdateTeamMutationVersion) Valid() bool {
+	switch e {
+	case UpdateTeamMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for WatchItemMutationName.
 const (
 	WatchItemMutationNameWatchItem WatchItemMutationName = "watchItem"
@@ -4958,6 +5258,44 @@ type AddProjectMemberMutationName string
 
 // AddProjectMemberMutationVersion defines model for AddProjectMemberMutation.Version.
 type AddProjectMemberMutationVersion int
+
+// AddTeamMemberArgs Add a person or agent to a team. See specs/mutations/addTeamMember.md.
+type AddTeamMemberArgs struct {
+	// ActorId An active person or agent of the workspace.
+	ActorId openapi_types.UUID `json:"actor_id"`
+
+	// TeamId The team.
+	TeamId openapi_types.UUID `json:"team_id"`
+}
+
+// AddTeamMemberMutation defines model for AddTeamMemberMutation.
+type AddTeamMemberMutation struct {
+	// Args Add a person or agent to a team. See specs/mutations/addTeamMember.md.
+	Args AddTeamMemberArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                   `json:"issued_at,omitempty"`
+	Name     AddTeamMemberMutationName    `json:"name"`
+	Version  AddTeamMemberMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// AddTeamMemberMutationName defines model for AddTeamMemberMutation.Name.
+type AddTeamMemberMutationName string
+
+// AddTeamMemberMutationVersion defines model for AddTeamMemberMutation.Version.
+type AddTeamMemberMutationVersion int
 
 // Agent defines model for Agent.
 type Agent struct {
@@ -6029,6 +6367,9 @@ type CreateProjectArgs struct {
 	// ProjectId Id of the new project, a client-generated UUIDv7.
 	ProjectId openapi_types.UUID `json:"project_id"`
 
+	// TeamId Default: none. The team the project belongs to. The caller must be a member of it, unless an owner or admin.
+	TeamId nullable.Nullable[openapi_types.UUID] `json:"team_id,omitempty"`
+
 	// Visibility `workspace`: every member. `private`: members added to the project. `public`: also readable without signing in.
 	Visibility *CreateProjectArgsVisibility `json:"visibility,omitempty"`
 }
@@ -6204,6 +6545,54 @@ type CreateStatusMutationName string
 
 // CreateStatusMutationVersion defines model for CreateStatusMutation.Version.
 type CreateStatusMutationVersion int
+
+// CreateTeamArgs Create a team. See specs/mutations/createTeam.md.
+type CreateTeamArgs struct {
+	// ColorToken Default: gray.
+	ColorToken *CreateTeamArgsColorToken `json:"color_token,omitempty"`
+
+	// DescriptionMd What the team does. Default: empty.
+	DescriptionMd *string `json:"description_md,omitempty"`
+
+	// Key Short key used in addresses such as /teams/WEB: 2–10 upper-case letters or digits, starting with a letter. Unique among teams.
+	Key  string `json:"key"`
+	Name string `json:"name"`
+
+	// TeamId Id of the new team, a client-generated UUIDv7.
+	TeamId openapi_types.UUID `json:"team_id"`
+}
+
+// CreateTeamArgsColorToken Default: gray.
+type CreateTeamArgsColorToken string
+
+// CreateTeamMutation defines model for CreateTeamMutation.
+type CreateTeamMutation struct {
+	// Args Create a team. See specs/mutations/createTeam.md.
+	Args CreateTeamArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                `json:"issued_at,omitempty"`
+	Name     CreateTeamMutationName    `json:"name"`
+	Version  CreateTeamMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// CreateTeamMutationName defines model for CreateTeamMutation.Name.
+type CreateTeamMutationName string
+
+// CreateTeamMutationVersion defines model for CreateTeamMutation.Version.
+type CreateTeamMutationVersion int
 
 // CustomFieldValue A custom field value. Its type follows the field in the app manifest: string, url, date (YYYY-MM-DD) and enum are strings, number is a number and boolean is a boolean.
 type CustomFieldValue = any
@@ -6461,6 +6850,41 @@ type DeleteStatusMutationName string
 // DeleteStatusMutationVersion defines model for DeleteStatusMutation.Version.
 type DeleteStatusMutationVersion int
 
+// DeleteTeamArgs Delete a team that has no projects. See specs/mutations/deleteTeam.md.
+type DeleteTeamArgs struct {
+	// TeamId The team.
+	TeamId openapi_types.UUID `json:"team_id"`
+}
+
+// DeleteTeamMutation defines model for DeleteTeamMutation.
+type DeleteTeamMutation struct {
+	// Args Delete a team that has no projects. See specs/mutations/deleteTeam.md.
+	Args DeleteTeamArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                `json:"issued_at,omitempty"`
+	Name     DeleteTeamMutationName    `json:"name"`
+	Version  DeleteTeamMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// DeleteTeamMutationName defines model for DeleteTeamMutation.Name.
+type DeleteTeamMutationName string
+
+// DeleteTeamMutationVersion defines model for DeleteTeamMutation.Version.
+type DeleteTeamMutationVersion int
+
 // DisableAgentArgs Disable an agent and revoke its credentials. See specs/mutations/disableAgent.md.
 type DisableAgentArgs struct {
 	// AgentId The agent's actor id.
@@ -6697,6 +7121,9 @@ type ExportDocument struct {
 		WorkspaceId   openapi_types.UUID `json:"workspace_id"`
 	} `json:"source"`
 	Statuses []Status `json:"statuses"`
+
+	// Teams The teams of the exported projects. Absent in documents from before teams existed
+	Teams *[]Team `json:"teams,omitempty"`
 }
 
 // ExportDocumentActorsKind defines model for ExportDocument.Actors.Kind.
@@ -7583,9 +8010,12 @@ type Project struct {
 	Key         string                                `json:"key"`
 	LeadActorId nullable.Nullable[openapi_types.UUID] `json:"lead_actor_id"`
 	Name        string                                `json:"name"`
-	UpdatedAt   time.Time                             `json:"updated_at"`
-	Version     int                                   `json:"version"`
-	Visibility  ProjectVisibility                     `json:"visibility"`
+
+	// TeamId The team the project belongs to, if any.
+	TeamId     nullable.Nullable[openapi_types.UUID] `json:"team_id"`
+	UpdatedAt  time.Time                             `json:"updated_at"`
+	Version    int                                   `json:"version"`
+	Visibility ProjectVisibility                     `json:"visibility"`
 }
 
 // ProjectFeatures defines model for Project.Features.
@@ -7644,6 +8074,10 @@ type ProjectUpdatedPayload struct {
 			From string `json:"from"`
 			To   string `json:"to"`
 		} `json:"name,omitempty"`
+		TeamId *struct {
+			From nullable.Nullable[openapi_types.UUID] `json:"from"`
+			To   nullable.Nullable[openapi_types.UUID] `json:"to"`
+		} `json:"team_id,omitempty"`
 		Visibility *struct {
 			From ProjectUpdatedPayloadChangesVisibilityFrom `json:"from"`
 			To   ProjectUpdatedPayloadChangesVisibilityTo   `json:"to"`
@@ -7975,6 +8409,44 @@ type RemoveProjectMemberMutationName string
 
 // RemoveProjectMemberMutationVersion defines model for RemoveProjectMemberMutation.Version.
 type RemoveProjectMemberMutationVersion int
+
+// RemoveTeamMemberArgs Remove a person or agent from a team. See specs/mutations/removeTeamMember.md.
+type RemoveTeamMemberArgs struct {
+	// ActorId The member to remove.
+	ActorId openapi_types.UUID `json:"actor_id"`
+
+	// TeamId The team.
+	TeamId openapi_types.UUID `json:"team_id"`
+}
+
+// RemoveTeamMemberMutation defines model for RemoveTeamMemberMutation.
+type RemoveTeamMemberMutation struct {
+	// Args Remove a person or agent from a team. See specs/mutations/removeTeamMember.md.
+	Args RemoveTeamMemberArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                      `json:"issued_at,omitempty"`
+	Name     RemoveTeamMemberMutationName    `json:"name"`
+	Version  RemoveTeamMemberMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// RemoveTeamMemberMutationName defines model for RemoveTeamMemberMutation.Name.
+type RemoveTeamMemberMutationName string
+
+// RemoveTeamMemberMutationVersion defines model for RemoveTeamMemberMutation.Version.
+type RemoveTeamMemberMutationVersion int
 
 // ReopenReleaseArgs Mark a released release as not released. See specs/mutations/reopenRelease.md.
 type ReopenReleaseArgs struct {
@@ -8502,6 +8974,65 @@ type SyncServerMessage6 struct {
 // SyncServerMessage6Type defines model for SyncServerMessage.6.Type.
 type SyncServerMessage6Type string
 
+// Team A group of people and agents with the projects they work on. See specs/teams.md.
+type Team struct {
+	ColorToken    TeamColorToken     `json:"color_token"`
+	CreatedAt     time.Time          `json:"created_at"`
+	DescriptionMd string             `json:"description_md"`
+	Id            openapi_types.UUID `json:"id"`
+	Key           string             `json:"key"`
+
+	// MemberActorIds People and agents in the team, sorted by id
+	MemberActorIds []openapi_types.UUID `json:"member_actor_ids"`
+	Name           string               `json:"name"`
+	UpdatedAt      time.Time            `json:"updated_at"`
+	Version        int                  `json:"version"`
+}
+
+// TeamColorToken defines model for Team.ColorToken.
+type TeamColorToken string
+
+// TeamCreatedPayload Payload of `team.created`. The creator is already a member.
+type TeamCreatedPayload struct {
+	// Team A group of people and agents with the projects they work on. See specs/teams.md.
+	Team Team `json:"team"`
+}
+
+// TeamDeletedPayload Payload of `team.deleted`.
+type TeamDeletedPayload = map[string]any
+
+// TeamMemberAddedPayload Payload of `team.member_added`.
+type TeamMemberAddedPayload struct {
+	ActorId openapi_types.UUID `json:"actor_id"`
+}
+
+// TeamMemberRemovedPayload Payload of `team.member_removed`.
+type TeamMemberRemovedPayload struct {
+	ActorId openapi_types.UUID `json:"actor_id"`
+}
+
+// TeamUpdatedPayload Payload of `team.updated`.
+type TeamUpdatedPayload struct {
+	// Changes Only the fields that changed, each with its value before and after.
+	Changes struct {
+		ColorToken *struct {
+			From string `json:"from"`
+			To   string `json:"to"`
+		} `json:"color_token,omitempty"`
+		DescriptionMd *struct {
+			From string `json:"from"`
+			To   string `json:"to"`
+		} `json:"description_md,omitempty"`
+		Name *struct {
+			From string `json:"from"`
+			To   string `json:"to"`
+		} `json:"name,omitempty"`
+	} `json:"changes"`
+
+	// Version The team version after this change.
+	Version int `json:"version"`
+}
+
 // TokenIssuedPayload Payload of `token.issued`. Never contains the token. Visible to admins only.
 type TokenIssuedPayload struct {
 	ExpiresAt nullable.Nullable[time.Time] `json:"expires_at"`
@@ -8833,7 +9364,7 @@ type UpdateLabelMutationName string
 // UpdateLabelMutationVersion defines model for UpdateLabelMutation.Version.
 type UpdateLabelMutationVersion int
 
-// UpdateProjectArgs Rename a project or change its visibility, description, lead or features. See specs/mutations/updateProject.md.
+// UpdateProjectArgs Rename a project or change its visibility, description, lead, features or team. See specs/mutations/updateProject.md.
 type UpdateProjectArgs struct {
 	// Fields Only the fields to change.
 	Fields struct {
@@ -8846,6 +9377,9 @@ type UpdateProjectArgs struct {
 		// LeadActorId The person or agent who leads the project. Must be an active member of the workspace who can see the project.
 		LeadActorId nullable.Nullable[openapi_types.UUID] `json:"lead_actor_id,omitempty"`
 		Name        *string                               `json:"name,omitempty"`
+
+		// TeamId Null for none. The team the project belongs to. The caller must be a member of it, unless an owner or admin.
+		TeamId nullable.Nullable[openapi_types.UUID] `json:"team_id,omitempty"`
 
 		// Visibility `workspace`: every member. `private`: members added to the project. `public`: also readable without signing in.
 		Visibility *UpdateProjectArgsFieldsVisibility `json:"visibility,omitempty"`
@@ -8863,7 +9397,7 @@ type UpdateProjectArgsFieldsVisibility string
 
 // UpdateProjectMutation defines model for UpdateProjectMutation.
 type UpdateProjectMutation struct {
-	// Args Rename a project or change its visibility, description, lead or features. See specs/mutations/updateProject.md.
+	// Args Rename a project or change its visibility, description, lead, features or team. See specs/mutations/updateProject.md.
 	Args UpdateProjectArgs `json:"args"`
 
 	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
@@ -8985,6 +9519,51 @@ type UpdateStatusMutationName string
 // UpdateStatusMutationVersion defines model for UpdateStatusMutation.Version.
 type UpdateStatusMutationVersion int
 
+// UpdateTeamArgs Rename a team or change its description or colour. See specs/mutations/updateTeam.md.
+type UpdateTeamArgs struct {
+	// Fields Only the fields to change.
+	Fields struct {
+		ColorToken    *UpdateTeamArgsFieldsColorToken `json:"color_token,omitempty"`
+		DescriptionMd *string                         `json:"description_md,omitempty"`
+		Name          *string                         `json:"name,omitempty"`
+	} `json:"fields"`
+
+	// TeamId The team.
+	TeamId openapi_types.UUID `json:"team_id"`
+}
+
+// UpdateTeamArgsFieldsColorToken defines model for UpdateTeamArgs.Fields.ColorToken.
+type UpdateTeamArgsFieldsColorToken string
+
+// UpdateTeamMutation defines model for UpdateTeamMutation.
+type UpdateTeamMutation struct {
+	// Args Rename a team or change its description or colour. See specs/mutations/updateTeam.md.
+	Args UpdateTeamArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                `json:"issued_at,omitempty"`
+	Name     UpdateTeamMutationName    `json:"name"`
+	Version  UpdateTeamMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// UpdateTeamMutationName defines model for UpdateTeamMutation.Name.
+type UpdateTeamMutationName string
+
+// UpdateTeamMutationVersion defines model for UpdateTeamMutation.Version.
+type UpdateTeamMutationVersion int
+
 // WatchItemArgs Watch an item to be notified about its comments and status changes. See specs/mutations/watchItem.md.
 type WatchItemArgs struct {
 	// ItemId The item.
@@ -9055,6 +9634,9 @@ type ProjectId = openapi_types.UUID
 
 // RequestId defines model for requestId.
 type RequestId = openapi_types.UUID
+
+// TeamId defines model for teamId.
+type TeamId = openapi_types.UUID
 
 // CommentList defines model for CommentList.
 type CommentList struct {
@@ -9340,6 +9922,9 @@ type ListProjectsParams struct {
 	// Archived Include archived projects
 	Archived *bool `form:"archived,omitempty" json:"archived,omitempty"`
 
+	// Team Only projects of this team
+	Team *openapi_types.UUID `form:"team,omitempty" json:"team,omitempty"`
+
 	// Cursor Opaque cursor from a previous next_cursor
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
@@ -9460,6 +10045,13 @@ type SyncSnapshotParams struct {
 type SyncStreamParams struct {
 	After int64                `form:"after" json:"after"`
 	Scope []openapi_types.UUID `form:"scope" json:"scope"`
+}
+
+// ListTeamsParams defines parameters for ListTeams.
+type ListTeamsParams struct {
+	// Cursor Opaque cursor from a previous next_cursor
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // ReceiveEventParams defines parameters for ReceiveEvent.
@@ -11534,6 +12126,176 @@ func (t *Mutation) MergeDeleteCycleMutation(v DeleteCycleMutation) error {
 	return err
 }
 
+// AsCreateTeamMutation returns the union data inside the Mutation as a CreateTeamMutation
+func (t Mutation) AsCreateTeamMutation() (CreateTeamMutation, error) {
+	var body CreateTeamMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCreateTeamMutation overwrites any union data inside the Mutation as the provided CreateTeamMutation
+func (t *Mutation) FromCreateTeamMutation(v CreateTeamMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"createTeam"}`))
+	t.union = b
+	return err
+}
+
+// MergeCreateTeamMutation performs a merge with any union data inside the Mutation, using the provided CreateTeamMutation
+func (t *Mutation) MergeCreateTeamMutation(v CreateTeamMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"createTeam"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsUpdateTeamMutation returns the union data inside the Mutation as a UpdateTeamMutation
+func (t Mutation) AsUpdateTeamMutation() (UpdateTeamMutation, error) {
+	var body UpdateTeamMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromUpdateTeamMutation overwrites any union data inside the Mutation as the provided UpdateTeamMutation
+func (t *Mutation) FromUpdateTeamMutation(v UpdateTeamMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"updateTeam"}`))
+	t.union = b
+	return err
+}
+
+// MergeUpdateTeamMutation performs a merge with any union data inside the Mutation, using the provided UpdateTeamMutation
+func (t *Mutation) MergeUpdateTeamMutation(v UpdateTeamMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"updateTeam"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsDeleteTeamMutation returns the union data inside the Mutation as a DeleteTeamMutation
+func (t Mutation) AsDeleteTeamMutation() (DeleteTeamMutation, error) {
+	var body DeleteTeamMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromDeleteTeamMutation overwrites any union data inside the Mutation as the provided DeleteTeamMutation
+func (t *Mutation) FromDeleteTeamMutation(v DeleteTeamMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"deleteTeam"}`))
+	t.union = b
+	return err
+}
+
+// MergeDeleteTeamMutation performs a merge with any union data inside the Mutation, using the provided DeleteTeamMutation
+func (t *Mutation) MergeDeleteTeamMutation(v DeleteTeamMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"deleteTeam"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAddTeamMemberMutation returns the union data inside the Mutation as a AddTeamMemberMutation
+func (t Mutation) AsAddTeamMemberMutation() (AddTeamMemberMutation, error) {
+	var body AddTeamMemberMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAddTeamMemberMutation overwrites any union data inside the Mutation as the provided AddTeamMemberMutation
+func (t *Mutation) FromAddTeamMemberMutation(v AddTeamMemberMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"addTeamMember"}`))
+	t.union = b
+	return err
+}
+
+// MergeAddTeamMemberMutation performs a merge with any union data inside the Mutation, using the provided AddTeamMemberMutation
+func (t *Mutation) MergeAddTeamMemberMutation(v AddTeamMemberMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"addTeamMember"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsRemoveTeamMemberMutation returns the union data inside the Mutation as a RemoveTeamMemberMutation
+func (t Mutation) AsRemoveTeamMemberMutation() (RemoveTeamMemberMutation, error) {
+	var body RemoveTeamMemberMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromRemoveTeamMemberMutation overwrites any union data inside the Mutation as the provided RemoveTeamMemberMutation
+func (t *Mutation) FromRemoveTeamMemberMutation(v RemoveTeamMemberMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"removeTeamMember"}`))
+	t.union = b
+	return err
+}
+
+// MergeRemoveTeamMemberMutation performs a merge with any union data inside the Mutation, using the provided RemoveTeamMemberMutation
+func (t *Mutation) MergeRemoveTeamMemberMutation(v RemoveTeamMemberMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"removeTeamMember"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsCreateReleaseMutation returns the union data inside the Mutation as a CreateReleaseMutation
 func (t Mutation) AsCreateReleaseMutation() (CreateReleaseMutation, error) {
 	var body CreateReleaseMutation
@@ -12236,6 +12998,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsAddLabelMutation()
 	case "addProjectMember":
 		return t.AsAddProjectMemberMutation()
+	case "addTeamMember":
+		return t.AsAddTeamMemberMutation()
 	case "approveProposal":
 		return t.AsApproveProposalMutation()
 	case "archiveProject":
@@ -12260,6 +13024,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsCreateReleaseMutation()
 	case "createStatus":
 		return t.AsCreateStatusMutation()
+	case "createTeam":
+		return t.AsCreateTeamMutation()
 	case "deleteComment":
 		return t.AsDeleteCommentMutation()
 	case "deleteCycle":
@@ -12272,6 +13038,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsDeleteReleaseMutation()
 	case "deleteStatus":
 		return t.AsDeleteStatusMutation()
+	case "deleteTeam":
+		return t.AsDeleteTeamMutation()
 	case "disableAgent":
 		return t.AsDisableAgentMutation()
 	case "editComment":
@@ -12298,6 +13066,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsRemoveMemberMutation()
 	case "removeProjectMember":
 		return t.AsRemoveProjectMemberMutation()
+	case "removeTeamMember":
+		return t.AsRemoveTeamMemberMutation()
 	case "reopenRelease":
 		return t.AsReopenReleaseMutation()
 	case "revokeInvitation":
@@ -12334,6 +13104,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsUpdateReleaseMutation()
 	case "updateStatus":
 		return t.AsUpdateStatusMutation()
+	case "updateTeam":
+		return t.AsUpdateTeamMutation()
 	case "watchItem":
 		return t.AsWatchItemMutation()
 	default:
@@ -13355,6 +14127,18 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /sync/stream (the `SyncStream` operationId).
 	SyncStream(ctx context.Context, params *SyncStreamParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListTeams List the teams the caller can see
+	//
+	// Ordered by key. Guests see only the teams they are in.
+	//
+	// Corresponds with GET /teams (the `ListTeams` operationId).
+	ListTeams(ctx context.Context, params *ListTeamsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetTeam Get a team
+	//
+	// Corresponds with GET /teams/{teamId} (the `GetTeam` operationId).
+	GetTeam(ctx context.Context, teamId TeamId, reqEditors ...RequestEditorFn) (*http.Response, error)
 }
 
 // ListActors List the people, agents and apps the caller can see
@@ -14788,6 +15572,38 @@ func (c *Client) SyncSnapshot(ctx context.Context, params *SyncSnapshotParams, r
 // Corresponds with GET /sync/stream (the `SyncStream` operationId).
 func (c *Client) SyncStream(ctx context.Context, params *SyncStreamParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSyncStreamRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListTeams List the teams the caller can see
+//
+// Ordered by key. Guests see only the teams they are in.
+//
+// Corresponds with GET /teams (the `ListTeams` operationId).
+func (c *Client) ListTeams(ctx context.Context, params *ListTeamsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListTeamsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetTeam Get a team
+//
+// Corresponds with GET /teams/{teamId} (the `GetTeam` operationId).
+func (c *Client) GetTeam(ctx context.Context, teamId TeamId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetTeamRequest(c.Server, teamId)
 	if err != nil {
 		return nil, err
 	}
@@ -17081,6 +17897,18 @@ func NewListProjectsRequest(server string, params *ListProjectsParams) (*http.Re
 
 		}
 
+		if params.Team != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "team", *params.Team, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if params.Cursor != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
@@ -17906,6 +18734,106 @@ func NewSyncStreamRequest(server string, params *SyncStreamParams) (*http.Reques
 	return req, nil
 }
 
+// NewListTeamsRequest constructs an http.Request for the ListTeams method
+func NewListTeamsRequest(server string, params *ListTeamsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/teams"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetTeamRequest constructs an http.Request for the GetTeam method
+func NewGetTeamRequest(server string, teamId TeamId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "teamId", teamId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/teams/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 func (c *Client) applyEditors(ctx context.Context, req *http.Request, additionalEditors []RequestEditorFn) error {
 	for _, r := range c.RequestEditors {
 		if err := r(ctx, req); err != nil {
@@ -18698,6 +19626,22 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /sync/stream (the `SyncStream` operationId).
 	SyncStreamWithResponse(ctx context.Context, params *SyncStreamParams, reqEditors ...RequestEditorFn) (*SyncStreamResponse, error)
+
+	// ListTeamsWithResponse List the teams the caller can see
+	//
+	// Ordered by key. Guests see only the teams they are in.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /teams (the `ListTeams` operationId).
+	ListTeamsWithResponse(ctx context.Context, params *ListTeamsParams, reqEditors ...RequestEditorFn) (*ListTeamsResponse, error)
+
+	// GetTeamWithResponse Get a team
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /teams/{teamId} (the `GetTeam` operationId).
+	GetTeamWithResponse(ctx context.Context, teamId TeamId, reqEditors ...RequestEditorFn) (*GetTeamResponse, error)
 }
 
 type ListActorsResponse struct {
@@ -22239,6 +23183,122 @@ func (r SyncStreamResponse) ContentType() string {
 	return ""
 }
 
+type ListTeamsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		NextCursor nullable.Nullable[string] `json:"next_cursor"`
+		Teams      []Team                    `json:"teams"`
+	}
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListTeamsResponse) GetJSON200() *struct {
+	NextCursor nullable.Nullable[string] `json:"next_cursor"`
+	Teams      []Team                    `json:"teams"`
+} {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r ListTeamsResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ListTeamsResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r ListTeamsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListTeamsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListTeamsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListTeamsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetTeamResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Team
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetTeamResponse) GetJSON200() *Team {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r GetTeamResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r GetTeamResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetTeamResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetTeamResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetTeamResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetTeamResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // ListActorsWithResponse List the people, agents and apps the caller can see
 //
 // Active actors ordered by display name, then id. Use it to find an
@@ -23460,6 +24520,34 @@ func (c *ClientWithResponses) SyncStreamWithResponse(ctx context.Context, params
 		return nil, err
 	}
 	return ParseSyncStreamResponse(rsp)
+}
+
+// ListTeamsWithResponse List the teams the caller can see
+//
+// Ordered by key. Guests see only the teams they are in.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /teams (the `ListTeams` operationId).
+func (c *ClientWithResponses) ListTeamsWithResponse(ctx context.Context, params *ListTeamsParams, reqEditors ...RequestEditorFn) (*ListTeamsResponse, error) {
+	rsp, err := c.ListTeams(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListTeamsResponse(rsp)
+}
+
+// GetTeamWithResponse Get a team
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /teams/{teamId} (the `GetTeam` operationId).
+func (c *ClientWithResponses) GetTeamWithResponse(ctx context.Context, teamId TeamId, reqEditors ...RequestEditorFn) (*GetTeamResponse, error) {
+	rsp, err := c.GetTeam(ctx, teamId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetTeamResponse(rsp)
 }
 
 // ParseListActorsResponse parses an HTTP response from a ListActorsWithResponse call
@@ -26039,6 +27127,89 @@ func ParseSyncStreamResponse(rsp *http.Response) (*SyncStreamResponse, error) {
 
 	case rsp.StatusCode == 410:
 		break // No content-type
+
+	}
+
+	return response, nil
+}
+
+// ParseListTeamsResponse parses an HTTP response from a ListTeamsWithResponse call
+func ParseListTeamsResponse(rsp *http.Response) (*ListTeamsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListTeamsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			NextCursor nullable.Nullable[string] `json:"next_cursor"`
+			Teams      []Team                    `json:"teams"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetTeamResponse parses an HTTP response from a GetTeamWithResponse call
+func ParseGetTeamResponse(rsp *http.Response) (*GetTeamResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetTeamResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Team
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
 
 	}
 

@@ -160,6 +160,7 @@ type ExportData struct {
 	Snapshot
 	ProjectMembers []ProjectMember
 	ItemAccess     []ItemAccessGrant
+	Teams          []Team // the teams of the projects
 	Proposals      []Proposal
 	Events         []Event // only with events
 }
@@ -192,6 +193,10 @@ func (db *DB) ReadExport(ctx context.Context, v Viewer, projectIDs []string, eve
 	items := make([]string, len(d.Items))
 	for i, it := range d.Items {
 		items[i] = it.ID
+	}
+	if d.Teams, err = collect(ctx, tx, scanTeam, `SELECT `+teamColumns+` FROM teams t
+		WHERE t.id IN (SELECT team_id FROM projects WHERE id = ANY($1::uuid[])) ORDER BY t.key`, projects); err != nil {
+		return ExportData{}, fmt.Errorf("store: export teams: %w", err)
 	}
 	if d.ProjectMembers, err = collect(ctx, tx, func(r pgx.Row) (ProjectMember, error) {
 		var m ProjectMember
@@ -259,6 +264,9 @@ func (db *DB) ReadExport(ctx context.Context, v Viewer, projectIDs []string, eve
 	}
 	for _, m := range d.ProjectMembers {
 		add(m.ActorID)
+	}
+	for _, t := range d.Teams {
+		add(t.MemberActorIDs...)
 	}
 	for _, g := range d.ItemAccess {
 		add(g.ActorID)

@@ -14,6 +14,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `visibility` | `workspace` \| `private` \| `public` | no | `workspace`: every member. `private`: members added to the project. `public`: also readable without signing in. (default `workspace`) |
 | `description_md` | string | no | What the project is for. Default: empty. (at most 20000 characters) |
 | `lead_actor_id` | string \| null (uuid) | no | The person or agent who leads the project. Default: none. |
+| `team_id` | string \| null (uuid) | no | The team the project belongs to. Default: none. The caller must be a member of the team, unless its role is `owner` or `admin`. |
 | `features` | array of `cycles` \| `releases` \| `estimates` | no | Optional parts of the project that clients show. Default: `["cycles"]`. |
 
 ## Permissions
@@ -30,6 +31,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 |---|---|
 | `project.key_taken` | Another project, including an archived one, already uses the key. |
 | `project.lead_invalid` | The lead does not exist or is disabled, or is a guest of the workspace and the project is not `public`. A lead of a `private` project becomes one of its members, like the creator. |
+| `team.not_found` | The team does not exist or the caller cannot see it. |
 
 ## Effects
 

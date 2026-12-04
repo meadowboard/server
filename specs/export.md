@@ -11,7 +11,7 @@ Status: draft for maintainer review. A workspace's data can leave Meadowboard, a
   "exported_at": "2026-12-02T21:00:00Z",
   "seq": 18234,
   "source": { "workspace_id": "0193…", "server_version": "0.4.0" },
-  "projects": [ … ], "statuses": [ … ], "labels": [ … ], "cycles": [ … ], "releases": [ … ],
+  "projects": [ … ], "statuses": [ … ], "labels": [ … ], "cycles": [ … ], "releases": [ … ], "teams": [ … ],
   "items": [ … ], "item_links": [ … ], "comments": [ … ], "attachments": [ … ],
   "project_members": [ … ], "item_access": [ … ], "proposals": [ … ],
   "actors": [ … ],
@@ -20,6 +20,7 @@ Status: draft for maintainer review. A workspace's data can leave Meadowboard, a
 ```
 
 - Entities use the same schemas as the API and the snapshot (`Project`, `Item`, `Comment` and so on), so a tool that reads the API can read an export. Item bodies and comments are the stored Markdown, inline. Custom field values are part of each `Item`.
+- `teams` lists the teams of the exported projects, with their members.
 - `actors` lists every actor the rest of the document refers to, with `id`, `kind`, `display_name` and `status`. It never includes email addresses, credentials, tokens or webhook secrets.
 - `events` is present only when the export asked for `include_events`. It holds the events about exported entities, in `seq` order.
 - `format_version` changes only for incompatible changes. A reader rejects a version it does not know. New optional fields can appear within a version, and readers ignore fields they do not know.

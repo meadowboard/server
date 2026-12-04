@@ -20,6 +20,7 @@ type Project struct {
 	DescriptionMD string     `json:"description_md"`
 	LeadActorID   *string    `json:"lead_actor_id"`
 	Features      []string   `json:"features"`
+	TeamID        *string    `json:"team_id"`
 	ArchivedAt    *time.Time `json:"archived_at"`
 	Version       int64      `json:"version"`
 	CreatedAt     time.Time  `json:"created_at"`
@@ -36,7 +37,7 @@ func features(f []string) []string {
 // FromProject converts a store project.
 func FromProject(p store.Project) Project {
 	return Project{ID: p.ID, Key: p.Key, Name: p.Name, Visibility: p.Visibility, DescriptionMD: p.DescriptionMD,
-		LeadActorID: Nullable(p.LeadActorID), Features: features(p.Features), ArchivedAt: utcPtr(p.ArchivedAt), Version: p.Version, CreatedAt: p.CreatedAt.UTC(), UpdatedAt: p.UpdatedAt.UTC()}
+		LeadActorID: Nullable(p.LeadActorID), Features: features(p.Features), TeamID: Nullable(p.TeamID), ArchivedAt: utcPtr(p.ArchivedAt), Version: p.Version, CreatedAt: p.CreatedAt.UTC(), UpdatedAt: p.UpdatedAt.UTC()}
 }
 
 // Status is the Status schema.
@@ -363,4 +364,27 @@ func FromNotification(workspaceID string, n store.Notification) Notification {
 		out.ItemID = &n.ItemID
 	}
 	return out
+}
+
+// Team is the Team schema.
+type Team struct {
+	ID             string    `json:"id"`
+	Key            string    `json:"key"`
+	Name           string    `json:"name"`
+	DescriptionMD  string    `json:"description_md"`
+	ColorToken     string    `json:"color_token"`
+	MemberActorIDs []string  `json:"member_actor_ids"`
+	Version        int64     `json:"version"`
+	CreatedAt      time.Time `json:"created_at"`
+	UpdatedAt      time.Time `json:"updated_at"`
+}
+
+// FromTeam converts a store team.
+func FromTeam(t store.Team) Team {
+	members := t.MemberActorIDs
+	if members == nil {
+		members = []string{}
+	}
+	return Team{ID: t.ID, Key: t.Key, Name: t.Name, DescriptionMD: t.DescriptionMD, ColorToken: t.ColorToken,
+		MemberActorIDs: members, Version: t.Version, CreatedAt: t.CreatedAt.UTC(), UpdatedAt: t.UpdatedAt.UTC()}
 }
