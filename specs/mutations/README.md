@@ -70,6 +70,7 @@ Each mutation also has a page here (`<name>.md`) with its permissions, validatio
 | [`markNotificationsRead`](markNotificationsRead.md) | humans only | `notification.read` | yes |
 | [`setNotificationPreferences`](setNotificationPreferences.md) | humans only | `notification.preferences_changed` | last writer wins |
 | [`setFavorites`](setFavorites.md) | humans only | `favorites.changed` | last writer wins |
+| [`setPreferences`](setPreferences.md) | humans only | `preferences.changed` | last writer wins per key |
 
 ## Shared rules
 

@@ -802,6 +802,15 @@ paths:
       responses:
         '200': { description: Favourites, content: { application/json: { schema: { type: object, required: [favorites], properties: { favorites: { type: array, items: { $ref: '#/components/schemas/Favorite' } } } } } } }
         '403': { $ref: '#/components/responses/Problem' }
+  /preferences:
+    get:
+      operationId: getPreferences
+      summary: Get the caller's preferences
+      description: Humans only. Every key, with system for those never set. Changed with setPreferences. See specs/preferences.md.
+      tags: [preferences]
+      responses:
+        '200': { description: Preferences, content: { application/json: { schema: { $ref: '#/components/schemas/Preferences' } } } }
+        '403': { $ref: '#/components/responses/Problem' }
   /notifications/preferences:
     get:
       operationId: getNotificationPreferences
@@ -1363,6 +1372,7 @@ components:
       - markNotificationsRead
       - setNotificationPreferences
       - setFavorites
+      - setPreferences
       description: Every mutation the server accepts. See specs/mutations/<name>.md.
     CreateItemArgs:
       type: object
@@ -2834,6 +2844,47 @@ components:
       properties:
         favorites: { type: array, items: { $ref: '#/components/schemas/Favorite' }, description: The whole list after the change. }
       description: Payload of `favorites.changed`. Delivered only to the person.
+    Preferences:
+      type: object
+      description: How a person likes the client to look and read (specs/preferences.md). system follows the operating system or browser.
+      additionalProperties: false
+      required: [theme, contrast, density, language]
+      properties:
+        theme: { $ref: '#/components/schemas/PreferenceTheme' }
+        contrast: { $ref: '#/components/schemas/PreferenceContrast' }
+        density: { $ref: '#/components/schemas/PreferenceDensity' }
+        language: { $ref: '#/components/schemas/PreferenceLanguage' }
+    PreferenceTheme: { type: string, enum: [system, light, dark] }
+    PreferenceContrast: { type: string, enum: [system, standard, more] }
+    PreferenceDensity: { type: string, enum: [system, compact, comfortable] }
+    PreferenceLanguage:
+      type: string
+      maxLength: 35
+      pattern: '^(system|[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*)$'
+      description: system, or a BCP 47 language tag such as cs or de-AT.
+    SetPreferencesArgs:
+      type: object
+      description: Change some of the caller's preferences. See specs/mutations/setPreferences.md.
+      additionalProperties: false
+      required: [preferences]
+      properties:
+        preferences:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          description: The keys to change. system resets a key.
+          properties:
+            theme: { $ref: '#/components/schemas/PreferenceTheme' }
+            contrast: { $ref: '#/components/schemas/PreferenceContrast' }
+            density: { $ref: '#/components/schemas/PreferenceDensity' }
+            language: { $ref: '#/components/schemas/PreferenceLanguage' }
+    PreferencesChangedPayload:
+      type: object
+      required: [preferences]
+      additionalProperties: false
+      properties:
+        preferences: { $ref: '#/components/schemas/Preferences' }
+      description: Payload of `preferences.changed`, with every key after the change. Delivered only to the person.
     SetNotificationPreferencesArgs:
       type: object
       description: Choose which notifications are also pushed to the caller's devices. See specs/mutations/setNotificationPreferences.md.
@@ -4997,6 +5048,35 @@ components:
         proposable: false
         actors:
         - human
+    SetPreferencesMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - setPreferences
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/SetPreferencesArgs'
+      x-meadowboard-mutation:
+        scopes: []
+        events:
+        - preferences.changed
+        risk: low
+        commutative: true
+        reasons: {}
+        proposable: false
+        actors:
+        - human
     MutationEnvelope:
       type: object
       additionalProperties: false
@@ -5228,6 +5308,7 @@ components:
       - $ref: '#/components/schemas/MarkNotificationsReadMutation'
       - $ref: '#/components/schemas/SetNotificationPreferencesMutation'
       - $ref: '#/components/schemas/SetFavoritesMutation'
+      - $ref: '#/components/schemas/SetPreferencesMutation'
       discriminator:
         propertyName: name
         mapping:
@@ -5294,6 +5375,7 @@ components:
           markNotificationsRead: '#/components/schemas/MarkNotificationsReadMutation'
           setNotificationPreferences: '#/components/schemas/SetNotificationPreferencesMutation'
           setFavorites: '#/components/schemas/SetFavoritesMutation'
+          setPreferences: '#/components/schemas/SetPreferencesMutation'
     MutationResult:
       type: object
       required: [status]
@@ -5837,6 +5919,7 @@ components:
       - notification.read
       - notification.preferences_changed
       - favorites.changed
+      - preferences.changed
       - access.revoked
       - access.granted
       - item.embargo_ended
@@ -7648,6 +7731,7 @@ components:
         notification.read: '#/components/schemas/NotificationReadPayload'
         notification.preferences_changed: '#/components/schemas/NotificationPreferencesChangedPayload'
         favorites.changed: '#/components/schemas/FavoritesChangedPayload'
+        preferences.changed: '#/components/schemas/PreferencesChangedPayload'
         access.revoked: '#/components/schemas/AccessRevokedPayload'
         access.granted: '#/components/schemas/AccessGrantedPayload'
         item.embargo_ended: '#/components/schemas/ItemEmbargoEndedPayload'
@@ -7712,8 +7796,9 @@ components:
         for items in the snapshot. Teams, views and favourites are
         workspace-wide: every team the caller can see, the views it can see
         except views of projects outside the requested ones, and its own
-        favourites, so saved views and the sidebar work offline.
-      required: [seq, projects, statuses, labels, cycles, releases, teams, views, favorites, items, item_links, comments, attachments, actors]
+        favourites and preferences, so saved views, the sidebar and display
+        settings work offline.
+      required: [seq, projects, statuses, labels, cycles, releases, teams, views, favorites, preferences, items, item_links, comments, attachments, actors]
       properties:
         seq: { type: integer, format: int64 }
         projects: { type: array, items: { $ref: '#/components/schemas/Project' } }
@@ -7724,6 +7809,7 @@ components:
         teams: { type: array, items: { $ref: '#/components/schemas/Team' } }
         views: { type: array, items: { $ref: '#/components/schemas/View' } }
         favorites: { type: array, items: { $ref: '#/components/schemas/Favorite' }, description: 'The caller''s favourites, in order; empty for agents and apps' }
+        preferences: { $ref: '#/components/schemas/Preferences' }
         items: { type: array, items: { $ref: '#/components/schemas/Item' } }
         item_links: { type: array, items: { $ref: '#/components/schemas/ItemLink' } }
         comments: { type: array, items: { $ref: '#/components/schemas/Comment' } }

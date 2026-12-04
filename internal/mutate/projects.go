@@ -24,6 +24,7 @@ func Handlers() map[string]Handler {
 		"updateView":                 updateView,
 		"deleteView":                 deleteView,
 		"setFavorites":               setFavorites,
+		"setPreferences":             setPreferences,
 		"changeMemberRole":           changeMemberRole,
 		"removeMember":               removeMember,
 		"inviteMember":               inviteMember,

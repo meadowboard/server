@@ -20,6 +20,7 @@ type Snapshot struct {
 	Teams       []Team
 	Views       []View
 	Favorites   []Favorite
+	Preferences Preferences
 	Items       []Item
 	ItemLinks   []ItemLink
 	Comments    []Comment
@@ -109,6 +110,9 @@ func takeSnapshot(ctx context.Context, tx pgx.Tx, v Viewer, projectIDs []string,
 		return f, r.Scan(&f.Kind, &f.ID)
 	}, `SELECT f.kind, f.target_id::text FROM favorites f WHERE f.actor_id = $1 AND `+q.favoriteVisible("f")+` ORDER BY f.position`, q.args...); err != nil {
 		return Snapshot{}, fmt.Errorf("store: snapshot favorites: %w", err)
+	}
+	if s.Preferences, err = readPreferences(ctx, tx, v.ActorID, false); err != nil {
+		return Snapshot{}, err
 	}
 
 	actors := map[string]bool{}

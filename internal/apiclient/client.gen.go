@@ -812,22 +812,22 @@ func (e AppBridgeResponseV) Valid() bool {
 
 // Defines values for AppBridgeThemeName.
 const (
-	Dark              AppBridgeThemeName = "dark"
-	HighContrastDark  AppBridgeThemeName = "high-contrast-dark"
-	HighContrastLight AppBridgeThemeName = "high-contrast-light"
-	Light             AppBridgeThemeName = "light"
+	AppBridgeThemeNameDark              AppBridgeThemeName = "dark"
+	AppBridgeThemeNameHighContrastDark  AppBridgeThemeName = "high-contrast-dark"
+	AppBridgeThemeNameHighContrastLight AppBridgeThemeName = "high-contrast-light"
+	AppBridgeThemeNameLight             AppBridgeThemeName = "light"
 )
 
 // Valid indicates whether the value is a known member of the AppBridgeThemeName enum.
 func (e AppBridgeThemeName) Valid() bool {
 	switch e {
-	case Dark:
+	case AppBridgeThemeNameDark:
 		return true
-	case HighContrastDark:
+	case AppBridgeThemeNameHighContrastDark:
 		return true
-	case HighContrastLight:
+	case AppBridgeThemeNameHighContrastLight:
 		return true
-	case Light:
+	case AppBridgeThemeNameLight:
 		return true
 	default:
 		return false
@@ -2098,6 +2098,7 @@ const (
 	NotificationCreated            EventType = "notification.created"
 	NotificationPreferencesChanged EventType = "notification.preferences_changed"
 	NotificationRead               EventType = "notification.read"
+	PreferencesChanged             EventType = "preferences.changed"
 	ProjectArchived                EventType = "project.archived"
 	ProjectCreated                 EventType = "project.created"
 	ProjectMemberAdded             EventType = "project.member_added"
@@ -2229,6 +2230,8 @@ func (e EventType) Valid() bool {
 	case NotificationPreferencesChanged:
 		return true
 	case NotificationRead:
+		return true
+	case PreferencesChanged:
 		return true
 	case ProjectArchived:
 		return true
@@ -3506,6 +3509,7 @@ const (
 	MutationNameSetCustomFieldValue        MutationName = "setCustomFieldValue"
 	MutationNameSetFavorites               MutationName = "setFavorites"
 	MutationNameSetNotificationPreferences MutationName = "setNotificationPreferences"
+	MutationNameSetPreferences             MutationName = "setPreferences"
 	MutationNameSetStatus                  MutationName = "setStatus"
 	MutationNameShipRelease                MutationName = "shipRelease"
 	MutationNameUnarchiveProject           MutationName = "unarchiveProject"
@@ -3621,6 +3625,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameSetFavorites:
 		return true
 	case MutationNameSetNotificationPreferences:
+		return true
+	case MutationNameSetPreferences:
 		return true
 	case MutationNameSetStatus:
 		return true
@@ -3768,6 +3774,69 @@ func (e OAuthScope) Valid() bool {
 	case ProjectsRead:
 		return true
 	case ProjectsWrite:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PreferenceContrast.
+const (
+	PreferenceContrastMore     PreferenceContrast = "more"
+	PreferenceContrastStandard PreferenceContrast = "standard"
+	PreferenceContrastSystem   PreferenceContrast = "system"
+)
+
+// Valid indicates whether the value is a known member of the PreferenceContrast enum.
+func (e PreferenceContrast) Valid() bool {
+	switch e {
+	case PreferenceContrastMore:
+		return true
+	case PreferenceContrastStandard:
+		return true
+	case PreferenceContrastSystem:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PreferenceDensity.
+const (
+	PreferenceDensityComfortable PreferenceDensity = "comfortable"
+	PreferenceDensityCompact     PreferenceDensity = "compact"
+	PreferenceDensitySystem      PreferenceDensity = "system"
+)
+
+// Valid indicates whether the value is a known member of the PreferenceDensity enum.
+func (e PreferenceDensity) Valid() bool {
+	switch e {
+	case PreferenceDensityComfortable:
+		return true
+	case PreferenceDensityCompact:
+		return true
+	case PreferenceDensitySystem:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PreferenceTheme.
+const (
+	PreferenceThemeDark   PreferenceTheme = "dark"
+	PreferenceThemeLight  PreferenceTheme = "light"
+	PreferenceThemeSystem PreferenceTheme = "system"
+)
+
+// Valid indicates whether the value is a known member of the PreferenceTheme enum.
+func (e PreferenceTheme) Valid() bool {
+	switch e {
+	case PreferenceThemeDark:
+		return true
+	case PreferenceThemeLight:
+		return true
+	case PreferenceThemeSystem:
 		return true
 	default:
 		return false
@@ -4389,6 +4458,36 @@ const (
 func (e SetNotificationPreferencesMutationVersion) Valid() bool {
 	switch e {
 	case SetNotificationPreferencesMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SetPreferencesMutationName.
+const (
+	SetPreferencesMutationNameSetPreferences SetPreferencesMutationName = "setPreferences"
+)
+
+// Valid indicates whether the value is a known member of the SetPreferencesMutationName enum.
+func (e SetPreferencesMutationName) Valid() bool {
+	switch e {
+	case SetPreferencesMutationNameSetPreferences:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SetPreferencesMutationVersion.
+const (
+	SetPreferencesMutationVersionN1 SetPreferencesMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the SetPreferencesMutationVersion enum.
+func (e SetPreferencesMutationVersion) Valid() bool {
+	switch e {
+	case SetPreferencesMutationVersionN1:
 		return true
 	default:
 		return false
@@ -8871,6 +8970,34 @@ type Passkey struct {
 	Name       string                       `json:"name"`
 }
 
+// PreferenceContrast defines model for PreferenceContrast.
+type PreferenceContrast string
+
+// PreferenceDensity defines model for PreferenceDensity.
+type PreferenceDensity string
+
+// PreferenceLanguage system, or a BCP 47 language tag such as cs or de-AT.
+type PreferenceLanguage = string
+
+// PreferenceTheme defines model for PreferenceTheme.
+type PreferenceTheme string
+
+// Preferences How a person likes the client to look and read (specs/preferences.md). system follows the operating system or browser.
+type Preferences struct {
+	Contrast PreferenceContrast `json:"contrast"`
+	Density  PreferenceDensity  `json:"density"`
+
+	// Language system, or a BCP 47 language tag such as cs or de-AT.
+	Language PreferenceLanguage `json:"language"`
+	Theme    PreferenceTheme    `json:"theme"`
+}
+
+// PreferencesChangedPayload Payload of `preferences.changed`, with every key after the change. Delivered only to the person.
+type PreferencesChangedPayload struct {
+	// Preferences How a person likes the client to look and read (specs/preferences.md). system follows the operating system or browser.
+	Preferences Preferences `json:"preferences"`
+}
+
 // Presence Ephemeral presence of another viewer on an item. See specs/sync/stream.md.
 type Presence struct {
 	ActorId   openapi_types.UUID        `json:"actor_id"`
@@ -9632,6 +9759,48 @@ type SetNotificationPreferencesMutationName string
 // SetNotificationPreferencesMutationVersion defines model for SetNotificationPreferencesMutation.Version.
 type SetNotificationPreferencesMutationVersion int
 
+// SetPreferencesArgs Change some of the caller's preferences. See specs/mutations/setPreferences.md.
+type SetPreferencesArgs struct {
+	// Preferences The keys to change. system resets a key.
+	Preferences struct {
+		Contrast *PreferenceContrast `json:"contrast,omitempty"`
+		Density  *PreferenceDensity  `json:"density,omitempty"`
+
+		// Language system, or a BCP 47 language tag such as cs or de-AT.
+		Language *PreferenceLanguage `json:"language,omitempty"`
+		Theme    *PreferenceTheme    `json:"theme,omitempty"`
+	} `json:"preferences"`
+}
+
+// SetPreferencesMutation defines model for SetPreferencesMutation.
+type SetPreferencesMutation struct {
+	// Args Change some of the caller's preferences. See specs/mutations/setPreferences.md.
+	Args SetPreferencesArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                    `json:"issued_at,omitempty"`
+	Name     SetPreferencesMutationName    `json:"name"`
+	Version  SetPreferencesMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// SetPreferencesMutationName defines model for SetPreferencesMutation.Name.
+type SetPreferencesMutationName string
+
+// SetPreferencesMutationVersion defines model for SetPreferencesMutation.Version.
+type SetPreferencesMutationVersion int
+
 // SetStatusArgs Move an item to another status of its project. See specs/mutations/setStatus.md.
 type SetStatusArgs struct {
 	// ItemId The item.
@@ -9721,7 +9890,8 @@ type SimilarItem struct {
 // for items in the snapshot. Teams, views and favourites are
 // workspace-wide: every team the caller can see, the views it can see
 // except views of projects outside the requested ones, and its own
-// favourites, so saved views and the sidebar work offline.
+// favourites and preferences, so saved views, the sidebar and display
+// settings work offline.
 type Snapshot struct {
 	// Actors Every actor referenced by the rest of the snapshot
 	Actors      []Actor      `json:"actors"`
@@ -9734,12 +9904,15 @@ type Snapshot struct {
 	ItemLinks []ItemLink `json:"item_links"`
 	Items     []Item     `json:"items"`
 	Labels    []Label    `json:"labels"`
-	Projects  []Project  `json:"projects"`
-	Releases  []Release  `json:"releases"`
-	Seq       int64      `json:"seq"`
-	Statuses  []Status   `json:"statuses"`
-	Teams     []Team     `json:"teams"`
-	Views     []View     `json:"views"`
+
+	// Preferences How a person likes the client to look and read (specs/preferences.md). system follows the operating system or browser.
+	Preferences Preferences `json:"preferences"`
+	Projects    []Project   `json:"projects"`
+	Releases    []Release   `json:"releases"`
+	Seq         int64       `json:"seq"`
+	Statuses    []Status    `json:"statuses"`
+	Teams       []Team      `json:"teams"`
+	Views       []View      `json:"views"`
 }
 
 // Status defines model for Status.
@@ -14370,6 +14543,40 @@ func (t *Mutation) MergeSetFavoritesMutation(v SetFavoritesMutation) error {
 	return err
 }
 
+// AsSetPreferencesMutation returns the union data inside the Mutation as a SetPreferencesMutation
+func (t Mutation) AsSetPreferencesMutation() (SetPreferencesMutation, error) {
+	var body SetPreferencesMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSetPreferencesMutation overwrites any union data inside the Mutation as the provided SetPreferencesMutation
+func (t *Mutation) FromSetPreferencesMutation(v SetPreferencesMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"setPreferences"}`))
+	t.union = b
+	return err
+}
+
+// MergeSetPreferencesMutation performs a merge with any union data inside the Mutation, using the provided SetPreferencesMutation
+func (t *Mutation) MergeSetPreferencesMutation(v SetPreferencesMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"setPreferences"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 func (t Mutation) Discriminator() (string, error) {
 	var discriminator struct {
 		Discriminator string `json:"name"`
@@ -14480,6 +14687,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsSetFavoritesMutation()
 	case "setNotificationPreferences":
 		return t.AsSetNotificationPreferencesMutation()
+	case "setPreferences":
+		return t.AsSetPreferencesMutation()
 	case "setStatus":
 		return t.AsSetStatusMutation()
 	case "shipRelease":
@@ -15453,6 +15662,13 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /oauth/requests/{requestId}/deny (the `DenyOAuthRequest` operationId).
 	DenyOAuthRequest(ctx context.Context, requestId RequestId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetPreferences Get the caller's preferences
+	//
+	// Humans only. Every key, with system for those never set. Changed with setPreferences. See specs/preferences.md.
+	//
+	// Corresponds with GET /preferences (the `GetPreferences` operationId).
+	GetPreferences(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListProjects List the projects the caller can see
 	//
@@ -16865,6 +17081,23 @@ func (c *Client) ApproveOAuthRequest(ctx context.Context, requestId RequestId, b
 // Corresponds with POST /oauth/requests/{requestId}/deny (the `DenyOAuthRequest` operationId).
 func (c *Client) DenyOAuthRequest(ctx context.Context, requestId RequestId, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDenyOAuthRequestRequest(c.Server, requestId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetPreferences Get the caller's preferences
+//
+// Humans only. Every key, with system for those never set. Changed with setPreferences. See specs/preferences.md.
+//
+// Corresponds with GET /preferences (the `GetPreferences` operationId).
+func (c *Client) GetPreferences(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetPreferencesRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -19629,6 +19862,33 @@ func NewDenyOAuthRequestRequest(server string, requestId RequestId) (*http.Reque
 	return req, nil
 }
 
+// NewGetPreferencesRequest constructs an http.Request for the GetPreferences method
+func NewGetPreferencesRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/preferences"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListProjectsRequest constructs an http.Request for the ListProjects method
 func NewListProjectsRequest(server string, params *ListProjectsParams) (*http.Request, error) {
 	var err error
@@ -21424,6 +21684,15 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /oauth/requests/{requestId}/deny (the `DenyOAuthRequest` operationId).
 	DenyOAuthRequestWithResponse(ctx context.Context, requestId RequestId, reqEditors ...RequestEditorFn) (*DenyOAuthRequestResponse, error)
+
+	// GetPreferencesWithResponse Get the caller's preferences
+	//
+	// Humans only. Every key, with system for those never set. Changed with setPreferences. See specs/preferences.md.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /preferences (the `GetPreferences` operationId).
+	GetPreferencesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetPreferencesResponse, error)
 
 	// ListProjectsWithResponse List the projects the caller can see
 	//
@@ -24545,6 +24814,54 @@ func (r DenyOAuthRequestResponse) ContentType() string {
 	return ""
 }
 
+type GetPreferencesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Preferences
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetPreferencesResponse) GetJSON200() *Preferences {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r GetPreferencesResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r GetPreferencesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetPreferencesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetPreferencesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetPreferencesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListProjectsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -26640,6 +26957,21 @@ func (c *ClientWithResponses) DenyOAuthRequestWithResponse(ctx context.Context, 
 		return nil, err
 	}
 	return ParseDenyOAuthRequestResponse(rsp)
+}
+
+// GetPreferencesWithResponse Get the caller's preferences
+//
+// Humans only. Every key, with system for those never set. Changed with setPreferences. See specs/preferences.md.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /preferences (the `GetPreferences` operationId).
+func (c *ClientWithResponses) GetPreferencesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetPreferencesResponse, error) {
+	rsp, err := c.GetPreferences(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetPreferencesResponse(rsp)
 }
 
 // ListProjectsWithResponse List the projects the caller can see
@@ -29081,6 +29413,39 @@ func ParseDenyOAuthRequestResponse(rsp *http.Response) (*DenyOAuthRequestRespons
 			return nil, err
 		}
 		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetPreferencesResponse parses an HTTP response from a GetPreferencesWithResponse call
+func ParseGetPreferencesResponse(rsp *http.Response) (*GetPreferencesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetPreferencesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Preferences
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
 
 	}
 

@@ -131,6 +131,21 @@ func (a *API) listFavorites(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
+// getPreferences is GET /v1/preferences (specs/preferences.md).
+func (a *API) getPreferences(w http.ResponseWriter, r *http.Request) {
+	p, ok := a.requirePerson(w, r)
+	if !ok {
+		return
+	}
+	ws, _ := WorkspaceFrom(r.Context())
+	prefs, err := ws.DB.GetPreferences(r.Context(), p.Viewer(a.opts.Clock.Now()).ActorID)
+	if err != nil {
+		a.internalError(w, r, "get preferences", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, prefs)
+}
+
 // favoriteJSON is a Favorite on the wire.
 type favoriteJSON struct {
 	Kind string `json:"kind"`

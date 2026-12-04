@@ -139,6 +139,7 @@ Consumers skip event types they do not know: new types are added in minor specs 
 | `notification.read` | notification | `NotificationReadPayload` | Delivered only to the recipient. The subject is the first notification in the list. |
 | `notification.preferences_changed` | actor | `NotificationPreferencesChangedPayload` | Delivered only to the person. |
 | `favorites.changed` | actor | `FavoritesChangedPayload` | The whole list. Delivered only to the person. |
+| `preferences.changed` | actor | `PreferencesChangedPayload` | Every key after the change. Delivered only to the person. |
 | `access.granted` | project, item | `AccessGrantedPayload` | Per recipient, derived at delivery and never stored (see Gaining access). The recipient loads the subject through the API. |
 | `item.embargo_ended` | item | `ItemEmbargoEndedPayload` | Written by the server when `embargo_until` passes. No `mutation`; attributed to the actor who set the embargo. |
 | presence | item | not stored | Not an event: `presence` frames on the sync socket (`specs/sync/stream.md`), never stored in `events` or delivered by webhook. |
