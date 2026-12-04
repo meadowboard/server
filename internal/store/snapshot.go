@@ -17,6 +17,9 @@ type Snapshot struct {
 	Labels      []Label
 	Cycles      []Cycle
 	Releases    []Release
+	Teams       []Team
+	Views       []View
+	Favorites   []Favorite
 	Items       []Item
 	ItemLinks   []ItemLink
 	Comments    []Comment
@@ -87,6 +90,25 @@ func takeSnapshot(ctx context.Context, tx pgx.Tx, v Viewer, projectIDs []string,
 		return rel, r.Scan(rel.scanTargets()...)
 	}, `SELECT `+releaseColumns+` FROM releases WHERE project_id = ANY($1::uuid[]) ORDER BY project_id, `+releaseOrder, ids); err != nil {
 		return Snapshot{}, fmt.Errorf("store: snapshot releases: %w", err)
+	}
+	// Teams, views and favourites are workspace-wide: every team the
+	// viewer can see, the views it can see except those of projects
+	// outside the snapshot, and its own favourites.
+	q = newVisibility(v)
+	if s.Teams, err = collect(ctx, tx, scanTeam, `SELECT `+teamColumns+` FROM teams t WHERE `+q.team("t")+` ORDER BY t.key`, q.args...); err != nil {
+		return Snapshot{}, fmt.Errorf("store: snapshot teams: %w", err)
+	}
+	q = newVisibility(v, ids)
+	if s.Views, err = collect(ctx, tx, scanView, `SELECT `+viewColumns+` FROM views w
+		WHERE (w.project_id IS NULL OR w.project_id = ANY($1::uuid[])) AND `+q.view("w")+` ORDER BY w.id`, q.args...); err != nil {
+		return Snapshot{}, fmt.Errorf("store: snapshot views: %w", err)
+	}
+	q = newVisibility(v, nullUUID(v.ActorID))
+	if s.Favorites, err = collect(ctx, tx, func(r pgx.Row) (Favorite, error) {
+		var f Favorite
+		return f, r.Scan(&f.Kind, &f.ID)
+	}, `SELECT f.kind, f.target_id::text FROM favorites f WHERE f.actor_id = $1 AND `+q.favoriteVisible("f")+` ORDER BY f.position`, q.args...); err != nil {
+		return Snapshot{}, fmt.Errorf("store: snapshot favorites: %w", err)
 	}
 
 	actors := map[string]bool{}
