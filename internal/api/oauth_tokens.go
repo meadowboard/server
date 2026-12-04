@@ -17,8 +17,8 @@ func (a *API) grants(ws Workspace) auth.Grants {
 
 // grantTokens answers the authorization_code and refresh_token grants of
 // the token endpoint (specs/auth.md, Authorization code with PKCE).
-func (a *API) grantTokens(w http.ResponseWriter, r *http.Request, ws Workspace, form url.Values) {
-	clientID := form.Get("client_id")
+// clientID is the authenticated client, from the form or HTTP Basic.
+func (a *API) grantTokens(w http.ResponseWriter, r *http.Request, ws Workspace, clientID string, form url.Values) {
 	if clientID == "" {
 		writeJSON(w, http.StatusBadRequest, oauthError{"invalid_request"})
 		return

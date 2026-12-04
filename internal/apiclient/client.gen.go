@@ -6519,8 +6519,11 @@ type AppManifest struct {
 		Name    string              `json:"name"`
 		Url     string              `json:"url"`
 	} `json:"publisher"`
-	Scopes []OAuthScope `json:"scopes"`
-	Ui     *struct {
+
+	// RedirectUris Where the authorization code flow may send people back to the app, compared exactly. Each must resolve to an https URL on the base_url host. Without it the app can't use the authorization endpoint. See specs/auth.md.
+	RedirectUris *[]AppUrl    `json:"redirect_uris,omitempty"`
+	Scopes       []OAuthScope `json:"scopes"`
+	Ui           *struct {
 		AttachmentSource *struct {
 			// LabelKey Key in the app's own message catalogue
 			LabelKey AppMessageKey `json:"label_key"`
@@ -8953,7 +8956,7 @@ type OAuthClientSummary struct {
 	// AppId Present for installed apps.
 	AppId *string `json:"app_id,omitempty"`
 
-	// ClientHost Host of a metadata document client_id; null for other clients.
+	// ClientHost Host of a metadata document client_id, or of an app's base_url; null for registered clients.
 	ClientHost nullable.Nullable[string] `json:"client_host,omitempty"`
 
 	// ClientId A UUID, or the URL of a client ID metadata document.
@@ -8961,7 +8964,7 @@ type OAuthClientSummary struct {
 	Kind     OAuthClientSummaryKind    `json:"kind"`
 	LogoUri  nullable.Nullable[string] `json:"logo_uri,omitempty"`
 
-	// Name Supplied by the client. Show it together with client_host, never alone.
+	// Name Supplied by the client; for an app, its manifest id. Show it together with client_host, never alone.
 	Name string `json:"name"`
 }
 
@@ -15705,7 +15708,7 @@ type ClientInterface interface {
 
 	// ApproveOAuthRequestWithBody Approve an authorization request
 	//
-	// Session only. For a client that is not an app, exactly one of agent_id and new_agent is required. Returns where to send the browser.
+	// Session only. For a client that is not an app, exactly one of agent_id and new_agent is required; for an installed app, neither is allowed, because the app itself acts. Returns where to send the browser.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -15714,7 +15717,7 @@ type ClientInterface interface {
 
 	// ApproveOAuthRequest Approve an authorization request
 	//
-	// Session only. For a client that is not an app, exactly one of agent_id and new_agent is required. Returns where to send the browser.
+	// Session only. For a client that is not an app, exactly one of agent_id and new_agent is required; for an installed app, neither is allowed, because the app itself acts. Returns where to send the browser.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -17120,7 +17123,7 @@ func (c *Client) GetOAuthRequest(ctx context.Context, requestId RequestId, reqEd
 
 // ApproveOAuthRequestWithBody Approve an authorization request
 //
-// Session only. For a client that is not an app, exactly one of agent_id and new_agent is required. Returns where to send the browser.
+// Session only. For a client that is not an app, exactly one of agent_id and new_agent is required; for an installed app, neither is allowed, because the app itself acts. Returns where to send the browser.
 //
 // Takes any type of body and a specified content type.
 //
@@ -17139,7 +17142,7 @@ func (c *Client) ApproveOAuthRequestWithBody(ctx context.Context, requestId Requ
 
 // ApproveOAuthRequest Approve an authorization request
 //
-// Session only. For a client that is not an app, exactly one of agent_id and new_agent is required. Returns where to send the browser.
+// Session only. For a client that is not an app, exactly one of agent_id and new_agent is required; for an installed app, neither is allowed, because the app itself acts. Returns where to send the browser.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -21778,7 +21781,7 @@ type ClientWithResponsesInterface interface {
 
 	// ApproveOAuthRequestWithBodyWithResponse Approve an authorization request
 	//
-	// Session only. For a client that is not an app, exactly one of agent_id and new_agent is required. Returns where to send the browser.
+	// Session only. For a client that is not an app, exactly one of agent_id and new_agent is required; for an installed app, neither is allowed, because the app itself acts. Returns where to send the browser.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -21787,7 +21790,7 @@ type ClientWithResponsesInterface interface {
 
 	// ApproveOAuthRequestWithResponse Approve an authorization request
 	//
-	// Session only. For a client that is not an app, exactly one of agent_id and new_agent is required. Returns where to send the browser.
+	// Session only. For a client that is not an app, exactly one of agent_id and new_agent is required; for an installed app, neither is allowed, because the app itself acts. Returns where to send the browser.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -27090,7 +27093,7 @@ func (c *ClientWithResponses) GetOAuthRequestWithResponse(ctx context.Context, r
 
 // ApproveOAuthRequestWithBodyWithResponse Approve an authorization request
 //
-// Session only. For a client that is not an app, exactly one of agent_id and new_agent is required. Returns where to send the browser.
+// Session only. For a client that is not an app, exactly one of agent_id and new_agent is required; for an installed app, neither is allowed, because the app itself acts. Returns where to send the browser.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -27105,7 +27108,7 @@ func (c *ClientWithResponses) ApproveOAuthRequestWithBodyWithResponse(ctx contex
 
 // ApproveOAuthRequestWithResponse Approve an authorization request
 //
-// Session only. For a client that is not an app, exactly one of agent_id and new_agent is required. Returns where to send the browser.
+// Session only. For a client that is not an app, exactly one of agent_id and new_agent is required; for an installed app, neither is allowed, because the app itself acts. Returns where to send the browser.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //

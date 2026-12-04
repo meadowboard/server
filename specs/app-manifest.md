@@ -16,6 +16,7 @@ The iframe protocol is in `specs/app-bridge.md`.
   "scopes": ["items:read", "attachments:write"],
   "events": ["item.created", "item.updated"],
   "webhook": { "url": "/hooks/meadowboard" },
+  "redirect_uris": ["/oauth/callback"],
   "mcp_tool_prefix": "files",
   "mcp_tools": [
     { "name": "search_files", "description_key": "tools.search.desc", "input_schema": { "type": "object" }, "endpoint": "/mcp/search_files" }
@@ -46,6 +47,7 @@ The iframe protocol is in `specs/app-bridge.md`.
 - **MCP tool calls** are forwarded to the tool's `endpoint` as described in [MCP tool calls](#mcp-tool-calls).
 - **Declarative UI** trees (`AppUiNode`) are at most 8 levels deep and 200 nodes. A button posts `{ "action": "<id>", "context": { … } }` to the slot's `endpoint`, signed the same way with a new UUIDv7 as `webhook-id`, and gets a new tree back.
 - **Validation:** the manifest is fetched over `https` at install and on every app update, and validated against `AppManifest` (see `specs/apps.md` for installing, updating and uninstalling), which enforces these rules: `locales` must include `en`; a custom field has `options` exactly when its type is `enum`; a manifest with `events` must declare a `webhook`; a declarative UI slot has an `endpoint` and no iframe settings, and an iframe slot has a `url` and no `endpoint`.
+- **Acting for people:** an app that acts on a person's behalf, with that person's visibility, declares `redirect_uris` and uses the authorization code flow (`specs/auth.md`). Each entry resolves against `base_url` and must be an `https` URL on the `base_url` host, without user info or a fragment. Tokens from the flow carry at most the app's granted scopes.
 - **Presentation:** `name_key` and the optional `description_key` name the app and say what it does, in the install dialog and the app list. The optional `icon_url` is a square image shown next to the name.
 
 ## MCP tool calls

@@ -906,7 +906,7 @@ paths:
     post:
       operationId: approveOAuthRequest
       summary: Approve an authorization request
-      description: Session only. For a client that is not an app, exactly one of agent_id and new_agent is required. Returns where to send the browser.
+      description: Session only. For a client that is not an app, exactly one of agent_id and new_agent is required; for an installed app, neither is allowed, because the app itself acts. Returns where to send the browser.
       tags: [auth]
       security: [ { session: [] } ]
       parameters: [ { $ref: '#/components/parameters/requestId' } ]
@@ -1110,8 +1110,8 @@ components:
       required: [client_id, name, kind]
       properties:
         client_id: { type: string, description: 'A UUID, or the URL of a client ID metadata document.' }
-        name: { type: string, description: 'Supplied by the client. Show it together with client_host, never alone.' }
-        client_host: { type: [string, 'null'], description: 'Host of a metadata document client_id; null for other clients.' }
+        name: { type: string, description: 'Supplied by the client; for an app, its manifest id. Show it together with client_host, never alone.' }
+        client_host: { type: [string, 'null'], description: 'Host of a metadata document client_id, or of an app''s base_url; null for registered clients.' }
         logo_uri: { type: [string, 'null'], format: uri }
         kind: { type: string, enum: [app, metadata_document, registered] }
         app_id: { type: string, description: 'Present for installed apps.' }
@@ -7874,6 +7874,13 @@ components:
           required: [url]
           properties:
             url: { $ref: '#/components/schemas/AppUrl' }
+        redirect_uris:
+          type: array
+          minItems: 1
+          maxItems: 10
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/AppUrl' }
+          description: 'Where the authorization code flow may send people back to the app, compared exactly. Each must resolve to an https URL on the base_url host. Without it the app can''t use the authorization endpoint. See specs/auth.md.'
         mcp_tool_prefix:
           type: string
           pattern: '^[a-z][a-z0-9]{1,15}$'

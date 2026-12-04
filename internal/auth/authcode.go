@@ -161,8 +161,9 @@ func (g Grants) issue(ctx context.Context, tx *store.Tx, grant store.OAuthGrantS
 }
 
 // effectiveScopes returns the scopes a token from the grant gets: the
-// approved ones the agent is also granted. The agent and the person must
-// be active, the person must still own the agent and be a member.
+// approved ones the agent or app is also granted. The agent or app and
+// the person must be active, the person must be a member and still own
+// the agent, and the app must be installed.
 func (g Grants) effectiveScopes(ctx context.Context, grant store.OAuthGrant) ([]string, error) {
 	actor, err := g.DB.GetActor(ctx, grant.ActorID)
 	if err != nil {
@@ -172,14 +173,29 @@ func (g Grants) effectiveScopes(ctx context.Context, grant store.OAuthGrant) ([]
 	if err != nil {
 		return nil, err
 	}
-	if actor.Status != "active" || actor.Kind != "agent" || person.Status != "active" || person.Kind != "human" {
+	if actor.Status != "active" || person.Status != "active" || person.Kind != "human" {
 		return nil, ErrInvalidGrant
 	}
-	agent, err := g.DB.GetAgent(ctx, actor.ID)
-	if err != nil {
-		return nil, err
-	}
-	if agent.OwnerActorID != person.ID {
+	var granted []string
+	switch actor.Kind {
+	case "agent":
+		agent, err := g.DB.GetAgent(ctx, actor.ID)
+		if err != nil {
+			return nil, err
+		}
+		if agent.OwnerActorID != person.ID {
+			return nil, ErrInvalidGrant
+		}
+		granted = agent.GrantedScopes
+	case "app":
+		granted, err = g.DB.GrantedScopes(ctx, actor.ID)
+		if errors.Is(err, store.ErrNotFound) {
+			return nil, ErrInvalidGrant // uninstalled
+		}
+		if err != nil {
+			return nil, err
+		}
+	default:
 		return nil, ErrInvalidGrant
 	}
 	if member, err := g.IsMember(ctx, person.AccountID); err != nil {
@@ -189,7 +205,7 @@ func (g Grants) effectiveScopes(ctx context.Context, grant store.OAuthGrant) ([]
 	}
 	var scopes []string
 	for _, s := range grant.Scopes {
-		if slices.Contains(agent.GrantedScopes, s) {
+		if slices.Contains(granted, s) {
 			scopes = append(scopes, s)
 		}
 	}
