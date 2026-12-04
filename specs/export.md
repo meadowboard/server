@@ -11,7 +11,7 @@ Status: draft for maintainer review. A workspace's data can leave Meadowboard, a
   "exported_at": "2026-12-02T21:00:00Z",
   "seq": 18234,
   "source": { "workspace_id": "0193…", "server_version": "0.4.0" },
-  "projects": [ … ], "statuses": [ … ], "labels": [ … ], "cycles": [ … ],
+  "projects": [ … ], "statuses": [ … ], "labels": [ … ], "cycles": [ … ], "releases": [ … ],
   "items": [ … ], "item_links": [ … ], "comments": [ … ], "attachments": [ … ],
   "project_members": [ … ], "item_access": [ … ], "proposals": [ … ],
   "actors": [ … ],

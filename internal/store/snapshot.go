@@ -16,6 +16,7 @@ type Snapshot struct {
 	Statuses    []Status
 	Labels      []Label
 	Cycles      []Cycle
+	Releases    []Release
 	Items       []Item
 	ItemLinks   []ItemLink
 	Comments    []Comment
@@ -80,6 +81,12 @@ func takeSnapshot(ctx context.Context, tx pgx.Tx, v Viewer, projectIDs []string,
 	}, `SELECT id::text, project_id::text, name, starts_on, ends_on, version
 		FROM cycles WHERE project_id = ANY($1::uuid[]) ORDER BY project_id, starts_on, id`, ids); err != nil {
 		return Snapshot{}, fmt.Errorf("store: snapshot cycles: %w", err)
+	}
+	if s.Releases, err = collect(ctx, tx, func(r pgx.Row) (Release, error) {
+		var rel Release
+		return rel, r.Scan(rel.scanTargets()...)
+	}, `SELECT `+releaseColumns+` FROM releases WHERE project_id = ANY($1::uuid[]) ORDER BY project_id, `+releaseOrder, ids); err != nil {
+		return Snapshot{}, fmt.Errorf("store: snapshot releases: %w", err)
 	}
 
 	actors := map[string]bool{}

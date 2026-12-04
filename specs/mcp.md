@@ -67,7 +67,7 @@ Tool annotations:
 | Annotation | Value |
 |---|---|
 | `readOnlyHint` | `false` |
-| `destructiveHint` | `true` for `deleteItem`, `deleteComment`, `deleteStatus`, `deleteLabel`, `deleteCycle`, `removeAttachment`, `removeProjectMember`, `revokeItemAccess` and `archiveProject`; otherwise `false` |
+| `destructiveHint` | `true` for `deleteItem`, `deleteComment`, `deleteStatus`, `deleteLabel`, `deleteCycle`, `deleteRelease`, `removeAttachment`, `removeProjectMember`, `revokeItemAccess` and `archiveProject`; otherwise `false` |
 | `idempotentHint` | `true` when `x-meadowboard-mutation.commutative` is true |
 | `openWorldHint` | `false` |
 

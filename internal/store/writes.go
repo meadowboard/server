@@ -94,10 +94,10 @@ func (tx *Tx) TakeItemNumber(ctx context.Context, projectID string) (int, error)
 // UpdatedAt, and its version is 1.
 func (tx *Tx) InsertItem(ctx context.Context, it Item) error {
 	_, err := tx.tx.Exec(ctx, `INSERT INTO items (id, project_id, number, title, body_md, status_id, priority, assignee_actor_id, cycle_id,
-			parent_item_id, start_on, due_on, estimate, rank, confidential, embargo_until, created_by, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $18)`,
+			release_id, parent_item_id, start_on, due_on, estimate, rank, confidential, embargo_until, created_by, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $19)`,
 		it.ID, it.ProjectID, it.Number, it.Title, it.BodyMD, it.StatusID, it.Priority, nullIfEmpty(it.AssigneeActorID), nullIfEmpty(it.CycleID),
-		nullIfEmpty(it.ParentItemID), it.StartOn, it.DueOn, it.Estimate, it.Rank, it.Confidential, it.EmbargoUntil, it.CreatedBy, it.CreatedAt)
+		nullIfEmpty(it.ReleaseID), nullIfEmpty(it.ParentItemID), it.StartOn, it.DueOn, it.Estimate, it.Rank, it.Confidential, it.EmbargoUntil, it.CreatedBy, it.CreatedAt)
 	if err != nil {
 		return fmt.Errorf("store: insert item: %w", err)
 	}
@@ -167,6 +167,7 @@ type ItemChanges struct {
 	StatusID        *string
 	AssigneeActorID **string    // a nil inner pointer clears the assignee
 	CycleID         **string    // a nil inner pointer clears the cycle
+	ReleaseID       **string    // a nil inner pointer clears the release
 	ParentItemID    **string    // a nil inner pointer clears the parent
 	StartOn         **time.Time // a nil inner pointer clears the start day
 	DueOn           **time.Time // a nil inner pointer clears the due day
@@ -200,6 +201,9 @@ func (tx *Tx) UpdateItem(ctx context.Context, id string, c ItemChanges, at time.
 	}
 	if c.CycleID != nil {
 		set("cycle_id", *c.CycleID)
+	}
+	if c.ReleaseID != nil {
+		set("release_id", *c.ReleaseID)
 	}
 	if c.ParentItemID != nil {
 		set("parent_item_id", *c.ParentItemID)
@@ -253,7 +257,7 @@ func (tx *Tx) FirstStatusInCategory(ctx context.Context, projectID, category str
 // ProjectOfEntity returns the project of a label or cycle, and whether it
 // exists. table is labels or cycles.
 func (tx *Tx) ProjectOfEntity(ctx context.Context, table, id string) (string, bool, error) {
-	if table != "labels" && table != "cycles" {
+	if table != "labels" && table != "cycles" && table != "releases" {
 		return "", false, fmt.Errorf("store: ProjectOfEntity: unknown table %q", table)
 	}
 	var projectID string
@@ -395,7 +399,7 @@ func (tx *Tx) MoveItem(ctx context.Context, id, projectID string, number int, ra
 		return 0, fmt.Errorf("store: move item: %w", err)
 	}
 	var version int64
-	err := tx.tx.QueryRow(ctx, `UPDATE items SET project_id = $2, number = $3, rank = $4, status_id = $5, cycle_id = NULL,
+	err := tx.tx.QueryRow(ctx, `UPDATE items SET project_id = $2, number = $3, rank = $4, status_id = $5, cycle_id = NULL, release_id = NULL,
 		parent_item_id = NULL, updated_at = $6, version = version + 1 WHERE id = $1 RETURNING version`,
 		id, projectID, number, rank, statusID, at).Scan(&version)
 	if err != nil {

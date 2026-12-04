@@ -56,6 +56,7 @@ paths:
         - { name: assignee, in: query, schema: { type: string, format: uuid } }
         - { name: label, in: query, description: 'Label id', schema: { type: string, format: uuid } }
         - { name: cycle, in: query, description: 'Cycle id', schema: { type: string, format: uuid } }
+        - { name: release, in: query, description: 'Release id', schema: { type: string, format: uuid } }
         - $ref: '#/components/parameters/cursor'
         - $ref: '#/components/parameters/limit'
       responses: { '200': { $ref: '#/components/responses/ItemList' }, '400': { $ref: '#/components/responses/Problem' }, '403': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } }
@@ -885,7 +886,7 @@ components:
             comments:write: Write comments
             attachments:write: Add attachment links
             projects:read: Read projects
-            projects:write: Create and change projects, statuses, labels and cycles
+            projects:write: Create and change projects, statuses, labels, cycles and releases
             members:read: Read members
             confidential:read: Read confidential items (explicit admin grant)
         clientCredentials:
@@ -1007,7 +1008,7 @@ components:
         autonomy_level: { type: string, enum: [propose, auto_low_risk, auto], description: 'The agent''s autonomy level. Present only when the actor is an agent.' }
     Item:
       type: object
-      required: [id, project_id, number, title, body_md, status_id, priority, assignee_actor_id, cycle_id, parent_item_id, start_on, due_on, estimate, label_ids, custom_fields, rank, confidential, embargo_until, version, created_by_actor_id, created_at, updated_at]
+      required: [id, project_id, number, title, body_md, status_id, priority, assignee_actor_id, cycle_id, release_id, parent_item_id, start_on, due_on, estimate, label_ids, custom_fields, rank, confidential, embargo_until, version, created_by_actor_id, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
         project_id: { type: string, format: uuid }
@@ -1019,6 +1020,7 @@ components:
         assignee_actor_id: { type: [string, 'null'], format: uuid }
         cycle_id: { type: [string, 'null'], format: uuid }
         parent_item_id: { type: [string, 'null'], format: uuid }
+        release_id: { type: [string, 'null'], format: uuid, description: 'The release of the item''s project it is planned for' }
         start_on: { type: [string, 'null'], format: date, description: 'The day work is planned to start, in the workspace''s calendar; null when not planned.' }
         due_on: { type: [string, 'null'], format: date, description: 'The day the item is due; never before start_on. Null when it has no due date.' }
         estimate: { type: [integer, 'null'], minimum: 0, maximum: 1000, description: 'Estimated size in the project''s own units (such as points); null when not estimated.' }
@@ -1114,6 +1116,11 @@ components:
       - createCycle
       - updateCycle
       - deleteCycle
+      - createRelease
+      - updateRelease
+      - shipRelease
+      - reopenRelease
+      - deleteRelease
       - createProposal
       - approveProposal
       - rejectProposal
@@ -1184,6 +1191,12 @@ components:
           - 'null'
           format: uuid
           description: 'Cycle of the same project. Default: none.'
+        release_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: 'Release of the same project. Default: none.'
         start_on:
           type:
           - string
@@ -1222,7 +1235,7 @@ components:
           description: Hide the item from actors without explicit access until this time.
     UpdateItemFieldsArgs:
       type: object
-      description: Change the title, body, priority, cycle, parent, dates or estimate of an item. See specs/mutations/updateItemFields.md.
+      description: Change the title, body, priority, cycle, release, parent, dates or estimate of an item. See specs/mutations/updateItemFields.md.
       additionalProperties: false
       required:
       - item_id
@@ -1258,6 +1271,12 @@ components:
               - 'null'
               format: uuid
               description: Cycle of the item's project, or null to clear.
+            release_id:
+              type:
+              - string
+              - 'null'
+              format: uuid
+              description: Release of the item's project, or null to clear.
             parent_item_id:
               type:
               - string
@@ -1959,6 +1978,120 @@ components:
           type: string
           format: uuid
           description: The cycle.
+    CreateReleaseArgs:
+      type: object
+      description: Create a release in a project. See specs/mutations/createRelease.md.
+      additionalProperties: false
+      required:
+      - release_id
+      - project_id
+      - name
+      properties:
+        release_id:
+          type: string
+          format: uuid
+          description: Id of the new release, a client-generated UUIDv7.
+        project_id:
+          type: string
+          format: uuid
+          description: The project.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Unique in the project, ignoring case, such as 1.4 or Spring launch.
+        description_md:
+          type: string
+          maxLength: 20000
+          description: 'CommonMark plus GFM tables and task lists. Default: empty.'
+        starts_on:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: 'When work on the release starts. Default: none.'
+        target_on:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: 'The planned release day, not before starts_on. Default: none.'
+    UpdateReleaseArgs:
+      type: object
+      description: Rename a release or change its description or dates. See specs/mutations/updateRelease.md.
+      additionalProperties: false
+      required:
+      - release_id
+      - fields
+      properties:
+        release_id:
+          type: string
+          format: uuid
+          description: The release.
+        fields:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          description: Only the fields to change. `null` clears a date.
+          properties:
+            name:
+              type: string
+              minLength: 1
+              maxLength: 100
+            description_md:
+              type: string
+              maxLength: 20000
+            starts_on:
+              type:
+              - string
+              - 'null'
+              format: date
+              description: Start day, or null to clear.
+            target_on:
+              type:
+              - string
+              - 'null'
+              format: date
+              description: Planned release day, or null to clear.
+    ShipReleaseArgs:
+      type: object
+      description: Mark a release as released, optionally moving its unfinished items to another release. See specs/mutations/shipRelease.md.
+      additionalProperties: false
+      required:
+      - release_id
+      properties:
+        release_id:
+          type: string
+          format: uuid
+          description: The release.
+        move_unfinished_to:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: 'An unreleased release of the same project that items not in a done or cancelled status move to. Null takes them out of any release. Omitted: they stay in this release.'
+    ReopenReleaseArgs:
+      type: object
+      description: Mark a released release as not released. See specs/mutations/reopenRelease.md.
+      additionalProperties: false
+      required:
+      - release_id
+      properties:
+        release_id:
+          type: string
+          format: uuid
+          description: The release.
+    DeleteReleaseArgs:
+      type: object
+      description: Delete a release and take its items out of it. See specs/mutations/deleteRelease.md.
+      additionalProperties: false
+      required:
+      - release_id
+      properties:
+        release_id:
+          type: string
+          format: uuid
+          description: The release.
     CreateProposalArgs:
       type: object
       description: Propose a mutation for human review instead of applying it. See specs/mutations/createProposal.md.
@@ -2284,6 +2417,7 @@ components:
           status.not_in_project: 422
           label.not_in_project: 422
           cycle.not_in_project: 422
+          release.not_in_project: 422
           item.parent_not_found: 422
           item.due_before_start: 422
           assignee.not_member: 422
@@ -2323,6 +2457,7 @@ components:
         reasons:
           item.not_found: 404
           cycle.not_in_project: 422
+          release.not_in_project: 422
           item.parent_not_found: 422
           item.parent_cycle: 422
           item.due_before_start: 422
@@ -3432,6 +3567,178 @@ components:
         - human
         - agent
         - app
+    CreateReleaseMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - createRelease
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/CreateReleaseArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - release.created
+        risk: high
+        commutative: false
+        reasons:
+          project.not_found: 404
+          project.archived: 400
+          release.name_taken: 422
+          release.dates_invalid: 422
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    UpdateReleaseMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - updateRelease
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/UpdateReleaseArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - release.updated
+        risk: high
+        commutative: false
+        reasons:
+          release.not_found: 404
+          release.name_taken: 422
+          release.dates_invalid: 422
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    ShipReleaseMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - shipRelease
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/ShipReleaseArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - release.updated
+        - item.updated
+        risk: high
+        commutative: false
+        reasons:
+          release.not_found: 404
+          release.target_invalid: 422
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    ReopenReleaseMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - reopenRelease
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/ReopenReleaseArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - release.updated
+        risk: high
+        commutative: false
+        reasons:
+          release.not_found: 404
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    DeleteReleaseMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - deleteRelease
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/DeleteReleaseArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - release.deleted
+        risk: high
+        commutative: true
+        reasons:
+          release.not_found: 404
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
     CreateProposalMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -4114,6 +4421,11 @@ components:
       - $ref: '#/components/schemas/CreateCycleMutation'
       - $ref: '#/components/schemas/UpdateCycleMutation'
       - $ref: '#/components/schemas/DeleteCycleMutation'
+      - $ref: '#/components/schemas/CreateReleaseMutation'
+      - $ref: '#/components/schemas/UpdateReleaseMutation'
+      - $ref: '#/components/schemas/ShipReleaseMutation'
+      - $ref: '#/components/schemas/ReopenReleaseMutation'
+      - $ref: '#/components/schemas/DeleteReleaseMutation'
       - $ref: '#/components/schemas/CreateProposalMutation'
       - $ref: '#/components/schemas/ApproveProposalMutation'
       - $ref: '#/components/schemas/RejectProposalMutation'
@@ -4166,6 +4478,11 @@ components:
           createCycle: '#/components/schemas/CreateCycleMutation'
           updateCycle: '#/components/schemas/UpdateCycleMutation'
           deleteCycle: '#/components/schemas/DeleteCycleMutation'
+          createRelease: '#/components/schemas/CreateReleaseMutation'
+          updateRelease: '#/components/schemas/UpdateReleaseMutation'
+          shipRelease: '#/components/schemas/ShipReleaseMutation'
+          reopenRelease: '#/components/schemas/ReopenReleaseMutation'
+          deleteRelease: '#/components/schemas/DeleteReleaseMutation'
           createProposal: '#/components/schemas/CreateProposalMutation'
           approveProposal: '#/components/schemas/ApproveProposalMutation'
           rejectProposal: '#/components/schemas/RejectProposalMutation'
@@ -4300,6 +4617,19 @@ components:
           - pink
         version:
           type: integer
+    Release:
+      type: object
+      description: A named delivery of a project, such as a version. See specs/data-model.md.
+      required: [id, project_id, name, description_md, starts_on, target_on, released_at, version]
+      properties:
+        id: { type: string, format: uuid }
+        project_id: { type: string, format: uuid }
+        name: { type: string, maxLength: 100 }
+        description_md: { type: string }
+        starts_on: { type: [string, 'null'], format: date }
+        target_on: { type: [string, 'null'], format: date, description: 'The planned release day' }
+        released_at: { type: [string, 'null'], format: date-time, description: 'When it was marked as released; null while unreleased' }
+        version: { type: integer }
     Cycle:
       type: object
       required:
@@ -4560,6 +4890,9 @@ components:
       - cycle.created
       - cycle.updated
       - cycle.deleted
+      - release.created
+      - release.updated
+      - release.deleted
       - item.created
       - item.updated
       - item.deleted
@@ -4948,6 +5281,67 @@ components:
           type: integer
           description: The cycle version after this change.
       description: Payload of `cycle.updated`.
+    ReleaseCreatedPayload:
+      type: object
+      required: [release]
+      additionalProperties: false
+      properties:
+        release: { $ref: '#/components/schemas/Release' }
+      description: Payload of `release.created`.
+    ReleaseUpdatedPayload:
+      type: object
+      required: [changes, version]
+      additionalProperties: false
+      properties:
+        changes:
+          type: object
+          description: Only the fields that changed, each with its value before and after. shipRelease and reopenRelease change released_at.
+          additionalProperties: false
+          properties:
+            name:
+              type: object
+              required: [from, to]
+              additionalProperties: false
+              properties:
+                from: { type: string }
+                to: { type: string }
+            description_md:
+              type: object
+              required: [from, to]
+              additionalProperties: false
+              properties:
+                from: { type: string }
+                to: { type: string }
+            starts_on:
+              type: object
+              required: [from, to]
+              additionalProperties: false
+              properties:
+                from: { type: [string, 'null'], format: date }
+                to: { type: [string, 'null'], format: date }
+            target_on:
+              type: object
+              required: [from, to]
+              additionalProperties: false
+              properties:
+                from: { type: [string, 'null'], format: date }
+                to: { type: [string, 'null'], format: date }
+            released_at:
+              type: object
+              required: [from, to]
+              additionalProperties: false
+              properties:
+                from: { type: [string, 'null'], format: date-time }
+                to: { type: [string, 'null'], format: date-time }
+        version:
+          type: integer
+          description: The release version after this change.
+      description: Payload of `release.updated`.
+    ReleaseDeletedPayload:
+      type: object
+      description: Payload of `release.deleted`. Implies clearing the release on every item.
+      additionalProperties: false
+      properties: {}
     CycleDeletedPayload:
       type: object
       description: Payload of `cycle.deleted`. Implies clearing the cycle on every item.
@@ -5058,6 +5452,13 @@ components:
                   - string
                   - 'null'
                   format: uuid
+            release_id:
+              type: object
+              required: [from, to]
+              additionalProperties: false
+              properties:
+                from: { type: [string, 'null'], format: uuid }
+                to: { type: [string, 'null'], format: uuid }
             parent_item_id:
               type: object
               required:
@@ -6020,6 +6421,7 @@ components:
           - status
           - label
           - cycle
+          - release
           - item
           - comment
           - attachment
@@ -6117,6 +6519,9 @@ components:
         cycle.created: '#/components/schemas/CycleCreatedPayload'
         cycle.updated: '#/components/schemas/CycleUpdatedPayload'
         cycle.deleted: '#/components/schemas/CycleDeletedPayload'
+        release.created: '#/components/schemas/ReleaseCreatedPayload'
+        release.updated: '#/components/schemas/ReleaseUpdatedPayload'
+        release.deleted: '#/components/schemas/ReleaseDeletedPayload'
         item.created: '#/components/schemas/ItemCreatedPayload'
         item.updated: '#/components/schemas/ItemUpdatedPayload'
         item.deleted: '#/components/schemas/ItemDeletedPayload'
@@ -6226,13 +6631,14 @@ components:
         Everything the caller may see in the requested projects at `seq`.
         Apply events with a greater seq on top. Comments are included only
         for items in the snapshot.
-      required: [seq, projects, statuses, labels, cycles, items, item_links, comments, attachments, actors]
+      required: [seq, projects, statuses, labels, cycles, releases, items, item_links, comments, attachments, actors]
       properties:
         seq: { type: integer, format: int64 }
         projects: { type: array, items: { $ref: '#/components/schemas/Project' } }
         statuses: { type: array, items: { $ref: '#/components/schemas/Status' } }
         labels: { type: array, items: { $ref: '#/components/schemas/Label' } }
         cycles: { type: array, items: { $ref: '#/components/schemas/Cycle' } }
+        releases: { type: array, items: { $ref: '#/components/schemas/Release' } }
         items: { type: array, items: { $ref: '#/components/schemas/Item' } }
         item_links: { type: array, items: { $ref: '#/components/schemas/ItemLink' } }
         comments: { type: array, items: { $ref: '#/components/schemas/Comment' } }
@@ -6583,6 +6989,7 @@ components:
         statuses: { type: array, items: { $ref: '#/components/schemas/Status' } }
         labels: { type: array, items: { $ref: '#/components/schemas/Label' } }
         cycles: { type: array, items: { $ref: '#/components/schemas/Cycle' } }
+        releases: { type: array, items: { $ref: '#/components/schemas/Release' }, description: 'Absent in documents from before releases existed' }
         items: { type: array, items: { $ref: '#/components/schemas/Item' } }
         item_links: { type: array, items: { $ref: '#/components/schemas/ItemLink' } }
         comments: { type: array, items: { $ref: '#/components/schemas/Comment' } }
@@ -6657,12 +7064,13 @@ components:
         application/json:
           schema:
             type: object
-            required: [project, statuses, labels, cycles]
+            required: [project, statuses, labels, cycles, releases]
             properties:
               project: { $ref: '#/components/schemas/Project' }
               statuses: { type: array, items: { $ref: '#/components/schemas/Status' }, description: 'Ordered by position' }
               labels: { type: array, items: { $ref: '#/components/schemas/Label' } }
               cycles: { type: array, items: { $ref: '#/components/schemas/Cycle' } }
+              releases: { type: array, items: { $ref: '#/components/schemas/Release' }, description: 'Unreleased first, by target day, then released ones, newest first' }
     ProjectList: { description: Projects, content: { application/json: { schema: { type: object, required: [projects, next_cursor], properties: { projects: { type: array, items: { $ref: '#/components/schemas/Project' } }, next_cursor: { type: [string, 'null'] } } } } } }
     ItemDetail:
       description: An item with its links and attachments

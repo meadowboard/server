@@ -1413,6 +1413,36 @@ func (e CreateProposalMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for CreateReleaseMutationName.
+const (
+	CreateReleaseMutationNameCreateRelease CreateReleaseMutationName = "createRelease"
+)
+
+// Valid indicates whether the value is a known member of the CreateReleaseMutationName enum.
+func (e CreateReleaseMutationName) Valid() bool {
+	switch e {
+	case CreateReleaseMutationNameCreateRelease:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateReleaseMutationVersion.
+const (
+	CreateReleaseMutationVersionN1 CreateReleaseMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the CreateReleaseMutationVersion enum.
+func (e CreateReleaseMutationVersion) Valid() bool {
+	switch e {
+	case CreateReleaseMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CreateStatusArgsCategory.
 const (
 	CreateStatusArgsCategoryBacklog    CreateStatusArgsCategory = "backlog"
@@ -1590,6 +1620,36 @@ func (e DeleteLabelMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for DeleteReleaseMutationName.
+const (
+	DeleteReleaseMutationNameDeleteRelease DeleteReleaseMutationName = "deleteRelease"
+)
+
+// Valid indicates whether the value is a known member of the DeleteReleaseMutationName enum.
+func (e DeleteReleaseMutationName) Valid() bool {
+	switch e {
+	case DeleteReleaseMutationNameDeleteRelease:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeleteReleaseMutationVersion.
+const (
+	DeleteReleaseMutationVersionN1 DeleteReleaseMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the DeleteReleaseMutationVersion enum.
+func (e DeleteReleaseMutationVersion) Valid() bool {
+	switch e {
+	case DeleteReleaseMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DeleteStatusMutationName.
 const (
 	DeleteStatusMutationNameDeleteStatus DeleteStatusMutationName = "deleteStatus"
@@ -1726,6 +1786,7 @@ const (
 	EventSubjectKindNotification  EventSubjectKind = "notification"
 	EventSubjectKindProject       EventSubjectKind = "project"
 	EventSubjectKindProposal      EventSubjectKind = "proposal"
+	EventSubjectKindRelease       EventSubjectKind = "release"
 	EventSubjectKindStatus        EventSubjectKind = "status"
 )
 
@@ -1759,6 +1820,8 @@ func (e EventSubjectKind) Valid() bool {
 	case EventSubjectKindProject:
 		return true
 	case EventSubjectKindProposal:
+		return true
+	case EventSubjectKindRelease:
 		return true
 	case EventSubjectKindStatus:
 		return true
@@ -1829,6 +1892,9 @@ const (
 	ProposalCreated                EventType = "proposal.created"
 	ProposalRejected               EventType = "proposal.rejected"
 	ProposalSuperseded             EventType = "proposal.superseded"
+	ReleaseCreated                 EventType = "release.created"
+	ReleaseDeleted                 EventType = "release.deleted"
+	ReleaseUpdated                 EventType = "release.updated"
 	StatusCreated                  EventType = "status.created"
 	StatusDeleted                  EventType = "status.deleted"
 	StatusUpdated                  EventType = "status.updated"
@@ -1958,6 +2024,12 @@ func (e EventType) Valid() bool {
 	case ProposalRejected:
 		return true
 	case ProposalSuperseded:
+		return true
+	case ReleaseCreated:
+		return true
+	case ReleaseDeleted:
+		return true
+	case ReleaseUpdated:
 		return true
 	case StatusCreated:
 		return true
@@ -2839,11 +2911,13 @@ const (
 	MutationNameCreateLabel                MutationName = "createLabel"
 	MutationNameCreateProject              MutationName = "createProject"
 	MutationNameCreateProposal             MutationName = "createProposal"
+	MutationNameCreateRelease              MutationName = "createRelease"
 	MutationNameCreateStatus               MutationName = "createStatus"
 	MutationNameDeleteComment              MutationName = "deleteComment"
 	MutationNameDeleteCycle                MutationName = "deleteCycle"
 	MutationNameDeleteItem                 MutationName = "deleteItem"
 	MutationNameDeleteLabel                MutationName = "deleteLabel"
+	MutationNameDeleteRelease              MutationName = "deleteRelease"
 	MutationNameDeleteStatus               MutationName = "deleteStatus"
 	MutationNameDisableAgent               MutationName = "disableAgent"
 	MutationNameEditComment                MutationName = "editComment"
@@ -2858,12 +2932,14 @@ const (
 	MutationNameRemoveLabel                MutationName = "removeLabel"
 	MutationNameRemoveMember               MutationName = "removeMember"
 	MutationNameRemoveProjectMember        MutationName = "removeProjectMember"
+	MutationNameReopenRelease              MutationName = "reopenRelease"
 	MutationNameRevokeInvitation           MutationName = "revokeInvitation"
 	MutationNameRevokeItemAccess           MutationName = "revokeItemAccess"
 	MutationNameSetConfidential            MutationName = "setConfidential"
 	MutationNameSetCustomFieldValue        MutationName = "setCustomFieldValue"
 	MutationNameSetNotificationPreferences MutationName = "setNotificationPreferences"
 	MutationNameSetStatus                  MutationName = "setStatus"
+	MutationNameShipRelease                MutationName = "shipRelease"
 	MutationNameUnarchiveProject           MutationName = "unarchiveProject"
 	MutationNameUnlinkItems                MutationName = "unlinkItems"
 	MutationNameUnwatchItem                MutationName = "unwatchItem"
@@ -2872,6 +2948,7 @@ const (
 	MutationNameUpdateItemFields           MutationName = "updateItemFields"
 	MutationNameUpdateLabel                MutationName = "updateLabel"
 	MutationNameUpdateProject              MutationName = "updateProject"
+	MutationNameUpdateRelease              MutationName = "updateRelease"
 	MutationNameUpdateStatus               MutationName = "updateStatus"
 	MutationNameWatchItem                  MutationName = "watchItem"
 )
@@ -2907,6 +2984,8 @@ func (e MutationName) Valid() bool {
 		return true
 	case MutationNameCreateProposal:
 		return true
+	case MutationNameCreateRelease:
+		return true
 	case MutationNameCreateStatus:
 		return true
 	case MutationNameDeleteComment:
@@ -2916,6 +2995,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameDeleteItem:
 		return true
 	case MutationNameDeleteLabel:
+		return true
+	case MutationNameDeleteRelease:
 		return true
 	case MutationNameDeleteStatus:
 		return true
@@ -2945,6 +3026,8 @@ func (e MutationName) Valid() bool {
 		return true
 	case MutationNameRemoveProjectMember:
 		return true
+	case MutationNameReopenRelease:
+		return true
 	case MutationNameRevokeInvitation:
 		return true
 	case MutationNameRevokeItemAccess:
@@ -2956,6 +3039,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameSetNotificationPreferences:
 		return true
 	case MutationNameSetStatus:
+		return true
+	case MutationNameShipRelease:
 		return true
 	case MutationNameUnarchiveProject:
 		return true
@@ -2972,6 +3057,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameUpdateLabel:
 		return true
 	case MutationNameUpdateProject:
+		return true
+	case MutationNameUpdateRelease:
 		return true
 	case MutationNameUpdateStatus:
 		return true
@@ -3438,6 +3525,36 @@ func (e RemoveProjectMemberMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for ReopenReleaseMutationName.
+const (
+	ReopenReleaseMutationNameReopenRelease ReopenReleaseMutationName = "reopenRelease"
+)
+
+// Valid indicates whether the value is a known member of the ReopenReleaseMutationName enum.
+func (e ReopenReleaseMutationName) Valid() bool {
+	switch e {
+	case ReopenReleaseMutationNameReopenRelease:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReopenReleaseMutationVersion.
+const (
+	ReopenReleaseMutationVersionN1 ReopenReleaseMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the ReopenReleaseMutationVersion enum.
+func (e ReopenReleaseMutationVersion) Valid() bool {
+	switch e {
+	case ReopenReleaseMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RevokeInvitationMutationName.
 const (
 	RevokeInvitationMutationNameRevokeInvitation RevokeInvitationMutationName = "revokeInvitation"
@@ -3633,6 +3750,36 @@ const (
 func (e SetStatusMutationVersion) Valid() bool {
 	switch e {
 	case SetStatusMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ShipReleaseMutationName.
+const (
+	ShipReleaseMutationNameShipRelease ShipReleaseMutationName = "shipRelease"
+)
+
+// Valid indicates whether the value is a known member of the ShipReleaseMutationName enum.
+func (e ShipReleaseMutationName) Valid() bool {
+	switch e {
+	case ShipReleaseMutationNameShipRelease:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ShipReleaseMutationVersion.
+const (
+	ShipReleaseMutationVersionN1 ShipReleaseMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the ShipReleaseMutationVersion enum.
+func (e ShipReleaseMutationVersion) Valid() bool {
+	switch e {
+	case ShipReleaseMutationVersionN1:
 		return true
 	default:
 		return false
@@ -4227,6 +4374,36 @@ const (
 func (e UpdateProjectMutationVersion) Valid() bool {
 	switch e {
 	case UpdateProjectMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateReleaseMutationName.
+const (
+	UpdateReleaseMutationNameUpdateRelease UpdateReleaseMutationName = "updateRelease"
+)
+
+// Valid indicates whether the value is a known member of the UpdateReleaseMutationName enum.
+func (e UpdateReleaseMutationName) Valid() bool {
+	switch e {
+	case UpdateReleaseMutationNameUpdateRelease:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateReleaseMutationVersion.
+const (
+	UpdateReleaseMutationVersionN1 UpdateReleaseMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the UpdateReleaseMutationVersion enum.
+func (e UpdateReleaseMutationVersion) Valid() bool {
+	switch e {
+	case UpdateReleaseMutationVersionN1:
 		return true
 	default:
 		return false
@@ -5684,6 +5861,9 @@ type CreateItemArgs struct {
 	// ProjectId Project the item is created in.
 	ProjectId openapi_types.UUID `json:"project_id"`
 
+	// ReleaseId Release of the same project. Default: none.
+	ReleaseId nullable.Nullable[openapi_types.UUID] `json:"release_id,omitempty"`
+
 	// StartOn Planned start day. Default: none.
 	StartOn nullable.Nullable[openapi_types.Date] `json:"start_on,omitempty"`
 
@@ -5853,6 +6033,56 @@ type CreateProposalMutationName string
 
 // CreateProposalMutationVersion defines model for CreateProposalMutation.Version.
 type CreateProposalMutationVersion int
+
+// CreateReleaseArgs Create a release in a project. See specs/mutations/createRelease.md.
+type CreateReleaseArgs struct {
+	// DescriptionMd CommonMark plus GFM tables and task lists. Default: empty.
+	DescriptionMd *string `json:"description_md,omitempty"`
+
+	// Name Unique in the project, ignoring case, such as 1.4 or Spring launch.
+	Name string `json:"name"`
+
+	// ProjectId The project.
+	ProjectId openapi_types.UUID `json:"project_id"`
+
+	// ReleaseId Id of the new release, a client-generated UUIDv7.
+	ReleaseId openapi_types.UUID `json:"release_id"`
+
+	// StartsOn When work on the release starts. Default: none.
+	StartsOn nullable.Nullable[openapi_types.Date] `json:"starts_on,omitempty"`
+
+	// TargetOn The planned release day, not before starts_on. Default: none.
+	TargetOn nullable.Nullable[openapi_types.Date] `json:"target_on,omitempty"`
+}
+
+// CreateReleaseMutation defines model for CreateReleaseMutation.
+type CreateReleaseMutation struct {
+	// Args Create a release in a project. See specs/mutations/createRelease.md.
+	Args CreateReleaseArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                   `json:"issued_at,omitempty"`
+	Name     CreateReleaseMutationName    `json:"name"`
+	Version  CreateReleaseMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// CreateReleaseMutationName defines model for CreateReleaseMutation.Name.
+type CreateReleaseMutationName string
+
+// CreateReleaseMutationVersion defines model for CreateReleaseMutation.Version.
+type CreateReleaseMutationVersion int
 
 // CreateStatusArgs Add a status to a project's workflow. See specs/mutations/createStatus.md.
 type CreateStatusArgs struct {
@@ -6082,6 +6312,41 @@ type DeleteLabelMutationName string
 
 // DeleteLabelMutationVersion defines model for DeleteLabelMutation.Version.
 type DeleteLabelMutationVersion int
+
+// DeleteReleaseArgs Delete a release and take its items out of it. See specs/mutations/deleteRelease.md.
+type DeleteReleaseArgs struct {
+	// ReleaseId The release.
+	ReleaseId openapi_types.UUID `json:"release_id"`
+}
+
+// DeleteReleaseMutation defines model for DeleteReleaseMutation.
+type DeleteReleaseMutation struct {
+	// Args Delete a release and take its items out of it. See specs/mutations/deleteRelease.md.
+	Args DeleteReleaseArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                   `json:"issued_at,omitempty"`
+	Name     DeleteReleaseMutationName    `json:"name"`
+	Version  DeleteReleaseMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// DeleteReleaseMutationName defines model for DeleteReleaseMutation.Name.
+type DeleteReleaseMutationName string
+
+// DeleteReleaseMutationVersion defines model for DeleteReleaseMutation.Version.
+type DeleteReleaseMutationVersion int
 
 // DeleteStatusArgs Delete a status and move its items to another one. See specs/mutations/deleteStatus.md.
 type DeleteStatusArgs struct {
@@ -6347,6 +6612,9 @@ type ExportDocument struct {
 	Projects  []Project  `json:"projects"`
 	Proposals []Proposal `json:"proposals"`
 
+	// Releases Absent in documents from before releases existed
+	Releases *[]Release `json:"releases,omitempty"`
+
 	// Seq The seq the export reflects
 	Seq    int64 `json:"seq"`
 	Source struct {
@@ -6575,6 +6843,9 @@ type Item struct {
 	// Rank Position within the project, compared as a byte string. Computed by the server; see moveItem.
 	Rank string `json:"rank"`
 
+	// ReleaseId The release of the item's project it is planned for
+	ReleaseId nullable.Nullable[openapi_types.UUID] `json:"release_id"`
+
 	// StartOn The day work is planned to start, in the workspace's calendar; null when not planned.
 	StartOn   nullable.Nullable[openapi_types.Date] `json:"start_on"`
 	StatusId  openapi_types.UUID                    `json:"status_id"`
@@ -6716,6 +6987,10 @@ type ItemUpdatedPayload struct {
 			From string `json:"from"`
 			To   string `json:"to"`
 		} `json:"rank,omitempty"`
+		ReleaseId *struct {
+			From nullable.Nullable[openapi_types.UUID] `json:"from"`
+			To   nullable.Nullable[openapi_types.UUID] `json:"to"`
+		} `json:"release_id,omitempty"`
 		StartOn *struct {
 			From nullable.Nullable[openapi_types.Date] `json:"from"`
 			To   nullable.Nullable[openapi_types.Date] `json:"to"`
@@ -7405,6 +7680,61 @@ type RejectProposalMutationName string
 // RejectProposalMutationVersion defines model for RejectProposalMutation.Version.
 type RejectProposalMutationVersion int
 
+// Release A named delivery of a project, such as a version. See specs/data-model.md.
+type Release struct {
+	DescriptionMd string             `json:"description_md"`
+	Id            openapi_types.UUID `json:"id"`
+	Name          string             `json:"name"`
+	ProjectId     openapi_types.UUID `json:"project_id"`
+
+	// ReleasedAt When it was marked as released; null while unreleased
+	ReleasedAt nullable.Nullable[time.Time]          `json:"released_at"`
+	StartsOn   nullable.Nullable[openapi_types.Date] `json:"starts_on"`
+
+	// TargetOn The planned release day
+	TargetOn nullable.Nullable[openapi_types.Date] `json:"target_on"`
+	Version  int                                   `json:"version"`
+}
+
+// ReleaseCreatedPayload Payload of `release.created`.
+type ReleaseCreatedPayload struct {
+	// Release A named delivery of a project, such as a version. See specs/data-model.md.
+	Release Release `json:"release"`
+}
+
+// ReleaseDeletedPayload Payload of `release.deleted`. Implies clearing the release on every item.
+type ReleaseDeletedPayload = map[string]any
+
+// ReleaseUpdatedPayload Payload of `release.updated`.
+type ReleaseUpdatedPayload struct {
+	// Changes Only the fields that changed, each with its value before and after. shipRelease and reopenRelease change released_at.
+	Changes struct {
+		DescriptionMd *struct {
+			From string `json:"from"`
+			To   string `json:"to"`
+		} `json:"description_md,omitempty"`
+		Name *struct {
+			From string `json:"from"`
+			To   string `json:"to"`
+		} `json:"name,omitempty"`
+		ReleasedAt *struct {
+			From nullable.Nullable[time.Time] `json:"from"`
+			To   nullable.Nullable[time.Time] `json:"to"`
+		} `json:"released_at,omitempty"`
+		StartsOn *struct {
+			From nullable.Nullable[openapi_types.Date] `json:"from"`
+			To   nullable.Nullable[openapi_types.Date] `json:"to"`
+		} `json:"starts_on,omitempty"`
+		TargetOn *struct {
+			From nullable.Nullable[openapi_types.Date] `json:"from"`
+			To   nullable.Nullable[openapi_types.Date] `json:"to"`
+		} `json:"target_on,omitempty"`
+	} `json:"changes"`
+
+	// Version The release version after this change.
+	Version int `json:"version"`
+}
+
 // RemoveAttachmentArgs Remove an attachment link from an item. See specs/mutations/removeAttachment.md.
 type RemoveAttachmentArgs struct {
 	// AttachmentId The attachment.
@@ -7550,6 +7880,41 @@ type RemoveProjectMemberMutationName string
 
 // RemoveProjectMemberMutationVersion defines model for RemoveProjectMemberMutation.Version.
 type RemoveProjectMemberMutationVersion int
+
+// ReopenReleaseArgs Mark a released release as not released. See specs/mutations/reopenRelease.md.
+type ReopenReleaseArgs struct {
+	// ReleaseId The release.
+	ReleaseId openapi_types.UUID `json:"release_id"`
+}
+
+// ReopenReleaseMutation defines model for ReopenReleaseMutation.
+type ReopenReleaseMutation struct {
+	// Args Mark a released release as not released. See specs/mutations/reopenRelease.md.
+	Args ReopenReleaseArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                   `json:"issued_at,omitempty"`
+	Name     ReopenReleaseMutationName    `json:"name"`
+	Version  ReopenReleaseMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// ReopenReleaseMutationName defines model for ReopenReleaseMutation.Name.
+type ReopenReleaseMutationName string
+
+// ReopenReleaseMutationVersion defines model for ReopenReleaseMutation.Version.
+type ReopenReleaseMutationVersion int
 
 // RevokeInvitationArgs Withdraw a pending invitation. See specs/mutations/revokeInvitation.md.
 type RevokeInvitationArgs struct {
@@ -7806,6 +8171,44 @@ type SetStatusMutationName string
 // SetStatusMutationVersion defines model for SetStatusMutation.Version.
 type SetStatusMutationVersion int
 
+// ShipReleaseArgs Mark a release as released, optionally moving its unfinished items to another release. See specs/mutations/shipRelease.md.
+type ShipReleaseArgs struct {
+	// MoveUnfinishedTo An unreleased release of the same project that items not in a done or cancelled status move to. Null takes them out of any release. Omitted: they stay in this release.
+	MoveUnfinishedTo nullable.Nullable[openapi_types.UUID] `json:"move_unfinished_to,omitempty"`
+
+	// ReleaseId The release.
+	ReleaseId openapi_types.UUID `json:"release_id"`
+}
+
+// ShipReleaseMutation defines model for ShipReleaseMutation.
+type ShipReleaseMutation struct {
+	// Args Mark a release as released, optionally moving its unfinished items to another release. See specs/mutations/shipRelease.md.
+	Args ShipReleaseArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                 `json:"issued_at,omitempty"`
+	Name     ShipReleaseMutationName    `json:"name"`
+	Version  ShipReleaseMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// ShipReleaseMutationName defines model for ShipReleaseMutation.Name.
+type ShipReleaseMutationName string
+
+// ShipReleaseMutationVersion defines model for ShipReleaseMutation.Version.
+type ShipReleaseMutationVersion int
+
 // SimilarItem defines model for SimilarItem.
 type SimilarItem struct {
 	Item Item `json:"item"`
@@ -7827,6 +8230,7 @@ type Snapshot struct {
 	Items       []Item       `json:"items"`
 	Labels      []Label      `json:"labels"`
 	Projects    []Project    `json:"projects"`
+	Releases    []Release    `json:"releases"`
 	Seq         int64        `json:"seq"`
 	Statuses    []Status     `json:"statuses"`
 }
@@ -8224,7 +8628,7 @@ type UpdateCycleMutationName string
 // UpdateCycleMutationVersion defines model for UpdateCycleMutation.Version.
 type UpdateCycleMutationVersion int
 
-// UpdateItemFieldsArgs Change the title, body, priority, cycle, parent, dates or estimate of an item. See specs/mutations/updateItemFields.md.
+// UpdateItemFieldsArgs Change the title, body, priority, cycle, release, parent, dates or estimate of an item. See specs/mutations/updateItemFields.md.
 type UpdateItemFieldsArgs struct {
 	// Fields Only the fields to change. `null` clears a nullable field.
 	Fields struct {
@@ -8246,6 +8650,9 @@ type UpdateItemFieldsArgs struct {
 		// Priority 0 none, 1 urgent, 2 high, 3 medium, 4 low.
 		Priority *int `json:"priority,omitempty"`
 
+		// ReleaseId Release of the item's project, or null to clear.
+		ReleaseId nullable.Nullable[openapi_types.UUID] `json:"release_id,omitempty"`
+
 		// StartOn Planned start day, or null to clear.
 		StartOn nullable.Nullable[openapi_types.Date] `json:"start_on,omitempty"`
 
@@ -8259,7 +8666,7 @@ type UpdateItemFieldsArgs struct {
 
 // UpdateItemFieldsMutation defines model for UpdateItemFieldsMutation.
 type UpdateItemFieldsMutation struct {
-	// Args Change the title, body, priority, cycle, parent, dates or estimate of an item. See specs/mutations/updateItemFields.md.
+	// Args Change the title, body, priority, cycle, release, parent, dates or estimate of an item. See specs/mutations/updateItemFields.md.
 	Args UpdateItemFieldsArgs `json:"args"`
 
 	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
@@ -8376,6 +8783,53 @@ type UpdateProjectMutationName string
 
 // UpdateProjectMutationVersion defines model for UpdateProjectMutation.Version.
 type UpdateProjectMutationVersion int
+
+// UpdateReleaseArgs Rename a release or change its description or dates. See specs/mutations/updateRelease.md.
+type UpdateReleaseArgs struct {
+	// Fields Only the fields to change. `null` clears a date.
+	Fields struct {
+		DescriptionMd *string `json:"description_md,omitempty"`
+		Name          *string `json:"name,omitempty"`
+
+		// StartsOn Start day, or null to clear.
+		StartsOn nullable.Nullable[openapi_types.Date] `json:"starts_on,omitempty"`
+
+		// TargetOn Planned release day, or null to clear.
+		TargetOn nullable.Nullable[openapi_types.Date] `json:"target_on,omitempty"`
+	} `json:"fields"`
+
+	// ReleaseId The release.
+	ReleaseId openapi_types.UUID `json:"release_id"`
+}
+
+// UpdateReleaseMutation defines model for UpdateReleaseMutation.
+type UpdateReleaseMutation struct {
+	// Args Rename a release or change its description or dates. See specs/mutations/updateRelease.md.
+	Args UpdateReleaseArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                   `json:"issued_at,omitempty"`
+	Name     UpdateReleaseMutationName    `json:"name"`
+	Version  UpdateReleaseMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// UpdateReleaseMutationName defines model for UpdateReleaseMutation.Name.
+type UpdateReleaseMutationName string
+
+// UpdateReleaseMutationVersion defines model for UpdateReleaseMutation.Version.
+type UpdateReleaseMutationVersion int
 
 // UpdateStatusArgs Rename, recategorise or reorder a status. See specs/mutations/updateStatus.md.
 type UpdateStatusArgs struct {
@@ -8544,6 +8998,9 @@ type ProjectDetail struct {
 	Cycles  []Cycle `json:"cycles"`
 	Labels  []Label `json:"labels"`
 	Project Project `json:"project"`
+
+	// Releases Unreleased first, by target day, then released ones, newest first
+	Releases []Release `json:"releases"`
 
 	// Statuses Ordered by position
 	Statuses []Status `json:"statuses"`
@@ -8794,6 +9251,9 @@ type ListItemsParams struct {
 
 	// Cycle Cycle id
 	Cycle *openapi_types.UUID `form:"cycle,omitempty" json:"cycle,omitempty"`
+
+	// Release Release id
+	Release *openapi_types.UUID `form:"release,omitempty" json:"release,omitempty"`
 
 	// Cursor Opaque cursor from a previous next_cursor
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
@@ -10968,6 +11428,176 @@ func (t *Mutation) MergeDeleteCycleMutation(v DeleteCycleMutation) error {
 	return err
 }
 
+// AsCreateReleaseMutation returns the union data inside the Mutation as a CreateReleaseMutation
+func (t Mutation) AsCreateReleaseMutation() (CreateReleaseMutation, error) {
+	var body CreateReleaseMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCreateReleaseMutation overwrites any union data inside the Mutation as the provided CreateReleaseMutation
+func (t *Mutation) FromCreateReleaseMutation(v CreateReleaseMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"createRelease"}`))
+	t.union = b
+	return err
+}
+
+// MergeCreateReleaseMutation performs a merge with any union data inside the Mutation, using the provided CreateReleaseMutation
+func (t *Mutation) MergeCreateReleaseMutation(v CreateReleaseMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"createRelease"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsUpdateReleaseMutation returns the union data inside the Mutation as a UpdateReleaseMutation
+func (t Mutation) AsUpdateReleaseMutation() (UpdateReleaseMutation, error) {
+	var body UpdateReleaseMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromUpdateReleaseMutation overwrites any union data inside the Mutation as the provided UpdateReleaseMutation
+func (t *Mutation) FromUpdateReleaseMutation(v UpdateReleaseMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"updateRelease"}`))
+	t.union = b
+	return err
+}
+
+// MergeUpdateReleaseMutation performs a merge with any union data inside the Mutation, using the provided UpdateReleaseMutation
+func (t *Mutation) MergeUpdateReleaseMutation(v UpdateReleaseMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"updateRelease"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsShipReleaseMutation returns the union data inside the Mutation as a ShipReleaseMutation
+func (t Mutation) AsShipReleaseMutation() (ShipReleaseMutation, error) {
+	var body ShipReleaseMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromShipReleaseMutation overwrites any union data inside the Mutation as the provided ShipReleaseMutation
+func (t *Mutation) FromShipReleaseMutation(v ShipReleaseMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"shipRelease"}`))
+	t.union = b
+	return err
+}
+
+// MergeShipReleaseMutation performs a merge with any union data inside the Mutation, using the provided ShipReleaseMutation
+func (t *Mutation) MergeShipReleaseMutation(v ShipReleaseMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"shipRelease"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsReopenReleaseMutation returns the union data inside the Mutation as a ReopenReleaseMutation
+func (t Mutation) AsReopenReleaseMutation() (ReopenReleaseMutation, error) {
+	var body ReopenReleaseMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromReopenReleaseMutation overwrites any union data inside the Mutation as the provided ReopenReleaseMutation
+func (t *Mutation) FromReopenReleaseMutation(v ReopenReleaseMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"reopenRelease"}`))
+	t.union = b
+	return err
+}
+
+// MergeReopenReleaseMutation performs a merge with any union data inside the Mutation, using the provided ReopenReleaseMutation
+func (t *Mutation) MergeReopenReleaseMutation(v ReopenReleaseMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"reopenRelease"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsDeleteReleaseMutation returns the union data inside the Mutation as a DeleteReleaseMutation
+func (t Mutation) AsDeleteReleaseMutation() (DeleteReleaseMutation, error) {
+	var body DeleteReleaseMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromDeleteReleaseMutation overwrites any union data inside the Mutation as the provided DeleteReleaseMutation
+func (t *Mutation) FromDeleteReleaseMutation(v DeleteReleaseMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"deleteRelease"}`))
+	t.union = b
+	return err
+}
+
+// MergeDeleteReleaseMutation performs a merge with any union data inside the Mutation, using the provided DeleteReleaseMutation
+func (t *Mutation) MergeDeleteReleaseMutation(v DeleteReleaseMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"deleteRelease"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsCreateProposalMutation returns the union data inside the Mutation as a CreateProposalMutation
 func (t Mutation) AsCreateProposalMutation() (CreateProposalMutation, error) {
 	var body CreateProposalMutation
@@ -11520,6 +12150,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsCreateProjectMutation()
 	case "createProposal":
 		return t.AsCreateProposalMutation()
+	case "createRelease":
+		return t.AsCreateReleaseMutation()
 	case "createStatus":
 		return t.AsCreateStatusMutation()
 	case "deleteComment":
@@ -11530,6 +12162,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsDeleteItemMutation()
 	case "deleteLabel":
 		return t.AsDeleteLabelMutation()
+	case "deleteRelease":
+		return t.AsDeleteReleaseMutation()
 	case "deleteStatus":
 		return t.AsDeleteStatusMutation()
 	case "disableAgent":
@@ -11558,6 +12192,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsRemoveMemberMutation()
 	case "removeProjectMember":
 		return t.AsRemoveProjectMemberMutation()
+	case "reopenRelease":
+		return t.AsReopenReleaseMutation()
 	case "revokeInvitation":
 		return t.AsRevokeInvitationMutation()
 	case "revokeItemAccess":
@@ -11570,6 +12206,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsSetNotificationPreferencesMutation()
 	case "setStatus":
 		return t.AsSetStatusMutation()
+	case "shipRelease":
+		return t.AsShipReleaseMutation()
 	case "unarchiveProject":
 		return t.AsUnarchiveProjectMutation()
 	case "unlinkItems":
@@ -11586,6 +12224,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsUpdateLabelMutation()
 	case "updateProject":
 		return t.AsUpdateProjectMutation()
+	case "updateRelease":
+		return t.AsUpdateReleaseMutation()
 	case "updateStatus":
 		return t.AsUpdateStatusMutation()
 	case "watchItem":
@@ -16493,6 +17133,18 @@ func NewListItemsRequest(server string, projectId ProjectId, params *ListItemsPa
 		if params.Cycle != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cycle", *params.Cycle, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Release != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "release", *params.Release, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {

@@ -18,6 +18,7 @@ type updateItemFieldsArgs struct {
 		BodyMD       *string         `json:"body_md"`
 		Priority     *int            `json:"priority"`
 		CycleID      json.RawMessage `json:"cycle_id"`
+		ReleaseID    json.RawMessage `json:"release_id"`
 		ParentItemID json.RawMessage `json:"parent_item_id"`
 		StartOn      json.RawMessage `json:"start_on"`
 		DueOn        json.RawMessage `json:"due_on"`
@@ -47,6 +48,10 @@ func updateItemFields(ctx context.Context, m *Mutation) error {
 	cycleID, err := nullableID(a.Fields.CycleID)
 	if err != nil {
 		return InvalidArg("/fields/cycle_id")
+	}
+	releaseID, err := nullableID(a.Fields.ReleaseID)
+	if err != nil {
+		return InvalidArg("/fields/release_id")
 	}
 	parentID, err := nullableID(a.Fields.ParentItemID)
 	if err != nil {
@@ -106,6 +111,19 @@ func updateItemFields(ctx context.Context, m *Mutation) error {
 		current["cycle_id"] = wire.Nullable(it.CycleID)
 		if deref(*cycleID) != it.CycleID {
 			c.CycleID, changes["cycle_id"] = cycleID, fieldChange{From: wire.Nullable(it.CycleID), To: *cycleID}
+		}
+	}
+	if releaseID != nil {
+		if id := *releaseID; id != nil {
+			if p, ok, err := m.Tx.ProjectOfEntity(ctx, "releases", *id); err != nil {
+				return err
+			} else if !ok || p != it.ProjectID {
+				return m.Reject("release.not_in_project")
+			}
+		}
+		current["release_id"] = wire.Nullable(it.ReleaseID)
+		if deref(*releaseID) != it.ReleaseID {
+			c.ReleaseID, changes["release_id"] = releaseID, fieldChange{From: wire.Nullable(it.ReleaseID), To: *releaseID}
 		}
 	}
 	if parentID != nil {

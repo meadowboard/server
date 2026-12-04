@@ -17,7 +17,7 @@ import (
 //     agent_owner also to the owner of the agent they are about. person
 //     events go only to the human they name, acting for themselves, and
 //     only while the rules below let them see the event.
-//   - project, status, label and cycle events need the project to be
+//   - project, status, label, cycle and release events need the project to be
 //     visible.
 //   - item events need the item to be visible; item.access_* events also
 //     need explicit access, and link events need the other item to be
@@ -122,7 +122,7 @@ func (q *visibility) eventVisibleTo(e string, notifications bool) string {
 		WHEN ` + e + `.visibility_scope = '` + VisibilityPerson + `' AND NOT ` + person + ` THEN false
 		WHEN ` + e + `.visibility_scope IS NOT NULL AND ` + e + `.visibility_scope <> '` + VisibilityPerson + `' THEN false
 		WHEN ` + e + `.subject_kind = 'project' THEN ` + gate(has("projects:read", "items:read"), func() string { return projectOf(e + ".subject_id") }) + `
-		WHEN ` + e + `.subject_kind IN ('status', 'label', 'cycle') THEN ` + projectEvents + `
+		WHEN ` + e + `.subject_kind IN ('status', 'label', 'cycle', 'release') THEN ` + projectEvents + `
 		WHEN ` + e + `.subject_kind = 'item' THEN ` + itemEvents + `
 		WHEN ` + e + `.subject_kind = 'comment' THEN ` + childEvents("comment", "comment.created", "comment", "comments:read") + `
 		WHEN ` + e + `.subject_kind = 'attachment' THEN ` + childEvents("attachment", "attachment.added", "attachment") + `

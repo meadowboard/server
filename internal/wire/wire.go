@@ -67,6 +67,24 @@ type Cycle struct {
 	Version   int64  `json:"version"`
 }
 
+// Release is the Release schema.
+type Release struct {
+	ID            string     `json:"id"`
+	ProjectID     string     `json:"project_id"`
+	Name          string     `json:"name"`
+	DescriptionMD string     `json:"description_md"`
+	StartsOn      *string    `json:"starts_on"`
+	TargetOn      *string    `json:"target_on"`
+	ReleasedAt    *time.Time `json:"released_at"`
+	Version       int64      `json:"version"`
+}
+
+// FromRelease converts a store release.
+func FromRelease(r store.Release) Release {
+	return Release{ID: r.ID, ProjectID: r.ProjectID, Name: r.Name, DescriptionMD: r.DescriptionMD, StartsOn: DatePtr(r.StartsOn),
+		TargetOn: DatePtr(r.TargetOn), ReleasedAt: utcPtr(r.ReleasedAt), Version: r.Version}
+}
+
 // FromCycle converts a store cycle.
 func FromCycle(c store.Cycle) Cycle {
 	return Cycle{ID: c.ID, ProjectID: c.ProjectID, Name: c.Name, StartsOn: c.StartsOn.Format(time.DateOnly), EndsOn: c.EndsOn.Format(time.DateOnly), Version: c.Version}
@@ -83,6 +101,7 @@ type Item struct {
 	Priority         int                       `json:"priority"`
 	AssigneeActorID  *string                   `json:"assignee_actor_id"`
 	CycleID          *string                   `json:"cycle_id"`
+	ReleaseID        *string                   `json:"release_id"`
 	ParentItemID     *string                   `json:"parent_item_id"`
 	StartOn          *string                   `json:"start_on"`
 	DueOn            *string                   `json:"due_on"`
@@ -127,7 +146,7 @@ func FromItem(it store.Item) Item {
 	}
 	return Item{
 		ID: it.ID, ProjectID: it.ProjectID, Number: it.Number, Title: it.Title, BodyMD: it.BodyMD, StatusID: it.StatusID,
-		Priority: it.Priority, AssigneeActorID: Nullable(it.AssigneeActorID), CycleID: Nullable(it.CycleID),
+		Priority: it.Priority, AssigneeActorID: Nullable(it.AssigneeActorID), CycleID: Nullable(it.CycleID), ReleaseID: Nullable(it.ReleaseID),
 		ParentItemID: Nullable(it.ParentItemID), StartOn: DatePtr(it.StartOn), DueOn: DatePtr(it.DueOn), Estimate: it.Estimate, LabelIDs: labels, CustomFields: custom, Rank: it.Rank, Confidential: it.Confidential,
 		EmbargoUntil: utcPtr(it.EmbargoUntil), Version: it.Version, CreatedByActorID: it.CreatedBy, CreatedAt: it.CreatedAt.UTC(), UpdatedAt: it.UpdatedAt.UTC(),
 	}

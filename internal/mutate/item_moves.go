@@ -116,6 +116,9 @@ func moveItem(ctx context.Context, m *Mutation) error {
 	if it.CycleID != "" {
 		changes["cycle_id"] = fieldChange{From: it.CycleID, To: nil}
 	}
+	if it.ReleaseID != "" {
+		changes["release_id"] = fieldChange{From: it.ReleaseID, To: nil}
+	}
 	if it.ParentItemID != "" {
 		changes["parent_item_id"] = fieldChange{From: it.ParentItemID, To: nil}
 	}
