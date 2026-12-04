@@ -278,6 +278,7 @@ func authentikLogin(t *testing.T, browser *http.Client, base, authorize string) 
 		if err != nil {
 			t.Fatal(err)
 		}
+		t.Logf("authentik hop: %s", next)
 		if u.Host == "example.com" {
 			return u
 		}
