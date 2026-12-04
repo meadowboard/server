@@ -69,9 +69,12 @@ type Item struct {
 	BodyMD          string
 	StatusID        string
 	Priority        int
-	AssigneeActorID string // empty when unassigned
-	CycleID         string // empty when not in a cycle
-	ParentItemID    string // empty for top-level items
+	AssigneeActorID string     // empty when unassigned
+	CycleID         string     // empty when not in a cycle
+	ParentItemID    string     // empty for top-level items
+	StartOn         *time.Time // a date, at midnight UTC; nil when not planned
+	DueOn           *time.Time // a date, at midnight UTC; nil without a due date
+	Estimate        *int       // nil when not estimated
 	Rank            string
 	Confidential    bool
 	EmbargoUntil    *time.Time
@@ -86,7 +89,7 @@ type Item struct {
 
 const itemColumns = `i.id::text, i.project_id::text, i.number, i.title, i.body_md, i.status_id::text, i.priority,
 	coalesce(i.assignee_actor_id::text, ''), coalesce(i.cycle_id::text, ''), coalesce(i.parent_item_id::text, ''),
-	i.rank, i.confidential, i.embargo_until,
+	i.start_on, i.due_on, i.estimate, i.rank, i.confidential, i.embargo_until,
 	(SELECT coalesce(array_agg(il.label_id::text ORDER BY il.label_id::text), '{}') FROM item_labels il WHERE il.item_id = i.id),
 	i.created_by::text, i.created_at, i.updated_at, i.version, ` + customFieldsColumn
 
@@ -97,10 +100,15 @@ const customFieldsColumn = `(SELECT coalesce(jsonb_object_agg(cf.namespace, cf.f
 
 func scanItem(row pgx.Row) (Item, error) {
 	var it Item
-	err := row.Scan(&it.ID, &it.ProjectID, &it.Number, &it.Title, &it.BodyMD, &it.StatusID, &it.Priority,
-		&it.AssigneeActorID, &it.CycleID, &it.ParentItemID, &it.Rank, &it.Confidential, &it.EmbargoUntil,
-		&it.LabelIDs, &it.CreatedBy, &it.CreatedAt, &it.UpdatedAt, &it.Version, &it.CustomFields)
+	err := row.Scan(it.scanTargets()...)
 	return it, err
+}
+
+// scanTargets are the destinations for itemColumns, in order.
+func (it *Item) scanTargets() []any {
+	return []any{&it.ID, &it.ProjectID, &it.Number, &it.Title, &it.BodyMD, &it.StatusID, &it.Priority,
+		&it.AssigneeActorID, &it.CycleID, &it.ParentItemID, &it.StartOn, &it.DueOn, &it.Estimate, &it.Rank, &it.Confidential, &it.EmbargoUntil,
+		&it.LabelIDs, &it.CreatedBy, &it.CreatedAt, &it.UpdatedAt, &it.Version, &it.CustomFields}
 }
 
 // GetItem returns an item the viewer can see, or ErrNotFound.

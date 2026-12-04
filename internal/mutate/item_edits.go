@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"time"
 
 	"github.com/meadowboard/server/internal/domain"
 	"github.com/meadowboard/server/internal/store"
@@ -18,6 +19,9 @@ type updateItemFieldsArgs struct {
 		Priority     *int            `json:"priority"`
 		CycleID      json.RawMessage `json:"cycle_id"`
 		ParentItemID json.RawMessage `json:"parent_item_id"`
+		StartOn      json.RawMessage `json:"start_on"`
+		DueOn        json.RawMessage `json:"due_on"`
+		Estimate     json.RawMessage `json:"estimate"`
 	} `json:"fields"`
 }
 
@@ -47,6 +51,18 @@ func updateItemFields(ctx context.Context, m *Mutation) error {
 	parentID, err := nullableID(a.Fields.ParentItemID)
 	if err != nil {
 		return InvalidArg("/fields/parent_item_id")
+	}
+	startOn, err := nullableDate(a.Fields.StartOn)
+	if err != nil {
+		return InvalidArg("/fields/start_on")
+	}
+	dueOn, err := nullableDate(a.Fields.DueOn)
+	if err != nil {
+		return InvalidArg("/fields/due_on")
+	}
+	estimate, err := nullableEstimate(a.Fields.Estimate)
+	if err != nil {
+		return InvalidArg("/fields/estimate")
 	}
 	it, err := lockItem(ctx, m, a.ItemID)
 	if err != nil {
@@ -103,6 +119,30 @@ func updateItemFields(ctx context.Context, m *Mutation) error {
 			c.ParentItemID, changes["parent_item_id"] = parentID, fieldChange{From: wire.Nullable(it.ParentItemID), To: *parentID}
 		}
 	}
+	newStart, newDue := it.StartOn, it.DueOn
+	if startOn != nil {
+		newStart = *startOn
+		current["start_on"] = wire.DatePtr(it.StartOn)
+		if !sameDate(*startOn, it.StartOn) {
+			c.StartOn, changes["start_on"] = startOn, fieldChange{From: wire.DatePtr(it.StartOn), To: wire.DatePtr(*startOn)}
+		}
+	}
+	if dueOn != nil {
+		newDue = *dueOn
+		current["due_on"] = wire.DatePtr(it.DueOn)
+		if !sameDate(*dueOn, it.DueOn) {
+			c.DueOn, changes["due_on"] = dueOn, fieldChange{From: wire.DatePtr(it.DueOn), To: wire.DatePtr(*dueOn)}
+		}
+	}
+	if !domain.DatesInOrder(newStart, newDue) {
+		return m.Reject("item.due_before_start")
+	}
+	if estimate != nil {
+		current["estimate"] = it.Estimate
+		if !sameInt(*estimate, it.Estimate) {
+			c.Estimate, changes["estimate"] = estimate, fieldChange{From: it.Estimate, To: *estimate}
+		}
+	}
 	if err := checkConflicts(ctx, m, it, current); err != nil {
 		return err
 	}
@@ -114,6 +154,53 @@ func updateItemFields(ctx context.Context, m *Mutation) error {
 		return err
 	}
 	return m.Emit(ctx, "item.updated", itemSubject(it), itemUpdatedPayload{Changes: changes, Version: version})
+}
+
+// nullableDate decodes a day field that is absent (nil), null (pointer
+// to nil) or YYYY-MM-DD.
+func nullableDate(raw json.RawMessage) (**time.Time, error) {
+	if raw == nil {
+		return nil, nil
+	}
+	var s *string
+	if err := json.Unmarshal(raw, &s); err != nil {
+		return nil, err
+	}
+	d, err := parseOptionalDate(s)
+	if err != nil {
+		return nil, err
+	}
+	return &d, nil
+}
+
+// nullableEstimate decodes an estimate that is absent (nil), null
+// (pointer to nil) or an integer from 0 to maxEstimate.
+func nullableEstimate(raw json.RawMessage) (**int, error) {
+	if raw == nil {
+		return nil, nil
+	}
+	var n *int
+	if err := json.Unmarshal(raw, &n); err != nil {
+		return nil, err
+	}
+	if n != nil && (*n < 0 || *n > maxEstimate) {
+		return nil, errors.New("estimate out of range")
+	}
+	return &n, nil
+}
+
+func sameDate(a, b *time.Time) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return a.Equal(*b)
+}
+
+func sameInt(a, b *int) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return *a == *b
 }
 
 // parentCheck verifies that parentID can become the parent of it: a
