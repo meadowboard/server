@@ -15,9 +15,7 @@ var pendingOperations = []string{
 	"GET /auth/oidc/callback",           // human sign-in
 	"GET /auth/oidc/providers",          //
 	"GET /auth/oidc/{providerId}/start", //
-	"GET /exports/{exportId}",           // export and import
-	"GET /imports/{importId}",           //
-	"POST /exports",                     //
+	"GET /imports/{importId}",           // import
 	"POST /imports",                     //
 }
 

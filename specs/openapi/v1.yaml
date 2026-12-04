@@ -233,6 +233,24 @@ paths:
       responses:
         '200': { description: The job, content: { application/json: { schema: { $ref: '#/components/schemas/ExportJob' } } } }
         '404': { $ref: '#/components/responses/Problem' }
+  /exports/{exportId}/download:
+    get:
+      operationId: downloadExport
+      summary: Download a ready export
+      description: |
+        The download_url of a ready ExportJob. The signed token is the only
+        credential, so the URL works in a browser; it is valid for 24 hours,
+        and never after the export's file is deleted. The document is sent
+        gzip-compressed when the client accepts it. An unknown, expired or
+        wrongly signed URL answers 404 export.not_found. See specs/export.md.
+      tags: [export]
+      security: []
+      parameters:
+        - { name: exportId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: token, in: query, required: true, schema: { type: string, maxLength: 200 } }
+      responses:
+        '200': { description: The export document, content: { application/json: { schema: { $ref: '#/components/schemas/ExportDocument' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
   /imports:
     post:
       operationId: createImport

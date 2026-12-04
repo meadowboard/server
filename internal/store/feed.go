@@ -33,6 +33,7 @@ import (
 //     may see the event the notification is about.
 //   - person events about an actor (their own preferences) need nothing
 //     more.
+//   - export events go to the actor that started the export.
 //   - Anything else goes to owners and admins only.
 //
 // Each kind also needs the scopes that reading that kind needs.
@@ -105,6 +106,12 @@ func (q *visibility) eventVisibleTo(e string, notifications bool) string {
 		notificationEvents = `EXISTS (SELECT 1 FROM notifications n JOIN events ns ON ns.seq = n.event_seq
 			WHERE n.id = ` + e + `.subject_id AND n.recipient_actor_id = ` + q.arg(q.v.ActorID) + `::uuid AND ` + q.eventVisibleTo("ns", false) + `)`
 	}
+	// Export events go to the actor that started the export, and to owners
+	// and admins.
+	exportEvents := admin
+	if q.v.ActorID != "" && !q.admin() {
+		exportEvents = `EXISTS (SELECT 1 FROM exports x WHERE x.id = ` + e + `.subject_id AND x.actor_id = ` + q.arg(q.v.ActorID) + `::uuid)`
+	}
 	person := "false"
 	if q.v.ActorID != "" && q.v.principal() == q.v.ActorID {
 		person = e + ".audience_actor_id = " + q.arg(q.v.ActorID) + "::uuid"
@@ -123,6 +130,7 @@ func (q *visibility) eventVisibleTo(e string, notifications bool) string {
 		WHEN ` + e + `.subject_kind = 'actor' AND ` + e + `.visibility_scope = '` + VisibilityPerson + `' THEN true
 		WHEN ` + e + `.subject_kind = 'actor' THEN ` + actorEvents + `
 		WHEN ` + e + `.subject_kind = 'notification' THEN ` + notificationEvents + `
+		WHEN ` + e + `.subject_kind = 'export' THEN ` + exportEvents + `
 		ELSE ` + admin + `
 	END)`
 }

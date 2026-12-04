@@ -70,6 +70,7 @@
   "cycle.dates_invalid": "A cycle can't end before it starts.",
   "cycle.not_found": "This cycle doesn't exist or you can't see it.",
   "cycle.not_in_project": "This cycle belongs to a different project.",
+  "export.not_found": "This export doesn't exist, or it has expired.",
   "import.actor_map_invalid": "The actor mapping names someone who doesn't exist here, or maps different kinds of actors.",
   "import.format_unknown": "This file isn't a Meadowboard export, or it comes from a newer version.",
   "import.id_conflict": "Some of this data already exists in this workspace. Import it with new ids instead.",
