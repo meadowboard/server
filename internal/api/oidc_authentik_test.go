@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/http/cookiejar"
@@ -44,6 +45,7 @@ func TestOIDC_Authentik(t *testing.T) {
 	env := newSignInEnv(t)
 	// Authentik checks token times against the real clock.
 	env.api.opts.Clock = system.Clock{}
+	env.api.opts.Log = slog.New(slog.NewTextHandler(t.Output(), nil))
 	env.api.opts.OIDCProviders = []OIDCProvider{{ID: testOIDCProvider, Name: "Authentik", Issuer: issuer, ClientID: "meadowboard", ClientSecret: "s3cret"}}
 	e := &oidcEnv{signInEnv: env}
 
