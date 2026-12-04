@@ -97,6 +97,7 @@ type Catalog struct {
 	byName   map[string]*Mutation
 	evidence *jsonschema.Schema
 	manifest *jsonschema.Schema
+	export   *jsonschema.Schema
 	payloads map[string]*jsonschema.Schema
 }
 
@@ -105,6 +106,13 @@ type Catalog struct {
 // pointer into the manifest.
 func (c *Catalog) ValidateAppManifest(manifest []byte) error {
 	return validate(c.manifest, manifest)
+}
+
+// ValidateExportDocument checks an export document (JSON) against the
+// ExportDocument schema. On failure it returns an *ArgsError whose Field
+// is a pointer into the document.
+func (c *Catalog) ValidateExportDocument(doc []byte) error {
+	return validate(c.export, doc)
 }
 
 // ValidateEvidence checks a mutation's evidence (JSON) against the
@@ -201,6 +209,9 @@ func load() (*Catalog, error) {
 	}
 	if cat.manifest, err = c.Compile(docURL + "#/components/schemas/AppManifest"); err != nil {
 		return nil, fmt.Errorf("spec: compile AppManifest: %w", err)
+	}
+	if cat.export, err = c.Compile(docURL + "#/components/schemas/ExportDocument"); err != nil {
+		return nil, fmt.Errorf("spec: compile ExportDocument: %w", err)
 	}
 	var event struct {
 		Payloads map[string]string `json:"x-meadowboard-event-payloads"`

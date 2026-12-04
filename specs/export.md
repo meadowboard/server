@@ -48,13 +48,13 @@ Starting an export emits `export.created`, and it becoming ready emits `export.r
 | Option | Meaning |
 |---|---|
 | `dry_run` | Validate and report what would happen, without writing anything. Default `false`. |
-| `id_conflict` | `reject` (default): an id that already exists in the workspace fails the import. `remap`: every imported entity gets a new UUIDv7, applied consistently to every reference in the document. |
+| `id_conflict` | `reject` (default): an id that already exists in the workspace fails the import. `remap`: every imported entity gets a new UUIDv7, applied consistently to every reference in the document, including proposals' mutation args and the stored events. Actor ids are not remapped; step 2 below decides them. |
 | `actor_map` | A JSON object, sent as the `actor_map` part of a `multipart/form-data` upload, that maps source actor ids to actors of this workspace. |
 
 Processing:
 
-1. **Validate everything first.** The document is checked against `ExportDocument`, and every reference must resolve inside the document or the actor map. Project keys must be free in the workspace. Nothing is written if anything fails. The job ends `failed` with a list of `ImportProblem`s, each with a `reason_key` and a JSON pointer into the document.
-2. **Actors.** A source actor in `actor_map` becomes that workspace actor. Any other source actor becomes a new disabled human actor with the source `display_name`: it keeps history readable, but it cannot sign in or act. Agents and apps are never imported as working actors, because their credentials are not in the document.
+1. **Validate everything first.** The format is checked first, then the document against `ExportDocument`. Ids must be unique within the document, and item numbers unique within each project. Every reference must resolve inside the document (to an entity of the right kind, and statuses, labels, cycles and releases to the item's own project) or, for actors, to the document's `actors` or the actor map. Project and team keys must be free in the workspace. Nothing is written if anything fails. The job ends `failed` with a list of `ImportProblem`s, each with a `reason_key` and a JSON pointer into the document (into the actor map for `import.actor_map_invalid`). A job reports at most 1000 problems.
+2. **Actors.** A source actor in `actor_map` becomes that workspace actor. A source actor whose id is already an actor of the same kind in this workspace is that actor (ids are UUIDv7, so this happens only when data returns to where it came from). Any other source actor becomes a new disabled human actor with the source `display_name`, keeping its id unless the workspace already uses it: it keeps history readable, but it cannot sign in or act. Agents and apps are never imported as working actors, because their credentials are not in the document.
 3. **Write in one transaction per project.** Entities keep their ids (unless `remap`), item numbers, ranks, timestamps, versions and provenance (`created_by_actor_id`, comment authors, proposal proposers), mapped through the actor rules above. Every created entity emits its normal creation event (`project.created`, `item.created`, `comment.created` and so on). The importer is the event actor, and the envelope's `import_id` names the job. Sync clients and webhooks see the import as ordinary new data.
 4. **Events in the document** are not replayed. They are stored with the import as read-only history, shown in each item's timeline after its imported events, and marked as imported.
 
@@ -69,6 +69,7 @@ Processing:
 | `import.reference_missing` | A reference points to an entity that is neither in the document nor mapped. |
 | `import.id_conflict` | An id already exists in the workspace and `id_conflict` is `reject`. |
 | `import.project_key_taken` | A project key is already used in the workspace. |
+| `import.team_key_taken` | A team key is already used in the workspace. |
 | `import.actor_map_invalid` | The actor map names an actor that does not exist or maps two kinds that differ. |
 | `import.too_large` | The document is over the size limit. |
 

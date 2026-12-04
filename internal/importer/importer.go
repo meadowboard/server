@@ -1,0 +1,494 @@
+// Package importer checks and prepares export documents for import into a
+// workspace (specs/export.md, Importing). It reads nothing itself: the
+// caller looks up what the document needs to know about the workspace and
+// passes it in as Existing.
+package importer
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"slices"
+	"strconv"
+
+	"github.com/meadowboard/server/internal/export"
+	"github.com/meadowboard/server/internal/spec"
+)
+
+// MaxProblems is the most problems a job reports (ImportJob.problems).
+const MaxProblems = 1000
+
+// Reasons (specs/export.md, Import reasons).
+const (
+	ReasonFormatUnknown    = "import.format_unknown"
+	ReasonInvalid          = "import.invalid"
+	ReasonReferenceMissing = "import.reference_missing"
+	ReasonIDConflict       = "import.id_conflict"
+	ReasonProjectKeyTaken  = "import.project_key_taken"
+	ReasonTeamKeyTaken     = "import.team_key_taken"
+	ReasonActorMapInvalid  = "import.actor_map_invalid"
+	ReasonTooLarge         = "import.too_large"
+)
+
+// Problem is one ImportProblem: what is wrong, and where in the document.
+type Problem struct {
+	ReasonKey string `json:"reason_key"`
+	Pointer   string `json:"pointer"`
+	Detail    string `json:"detail,omitempty"`
+}
+
+// Decode reads a document. It checks the format first, so a document from
+// an unknown format version gets import.format_unknown rather than a list
+// of schema problems, and then the ExportDocument schema.
+func Decode(raw []byte) (export.Document, []Problem) {
+	var head struct {
+		Format        any `json:"format"`
+		FormatVersion any `json:"format_version"`
+	}
+	if err := json.Unmarshal(raw, &head); err != nil {
+		return export.Document{}, []Problem{{ReasonKey: ReasonInvalid, Pointer: "", Detail: "not a JSON object"}}
+	}
+	if head.Format != export.Format {
+		return export.Document{}, []Problem{{ReasonKey: ReasonFormatUnknown, Pointer: "/format"}}
+	}
+	if v, ok := head.FormatVersion.(float64); !ok || v != export.FormatVersion {
+		return export.Document{}, []Problem{{ReasonKey: ReasonFormatUnknown, Pointer: "/format_version"}}
+	}
+	cat, err := spec.Mutations()
+	if err != nil {
+		return export.Document{}, []Problem{{ReasonKey: ReasonInvalid, Detail: err.Error()}}
+	}
+	if err := cat.ValidateExportDocument(raw); err != nil {
+		var aerr *spec.ArgsError
+		if errors.As(err, &aerr) {
+			return export.Document{}, []Problem{{ReasonKey: ReasonInvalid, Pointer: aerr.Field}}
+		}
+		return export.Document{}, []Problem{{ReasonKey: ReasonInvalid, Detail: err.Error()}}
+	}
+	var doc export.Document
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	if err := dec.Decode(&doc); err != nil {
+		return export.Document{}, []Problem{{ReasonKey: ReasonInvalid, Detail: err.Error()}}
+	}
+	return doc, nil
+}
+
+// Options are the caller's import options.
+type Options struct {
+	// Remap gives every imported entity a new id (id_conflict=remap).
+	Remap bool
+	// ActorMap maps source actor ids to actors of the workspace.
+	ActorMap map[string]string
+}
+
+// Existing is what the workspace already holds, as far as the document
+// asks (see Lookups).
+type Existing struct {
+	// IDs are the document's entity ids that are already taken.
+	IDs map[string]bool
+	// ProjectKeys and TeamKeys are the document's keys already in use.
+	ProjectKeys map[string]bool
+	TeamKeys    map[string]bool
+	// Actors are the workspace actors among the actor map's targets and
+	// the document's actor ids, by id, with their kind.
+	Actors map[string]string
+}
+
+// Lookups lists what Check needs to know about the workspace.
+type Lookups struct {
+	EntityIDs   []string // every entity id in the document
+	ProjectKeys []string
+	TeamKeys    []string
+	ActorIDs    []string // the document's actors and the actor map's targets
+}
+
+// Lookups returns what to look up in the workspace for Check.
+func (o Options) Lookups(doc export.Document) Lookups {
+	var l Lookups
+	for _, e := range entities(doc) {
+		l.EntityIDs = append(l.EntityIDs, e.id)
+	}
+	for _, p := range doc.Projects {
+		l.ProjectKeys = append(l.ProjectKeys, p.Key)
+	}
+	for _, t := range doc.Teams {
+		l.TeamKeys = append(l.TeamKeys, t.Key)
+	}
+	for _, a := range doc.Actors {
+		l.ActorIDs = append(l.ActorIDs, a.ID)
+	}
+	for _, target := range o.ActorMap {
+		l.ActorIDs = append(l.ActorIDs, target)
+	}
+	slices.Sort(l.ActorIDs)
+	l.ActorIDs = slices.Compact(l.ActorIDs)
+	return l
+}
+
+type entity struct {
+	kind, id, pointer string
+}
+
+// entities lists every entity with an id of its own, in document order.
+func entities(doc export.Document) []entity {
+	var out []entity
+	add := func(kind string, n int, id func(int) string) {
+		for i := range n {
+			out = append(out, entity{kind, id(i), "/" + kind + "/" + strconv.Itoa(i) + "/id"})
+		}
+	}
+	add("projects", len(doc.Projects), func(i int) string { return doc.Projects[i].ID })
+	add("statuses", len(doc.Statuses), func(i int) string { return doc.Statuses[i].ID })
+	add("labels", len(doc.Labels), func(i int) string { return doc.Labels[i].ID })
+	add("cycles", len(doc.Cycles), func(i int) string { return doc.Cycles[i].ID })
+	add("releases", len(doc.Releases), func(i int) string { return doc.Releases[i].ID })
+	add("teams", len(doc.Teams), func(i int) string { return doc.Teams[i].ID })
+	add("items", len(doc.Items), func(i int) string { return doc.Items[i].ID })
+	add("comments", len(doc.Comments), func(i int) string { return doc.Comments[i].ID })
+	add("attachments", len(doc.Attachments), func(i int) string { return doc.Attachments[i].ID })
+	add("proposals", len(doc.Proposals), func(i int) string { return doc.Proposals[i].ID })
+	return out
+}
+
+type checker struct {
+	problems []Problem
+}
+
+func (c *checker) add(reason, pointer, detail string) {
+	if len(c.problems) < MaxProblems {
+		c.problems = append(c.problems, Problem{ReasonKey: reason, Pointer: pointer, Detail: detail})
+	}
+}
+
+// Check finds everything that stops the document from being imported:
+// duplicate ids or keys inside it, references that resolve neither inside
+// it nor through the actor map, ids and keys the workspace already uses,
+// and an invalid actor map. Nothing may be written when it reports a
+// problem.
+func Check(doc export.Document, opts Options, ex Existing) []Problem {
+	c := &checker{}
+	ids := map[string]string{} // entity id -> its kind
+	for _, e := range entities(doc) {
+		if _, dup := ids[e.id]; dup {
+			c.add(ReasonInvalid, e.pointer, "duplicate id")
+			continue
+		}
+		ids[e.id] = e.kind
+		if !opts.Remap && ex.IDs[e.id] {
+			c.add(ReasonIDConflict, e.pointer, "")
+		}
+	}
+	keys := map[string]bool{}
+	for i, p := range doc.Projects {
+		ptr := "/projects/" + strconv.Itoa(i) + "/key"
+		switch {
+		case keys[p.Key]:
+			c.add(ReasonInvalid, ptr, "duplicate key")
+		case ex.ProjectKeys[p.Key]:
+			c.add(ReasonProjectKeyTaken, ptr, "")
+		}
+		keys[p.Key] = true
+	}
+	teamKeys := map[string]bool{}
+	for i, t := range doc.Teams {
+		ptr := "/teams/" + strconv.Itoa(i) + "/key"
+		switch {
+		case teamKeys[t.Key]:
+			c.add(ReasonInvalid, ptr, "duplicate key")
+		case ex.TeamKeys[t.Key]:
+			c.add(ReasonTeamKeyTaken, ptr, "")
+		}
+		teamKeys[t.Key] = true
+	}
+
+	actors := map[string]string{} // source actor id -> kind
+	for i, a := range doc.Actors {
+		if _, dup := actors[a.ID]; dup {
+			c.add(ReasonInvalid, "/actors/"+strconv.Itoa(i)+"/id", "duplicate id")
+		}
+		actors[a.ID] = a.Kind
+	}
+	for _, src := range sortedKeys(opts.ActorMap) {
+		target := opts.ActorMap[src]
+		ptr := "/" + escape(src)
+		kind, known := ex.Actors[target]
+		switch srcKind, inDoc := actors[src]; {
+		case !known:
+			c.add(ReasonActorMapInvalid, ptr, "no such actor in the workspace")
+		case inDoc && srcKind != kind:
+			c.add(ReasonActorMapInvalid, ptr, "maps a "+srcKind+" to a "+kind)
+		}
+	}
+
+	r := refs{c: c, ids: ids, actors: actors, actorMap: opts.ActorMap}
+	projectOf := map[string]string{}
+	for i, s := range doc.Statuses {
+		r.entity(ptrf("statuses", i, "project_id"), s.ProjectID, "projects")
+		projectOf[s.ID] = s.ProjectID
+	}
+	for i, l := range doc.Labels {
+		r.entity(ptrf("labels", i, "project_id"), l.ProjectID, "projects")
+		projectOf[l.ID] = l.ProjectID
+	}
+	for i, cy := range doc.Cycles {
+		r.entity(ptrf("cycles", i, "project_id"), cy.ProjectID, "projects")
+		projectOf[cy.ID] = cy.ProjectID
+	}
+	for i, rel := range doc.Releases {
+		r.entity(ptrf("releases", i, "project_id"), rel.ProjectID, "projects")
+		projectOf[rel.ID] = rel.ProjectID
+	}
+	for i, p := range doc.Projects {
+		r.optEntity(ptrf("projects", i, "team_id"), p.TeamID, "teams")
+		r.optActor(ptrf("projects", i, "lead_actor_id"), p.LeadActorID)
+	}
+	for i, t := range doc.Teams {
+		for j, a := range t.MemberActorIDs {
+			r.actor(ptrf("teams", i, "member_actor_ids")+"/"+strconv.Itoa(j), a)
+		}
+	}
+	numbers := map[string]bool{}
+	for i, it := range doc.Items {
+		r.entity(ptrf("items", i, "project_id"), it.ProjectID, "projects")
+		number := it.ProjectID + "#" + strconv.Itoa(it.Number)
+		if numbers[number] {
+			c.add(ReasonInvalid, ptrf("items", i, "number"), "duplicate number in the project")
+		}
+		numbers[number] = true
+		samePlace := func(field string, id *string) {
+			if id != nil && ids[*id] != "" && projectOf[*id] != it.ProjectID {
+				c.add(ReasonInvalid, ptrf("items", i, field), "belongs to another project")
+			}
+		}
+		r.entity(ptrf("items", i, "status_id"), it.StatusID, "statuses")
+		samePlace("status_id", &it.StatusID)
+		r.optEntity(ptrf("items", i, "cycle_id"), it.CycleID, "cycles")
+		samePlace("cycle_id", it.CycleID)
+		r.optEntity(ptrf("items", i, "release_id"), it.ReleaseID, "releases")
+		samePlace("release_id", it.ReleaseID)
+		r.optEntity(ptrf("items", i, "parent_item_id"), it.ParentItemID, "items")
+		for j, l := range it.LabelIDs {
+			r.entity(ptrf("items", i, "label_ids")+"/"+strconv.Itoa(j), l, "labels")
+			samePlace("label_ids/"+strconv.Itoa(j), &l)
+		}
+		r.optActor(ptrf("items", i, "assignee_actor_id"), it.AssigneeActorID)
+		r.actor(ptrf("items", i, "created_by_actor_id"), it.CreatedByActorID)
+	}
+	for i, l := range doc.ItemLinks {
+		r.entity(ptrf("item_links", i, "from_item_id"), l.FromItemID, "items")
+		r.entity(ptrf("item_links", i, "to_item_id"), l.ToItemID, "items")
+	}
+	for i, cm := range doc.Comments {
+		r.entity(ptrf("comments", i, "item_id"), cm.ItemID, "items")
+		r.actor(ptrf("comments", i, "author_actor_id"), cm.AuthorActorID)
+		r.optActor(ptrf("comments", i, "on_behalf_of_actor_id"), cm.OnBehalfOfActorID)
+	}
+	for i, a := range doc.Attachments {
+		r.entity(ptrf("attachments", i, "item_id"), a.ItemID, "items")
+		r.optActor(ptrf("attachments", i, "source_app_actor_id"), a.SourceAppActorID)
+		r.actor(ptrf("attachments", i, "created_by_actor_id"), a.CreatedByActorID)
+	}
+	for i, m := range doc.ProjectMembers {
+		r.entity(ptrf("project_members", i, "project_id"), m.ProjectID, "projects")
+		r.actor(ptrf("project_members", i, "actor_id"), m.ActorID)
+	}
+	for i, g := range doc.ItemAccess {
+		r.entity(ptrf("item_access", i, "item_id"), g.ItemID, "items")
+		r.actor(ptrf("item_access", i, "actor_id"), g.ActorID)
+	}
+	for i, p := range doc.Proposals {
+		r.optEntity(ptrf("proposals", i, "item_id"), p.ItemID, "items")
+		r.actor(ptrf("proposals", i, "proposer_actor_id"), p.ProposerActorID)
+		r.optActor(ptrf("proposals", i, "on_behalf_of_actor_id"), p.OnBehalfOfActorID)
+		r.optActor(ptrf("proposals", i, "reviewed_by_actor_id"), p.ReviewedByActorID)
+	}
+	return c.problems
+}
+
+type refs struct {
+	c        *checker
+	ids      map[string]string
+	actors   map[string]string
+	actorMap map[string]string
+}
+
+func (r refs) entity(ptr, id, kind string) {
+	if got := r.ids[id]; got != kind {
+		r.c.add(ReasonReferenceMissing, ptr, "")
+	}
+}
+
+func (r refs) optEntity(ptr string, id *string, kind string) {
+	if id != nil {
+		r.entity(ptr, *id, kind)
+	}
+}
+
+func (r refs) actor(ptr, id string) {
+	if _, ok := r.actors[id]; ok {
+		return
+	}
+	if _, ok := r.actorMap[id]; ok {
+		return
+	}
+	r.c.add(ReasonReferenceMissing, ptr, "")
+}
+
+func (r refs) optActor(ptr string, id *string) {
+	if id != nil {
+		r.actor(ptr, *id)
+	}
+}
+
+func ptrf(kind string, i int, field string) string {
+	return "/" + kind + "/" + strconv.Itoa(i) + "/" + field
+}
+
+// escape escapes a JSON pointer token (RFC 6901).
+func escape(s string) string {
+	var b bytes.Buffer
+	for _, r := range s {
+		switch r {
+		case '~':
+			b.WriteString("~0")
+		case '/':
+			b.WriteString("~1")
+		default:
+			b.WriteRune(r)
+		}
+	}
+	return b.String()
+}
+
+func sortedKeys(m map[string]string) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	return keys
+}
+
+// ActorPlan says what each source actor becomes in the workspace.
+type ActorPlan struct {
+	// Map maps every source actor id to a workspace actor id.
+	Map map[string]string
+	// Create lists the disabled human actors to create, with their
+	// workspace ids and the source display names.
+	Create []NewActor
+}
+
+// NewActor is a disabled human actor that keeps imported history readable.
+type NewActor struct {
+	ID          string
+	DisplayName string
+}
+
+// PlanActors decides what each source actor becomes (specs/export.md,
+// Importing, step 2). A source actor in the actor map becomes its target.
+// One whose id is already a workspace actor of the same kind is that
+// actor. Any other becomes a new disabled human with the source display
+// name, keeping its id when the id is free. Call it only after Check found
+// no problems.
+func PlanActors(doc export.Document, opts Options, ex Existing, newID func() string) ActorPlan {
+	p := ActorPlan{Map: map[string]string{}}
+	for _, a := range doc.Actors {
+		if target, ok := opts.ActorMap[a.ID]; ok {
+			p.Map[a.ID] = target
+			continue
+		}
+		kind, taken := ex.Actors[a.ID]
+		if taken && kind == a.Kind {
+			p.Map[a.ID] = a.ID
+			continue
+		}
+		id := a.ID
+		if taken {
+			id = newID()
+		}
+		p.Map[a.ID] = id
+		p.Create = append(p.Create, NewActor{ID: id, DisplayName: a.DisplayName})
+	}
+	for src, target := range opts.ActorMap {
+		if _, ok := p.Map[src]; !ok {
+			p.Map[src] = target
+		}
+	}
+	return p
+}
+
+// Remap gives every entity of the document a new id from newID and
+// rewrites every reference to it, wherever it appears: in fields, in
+// proposals' mutation args and evidence, in custom field values and in
+// events. Actor ids are left alone; MapActors handles them.
+func Remap(doc export.Document, newID func() string) (export.Document, error) {
+	m := map[string]string{}
+	for _, e := range entities(doc) {
+		if _, ok := m[e.id]; !ok {
+			m[e.id] = newID()
+		}
+	}
+	return replaceStrings(doc, m)
+}
+
+// MapActors rewrites every source actor id in the document, apart from the
+// actor list itself, to its workspace actor from the plan.
+func MapActors(doc export.Document, plan ActorPlan) (export.Document, error) {
+	actors := doc.Actors
+	doc.Actors = nil
+	out, err := replaceStrings(doc, plan.Map)
+	out.Actors = actors
+	return out, err
+}
+
+// replaceStrings replaces every JSON string in the document that is a key
+// of m with its value. Ids are UUIDs, so no other string matches one.
+func replaceStrings(doc export.Document, m map[string]string) (export.Document, error) {
+	raw, err := json.Marshal(doc)
+	if err != nil {
+		return export.Document{}, err
+	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	var tree any
+	if err := dec.Decode(&tree); err != nil {
+		return export.Document{}, err
+	}
+	tree = replaceIn(tree, m)
+	if raw, err = json.Marshal(tree); err != nil {
+		return export.Document{}, err
+	}
+	var out export.Document
+	if err := json.Unmarshal(raw, &out); err != nil {
+		return export.Document{}, fmt.Errorf("importer: remapped document: %w", err)
+	}
+	return out, nil
+}
+
+func replaceIn(v any, m map[string]string) any {
+	switch t := v.(type) {
+	case string:
+		if r, ok := m[t]; ok {
+			return r
+		}
+		return t
+	case []any:
+		for i := range t {
+			t[i] = replaceIn(t[i], m)
+		}
+		return t
+	case map[string]any:
+		out := make(map[string]any, len(t))
+		for k, val := range t {
+			// Custom field values are keyed by field id.
+			if r, ok := m[k]; ok {
+				k = r
+			}
+			out[k] = replaceIn(val, m)
+		}
+		return out
+	default:
+		return v
+	}
+}
