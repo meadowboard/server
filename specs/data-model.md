@@ -26,7 +26,7 @@ The control-plane and workspace schemas are applied by forward-only migrations i
 
 | Table | Purpose | Key columns |
 |---|---|---|
-| `actors` | Everything that can act | id, kind (`human` \| `agent` \| `app`), account_id (humans), display_name, status (`active` \| `disabled`) |
+| `actors` | Everything that can act | id, kind (`human` \| `agent` \| `app`), account_id (humans, except imported people), display_name, status (`active` \| `disabled`) |
 | `agents` | Agent details | actor_id, owner_actor_id (the human responsible), description, autonomy_level (`propose` \| `auto_low_risk` \| `auto`), model_hint, granted_scopes (text[], the most its tokens may carry) |
 | `invitations` | Pending and past invitations (`specs/members.md`) | id, email (compared case-insensitively), role, invited_by_actor_id, created_at, expires_at, accepted_at, accepted_actor_id, revoked_at; at most one pending row per email, where pending means not accepted, not revoked and not expired |
 | `apps` | Installed apps, and uninstalled ones, whose row stays so that installing again re-enables the same actor | actor_id, app_key (the manifest `id`, unique; `manifest_id` in the API), manifest (JSONB, validated against `AppManifest`), manifest_version, manifest_url, installed_by, installed_at, uninstalled_at, granted_scopes (text[]), available_version and available_scopes (a pending update), manifest_problem, signing_secret_ref (sealed with `MB_SECRET_KEY`), previous_signing_secret_ref and its expiry (see `specs/webhooks.md`) |
@@ -73,8 +73,10 @@ Agent statistics (`getAgentStats`) are not stored. They are counted per request 
 
 | Table | Purpose | Key columns |
 |---|---|---|
-| `events` | Append-only audit log and sync stream | seq (identity, the global cursor), id, type, schema_version, actor_id, on_behalf_of_actor_id, subject_kind, subject_id, subject_project_id, mutation_name and client_mutation_id (both set or both null), payload (JSONB, validated against the event schemas in specs/openapi/v1.yaml), visibility_scope (`admins` \| `agent_owner` \| `person`), audience_actor_id (the one person a `person` event is delivered to, set exactly then), occurred_at, evidence (JSONB, what an agent or app attached to the mutation) |
+| `events` | Append-only audit log and sync stream | seq (identity, the global cursor), id, type, schema_version, actor_id, on_behalf_of_actor_id, subject_kind, subject_id, subject_project_id, mutation_name and client_mutation_id (both set or both null), payload (JSONB, validated against the event schemas in specs/openapi/v1.yaml), visibility_scope (`admins` \| `agent_owner` \| `person`), audience_actor_id (the one person a `person` event is delivered to, set exactly then), occurred_at, evidence (JSONB, what an agent or app attached to the mutation), import_id (the import that wrote it) |
 | `exports` | Export jobs (`specs/export.md`) | id, actor_id, on_behalf_of_actor_id, the role and scopes the export reads with, projects (null for every visible project), include_events, status (`running` \| `ready` \| `failed`), seq, counts, document (gzip, deleted at expires_at), download_key (signs download URLs; never returned), created_at, ready_at, expires_at |
+| `imports` | Import jobs (`specs/export.md`) | id, actor_id, on_behalf_of_actor_id, dry_run, remap, actor_map, status (`validating` \| `applying` \| `done` \| `failed`), document (gzip; the prepared document once validated, deleted when finished), applied_projects (the projects already written, so a retry continues), attempts, lease_until, counts, problems, created_at, finished_at |
+| `imported_events` | Events from an imported document, kept as read-only history and never replayed | import_id, position, subject_id, item_id (for the item's timeline), occurred_at, event (the source event as JSON, ids mapped like the rest of the document) |
 | `outbox` | Delivery queue | event_seq, target (`webhook:<app>` \| `control_plane` (membership changes, `specs/members.md`) \| `invitation_email` (`specs/members.md`) \| `push:<subscription id>` (`specs/notifications.md`) \| …), attempts, next_attempt_at, delivered_at |
 | `mutation_results` | The result of every submitted mutation, kept 90 days, so a resent mutation returns its original result (see `specs/mutations/README.md`, Idempotency) | client_mutation_id (primary key, unique in the workspace; a different actor reusing it gets `mutation.id_conflict`), actor_id, name, version, status, seq, proposal_id, reason_key (set exactly when rejected), detail, http_status, current_values (JSONB, for conflicts), created_at |
 | `webhook_subscriptions` | App webhook subscriptions, while the app is installed and its manifest declares a webhook | app_actor_id, url (resolved against the manifest's base_url), event_types, enabled, disabled_reason (`gone` \| `failing`), failing_since |
@@ -85,7 +87,7 @@ Agent statistics (`getAgentStats`) are not stored. They are counted per request 
 
 The schema enforces these, and the code relies on them:
 
-- `actors.account_id` is unique, and set exactly when `kind` is `human`.
+- `actors.account_id` is unique, and set only when `kind` is `human`. A human without an account is a person brought in by an import (`specs/export.md`) and is always `disabled`.
 - `projects.key` matches `^[A-Z][A-Z0-9]{1,9}$` and is unique. `items.title` is 1–500 characters. A custom status `name` is 1–100 characters and a label `name` at most 50; label names are unique per project ignoring case.
 - `cycles.ends_on >= starts_on` and `items.due_on >= start_on` when both are set. `items.estimate` is 0–1000. An item is never its own parent, and a link never joins an item to itself.
 - An item's status, cycle and release belong to the item's project (composite foreign keys on `(project_id, status_id)`, `(project_id, cycle_id)` and `(project_id, release_id)`). `releases.target_on >= starts_on` when both are set, and a release `name` is 1–100 characters.

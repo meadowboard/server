@@ -15,7 +15,7 @@ const eventColumns = `e.seq, e.id::text, e.type, e.schema_version,
 	e.mutation_name, e.client_mutation_id::text, e.payload, coalesce(e.visibility_scope, ''), e.occurred_at,
 	CASE WHEN e.subject_kind IN ('comment', 'attachment') THEN coalesce((SELECT coalesce(c.payload->'comment', c.payload->'attachment')->>'item_id'
 		FROM events c WHERE c.subject_kind = e.subject_kind AND c.subject_id = e.subject_id AND c.type IN ('comment.created', 'attachment.added') LIMIT 1), '')
-	ELSE '' END`
+	ELSE '' END, coalesce(e.import_id::text, '')`
 
 func scanEvent(row pgx.CollectableRow) (Event, error) {
 	var r eventRow
@@ -35,7 +35,7 @@ func (r *eventRow) targets() []any {
 	return []any{&e.Seq, &e.ID, &e.Type, &e.SchemaVersion,
 		&e.ActorID, &e.ActorKind, &e.OnBehalfOfID, &e.OnBehalfKind,
 		&e.Subject.Kind, &e.Subject.ID, &e.Subject.ProjectID,
-		&r.mutationName, &r.clientMutationID, &r.payload, &e.Visibility, &e.OccurredAt, &e.SubjectItemID}
+		&r.mutationName, &r.clientMutationID, &r.payload, &e.Visibility, &e.OccurredAt, &e.SubjectItemID, &e.ImportID}
 }
 
 func (r *eventRow) event() Event {
