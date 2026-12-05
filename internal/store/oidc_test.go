@@ -3,8 +3,12 @@ package store
 import (
 	"context"
 	"errors"
+	"fmt"
+	"slices"
 	"testing"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 func TestOIDCProvidersAndCredentials(t *testing.T) {
@@ -73,5 +77,99 @@ func TestOIDCProvidersAndCredentials(t *testing.T) {
 	}
 	if got, err := db.UseAuthChallenge(ctx, ch.ID, "oidc", ws, testTime); err != nil || got.AccountID == nil || *got.AccountID != ada {
 		t.Fatalf("UseAuthChallenge = %+v, %v", got, err)
+	}
+}
+
+func TestWorkspaceOIDCProviders(t *testing.T) {
+	ctx := context.Background()
+	db := migratedControlPlane(t)
+	const ws, other = "0193a5e0-0000-7000-8000-0000000c0001", "0193a5e0-0000-7000-8000-0000000c0002"
+	const actor, ada = "0193a5e0-0000-7000-8000-0000000c0a01", "0193a5e0-0000-7000-8000-0000000c0101"
+	insertWorkspace(t, db, ws, "acme", "active")
+	insertWorkspace(t, db, other, "globex", "active")
+	insertAccount(t, db, ada, "ada@example.com")
+	deployment := OIDCProvider{ID: "0193a5e0-0000-7000-8000-0000000e0001", Name: "Company SSO", Issuer: "https://sso.example.com", ClientID: "mb"}
+	if _, err := db.UpsertDeploymentOIDCProvider(ctx, deployment, testTime); err != nil {
+		t.Fatal(err)
+	}
+	wsID, otherID := ws, other
+	change := func(n int, secret bool) OIDCProviderChange {
+		return OIDCProviderChange{AuditID: fmt.Sprintf("0193a5e0-0000-7000-8000-0000000aa%03d", n), ActorID: actor, SecretChanged: secret, At: testTime.Add(time.Duration(n) * time.Minute)}
+	}
+	p := StoredOIDCProvider{OIDCProvider: OIDCProvider{ID: "0193a5e0-0000-7000-8000-0000000e0101", Name: "Acme IdP", Issuer: "https://idp.acme.example", ClientID: "meadowboard"},
+		WorkspaceID: &wsID, SecretRef: "v1.k.sealed"}
+
+	// The deployment's issuer is taken; a workspace may add others up to its limit.
+	taken := p
+	taken.Issuer = deployment.Issuer
+	if _, err := db.AddWorkspaceOIDCProvider(ctx, taken, 20, change(1, true)); !errors.Is(err, ErrDuplicate) {
+		t.Fatalf("deployment issuer = %v", err)
+	}
+	added, err := db.AddWorkspaceOIDCProvider(ctx, p, 20, change(2, true))
+	if err != nil || !added.CreatedAt.Equal(testTime.Add(2*time.Minute)) {
+		t.Fatalf("add = %+v, %v", added, err)
+	}
+	if _, err := db.AddWorkspaceOIDCProvider(ctx, StoredOIDCProvider{OIDCProvider: OIDCProvider{ID: "0193a5e0-0000-7000-8000-0000000e0102", Name: "Again",
+		Issuer: p.Issuer, ClientID: "x"}, WorkspaceID: &wsID, SecretRef: OIDCSecretNone}, 20, change(3, false)); !errors.Is(err, ErrDuplicate) {
+		t.Fatalf("same issuer twice = %v", err)
+	}
+	if _, err := db.AddWorkspaceOIDCProvider(ctx, StoredOIDCProvider{OIDCProvider: OIDCProvider{ID: "0193a5e0-0000-7000-8000-0000000e0103", Name: "Second",
+		Issuer: "https://idp2.acme.example", ClientID: "x"}, WorkspaceID: &wsID, SecretRef: OIDCSecretNone}, 1, change(4, false)); !errors.Is(err, ErrLimitReached) {
+		t.Fatalf("over the limit = %v", err)
+	}
+	// Another workspace may use the same issuer.
+	theirs := StoredOIDCProvider{OIDCProvider: OIDCProvider{ID: "0193a5e0-0000-7000-8000-0000000e0201", Name: "Globex", Issuer: p.Issuer, ClientID: "g"},
+		WorkspaceID: &otherID, SecretRef: OIDCSecretNone}
+	if _, err := db.AddWorkspaceOIDCProvider(ctx, theirs, 20, change(5, false)); err != nil {
+		t.Fatal(err)
+	}
+
+	list, err := db.ListOIDCProviders(ctx, ws)
+	if err != nil || len(list) != 2 || list[0].ID != p.ID || list[0].SecretRef != "v1.k.sealed" || list[1].ID != deployment.ID || list[1].WorkspaceID != nil {
+		t.Fatalf("list = %+v, %v", list, err)
+	}
+	got, err := db.GetOIDCProvider(ctx, theirs.ID)
+	if err != nil || got.WorkspaceID == nil || *got.WorkspaceID != other {
+		t.Fatalf("get = %+v, %v", got, err)
+	}
+
+	// Updating checks the workspace and the issuer.
+	upd := p
+	upd.Name, upd.SecretRef = "Acme", OIDCSecretNone
+	if _, err := db.UpdateWorkspaceOIDCProvider(ctx, StoredOIDCProvider{OIDCProvider: theirs.OIDCProvider, WorkspaceID: &wsID, SecretRef: OIDCSecretNone}, change(6, false)); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("update another workspace's = %v", err)
+	}
+	upd.Issuer = deployment.Issuer
+	if _, err := db.UpdateWorkspaceOIDCProvider(ctx, upd, change(7, true)); !errors.Is(err, ErrDuplicate) {
+		t.Fatalf("update to a taken issuer = %v", err)
+	}
+	upd.Issuer = p.Issuer
+	saved, err := db.UpdateWorkspaceOIDCProvider(ctx, upd, change(8, true))
+	if err != nil || saved.Name != "Acme" || saved.SecretRef != OIDCSecretNone || !saved.UpdatedAt.Equal(testTime.Add(8*time.Minute)) || !saved.CreatedAt.Equal(added.CreatedAt) {
+		t.Fatalf("update = %+v, %v", saved, err)
+	}
+
+	// Removing takes the accounts' links with it.
+	if err := db.AddOIDCCredential(ctx, OIDCCredential{ID: "0193a5e0-0000-7000-8000-0000000d0001", AccountID: ada, ProviderID: p.ID, Subject: "s", CreatedAt: testTime}, ws, "", "0193a5e0-0000-7000-8000-0000000a0001"); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.RemoveWorkspaceOIDCProvider(ctx, other, p.ID, change(9, false)); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("remove from another workspace = %v", err)
+	}
+	if err := db.RemoveWorkspaceOIDCProvider(ctx, ws, p.ID, change(10, true)); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := db.GetAccountByOIDCSubject(ctx, p.ID, "s"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("link after removal = %v", err)
+	}
+
+	// Every successful change is audited, never with the secret.
+	rows, err := db.pool.Query(ctx, `SELECT kind || ' ' || name || ' ' || secret_changed::text FROM oidc_provider_audit WHERE workspace_id = $1 ORDER BY created_at`, ws)
+	if err != nil {
+		t.Fatal(err)
+	}
+	audit, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if want := []string{"added Acme IdP true", "updated Acme true", "removed Acme true"}; err != nil || !slices.Equal(audit, want) {
+		t.Fatalf("audit = %q, %v; want %q", audit, err, want)
 	}
 }

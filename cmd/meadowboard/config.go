@@ -35,6 +35,7 @@ type config struct {
 	Mailer           *mail.SMTP // nil when MB_SMTP_URL is not set
 	PublicURL        *url.URL   // nil when MB_PUBLIC_URL is not set
 	OIDCProviders    []oidcProviderConfig
+	OIDCAllowHTTP    bool // MB_OIDC_ALLOW_HTTP
 }
 
 // oidcProviderConfig is one entry of MB_OIDC_PROVIDERS.
@@ -185,6 +186,13 @@ func loadConfig(getenv func(string) string) (config, error) {
 			return config{}, fmt.Errorf("MB_MODEL_PROVIDER_ALLOW_HTTP: %q is not a boolean", v)
 		}
 		cfg.ModelProviders.AllowHTTP = b
+	}
+	if v := getenv("MB_OIDC_ALLOW_HTTP"); v != "" {
+		b, err := strconv.ParseBool(v)
+		if err != nil {
+			return config{}, fmt.Errorf("MB_OIDC_ALLOW_HTTP: %q is not a boolean", v)
+		}
+		cfg.OIDCAllowHTTP = b
 	}
 	for h := range strings.SplitSeq(getenv("MB_MODEL_PROVIDER_ALLOWED_HOSTS"), ",") {
 		if h = strings.TrimSpace(h); h != "" {

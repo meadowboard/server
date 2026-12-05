@@ -3780,6 +3780,24 @@ func (e OAuthScope) Valid() bool {
 	}
 }
 
+// Defines values for OidcProviderSource.
+const (
+	OidcProviderSourceDeployment OidcProviderSource = "deployment"
+	OidcProviderSourceWorkspace  OidcProviderSource = "workspace"
+)
+
+// Valid indicates whether the value is a known member of the OidcProviderSource enum.
+func (e OidcProviderSource) Valid() bool {
+	switch e {
+	case OidcProviderSourceDeployment:
+		return true
+	case OidcProviderSourceWorkspace:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PreferenceContrast.
 const (
 	PreferenceContrastMore     PreferenceContrast = "more"
@@ -9009,6 +9027,37 @@ type OAuthRequest struct {
 // OAuthScope OAuth scope for agents and apps. See specs/app-manifest.md.
 type OAuthScope string
 
+// OidcProvider defines model for OidcProvider.
+type OidcProvider struct {
+	ClientId  string    `json:"client_id"`
+	CreatedAt time.Time `json:"created_at"`
+
+	// HasClientSecret Whether a client secret is stored. The secret itself is never returned. Always false for deployment providers, whose secret stays in the configuration.
+	HasClientSecret bool               `json:"has_client_secret"`
+	Id              openapi_types.UUID `json:"id"`
+	Issuer          string             `json:"issuer"`
+	Name            string             `json:"name"`
+
+	// Source deployment: configured with MB_OIDC_PROVIDERS and read-only here
+	Source    OidcProviderSource `json:"source"`
+	UpdatedAt time.Time          `json:"updated_at"`
+}
+
+// OidcProviderSource deployment: configured with MB_OIDC_PROVIDERS and read-only here
+type OidcProviderSource string
+
+// OidcProviderInput defines model for OidcProviderInput.
+type OidcProviderInput struct {
+	ClientId string `json:"client_id"`
+
+	// ClientSecret A string sets it and null removes it. Left out, a stored secret is kept while the issuer is unchanged.
+	ClientSecret nullable.Nullable[string] `json:"client_secret,omitempty"`
+
+	// Issuer https, unless the operator allows http with MB_OIDC_ALLOW_HTTP
+	Issuer string `json:"issuer"`
+	Name   string `json:"name"`
+}
+
 // OidcProviderSummary defines model for OidcProviderSummary.
 type OidcProviderSummary struct {
 	Id openapi_types.UUID `json:"id"`
@@ -11505,6 +11554,12 @@ type SubmitMutationJSONRequestBody = Mutation
 
 // ApproveOAuthRequestJSONRequestBody defines body for ApproveOAuthRequest for application/json ContentType.
 type ApproveOAuthRequestJSONRequestBody ApproveOAuthRequestJSONBody
+
+// CreateOidcProviderJSONRequestBody defines body for CreateOidcProvider for application/json ContentType.
+type CreateOidcProviderJSONRequestBody = OidcProviderInput
+
+// UpdateOidcProviderJSONRequestBody defines body for UpdateOidcProvider for application/json ContentType.
+type UpdateOidcProviderJSONRequestBody = OidcProviderInput
 
 // CreatePushSubscriptionJSONRequestBody defines body for CreatePushSubscription for application/json ContentType.
 type CreatePushSubscriptionJSONRequestBody CreatePushSubscriptionJSONBody
@@ -15771,6 +15826,56 @@ type ClientInterface interface {
 	// Corresponds with POST /oauth/requests/{requestId}/deny (the `DenyOAuthRequest` operationId).
 	DenyOAuthRequest(ctx context.Context, requestId RequestId, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListWorkspaceOidcProviders List the OIDC providers people can sign in with on this workspace
+	//
+	// Owners and admins only, with a session. Includes deployment-wide providers, which can't be changed here. See specs/auth.md, Workspace providers.
+	//
+	// Corresponds with GET /oidc-providers (the `ListWorkspaceOidcProviders` operationId).
+	ListWorkspaceOidcProviders(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateOidcProviderWithBody Add an OIDC provider of the workspace's own
+	//
+	// Owners and admins only, with a session. The server reads the issuer's discovery document before saving. See specs/auth.md, Workspace providers.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /oidc-providers (the `CreateOidcProvider` operationId).
+	CreateOidcProviderWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateOidcProvider Add an OIDC provider of the workspace's own
+	//
+	// Owners and admins only, with a session. The server reads the issuer's discovery document before saving. See specs/auth.md, Workspace providers.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /oidc-providers (the `CreateOidcProvider` operationId).
+	CreateOidcProvider(ctx context.Context, body CreateOidcProviderJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RemoveOidcProvider Remove one of the workspace's own OIDC providers
+	//
+	// Owners and admins only, with a session. Accounts' links to the provider are removed too.
+	//
+	// Corresponds with DELETE /oidc-providers/{providerId} (the `RemoveOidcProvider` operationId).
+	RemoveOidcProvider(ctx context.Context, providerId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateOidcProviderWithBody Change one of the workspace's own OIDC providers
+	//
+	// Owners and admins only, with a session. A client_secret left out is kept only while the issuer stays the same. See specs/auth.md, Workspace providers.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with PUT /oidc-providers/{providerId} (the `UpdateOidcProvider` operationId).
+	UpdateOidcProviderWithBody(ctx context.Context, providerId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateOidcProvider Change one of the workspace's own OIDC providers
+	//
+	// Owners and admins only, with a session. A client_secret left out is kept only while the issuer stays the same. See specs/auth.md, Workspace providers.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with PUT /oidc-providers/{providerId} (the `UpdateOidcProvider` operationId).
+	UpdateOidcProvider(ctx context.Context, providerId openapi_types.UUID, body UpdateOidcProviderJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetPreferences Get the caller's preferences
 	//
 	// Humans only. Every key, with system for those never set. Changed with setPreferences. See specs/preferences.md.
@@ -17250,6 +17355,116 @@ func (c *Client) ApproveOAuthRequest(ctx context.Context, requestId RequestId, b
 // Corresponds with POST /oauth/requests/{requestId}/deny (the `DenyOAuthRequest` operationId).
 func (c *Client) DenyOAuthRequest(ctx context.Context, requestId RequestId, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDenyOAuthRequestRequest(c.Server, requestId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListWorkspaceOidcProviders List the OIDC providers people can sign in with on this workspace
+//
+// Owners and admins only, with a session. Includes deployment-wide providers, which can't be changed here. See specs/auth.md, Workspace providers.
+//
+// Corresponds with GET /oidc-providers (the `ListWorkspaceOidcProviders` operationId).
+func (c *Client) ListWorkspaceOidcProviders(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListWorkspaceOidcProvidersRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateOidcProviderWithBody Add an OIDC provider of the workspace's own
+//
+// Owners and admins only, with a session. The server reads the issuer's discovery document before saving. See specs/auth.md, Workspace providers.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /oidc-providers (the `CreateOidcProvider` operationId).
+func (c *Client) CreateOidcProviderWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateOidcProviderRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateOidcProvider Add an OIDC provider of the workspace's own
+//
+// Owners and admins only, with a session. The server reads the issuer's discovery document before saving. See specs/auth.md, Workspace providers.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /oidc-providers (the `CreateOidcProvider` operationId).
+func (c *Client) CreateOidcProvider(ctx context.Context, body CreateOidcProviderJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateOidcProviderRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RemoveOidcProvider Remove one of the workspace's own OIDC providers
+//
+// Owners and admins only, with a session. Accounts' links to the provider are removed too.
+//
+// Corresponds with DELETE /oidc-providers/{providerId} (the `RemoveOidcProvider` operationId).
+func (c *Client) RemoveOidcProvider(ctx context.Context, providerId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRemoveOidcProviderRequest(c.Server, providerId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateOidcProviderWithBody Change one of the workspace's own OIDC providers
+//
+// Owners and admins only, with a session. A client_secret left out is kept only while the issuer stays the same. See specs/auth.md, Workspace providers.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with PUT /oidc-providers/{providerId} (the `UpdateOidcProvider` operationId).
+func (c *Client) UpdateOidcProviderWithBody(ctx context.Context, providerId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateOidcProviderRequestWithBody(c.Server, providerId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// UpdateOidcProvider Change one of the workspace's own OIDC providers
+//
+// Owners and admins only, with a session. A client_secret left out is kept only while the issuer stays the same. See specs/auth.md, Workspace providers.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with PUT /oidc-providers/{providerId} (the `UpdateOidcProvider` operationId).
+func (c *Client) UpdateOidcProvider(ctx context.Context, providerId openapi_types.UUID, body UpdateOidcProviderJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateOidcProviderRequest(c.Server, providerId, body)
 	if err != nil {
 		return nil, err
 	}
@@ -20098,6 +20313,154 @@ func NewDenyOAuthRequestRequest(server string, requestId RequestId) (*http.Reque
 	return req, nil
 }
 
+// NewListWorkspaceOidcProvidersRequest constructs an http.Request for the ListWorkspaceOidcProviders method
+func NewListWorkspaceOidcProvidersRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/oidc-providers"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateOidcProviderRequest calls the generic CreateOidcProvider builder with application/json body
+func NewCreateOidcProviderRequest(server string, body CreateOidcProviderJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateOidcProviderRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewCreateOidcProviderRequestWithBody constructs an http.Request for the CreateOidcProvider method, with any body, and a specified content type
+func NewCreateOidcProviderRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/oidc-providers"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewRemoveOidcProviderRequest constructs an http.Request for the RemoveOidcProvider method
+func NewRemoveOidcProviderRequest(server string, providerId openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "providerId", providerId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/oidc-providers/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewUpdateOidcProviderRequest calls the generic UpdateOidcProvider builder with application/json body
+func NewUpdateOidcProviderRequest(server string, providerId openapi_types.UUID, body UpdateOidcProviderJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateOidcProviderRequestWithBody(server, providerId, "application/json", bodyReader)
+}
+
+// NewUpdateOidcProviderRequestWithBody constructs an http.Request for the UpdateOidcProvider method, with any body, and a specified content type
+func NewUpdateOidcProviderRequestWithBody(server string, providerId openapi_types.UUID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "providerId", providerId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/oidc-providers/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewGetPreferencesRequest constructs an http.Request for the GetPreferences method
 func NewGetPreferencesRequest(server string) (*http.Request, error) {
 	var err error
@@ -21953,6 +22316,60 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /oauth/requests/{requestId}/deny (the `DenyOAuthRequest` operationId).
 	DenyOAuthRequestWithResponse(ctx context.Context, requestId RequestId, reqEditors ...RequestEditorFn) (*DenyOAuthRequestResponse, error)
+
+	// ListWorkspaceOidcProvidersWithResponse List the OIDC providers people can sign in with on this workspace
+	//
+	// Owners and admins only, with a session. Includes deployment-wide providers, which can't be changed here. See specs/auth.md, Workspace providers.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /oidc-providers (the `ListWorkspaceOidcProviders` operationId).
+	ListWorkspaceOidcProvidersWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListWorkspaceOidcProvidersResponse, error)
+
+	// CreateOidcProviderWithBodyWithResponse Add an OIDC provider of the workspace's own
+	//
+	// Owners and admins only, with a session. The server reads the issuer's discovery document before saving. See specs/auth.md, Workspace providers.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /oidc-providers (the `CreateOidcProvider` operationId).
+	CreateOidcProviderWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateOidcProviderResponse, error)
+
+	// CreateOidcProviderWithResponse Add an OIDC provider of the workspace's own
+	//
+	// Owners and admins only, with a session. The server reads the issuer's discovery document before saving. See specs/auth.md, Workspace providers.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /oidc-providers (the `CreateOidcProvider` operationId).
+	CreateOidcProviderWithResponse(ctx context.Context, body CreateOidcProviderJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateOidcProviderResponse, error)
+
+	// RemoveOidcProviderWithResponse Remove one of the workspace's own OIDC providers
+	//
+	// Owners and admins only, with a session. Accounts' links to the provider are removed too.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /oidc-providers/{providerId} (the `RemoveOidcProvider` operationId).
+	RemoveOidcProviderWithResponse(ctx context.Context, providerId openapi_types.UUID, reqEditors ...RequestEditorFn) (*RemoveOidcProviderResponse, error)
+
+	// UpdateOidcProviderWithBodyWithResponse Change one of the workspace's own OIDC providers
+	//
+	// Owners and admins only, with a session. A client_secret left out is kept only while the issuer stays the same. See specs/auth.md, Workspace providers.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /oidc-providers/{providerId} (the `UpdateOidcProvider` operationId).
+	UpdateOidcProviderWithBodyWithResponse(ctx context.Context, providerId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateOidcProviderResponse, error)
+
+	// UpdateOidcProviderWithResponse Change one of the workspace's own OIDC providers
+	//
+	// Owners and admins only, with a session. A client_secret left out is kept only while the issuer stays the same. See specs/auth.md, Workspace providers.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with PUT /oidc-providers/{providerId} (the `UpdateOidcProvider` operationId).
+	UpdateOidcProviderWithResponse(ctx context.Context, providerId openapi_types.UUID, body UpdateOidcProviderJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateOidcProviderResponse, error)
 
 	// GetPreferencesWithResponse Get the caller's preferences
 	//
@@ -25186,6 +25603,257 @@ func (r DenyOAuthRequestResponse) ContentType() string {
 	return ""
 }
 
+type ListWorkspaceOidcProvidersResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Providers []OidcProvider `json:"providers"`
+
+		// RedirectUri The callback address to register at the provider
+		RedirectUri string `json:"redirect_uri"`
+	}
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListWorkspaceOidcProvidersResponse) GetJSON200() *struct {
+	Providers []OidcProvider `json:"providers"`
+
+	// RedirectUri The callback address to register at the provider
+	RedirectUri string `json:"redirect_uri"`
+} {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ListWorkspaceOidcProvidersResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r ListWorkspaceOidcProvidersResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListWorkspaceOidcProvidersResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListWorkspaceOidcProvidersResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListWorkspaceOidcProvidersResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CreateOidcProviderResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *OidcProvider
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON409 the response for an HTTP 409 `application/problem+json` response
+	ApplicationproblemJSON409 *Problem
+	// ApplicationproblemJSON422 the response for an HTTP 422 `application/problem+json` response
+	ApplicationproblemJSON422 *Problem
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateOidcProviderResponse) GetJSON201() *OidcProvider {
+	return r.JSON201
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r CreateOidcProviderResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r CreateOidcProviderResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON409 returns the response for an HTTP 409 `application/problem+json` response
+func (r CreateOidcProviderResponse) GetApplicationproblemJSON409() *Problem {
+	return r.ApplicationproblemJSON409
+}
+
+// GetApplicationproblemJSON422 returns the response for an HTTP 422 `application/problem+json` response
+func (r CreateOidcProviderResponse) GetApplicationproblemJSON422() *Problem {
+	return r.ApplicationproblemJSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateOidcProviderResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateOidcProviderResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateOidcProviderResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateOidcProviderResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RemoveOidcProviderResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r RemoveOidcProviderResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r RemoveOidcProviderResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r RemoveOidcProviderResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RemoveOidcProviderResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RemoveOidcProviderResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RemoveOidcProviderResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type UpdateOidcProviderResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *OidcProvider
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+	// ApplicationproblemJSON409 the response for an HTTP 409 `application/problem+json` response
+	ApplicationproblemJSON409 *Problem
+	// ApplicationproblemJSON422 the response for an HTTP 422 `application/problem+json` response
+	ApplicationproblemJSON422 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r UpdateOidcProviderResponse) GetJSON200() *OidcProvider {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r UpdateOidcProviderResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r UpdateOidcProviderResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r UpdateOidcProviderResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON409 returns the response for an HTTP 409 `application/problem+json` response
+func (r UpdateOidcProviderResponse) GetApplicationproblemJSON409() *Problem {
+	return r.ApplicationproblemJSON409
+}
+
+// GetApplicationproblemJSON422 returns the response for an HTTP 422 `application/problem+json` response
+func (r UpdateOidcProviderResponse) GetApplicationproblemJSON422() *Problem {
+	return r.ApplicationproblemJSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r UpdateOidcProviderResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateOidcProviderResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateOidcProviderResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r UpdateOidcProviderResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type GetPreferencesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -27380,6 +28048,96 @@ func (c *ClientWithResponses) DenyOAuthRequestWithResponse(ctx context.Context, 
 		return nil, err
 	}
 	return ParseDenyOAuthRequestResponse(rsp)
+}
+
+// ListWorkspaceOidcProvidersWithResponse List the OIDC providers people can sign in with on this workspace
+//
+// Owners and admins only, with a session. Includes deployment-wide providers, which can't be changed here. See specs/auth.md, Workspace providers.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /oidc-providers (the `ListWorkspaceOidcProviders` operationId).
+func (c *ClientWithResponses) ListWorkspaceOidcProvidersWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListWorkspaceOidcProvidersResponse, error) {
+	rsp, err := c.ListWorkspaceOidcProviders(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListWorkspaceOidcProvidersResponse(rsp)
+}
+
+// CreateOidcProviderWithBodyWithResponse Add an OIDC provider of the workspace's own
+//
+// Owners and admins only, with a session. The server reads the issuer's discovery document before saving. See specs/auth.md, Workspace providers.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /oidc-providers (the `CreateOidcProvider` operationId).
+func (c *ClientWithResponses) CreateOidcProviderWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateOidcProviderResponse, error) {
+	rsp, err := c.CreateOidcProviderWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateOidcProviderResponse(rsp)
+}
+
+// CreateOidcProviderWithResponse Add an OIDC provider of the workspace's own
+//
+// Owners and admins only, with a session. The server reads the issuer's discovery document before saving. See specs/auth.md, Workspace providers.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /oidc-providers (the `CreateOidcProvider` operationId).
+func (c *ClientWithResponses) CreateOidcProviderWithResponse(ctx context.Context, body CreateOidcProviderJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateOidcProviderResponse, error) {
+	rsp, err := c.CreateOidcProvider(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateOidcProviderResponse(rsp)
+}
+
+// RemoveOidcProviderWithResponse Remove one of the workspace's own OIDC providers
+//
+// Owners and admins only, with a session. Accounts' links to the provider are removed too.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /oidc-providers/{providerId} (the `RemoveOidcProvider` operationId).
+func (c *ClientWithResponses) RemoveOidcProviderWithResponse(ctx context.Context, providerId openapi_types.UUID, reqEditors ...RequestEditorFn) (*RemoveOidcProviderResponse, error) {
+	rsp, err := c.RemoveOidcProvider(ctx, providerId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRemoveOidcProviderResponse(rsp)
+}
+
+// UpdateOidcProviderWithBodyWithResponse Change one of the workspace's own OIDC providers
+//
+// Owners and admins only, with a session. A client_secret left out is kept only while the issuer stays the same. See specs/auth.md, Workspace providers.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /oidc-providers/{providerId} (the `UpdateOidcProvider` operationId).
+func (c *ClientWithResponses) UpdateOidcProviderWithBodyWithResponse(ctx context.Context, providerId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateOidcProviderResponse, error) {
+	rsp, err := c.UpdateOidcProviderWithBody(ctx, providerId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateOidcProviderResponse(rsp)
+}
+
+// UpdateOidcProviderWithResponse Change one of the workspace's own OIDC providers
+//
+// Owners and admins only, with a session. A client_secret left out is kept only while the issuer stays the same. See specs/auth.md, Workspace providers.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with PUT /oidc-providers/{providerId} (the `UpdateOidcProvider` operationId).
+func (c *ClientWithResponses) UpdateOidcProviderWithResponse(ctx context.Context, providerId openapi_types.UUID, body UpdateOidcProviderJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateOidcProviderResponse, error) {
+	rsp, err := c.UpdateOidcProvider(ctx, providerId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateOidcProviderResponse(rsp)
 }
 
 // GetPreferencesWithResponse Get the caller's preferences
@@ -29912,6 +30670,195 @@ func ParseDenyOAuthRequestResponse(rsp *http.Response) (*DenyOAuthRequestRespons
 			return nil, err
 		}
 		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListWorkspaceOidcProvidersResponse parses an HTTP response from a ListWorkspaceOidcProvidersWithResponse call
+func ParseListWorkspaceOidcProvidersResponse(rsp *http.Response) (*ListWorkspaceOidcProvidersResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListWorkspaceOidcProvidersResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Providers []OidcProvider `json:"providers"`
+
+			// RedirectUri The callback address to register at the provider
+			RedirectUri string `json:"redirect_uri"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCreateOidcProviderResponse parses an HTTP response from a CreateOidcProviderWithResponse call
+func ParseCreateOidcProviderResponse(rsp *http.Response) (*CreateOidcProviderResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateOidcProviderResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest OidcProvider
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseRemoveOidcProviderResponse parses an HTTP response from a RemoveOidcProviderWithResponse call
+func ParseRemoveOidcProviderResponse(rsp *http.Response) (*RemoveOidcProviderResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RemoveOidcProviderResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseUpdateOidcProviderResponse parses an HTTP response from a UpdateOidcProviderWithResponse call
+func ParseUpdateOidcProviderResponse(rsp *http.Response) (*UpdateOidcProviderResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateOidcProviderResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest OidcProvider
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
 
 	}
 

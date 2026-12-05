@@ -41,6 +41,11 @@ type Accounts interface {
 	GetAccountByOIDCSubject(ctx context.Context, providerID, subject string) (store.Account, string, error)
 	AddOIDCCredential(ctx context.Context, c store.OIDCCredential, workspaceID, sessionID, auditID string) error
 	UseOIDCCredential(ctx context.Context, id string, at time.Time) error
+	ListOIDCProviders(ctx context.Context, workspaceID string) ([]store.StoredOIDCProvider, error)
+	GetOIDCProvider(ctx context.Context, id string) (store.StoredOIDCProvider, error)
+	AddWorkspaceOIDCProvider(ctx context.Context, p store.StoredOIDCProvider, limit int, c store.OIDCProviderChange) (store.StoredOIDCProvider, error)
+	UpdateWorkspaceOIDCProvider(ctx context.Context, p store.StoredOIDCProvider, c store.OIDCProviderChange) (store.StoredOIDCProvider, error)
+	RemoveWorkspaceOIDCProvider(ctx context.Context, workspaceID, id string, c store.OIDCProviderChange) error
 }
 
 // EmailText formats localised email text. *locales.Catalog implements it.

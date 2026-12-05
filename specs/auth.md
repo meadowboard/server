@@ -136,7 +136,7 @@ A signed-in person manages their passkeys under `/v1/me/passkeys`: `POST /v1/me/
 
 ### OIDC
 
-`GET /v1/auth/oidc/providers` lists the providers a person can use on this workspace (deployment-wide ones and the workspace's own), as `{ id, name }`, sorted by name. Deployment-wide providers are configured with `MB_OIDC_PROVIDERS` (`specs/operations.md`). (Not yet: a workspace can't add its own providers.) Sign-in is the authorization code flow with PKCE (`S256`), `state` and `nonce`, asking for the scopes `openid email profile`:
+`GET /v1/auth/oidc/providers` lists the providers a person can use on this workspace (deployment-wide ones and the workspace's own), as `{ id, name }`, sorted by name. Deployment-wide providers are configured with `MB_OIDC_PROVIDERS` (`specs/operations.md`). A workspace's own providers are managed through the API (below) and can only be used on that workspace's host. Sign-in is the authorization code flow with PKCE (`S256`), `state` and `nonce`, asking for the scopes `openid email profile`:
 
 1. `GET /v1/auth/oidc/{providerId}/start?return_to=<path>` redirects to the provider. `return_to` must be a path on the same host. Anything else is replaced with `/`. An unknown provider gets `404`. `link=true` needs a session (`401` otherwise). The redirect sets the `mb_oidc` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/v1/auth/oidc/callback`, 10 minutes), which ties the callback to this browser. The sign-in is valid for 10 minutes and one use. If the provider's discovery document can't be read, it redirects to `/sign-in?error=auth.oidc_failed`.
 2. The provider redirects to `GET /v1/auth/oidc/callback`, which checks `state` and the `mb_oidc` cookie, exchanges the code with the PKCE verifier, validates the ID token (issuer, audience, expiry, `nonce`, signature from the provider's JWKS) and redirects to `return_to`, with a new session when signing in. On failure it redirects to `/sign-in?error=<reason_key>` instead: `auth.oidc_failed` for anything wrong with the flow or the token, or one of the reasons below. Both answers clear the `mb_oidc` cookie. `email_verified` counts as true when it is `true` or `"true"`.
@@ -149,6 +149,21 @@ An account is found by the provider and the token's `sub`, never by email alone:
 - Otherwise the sign-in fails with `auth.oidc_account_exists` (an account has that email, so the person must sign in another way and link the provider) or `auth.oidc_not_invited`.
 
 Matching by email would let anyone who controls a provider take over accounts, because providers are configured per workspace.
+
+#### Workspace providers
+
+Owners and admins with a session manage the workspace's own providers. Agents and apps can't, and others get `403` with `permission.denied`.
+
+- `GET /v1/oidc-providers` lists every provider people can use on the workspace, sorted by name. Each has `source`: `deployment` for one from `MB_OIDC_PROVIDERS`, which can't be changed here, or `workspace`. The answer also has `redirect_uri`, the callback address to register at the provider: `https://<workspace host>/v1/auth/oidc/callback`.
+- `POST /v1/oidc-providers` adds one with `name` (1 to 100 characters), `issuer`, `client_id` (1 to 500 characters) and optionally `client_secret` (up to 4096 characters; leave it out or send `null` for a public client). It answers `201` with the provider.
+- `PUT /v1/oidc-providers/{providerId}` replaces a workspace provider's `name`, `issuer` and `client_id`. `client_secret` is replaced by a string and removed by `null`. When it is left out, the stored secret is kept, but only while the issuer stays the same, so a secret is never sent to another issuer. Otherwise none is kept.
+- `DELETE /v1/oidc-providers/{providerId}` removes it and answers `204`. Every account's link to it goes too: people who signed in only with it sign in another way afterwards, and their existing sessions are not ended.
+
+The `issuer` is an `https` URL with no user, query or fragment, at most 2048 characters. The server's requests to the provider (discovery, keys and the token exchange) only go to public addresses, never to loopback, private or link-local ones. `MB_OIDC_ALLOW_HTTP` (`specs/operations.md`) lifts both limits, for a provider on a network the operator trusts. Before saving, the server reads the issuer's discovery document, which must name the same issuer, and answers `422` with `oidc_provider.unreachable` when it can't. A workspace has at most 20 providers of its own (`422`, `oidc_provider.limit_reached`). An issuer that the workspace can already use, its own or deployment-wide, gets `409` with `oidc_provider.issuer_taken`. A provider from `MB_OIDC_PROVIDERS`, or of another workspace, gets `404` with `oidc_provider.not_found` on `PUT` and `DELETE`.
+
+The client secret is encrypted with `MB_SECRET_KEY` and bound to the workspace and the provider, so it can't be read for any other. It is never returned; providers show `has_client_secret` instead. Saving a secret without `MB_SECRET_KEY` gets `422` with `oidc_provider.secret_key_missing`. A stored secret that can't be decrypted, because the key changed, makes sign-ins with the provider fail with `auth.oidc_failed` until an admin enters the secret again, and keeping it on `PUT` gets `422` with `oidc_provider.client_secret_unreadable`.
+
+A workspace provider is stored in the control plane, not in the workspace's database, because the sign-in page lists providers and the callback finds them before a session exists. Its changes are recorded in the control plane's `oidc_provider_audit` table in the transaction that makes them, with the actor and the time, never the secret. Nothing about them is written to a workspace's event log, like the account changes below.
 
 ### Sessions
 
