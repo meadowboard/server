@@ -399,6 +399,23 @@ paths:
   /apps:
     get: { operationId: listApps, summary: 'List installed apps', description: 'Open to every member. Not paged: returns every installed app, since a workspace has few. See specs/apps.md.', tags: [apps], responses: { '200': { description: Installed apps, content: { application/json: { schema: { type: object, required: [apps], properties: { apps: { type: array, items: { $ref: '#/components/schemas/App' } } } } } } } } }
     post: { operationId: installApp, summary: 'Install an app', description: 'Owners and admins, with a session. See specs/apps.md for fetching, validation and reason keys.', tags: [apps], security: [ { session: [] } ], requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [manifest_url, granted_scopes], properties: { manifest_url: { type: string, format: uri }, granted_scopes: { type: array, items: { $ref: '#/components/schemas/OAuthScope' } } } } } } }, responses: { '201': { description: 'Installed. The OAuth client secret is returned only here; the webhook secret only here and on rotation.', content: { application/json: { schema: { $ref: '#/components/schemas/AppInstallation' } } } }, '403': { $ref: '#/components/responses/Problem' }, '409': { $ref: '#/components/responses/Problem' }, '422': { $ref: '#/components/responses/Problem' } } }
+  /apps/manifest-preview:
+    post:
+      operationId: previewAppManifest
+      summary: Fetch and validate an app's manifest without installing it
+      description: |
+        Owners and admins, with a session. Fetches and validates the manifest
+        exactly as installApp does, and returns it, so an admin can see what the
+        app asks for before choosing the scopes to grant. Nothing is stored.
+        See specs/apps.md.
+      tags: [apps]
+      security: [ { session: [] } ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [manifest_url], properties: { manifest_url: { type: string, format: uri } } } } } }
+      responses:
+        '200': { description: The validated manifest, content: { application/json: { schema: { $ref: '#/components/schemas/AppManifestPreview' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
   /apps/{appId}:
     get: { operationId: getApp, summary: 'Get an installed app', tags: [apps], parameters: [ { $ref: '#/components/parameters/appId' } ], responses: { '200': { description: The app, content: { application/json: { schema: { $ref: '#/components/schemas/App' } } } }, '404': { $ref: '#/components/responses/Problem' } } }
     delete: { operationId: uninstallApp, summary: 'Uninstall an app', description: 'Owners and admins, with a session. See specs/apps.md.', tags: [apps], security: [ { session: [] } ], parameters: [ { $ref: '#/components/parameters/appId' } ], responses: { '204': { description: Uninstalled }, '403': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } } }
@@ -8156,6 +8173,12 @@ components:
       properties:
         secret: { type: string, pattern: '^whsec_[A-Za-z0-9+/]{43}=$', description: 'whsec_ followed by 32 random bytes in standard base64. Shown once.' }
         previous_secret_expires_at: { type: [string, 'null'], format: date-time, description: 'When the previous secret stops being valid; null if there was none' }
+    AppManifestPreview:
+      type: object
+      required: [manifest, installed_app_id]
+      properties:
+        manifest: { $ref: '#/components/schemas/AppManifest' }
+        installed_app_id: { type: [string, 'null'], format: uuid, description: 'The installed app with this manifest id, if any; installing it again is refused with app.already_installed' }
     AppInstallation:
       type: object
       required: [app_id, webhook_secret, oauth_client]

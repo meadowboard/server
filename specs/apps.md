@@ -4,7 +4,11 @@ Status: draft for maintainer review. What an app can declare is in `specs/app-ma
 
 ## Who
 
-Only owners and admins, signed in with a session, may install, update, change the scopes of, or uninstall an app. Agents and apps can't, and a human's access token is rejected with `permission.denied`. `GET /v1/apps` and `GET /v1/apps/{appId}` are open to every member.
+Only owners and admins, signed in with a session, may preview a manifest, install, update, change the scopes of, or uninstall an app. Agents and apps can't, and a human's access token is rejected with `permission.denied`. `GET /v1/apps` and `GET /v1/apps/{appId}` are open to every member.
+
+## Previewing
+
+`POST /v1/apps/manifest-preview` with `manifest_url` fetches and validates the manifest under the same rules as installing (steps 1 and 2 below) and returns it as `AppManifestPreview`, without storing anything. A client shows it so the admin sees the app's publisher, version and requested scopes before choosing which to grant. `installed_app_id` names the installed app with the same manifest `id`, if there is one. The same people may use it as may install, and it answers with the same `app.manifest_unreachable` and `app.manifest_invalid` problems.
 
 ## Installing
 

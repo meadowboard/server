@@ -165,6 +165,7 @@ func New(opts Options) *API {
 	a.HandleAuthenticated("GET /v1/imports/{importId}", http.HandlerFunc(a.getImport))
 	a.HandleAuthenticated("GET /v1/apps", http.HandlerFunc(a.listApps))
 	a.HandleAuthenticated("POST /v1/apps", http.HandlerFunc(a.installApp))
+	a.HandleAuthenticated("POST /v1/apps/manifest-preview", http.HandlerFunc(a.previewAppManifest))
 	a.HandleAuthenticated("GET /v1/apps/{appId}", http.HandlerFunc(a.getApp))
 	a.HandleAuthenticated("DELETE /v1/apps/{appId}", http.HandlerFunc(a.uninstallApp))
 	a.HandleAuthenticated("POST /v1/apps/{appId}/update", http.HandlerFunc(a.updateApp))
