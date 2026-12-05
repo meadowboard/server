@@ -138,6 +138,7 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 		EmailText:      catalog,
 		ModelProviders: cfg.ModelProviders,
 		OIDCProviders:  oidcProviders,
+		OIDCAllowHTTP:  cfg.OIDCAllowHTTP,
 		// Invitations are emailed only when there is a mail server and
 		// the workspaces' URLs are known for the link.
 		InvitationEmails: mailer != nil && (cfg.BaseDomain != "" || cfg.PublicURL != nil),

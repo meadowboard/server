@@ -798,6 +798,64 @@ paths:
         '204': { description: Cleared }
         '403': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
+  /oidc-providers:
+    get:
+      operationId: listWorkspaceOidcProviders
+      summary: List the OIDC providers people can sign in with on this workspace
+      description: Owners and admins only, with a session. Includes deployment-wide providers, which can't be changed here. See specs/auth.md, Workspace providers.
+      tags: [settings]
+      security: [ { session: [] } ]
+      responses:
+        '200': { description: The providers, content: { application/json: { schema: { type: object, required: [providers, redirect_uri], properties: { providers: { type: array, items: { $ref: '#/components/schemas/OidcProvider' } }, redirect_uri: { type: string, format: uri, description: 'The callback address to register at the provider' } } } } } }
+        '403': { $ref: '#/components/responses/Problem' }
+    post:
+      operationId: createOidcProvider
+      summary: Add an OIDC provider of the workspace's own
+      description: Owners and admins only, with a session. The server reads the issuer's discovery document before saving. See specs/auth.md, Workspace providers.
+      tags: [settings]
+      security: [ { session: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OidcProviderInput' }
+      responses:
+        '201': { description: Added, content: { application/json: { schema: { $ref: '#/components/schemas/OidcProvider' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /oidc-providers/{providerId}:
+    parameters:
+      - { name: providerId, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      operationId: updateOidcProvider
+      summary: Change one of the workspace's own OIDC providers
+      description: Owners and admins only, with a session. A client_secret left out is kept only while the issuer stays the same. See specs/auth.md, Workspace providers.
+      tags: [settings]
+      security: [ { session: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OidcProviderInput' }
+      responses:
+        '200': { description: Saved, content: { application/json: { schema: { $ref: '#/components/schemas/OidcProvider' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+    delete:
+      operationId: removeOidcProvider
+      summary: Remove one of the workspace's own OIDC providers
+      description: Owners and admins only, with a session. Accounts' links to the provider are removed too.
+      tags: [settings]
+      security: [ { session: [] } ]
+      responses:
+        '204': { description: Removed }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
   /notifications:
     get:
       operationId: listNotifications
@@ -1078,6 +1136,27 @@ components:
       properties:
         id: { type: string, format: uuid }
         name: { type: string, description: 'Display name, set by whoever configured the provider.' }
+    OidcProvider:
+      type: object
+      required: [id, source, name, issuer, client_id, has_client_secret, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        source: { type: string, enum: [deployment, workspace], description: 'deployment: configured with MB_OIDC_PROVIDERS and read-only here' }
+        name: { type: string }
+        issuer: { type: string, format: uri }
+        client_id: { type: string }
+        has_client_secret: { type: boolean, description: 'Whether a client secret is stored. The secret itself is never returned. Always false for deployment providers, whose secret stays in the configuration.' }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    OidcProviderInput:
+      type: object
+      additionalProperties: false
+      required: [name, issuer, client_id]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        issuer: { type: string, format: uri, maxLength: 2048, description: 'https at a public address, unless the operator sets MB_OIDC_ALLOW_HTTP' }
+        client_id: { type: string, minLength: 1, maxLength: 500 }
+        client_secret: { type: [string, 'null'], minLength: 1, maxLength: 4096, description: 'A string sets it and null removes it. Left out, a stored secret is kept while the issuer is unchanged.' }
     Session:
       type: object
       required: [id, created_at, last_seen_at, expires_at, credential_kind, current]

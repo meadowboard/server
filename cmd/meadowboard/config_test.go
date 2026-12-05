@@ -101,19 +101,20 @@ func TestLoadConfig_SecretKeyAndModelProviders(t *testing.T) {
 		}
 	}
 	cfg, err := loadConfig(env(map[string]string{"MB_SECRET_KEY": key, "MB_MODEL_PROVIDER_ALLOW_HTTP": "true",
-		"MB_MODEL_PROVIDER_ALLOWED_HOSTS": "api.openai.com, ollama.internal ,"}))
-	if err != nil || cfg.SecretKey == nil || !cfg.ModelProviders.AllowHTTP ||
+		"MB_MODEL_PROVIDER_ALLOWED_HOSTS": "api.openai.com, ollama.internal ,", "MB_OIDC_ALLOW_HTTP": "1"}))
+	if err != nil || cfg.SecretKey == nil || !cfg.ModelProviders.AllowHTTP || !cfg.OIDCAllowHTTP ||
 		!slices.Equal(cfg.ModelProviders.AllowedHosts, []string{"api.openai.com", "ollama.internal"}) {
 		t.Fatalf("config = %+v, %v", cfg, err)
 	}
-	if cfg, err := loadConfig(env(nil)); err != nil || cfg.SecretKey != nil || cfg.ModelProviders.AllowHTTP || cfg.ModelProviders.AllowedHosts != nil {
+	if cfg, err := loadConfig(env(nil)); err != nil || cfg.SecretKey != nil || cfg.ModelProviders.AllowHTTP || cfg.ModelProviders.AllowedHosts != nil || cfg.OIDCAllowHTTP {
 		t.Fatalf("defaults = %+v, %v", cfg, err)
 	}
 	tooShort := "c2VjcmV0"
 	for name, getenv := range map[string]func(string) string{
-		"bad key":     env(map[string]string{"MB_SECRET_KEY": tooShort}),
-		"bad boolean": env(map[string]string{"MB_MODEL_PROVIDER_ALLOW_HTTP": "sometimes"}),
-		"bad host":    env(map[string]string{"MB_MODEL_PROVIDER_ALLOWED_HOSTS": "https://api.openai.com"}),
+		"bad key":       env(map[string]string{"MB_SECRET_KEY": tooShort}),
+		"bad boolean":   env(map[string]string{"MB_MODEL_PROVIDER_ALLOW_HTTP": "sometimes"}),
+		"bad host":      env(map[string]string{"MB_MODEL_PROVIDER_ALLOWED_HOSTS": "https://api.openai.com"}),
+		"bad oidc http": env(map[string]string{"MB_OIDC_ALLOW_HTTP": "maybe"}),
 	} {
 		_, err := loadConfig(getenv)
 		if err == nil {

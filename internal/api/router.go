@@ -71,6 +71,13 @@ type Options struct {
 	// OIDCClient talks to the OIDC providers; a client with a 10 second
 	// timeout when nil.
 	OIDCClient *http.Client
+	// OIDCWorkspaceClient talks to workspaces' own OIDC providers; nil
+	// means a client that reaches only public addresses, or any address
+	// when OIDCAllowHTTP is set.
+	OIDCWorkspaceClient *http.Client
+	// OIDCAllowHTTP lets a workspace's own OIDC providers use http
+	// issuers and private addresses (MB_OIDC_ALLOW_HTTP).
+	OIDCAllowHTTP bool
 }
 
 // ClientMetadataFetcher fetches the metadata document of a client whose
@@ -174,6 +181,10 @@ func New(opts Options) *API {
 	a.HandleAuthenticated("GET /v1/model-providers", http.HandlerFunc(a.listModelProviders))
 	a.HandleAuthenticated("PUT /v1/model-providers/{role}", http.HandlerFunc(a.setModelProvider))
 	a.HandleAuthenticated("DELETE /v1/model-providers/{role}", http.HandlerFunc(a.removeModelProvider))
+	a.HandleAuthenticated("GET /v1/oidc-providers", http.HandlerFunc(a.listWorkspaceOidcProviders))
+	a.HandleAuthenticated("POST /v1/oidc-providers", http.HandlerFunc(a.createOidcProvider))
+	a.HandleAuthenticated("PUT /v1/oidc-providers/{providerId}", http.HandlerFunc(a.updateOidcProvider))
+	a.HandleAuthenticated("DELETE /v1/oidc-providers/{providerId}", http.HandlerFunc(a.removeOidcProvider))
 	a.HandleAuthenticated("GET /v1/push-subscriptions", http.HandlerFunc(a.listPushSubscriptions))
 	a.HandleAuthenticated("POST /v1/push-subscriptions", http.HandlerFunc(a.createPushSubscription))
 	a.HandleAuthenticated("DELETE /v1/push-subscriptions/{subscriptionId}", http.HandlerFunc(a.deletePushSubscription))
