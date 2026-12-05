@@ -6595,6 +6595,16 @@ type AppManifest_Ui_ItemActions_Item struct {
 	union json.RawMessage
 }
 
+// AppManifestPreview defines model for AppManifestPreview.
+type AppManifestPreview struct {
+	// InstalledAppId The installed app with this manifest id, if any; installing it again is refused with app.already_installed
+	InstalledAppId nullable.Nullable[openapi_types.UUID] `json:"installed_app_id"`
+
+	// Manifest The manifest an app serves at its manifest URL. See specs/app-manifest.md.
+	// A manifest_version the host does not know is rejected.
+	Manifest AppManifest `json:"manifest"`
+}
+
 // AppMessageKey Key in the app's own message catalogue
 type AppMessageKey = string
 
@@ -11120,6 +11130,11 @@ type InstallAppJSONBody struct {
 	ManifestUrl   string       `json:"manifest_url"`
 }
 
+// PreviewAppManifestJSONBody defines body for PreviewAppManifest for application/json ContentType.
+type PreviewAppManifestJSONBody struct {
+	ManifestUrl string `json:"manifest_url"`
+}
+
 // UpdateAppJSONBody defines body for UpdateApp for application/json ContentType.
 type UpdateAppJSONBody struct {
 	GrantedScopes *[]OAuthScope `json:"granted_scopes,omitempty"`
@@ -11445,6 +11460,9 @@ type CreateAgentClientSecretJSONRequestBody CreateAgentClientSecretJSONBody
 
 // InstallAppJSONRequestBody defines body for InstallApp for application/json ContentType.
 type InstallAppJSONRequestBody InstallAppJSONBody
+
+// PreviewAppManifestJSONRequestBody defines body for PreviewAppManifest for application/json ContentType.
+type PreviewAppManifestJSONRequestBody PreviewAppManifestJSONBody
 
 // UpdateAppJSONRequestBody defines body for UpdateApp for application/json ContentType.
 type UpdateAppJSONRequestBody UpdateAppJSONBody
@@ -15232,6 +15250,30 @@ type ClientInterface interface {
 	// Corresponds with POST /apps (the `InstallApp` operationId).
 	InstallApp(ctx context.Context, body InstallAppJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// PreviewAppManifestWithBody Fetch and validate an app's manifest without installing it
+	//
+	// Owners and admins, with a session. Fetches and validates the manifest
+	// exactly as installApp does, and returns it, so an admin can see what the
+	// app asks for before choosing the scopes to grant. Nothing is stored.
+	// See specs/apps.md.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /apps/manifest-preview (the `PreviewAppManifest` operationId).
+	PreviewAppManifestWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PreviewAppManifest Fetch and validate an app's manifest without installing it
+	//
+	// Owners and admins, with a session. Fetches and validates the manifest
+	// exactly as installApp does, and returns it, so an admin can see what the
+	// app asks for before choosing the scopes to grant. Nothing is stored.
+	// See specs/apps.md.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /apps/manifest-preview (the `PreviewAppManifest` operationId).
+	PreviewAppManifest(ctx context.Context, body PreviewAppManifestJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// UninstallApp Uninstall an app
 	//
 	// Owners and admins, with a session. See specs/apps.md.
@@ -16067,6 +16109,50 @@ func (c *Client) InstallAppWithBody(ctx context.Context, contentType string, bod
 // Corresponds with POST /apps (the `InstallApp` operationId).
 func (c *Client) InstallApp(ctx context.Context, body InstallAppJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewInstallAppRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PreviewAppManifestWithBody Fetch and validate an app's manifest without installing it
+//
+// Owners and admins, with a session. Fetches and validates the manifest
+// exactly as installApp does, and returns it, so an admin can see what the
+// app asks for before choosing the scopes to grant. Nothing is stored.
+// See specs/apps.md.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /apps/manifest-preview (the `PreviewAppManifest` operationId).
+func (c *Client) PreviewAppManifestWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPreviewAppManifestRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PreviewAppManifest Fetch and validate an app's manifest without installing it
+//
+// Owners and admins, with a session. Fetches and validates the manifest
+// exactly as installApp does, and returns it, so an admin can see what the
+// app asks for before choosing the scopes to grant. Nothing is stored.
+// See specs/apps.md.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /apps/manifest-preview (the `PreviewAppManifest` operationId).
+func (c *Client) PreviewAppManifest(ctx context.Context, body PreviewAppManifestJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPreviewAppManifestRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -17962,6 +18048,46 @@ func NewInstallAppRequestWithBody(server string, contentType string, body io.Rea
 	}
 
 	operationPath := "/apps"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewPreviewAppManifestRequest calls the generic PreviewAppManifest builder with application/json body
+func NewPreviewAppManifestRequest(server string, body PreviewAppManifestJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPreviewAppManifestRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewPreviewAppManifestRequestWithBody constructs an http.Request for the PreviewAppManifest method, with any body, and a specified content type
+func NewPreviewAppManifestRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/apps/manifest-preview"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -21239,6 +21365,30 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /apps (the `InstallApp` operationId).
 	InstallAppWithResponse(ctx context.Context, body InstallAppJSONRequestBody, reqEditors ...RequestEditorFn) (*InstallAppResponse, error)
 
+	// PreviewAppManifestWithBodyWithResponse Fetch and validate an app's manifest without installing it
+	//
+	// Owners and admins, with a session. Fetches and validates the manifest
+	// exactly as installApp does, and returns it, so an admin can see what the
+	// app asks for before choosing the scopes to grant. Nothing is stored.
+	// See specs/apps.md.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /apps/manifest-preview (the `PreviewAppManifest` operationId).
+	PreviewAppManifestWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PreviewAppManifestResponse, error)
+
+	// PreviewAppManifestWithResponse Fetch and validate an app's manifest without installing it
+	//
+	// Owners and admins, with a session. Fetches and validates the manifest
+	// exactly as installApp does, and returns it, so an admin can see what the
+	// app asks for before choosing the scopes to grant. Nothing is stored.
+	// See specs/apps.md.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /apps/manifest-preview (the `PreviewAppManifest` operationId).
+	PreviewAppManifestWithResponse(ctx context.Context, body PreviewAppManifestJSONRequestBody, reqEditors ...RequestEditorFn) (*PreviewAppManifestResponse, error)
+
 	// UninstallAppWithResponse Uninstall an app
 	//
 	// Owners and admins, with a session. See specs/apps.md.
@@ -22406,6 +22556,68 @@ func (r InstallAppResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r InstallAppResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PreviewAppManifestResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *AppManifestPreview
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON422 the response for an HTTP 422 `application/problem+json` response
+	ApplicationproblemJSON422 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PreviewAppManifestResponse) GetJSON200() *AppManifestPreview {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r PreviewAppManifestResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r PreviewAppManifestResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON422 returns the response for an HTTP 422 `application/problem+json` response
+func (r PreviewAppManifestResponse) GetApplicationproblemJSON422() *Problem {
+	return r.ApplicationproblemJSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r PreviewAppManifestResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PreviewAppManifestResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PreviewAppManifestResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PreviewAppManifestResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -26209,6 +26421,42 @@ func (c *ClientWithResponses) InstallAppWithResponse(ctx context.Context, body I
 	return ParseInstallAppResponse(rsp)
 }
 
+// PreviewAppManifestWithBodyWithResponse Fetch and validate an app's manifest without installing it
+//
+// Owners and admins, with a session. Fetches and validates the manifest
+// exactly as installApp does, and returns it, so an admin can see what the
+// app asks for before choosing the scopes to grant. Nothing is stored.
+// See specs/apps.md.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /apps/manifest-preview (the `PreviewAppManifest` operationId).
+func (c *ClientWithResponses) PreviewAppManifestWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PreviewAppManifestResponse, error) {
+	rsp, err := c.PreviewAppManifestWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePreviewAppManifestResponse(rsp)
+}
+
+// PreviewAppManifestWithResponse Fetch and validate an app's manifest without installing it
+//
+// Owners and admins, with a session. Fetches and validates the manifest
+// exactly as installApp does, and returns it, so an admin can see what the
+// app asks for before choosing the scopes to grant. Nothing is stored.
+// See specs/apps.md.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /apps/manifest-preview (the `PreviewAppManifest` operationId).
+func (c *ClientWithResponses) PreviewAppManifestWithResponse(ctx context.Context, body PreviewAppManifestJSONRequestBody, reqEditors ...RequestEditorFn) (*PreviewAppManifestResponse, error) {
+	rsp, err := c.PreviewAppManifest(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePreviewAppManifestResponse(rsp)
+}
+
 // UninstallAppWithResponse Uninstall an app
 //
 // Owners and admins, with a session. See specs/apps.md.
@@ -27741,6 +27989,53 @@ func ParseInstallAppResponse(rsp *http.Response) (*InstallAppResponse, error) {
 			return nil, err
 		}
 		response.ApplicationproblemJSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePreviewAppManifestResponse parses an HTTP response from a PreviewAppManifestWithResponse call
+func ParsePreviewAppManifestResponse(rsp *http.Response) (*PreviewAppManifestResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PreviewAppManifestResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AppManifestPreview
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
 		var dest Problem

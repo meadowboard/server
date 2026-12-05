@@ -162,6 +162,78 @@ type webhookSecretJSON struct {
 
 var errInstallRefused = errors.New("api: install refused")
 
+// fetchManifest fetches and validates an app manifest (specs/apps.md,
+// Installing, steps 1 and 2). It writes the problem and reports false when
+// the manifest can't be used.
+func (a *API) fetchManifest(w http.ResponseWriter, r *http.Request, manifestURL string) (appmanifest.Manifest, []byte, bool) {
+	fetcher := a.opts.AppManifests
+	if fetcher == nil {
+		fetcher = &appmanifest.Fetcher{}
+	}
+	raw, err := fetcher.Fetch(r.Context(), manifestURL)
+	if err != nil {
+		if r.Context().Err() == nil {
+			writeProblem(w, r, a.opts.Messages, http.StatusUnprocessableEntity, "app.manifest_unreachable")
+		}
+		return appmanifest.Manifest{}, nil, false
+	}
+	catalog, err := spec.Mutations()
+	if err != nil {
+		a.internalError(w, r, "load specs", err)
+		return appmanifest.Manifest{}, nil, false
+	}
+	m, err := appmanifest.Parse(catalog, raw, manifestURL)
+	var invalid *appmanifest.InvalidError
+	if errors.As(err, &invalid) {
+		writeProblemDetail(w, r, a.opts.Messages, http.StatusUnprocessableEntity, "app.manifest_invalid", invalid.Detail)
+		return appmanifest.Manifest{}, nil, false
+	}
+	if err != nil {
+		a.internalError(w, r, "parse manifest", err)
+		return appmanifest.Manifest{}, nil, false
+	}
+	return m, raw, true
+}
+
+// previewAppManifest is POST /v1/apps/manifest-preview (specs/apps.md,
+// Previewing): the validated manifest, so an admin sees what an app asks
+// for before granting it.
+func (a *API) previewAppManifest(w http.ResponseWriter, r *http.Request) {
+	if _, ok := a.requireSessionAdmin(w, r); !ok {
+		return
+	}
+	var in struct {
+		ManifestURL string `json:"manifest_url"`
+	}
+	if !a.decodeJSONBody(w, r, &in, false) {
+		return
+	}
+	if in.ManifestURL == "" || len(in.ManifestURL) > 2048 {
+		writeProblemDetail(w, r, a.opts.Messages, http.StatusBadRequest, "problem.bad_request", "/manifest_url")
+		return
+	}
+	m, raw, ok := a.fetchManifest(w, r, in.ManifestURL)
+	if !ok {
+		return
+	}
+	ws, _ := WorkspaceFrom(r.Context())
+	installed, err := ws.DB.ListInstalledApps(r.Context())
+	if err != nil {
+		a.internalError(w, r, "list apps", err)
+		return
+	}
+	out := struct {
+		Manifest       json.RawMessage `json:"manifest"`
+		InstalledAppID *string         `json:"installed_app_id"`
+	}{Manifest: raw}
+	for _, app := range installed {
+		if app.AppKey == m.ID {
+			out.InstalledAppID = &app.ActorID
+		}
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
 // installApp is POST /v1/apps (specs/apps.md, Installing).
 func (a *API) installApp(w http.ResponseWriter, r *http.Request) {
 	p, ok := a.requireSessionAdmin(w, r)
@@ -193,30 +265,8 @@ func (a *API) installApp(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, r, a.opts.Messages, http.StatusUnprocessableEntity, "app.secret_key_missing")
 		return
 	}
-	fetcher := a.opts.AppManifests
-	if fetcher == nil {
-		fetcher = &appmanifest.Fetcher{}
-	}
-	raw, err := fetcher.Fetch(r.Context(), in.ManifestURL)
-	if err != nil {
-		if r.Context().Err() == nil {
-			writeProblem(w, r, a.opts.Messages, http.StatusUnprocessableEntity, "app.manifest_unreachable")
-		}
-		return
-	}
-	catalog, err := spec.Mutations()
-	if err != nil {
-		a.internalError(w, r, "load specs", err)
-		return
-	}
-	m, err := appmanifest.Parse(catalog, raw, in.ManifestURL)
-	var invalid *appmanifest.InvalidError
-	if errors.As(err, &invalid) {
-		writeProblemDetail(w, r, a.opts.Messages, http.StatusUnprocessableEntity, "app.manifest_invalid", invalid.Detail)
-		return
-	}
-	if err != nil {
-		a.internalError(w, r, "parse manifest", err)
+	m, _, ok := a.fetchManifest(w, r, in.ManifestURL)
+	if !ok {
 		return
 	}
 	for _, s := range in.GrantedScopes {

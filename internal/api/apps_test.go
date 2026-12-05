@@ -80,6 +80,8 @@ func (e *appsEnv) session(t *testing.T, role, method, path, body string) *httpte
 	switch {
 	case method == http.MethodPost && path == "/v1/apps":
 		handler = e.api.installApp
+	case path == "/v1/apps/manifest-preview":
+		handler = e.api.previewAppManifest
 	case method == http.MethodDelete:
 		handler = e.api.uninstallApp
 	case strings.HasSuffix(path, "/webhook/secret"):
@@ -356,5 +358,54 @@ func TestApps_UninstallAndInstallAgain(t *testing.T) {
 	}
 	if token, rec := env.appToken(t, again, ""); rec.Code != http.StatusOK || token == "" || !strings.Contains(rec.Body.String(), `"scope":""`) {
 		t.Fatalf("new client = %d %s", rec.Code, rec.Body)
+	}
+}
+
+func TestApps_PreviewTheManifest(t *testing.T) {
+	env := newAppsEnv(t)
+	preview := func(role, manifestURL string) *httptest.ResponseRecorder {
+		body, _ := json.Marshal(map[string]any{"manifest_url": manifestURL})
+		return env.session(t, role, http.MethodPost, "/v1/apps/manifest-preview", string(body))
+	}
+	type previewJSON struct {
+		Manifest struct {
+			ID      string   `json:"id"`
+			Version string   `json:"version"`
+			Scopes  []string `json:"scopes"`
+		} `json:"manifest"`
+		InstalledAppID *string `json:"installed_app_id"`
+	}
+	read := func(rec *httptest.ResponseRecorder) previewJSON {
+		t.Helper()
+		var out previewJSON
+		if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil || rec.Code != http.StatusOK {
+			t.Fatalf("preview = %d %s", rec.Code, rec.Body)
+		}
+		return out
+	}
+
+	got := read(preview("admin", filesManifestURL))
+	if got.Manifest.ID != "com.example.files" || got.Manifest.Version != "1.2.0" || len(got.Manifest.Scopes) == 0 || got.InstalledAppID != nil {
+		t.Fatalf("preview = %+v", got)
+	}
+	// Previewing stores nothing.
+	if rec := env.get("/v1/apps", "Bearer "+env.agent); !strings.Contains(rec.Body.String(), `"apps":[]`) {
+		t.Fatalf("apps after a preview = %s", rec.Body)
+	}
+
+	files := env.install(t, filesManifestURL)
+	if got := read(preview("admin", filesManifestURL)); got.InstalledAppID == nil || *got.InstalledAppID != files.AppID {
+		t.Fatalf("preview of an installed app = %+v", got)
+	}
+
+	env.manifests["https://elsewhere.example.com/m.json"] = manifestJSON("com.example.elsewhere", "https://other.example.com", "")
+	wantProblem(t, preview("member", filesManifestURL), http.StatusForbidden, "permission.denied")
+	wantProblem(t, preview("admin", "https://gone.example.com/m.json"), http.StatusUnprocessableEntity, "app.manifest_unreachable")
+	wantProblem(t, preview("admin", "https://elsewhere.example.com/m.json"), http.StatusUnprocessableEntity, "app.manifest_invalid")
+	if rec := preview("admin", ""); rec.Code != http.StatusBadRequest {
+		t.Fatalf("no url = %d %s", rec.Code, rec.Body)
+	}
+	if rec := env.post(t, env.agent, "/v1/apps/manifest-preview", `{"manifest_url":"`+filesManifestURL+`"}`); rec.Code != http.StatusForbidden {
+		t.Fatalf("agent token = %d %s", rec.Code, rec.Body)
 	}
 }
