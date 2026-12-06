@@ -143,6 +143,9 @@ func (q *visibility) eventVisibleTo(e string, notifications bool) string {
 	changeSetEvents := gate(has("config:propose", "projects:write"), func() string {
 		return `EXISTS (SELECT 1 FROM change_sets cs WHERE cs.id = ` + e + `.subject_id AND ` + q.changeSet("cs") + `)`
 	})
+	// Workspace settings events go to every signed-in viewer that may read
+	// projects or items (specs/config.md, Settings).
+	settingsEvents := gate(has("projects:read", "items:read") && q.v.ActorID != "", func() string { return "true" })
 	person := "false"
 	if q.v.ActorID != "" && q.v.principal() == q.v.ActorID {
 		person = e + ".audience_actor_id = " + q.arg(q.v.ActorID) + "::uuid"
@@ -165,6 +168,7 @@ func (q *visibility) eventVisibleTo(e string, notifications bool) string {
 		WHEN ` + e + `.subject_kind = 'actor' THEN ` + actorEvents + `
 		WHEN ` + e + `.subject_kind = 'notification' THEN ` + notificationEvents + `
 		WHEN ` + e + `.subject_kind = 'export' THEN ` + exportEvents + `
+		WHEN ` + e + `.subject_kind = 'settings' THEN ` + settingsEvents + `
 		WHEN ` + e + `.subject_kind = 'change_set' THEN ` + changeSetEvents + `
 		ELSE ` + admin + `
 	END)`

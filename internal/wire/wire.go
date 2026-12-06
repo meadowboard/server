@@ -291,6 +291,20 @@ func FromChangeSet(c store.ChangeSet) ChangeSet {
 	return w
 }
 
+// Settings is the WorkspaceSettings schema.
+type Settings struct {
+	DefaultLocale string    `json:"default_locale"`
+	Timezone      string    `json:"timezone"`
+	WeekStartsOn  string    `json:"week_starts_on"`
+	Version       int64     `json:"version"`
+	UpdatedAt     time.Time `json:"updated_at"`
+}
+
+// FromSettings converts the store's workspace settings.
+func FromSettings(s store.Settings) Settings {
+	return Settings{DefaultLocale: s.DefaultLocale, Timezone: s.Timezone, WeekStartsOn: s.WeekStartsOn, Version: s.Version, UpdatedAt: s.UpdatedAt.UTC()}
+}
+
 // Comment is the Comment schema. on_behalf_of_actor_id is null when the
 // author acted for itself.
 type Comment struct {

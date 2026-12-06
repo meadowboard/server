@@ -102,6 +102,7 @@ The pull feed, the sync stream and webhooks need no particular scope. They leave
 | comment | `items:read` and `comments:read` |
 | actor | `members:read`, and a principal who is not a guest |
 | change_set | `config:propose` or `projects:write`; only the author, owners and admins (specs/change-sets.md) |
+| settings | `projects:read` or `items:read`, and a signed-in viewer |
 
 The visibility rules below apply on top of the scopes.
 

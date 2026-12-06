@@ -1507,6 +1507,7 @@ components:
       - approveProposal
       - rejectProposal
       - createChangeSet
+      - updateWorkspaceSettings
       - updateChangeSet
       - discardChangeSet
       - applyChangeSet
@@ -2750,6 +2751,34 @@ components:
           type: string
           maxLength: 20000
           description: Why it was rejected, for the proposer.
+    UpdateWorkspaceSettingsArgs:
+      type: object
+      description: Change workspace-wide settings. See specs/mutations/updateWorkspaceSettings.md.
+      additionalProperties: false
+      required:
+      - fields
+      properties:
+        fields:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          properties:
+            default_locale:
+              type: string
+              minLength: 2
+              maxLength: 16
+              description: A BCP 47 language tag such as en, cs or pt-BR.
+            timezone:
+              type: string
+              minLength: 1
+              maxLength: 64
+              description: An IANA time zone such as Europe/Prague.
+            week_starts_on:
+              type: string
+              enum:
+              - monday
+              - sunday
+              - saturday
     CreateChangeSetArgs:
       type: object
       description: Draft configuration changes for an owner or admin to review and apply. See specs/mutations/createChangeSet.md.
@@ -5061,6 +5090,39 @@ components:
         proposable: false
         actors:
         - human
+    UpdateWorkspaceSettingsMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - updateWorkspaceSettings
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/UpdateWorkspaceSettingsArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - settings.updated
+        risk: high
+        commutative: false
+        config: { kind: settings, op: update, reversible: true }
+        reasons: {}
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
     CreateChangeSetMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -5903,6 +5965,7 @@ components:
       - $ref: '#/components/schemas/ApproveProposalMutation'
       - $ref: '#/components/schemas/RejectProposalMutation'
       - $ref: '#/components/schemas/CreateChangeSetMutation'
+      - $ref: '#/components/schemas/UpdateWorkspaceSettingsMutation'
       - $ref: '#/components/schemas/UpdateChangeSetMutation'
       - $ref: '#/components/schemas/DiscardChangeSetMutation'
       - $ref: '#/components/schemas/ApplyChangeSetMutation'
@@ -5975,6 +6038,7 @@ components:
           approveProposal: '#/components/schemas/ApproveProposalMutation'
           rejectProposal: '#/components/schemas/RejectProposalMutation'
           createChangeSet: '#/components/schemas/CreateChangeSetMutation'
+          updateWorkspaceSettings: '#/components/schemas/UpdateWorkspaceSettingsMutation'
           updateChangeSet: '#/components/schemas/UpdateChangeSetMutation'
           discardChangeSet: '#/components/schemas/DiscardChangeSetMutation'
           applyChangeSet: '#/components/schemas/ApplyChangeSetMutation'
@@ -6220,11 +6284,22 @@ components:
                     scopes: { type: array, items: { $ref: '#/components/schemas/OAuthScope' } }
                     reasons: { type: array, items: { type: string }, description: 'The mutation''s own rejection reason keys' }
                     args_schema: { type: object, description: 'JSON Schema of the args, with references inlined' }
+    WorkspaceSettings:
+      type: object
+      description: Workspace-wide settings. See specs/config.md, Settings.
+      required: [default_locale, timezone, week_starts_on, version, updated_at]
+      properties:
+        default_locale: { type: string, description: 'BCP 47 language tag the workspace uses where no person''s language applies, for example names a setup playbook creates. Default en.' }
+        timezone: { type: string, description: 'IANA time zone the workspace plans in, for example Europe/Prague. Default UTC.' }
+        week_starts_on: { type: string, enum: [monday, sunday, saturday], description: 'Default monday.' }
+        version: { type: integer, format: int64, minimum: 1 }
+        updated_at: { type: string, format: date-time }
     WorkspaceConfig:
       type: object
       description: The workspace configuration the caller may see. See specs/config.md.
-      required: [config_version, projects, teams, views, apps]
+      required: [config_version, settings, projects, teams, views, apps]
       properties:
+        settings: { $ref: '#/components/schemas/WorkspaceSettings' }
         config_version: { type: integer, format: int64, minimum: 0, description: 'How many configuration changes the workspace has had. Goes up by one with every applied mutation whose x-meadowboard-mutation.config is not null and that changed something. See specs/config.md, Version.' }
         projects:
           type: array
@@ -6688,6 +6763,7 @@ components:
       - app.webhook_enabled
       - export.created
       - export.ready
+      - settings.updated
       - change_set.created
       - change_set.updated
       - change_set.discarded
@@ -8201,6 +8277,25 @@ components:
           minimum: 1
           description: The configuration version after the change set.
       description: Payload of `change_set.applied`. Follows the events of every step. Visible to the author, owners and admins only.
+    SettingsUpdatedPayload:
+      type: object
+      required:
+      - settings
+      - changes
+      additionalProperties: false
+      properties:
+        settings:
+          $ref: '#/components/schemas/WorkspaceSettings'
+        changes:
+          type: object
+          additionalProperties:
+            type: object
+            required: [from, to]
+            properties:
+              from: { type: string }
+              to: { type: string }
+          description: The changed settings, `{from, to}` each.
+      description: Payload of `settings.updated`. The subject is the workspace (kind `settings`, id the workspace id).
     ExportReadyPayload:
       type: object
       required:
@@ -8403,6 +8498,7 @@ components:
           - invitation
           - export
           - import
+          - settings
           - change_set
           - model_provider
           - notification
@@ -8546,6 +8642,7 @@ components:
         app.webhook_enabled: '#/components/schemas/AppWebhookEnabledPayload'
         export.created: '#/components/schemas/ExportCreatedPayload'
         export.ready: '#/components/schemas/ExportReadyPayload'
+        settings.updated: '#/components/schemas/SettingsUpdatedPayload'
         change_set.created: '#/components/schemas/ChangeSetCreatedPayload'
         change_set.updated: '#/components/schemas/ChangeSetUpdatedPayload'
         change_set.discarded: '#/components/schemas/ChangeSetDiscardedPayload'

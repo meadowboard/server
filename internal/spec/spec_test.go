@@ -112,7 +112,8 @@ func TestMutations_MarkConfiguration(t *testing.T) {
 		}
 	}
 	for _, name := range cat.Names() {
-		if m, _ := cat.Lookup(name); m.Config != nil && !creates[m.Config.Kind] {
+		// Workspace settings exist once per workspace and are only updated.
+		if m, _ := cat.Lookup(name); m.Config != nil && !creates[m.Config.Kind] && m.Config.Kind != "settings" {
 			t.Errorf("%s configures %s, which no mutation creates", name, m.Config.Kind)
 		}
 	}

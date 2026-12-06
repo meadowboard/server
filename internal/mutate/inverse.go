@@ -29,6 +29,22 @@ func (e *Executor) inverseOf(ctx context.Context, tx *store.Tx, author Caller, s
 		raw, _ := json.Marshal(args)
 		return changeSetStep{Name: name, Version: 1, Args: raw}
 	}
+	if kind == "settings" {
+		cur, err := tx.LockSettings(ctx)
+		if err != nil {
+			return nil, err
+		}
+		before, err := asMap(wire.FromSettings(cur))
+		if err != nil {
+			return nil, err
+		}
+		fields, _ := args["fields"].(map[string]any)
+		restore := map[string]any{}
+		for k := range fields {
+			restore[k] = before[k]
+		}
+		return e.validInverse(st.Name, map[string]any{"fields": restore}, nil), nil
+	}
 	switch st.Name {
 	case "archiveProject":
 		return []changeSetStep{step("unarchiveProject", map[string]any{idKey: id})}, nil

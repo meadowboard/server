@@ -131,6 +131,7 @@ Consumers skip event types they do not know: new types are added in minor specs 
 | `access.revoked` | any | `AccessRevokedPayload` | Per recipient, derived at delivery and never stored (see the rules above). The recipient deletes the subject and everything under it from local state. |
 | `export.created` | export | `ExportCreatedPayload` | Visible to the exporting actor, owners and admins only. See `specs/export.md`. |
 | `export.ready` | export | `ExportReadyPayload` | Visible to the exporting actor, owners and admins only. |
+| `settings.updated` | settings | `SettingsUpdatedPayload` | The subject id is the workspace id. Visible to every signed-in viewer with `projects:read` or `items:read`. See `specs/config.md`, Settings. |
 | `change_set.created` | change_set | `ChangeSetCreatedPayload` | Visible to the author, owners and admins only, with `config:propose` or `projects:write`. See `specs/change-sets.md`. |
 | `change_set.updated` | change_set | `ChangeSetUpdatedPayload` | The whole change set after the change. Visible like `change_set.created`. |
 | `change_set.discarded` | change_set | `ChangeSetDiscardedPayload` | Visible like `change_set.created`. |
