@@ -1,5 +1,5 @@
 {
-  "description": "Orders. Ties are broken by item id; items without a value come last in both directions. Rank compares bytes, so B comes before a.",
+  "description": "Orders. Ties are broken by item id; items without a value come last in both directions. Rank compares bytes, so B comes before a. A custom field (field:<key>) orders by the class of its value (numbers, strings, booleans, anything else), then within the class; strings fold ASCII letters to lower case and compare by code point.",
   "cases": [
     {
       "name": "rank asc",
@@ -213,6 +213,258 @@
         "0193a5e0-0000-7000-8000-0000000f0065",
         "0193a5e0-0000-7000-8000-0000000f0066",
         "0193a5e0-0000-7000-8000-0000000f0067"
+      ]
+    },
+    {
+      "name": "number field asc: by value, 5 and 5.0 tie and go by id, no value last",
+      "filter": {
+        "all": []
+      },
+      "order_by": {
+        "field": "field:score",
+        "direction": "asc"
+      },
+      "expect_ordered": [
+        "0193a5e0-0000-7000-8000-0000000f0065",
+        "0193a5e0-0000-7000-8000-0000000f0066",
+        "0193a5e0-0000-7000-8000-0000000f0067",
+        "0193a5e0-0000-7000-8000-0000000f0068",
+        "0193a5e0-0000-7000-8000-0000000f0069",
+        "0193a5e0-0000-7000-8000-0000000f006a"
+      ]
+    },
+    {
+      "name": "number field desc: no value still last, ties still by id",
+      "filter": {
+        "all": []
+      },
+      "order_by": {
+        "field": "field:score",
+        "direction": "desc"
+      },
+      "expect_ordered": [
+        "0193a5e0-0000-7000-8000-0000000f0068",
+        "0193a5e0-0000-7000-8000-0000000f0069",
+        "0193a5e0-0000-7000-8000-0000000f0067",
+        "0193a5e0-0000-7000-8000-0000000f0066",
+        "0193a5e0-0000-7000-8000-0000000f0065",
+        "0193a5e0-0000-7000-8000-0000000f006a"
+      ]
+    },
+    {
+      "name": "date field asc: dates sort as text, so a non-date string comes after them",
+      "filter": {
+        "all": []
+      },
+      "order_by": {
+        "field": "field:deadline",
+        "direction": "asc"
+      },
+      "expect_ordered": [
+        "0193a5e0-0000-7000-8000-0000000f0066",
+        "0193a5e0-0000-7000-8000-0000000f0065",
+        "0193a5e0-0000-7000-8000-0000000f0069",
+        "0193a5e0-0000-7000-8000-0000000f0067",
+        "0193a5e0-0000-7000-8000-0000000f0068",
+        "0193a5e0-0000-7000-8000-0000000f006a"
+      ]
+    },
+    {
+      "name": "date field desc",
+      "filter": {
+        "all": []
+      },
+      "order_by": {
+        "field": "field:deadline",
+        "direction": "desc"
+      },
+      "expect_ordered": [
+        "0193a5e0-0000-7000-8000-0000000f0069",
+        "0193a5e0-0000-7000-8000-0000000f0065",
+        "0193a5e0-0000-7000-8000-0000000f0066",
+        "0193a5e0-0000-7000-8000-0000000f0067",
+        "0193a5e0-0000-7000-8000-0000000f0068",
+        "0193a5e0-0000-7000-8000-0000000f006a"
+      ]
+    },
+    {
+      "name": "text field asc: ASCII case folded, ties by id, then code points (É after z), a prefix first",
+      "filter": {
+        "all": []
+      },
+      "order_by": {
+        "field": "field:code",
+        "direction": "asc"
+      },
+      "expect_ordered": [
+        "0193a5e0-0000-7000-8000-0000000f0069",
+        "0193a5e0-0000-7000-8000-0000000f006a",
+        "0193a5e0-0000-7000-8000-0000000f0065",
+        "0193a5e0-0000-7000-8000-0000000f0067",
+        "0193a5e0-0000-7000-8000-0000000f0066",
+        "0193a5e0-0000-7000-8000-0000000f0068"
+      ]
+    },
+    {
+      "name": "text field desc: folded ties stay by id",
+      "filter": {
+        "all": []
+      },
+      "order_by": {
+        "field": "field:code",
+        "direction": "desc"
+      },
+      "expect_ordered": [
+        "0193a5e0-0000-7000-8000-0000000f0068",
+        "0193a5e0-0000-7000-8000-0000000f0066",
+        "0193a5e0-0000-7000-8000-0000000f0065",
+        "0193a5e0-0000-7000-8000-0000000f0067",
+        "0193a5e0-0000-7000-8000-0000000f006a",
+        "0193a5e0-0000-7000-8000-0000000f0069"
+      ]
+    },
+    {
+      "name": "text field asc compares code points, not UTF-16 units: U+E000 before U+1F600",
+      "filter": {
+        "all": []
+      },
+      "order_by": {
+        "field": "field:glyph",
+        "direction": "asc"
+      },
+      "expect_ordered": [
+        "0193a5e0-0000-7000-8000-0000000f0066",
+        "0193a5e0-0000-7000-8000-0000000f0065",
+        "0193a5e0-0000-7000-8000-0000000f0067",
+        "0193a5e0-0000-7000-8000-0000000f0068",
+        "0193a5e0-0000-7000-8000-0000000f0069",
+        "0193a5e0-0000-7000-8000-0000000f006a"
+      ]
+    },
+    {
+      "name": "checkbox field asc: false, true, then not set",
+      "filter": {
+        "all": []
+      },
+      "order_by": {
+        "field": "field:done",
+        "direction": "asc"
+      },
+      "expect_ordered": [
+        "0193a5e0-0000-7000-8000-0000000f0066",
+        "0193a5e0-0000-7000-8000-0000000f0065",
+        "0193a5e0-0000-7000-8000-0000000f0067",
+        "0193a5e0-0000-7000-8000-0000000f0068",
+        "0193a5e0-0000-7000-8000-0000000f0069",
+        "0193a5e0-0000-7000-8000-0000000f006a"
+      ]
+    },
+    {
+      "name": "checkbox field desc: true, false, then not set",
+      "filter": {
+        "all": []
+      },
+      "order_by": {
+        "field": "field:done",
+        "direction": "desc"
+      },
+      "expect_ordered": [
+        "0193a5e0-0000-7000-8000-0000000f0065",
+        "0193a5e0-0000-7000-8000-0000000f0066",
+        "0193a5e0-0000-7000-8000-0000000f0067",
+        "0193a5e0-0000-7000-8000-0000000f0068",
+        "0193a5e0-0000-7000-8000-0000000f0069",
+        "0193a5e0-0000-7000-8000-0000000f006a"
+      ]
+    },
+    {
+      "name": "mixed values asc: numbers, strings, booleans, lists, then not set",
+      "filter": {
+        "all": []
+      },
+      "order_by": {
+        "field": "field:mixed",
+        "direction": "asc"
+      },
+      "expect_ordered": [
+        "0193a5e0-0000-7000-8000-0000000f0069",
+        "0193a5e0-0000-7000-8000-0000000f0065",
+        "0193a5e0-0000-7000-8000-0000000f0066",
+        "0193a5e0-0000-7000-8000-0000000f0067",
+        "0193a5e0-0000-7000-8000-0000000f0068",
+        "0193a5e0-0000-7000-8000-0000000f006a"
+      ]
+    },
+    {
+      "name": "mixed values desc: lists, booleans, strings, numbers, then not set",
+      "filter": {
+        "all": []
+      },
+      "order_by": {
+        "field": "field:mixed",
+        "direction": "desc"
+      },
+      "expect_ordered": [
+        "0193a5e0-0000-7000-8000-0000000f0068",
+        "0193a5e0-0000-7000-8000-0000000f0067",
+        "0193a5e0-0000-7000-8000-0000000f0066",
+        "0193a5e0-0000-7000-8000-0000000f0065",
+        "0193a5e0-0000-7000-8000-0000000f0069",
+        "0193a5e0-0000-7000-8000-0000000f006a"
+      ]
+    },
+    {
+      "name": "an unknown key orders by id, asc",
+      "filter": {
+        "all": []
+      },
+      "order_by": {
+        "field": "field:nothing",
+        "direction": "asc"
+      },
+      "expect_ordered": [
+        "0193a5e0-0000-7000-8000-0000000f0065",
+        "0193a5e0-0000-7000-8000-0000000f0066",
+        "0193a5e0-0000-7000-8000-0000000f0067",
+        "0193a5e0-0000-7000-8000-0000000f0068",
+        "0193a5e0-0000-7000-8000-0000000f0069",
+        "0193a5e0-0000-7000-8000-0000000f006a"
+      ]
+    },
+    {
+      "name": "an unknown key orders by id, desc",
+      "filter": {
+        "all": []
+      },
+      "order_by": {
+        "field": "field:nothing",
+        "direction": "desc"
+      },
+      "expect_ordered": [
+        "0193a5e0-0000-7000-8000-0000000f0065",
+        "0193a5e0-0000-7000-8000-0000000f0066",
+        "0193a5e0-0000-7000-8000-0000000f0067",
+        "0193a5e0-0000-7000-8000-0000000f0068",
+        "0193a5e0-0000-7000-8000-0000000f0069",
+        "0193a5e0-0000-7000-8000-0000000f006a"
+      ]
+    },
+    {
+      "name": "combined with a filter on the same field",
+      "filter": {
+        "field": "field:score",
+        "op": "gte",
+        "value": 0
+      },
+      "order_by": {
+        "field": "field:score",
+        "direction": "desc"
+      },
+      "expect_ordered": [
+        "0193a5e0-0000-7000-8000-0000000f0068",
+        "0193a5e0-0000-7000-8000-0000000f0069",
+        "0193a5e0-0000-7000-8000-0000000f0067",
+        "0193a5e0-0000-7000-8000-0000000f0066"
       ]
     }
   ]

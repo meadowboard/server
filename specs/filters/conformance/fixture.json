@@ -125,7 +125,11 @@
           "deadline": "2026-12-10",
           "owner": "0193a5e0-0000-7000-8000-0000000f003d",
           "done": true,
-          "note": "Login fails"
+          "note": "Login fails",
+          "code": "acme",
+          "glyph": "\ud83d\ude00",
+          "score": -3,
+          "mixed": 3
         }
       }
     },
@@ -160,7 +164,11 @@
           "points": 2.5,
           "deadline": "2026-12-01",
           "owner": "0193a5e0-0000-7000-8000-0000000f003e",
-          "done": false
+          "done": false,
+          "code": "Zeta",
+          "glyph": "\ue000",
+          "score": 0,
+          "mixed": "x"
         }
       }
     },
@@ -182,7 +190,14 @@
       "estimate": null,
       "created_at": "2026-11-27T10:00:00Z",
       "updated_at": "2026-11-28T10:00:00Z",
-      "confidential": true
+      "confidential": true,
+      "custom_fields": {
+        "workspace": {
+          "code": "Acme",
+          "score": 2.5,
+          "mixed": true
+        }
+      }
     },
     {
       "id": "0193a5e0-0000-7000-8000-0000000f0068",
@@ -208,7 +223,12 @@
       "custom_fields": {
         "workspace": {
           "severity": "0193a5e0-0000-7000-8000-0000000f0101",
-          "points": 0
+          "points": 0,
+          "code": "Émile",
+          "score": 5,
+          "mixed": [
+            "a"
+          ]
         }
       }
     },
@@ -237,7 +257,10 @@
         "workspace": {
           "owner": "0193a5e0-0000-7000-8000-0000000f003d",
           "points": "5",
-          "deadline": "soon"
+          "deadline": "soon",
+          "code": "ab",
+          "score": 5.0,
+          "mixed": 1
         }
       }
     },
@@ -259,7 +282,12 @@
       "estimate": 2,
       "created_at": "2026-12-04T11:00:00Z",
       "updated_at": "2026-12-04T11:30:00Z",
-      "confidential": false
+      "confidential": false,
+      "custom_fields": {
+        "workspace": {
+          "code": "abc"
+        }
+      }
     },
     {
       "id": "0193a5e0-0000-7000-8000-0000000f006b",

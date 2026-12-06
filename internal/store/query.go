@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -10,45 +11,61 @@ import (
 )
 
 // QueryCursor is the position after which QueryItems continues: the sort
-// value of the last item, as text (nil when it had none), and its id.
+// key of the last item, as text (nil when it had none), and its id.
 type QueryCursor struct {
 	Value *string
 	ID    string
 }
 
+// ErrBadCursor means a cursor's sort key doesn't fit the order.
+var ErrBadCursor = errors.New("store: cursor does not fit the order")
+
 // QueryItems returns up to limit items the viewer can see that match a
 // parsed filter (specs/filters.md), in order, after the cursor (nil for
 // the start). Items of archived projects are left out unless archived is
-// true. Each item comes with its sort value, for the next cursor.
+// true. Each item comes with its sort key, for the next cursor.
 func (db *DB) QueryItems(ctx context.Context, v Viewer, f filter.Node, o filter.Order, archived bool, after *QueryCursor, limit int) ([]Item, []*string, error) {
 	q := newVisibility(v)
-	sortExpr := orderExpr(o.Field)
+	key := sortKeyOf(q, o)
 	where := []string{q.item("i", "p"), compile(q, f)}
 	if !archived {
 		where = append(where, "p.archived_at IS NULL")
 	}
 	if after != nil {
-		cmp, typ := ">", orderType(o.Field)
-		if o.Desc {
-			cmp = "<"
-		}
 		id := q.arg(after.ID) + "::uuid"
 		if after.Value == nil {
-			where = append(where, "("+sortExpr+" IS NULL AND i.id > "+id+")")
+			where = append(where, "("+key.cols[0]+" IS NULL AND i.id > "+id+")")
 		} else {
-			val := q.arg(*after.Value) + "::" + typ
-			if o.Field == "rank" {
-				val += ` COLLATE "C"`
+			parts := []string{*after.Value}
+			if len(key.cols) > 1 {
+				parts = strings.SplitN(*after.Value, "|", len(key.cols))
+				if len(parts) != len(key.cols) {
+					return nil, nil, ErrBadCursor
+				}
 			}
-			where = append(where, "("+sortExpr+" "+cmp+" "+val+" OR ("+sortExpr+" = "+val+" AND i.id > "+id+") OR "+sortExpr+" IS NULL)")
+			vals := make([]string, len(parts))
+			for i, part := range parts {
+				vals[i] = q.arg(part) + "::" + key.casts[i]
+			}
+			cmp := ">"
+			if o.Desc {
+				cmp = "<"
+			}
+			lhs, rhs := "("+strings.Join(key.cols, ", ")+")", "("+strings.Join(vals, ", ")+")"
+			where = append(where, "("+lhs+" "+cmp+" "+rhs+" OR ("+lhs+" = "+rhs+" AND i.id > "+id+") OR "+key.cols[0]+" IS NULL)")
 		}
 	}
 	dir := "ASC"
 	if o.Desc {
 		dir = "DESC"
 	}
-	rows, err := db.pool.Query(ctx, `SELECT `+itemColumns+`, (`+sortExpr+`)::text FROM items i JOIN projects p ON p.id = i.project_id
-		WHERE `+strings.Join(where, " AND ")+` ORDER BY `+sortExpr+` `+dir+` NULLS LAST, i.id LIMIT `+q.arg(limit), q.args...)
+	orderBy := make([]string, len(key.cols))
+	for i, col := range key.cols {
+		orderBy[i] = col + " " + dir
+	}
+	orderBy[0] += " NULLS LAST"
+	rows, err := db.pool.Query(ctx, `SELECT `+itemColumns+`, `+key.text+` FROM items i JOIN projects p ON p.id = i.project_id`+key.join+`
+		WHERE `+strings.Join(where, " AND ")+` ORDER BY `+strings.Join(orderBy, ", ")+`, i.id LIMIT `+q.arg(limit), q.args...)
 	if err != nil {
 		return nil, nil, fmt.Errorf("store: query items: %w", err)
 	}
@@ -67,6 +84,42 @@ func (db *DB) QueryItems(ctx context.Context, v Viewer, f filter.Node, o filter.
 		return nil, nil, fmt.Errorf("store: query items: %w", err)
 	}
 	return items, keys, nil
+}
+
+// sortKey is how QueryItems orders: the columns it sorts by, each with
+// the cast of its cursor value, the join they need, and the key as text
+// for the cursor (NULL when the first column is).
+type sortKey struct {
+	join  string
+	cols  []string
+	casts []string
+	text  string
+}
+
+const asciiUpper, asciiLower = "ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz"
+
+func sortKeyOf(q *visibility, o filter.Order) sortKey {
+	key, custom := o.CustomKey()
+	if !custom {
+		expr, cast := orderExpr(o.Field), orderType(o.Field)
+		if o.Field == "rank" {
+			cast += ` COLLATE "C"`
+		}
+		return sortKey{cols: []string{expr}, casts: []string{cast}, text: "(" + expr + ")::text"}
+	}
+	// A custom field orders by the class of its value, then within the
+	// class (specs/filters.md, Order): numbers by value, strings by text
+	// with ASCII letters folded, booleans false first, anything else equal.
+	v, typ := "ocf.value", "jsonb_typeof(ocf.value)"
+	class := "(CASE WHEN " + v + " IS NULL OR " + typ + " = 'null' THEN NULL WHEN " + typ + " = 'number' THEN 1 WHEN " + typ + " = 'string' THEN 2 WHEN " + typ + " = 'boolean' THEN 3 ELSE 4 END)"
+	num := "(CASE " + typ + " WHEN 'number' THEN (" + v + " #>> '{}')::float8 WHEN 'boolean' THEN (CASE WHEN " + v + " = 'true'::jsonb THEN 1 ELSE 0 END)::float8 ELSE 0::float8 END)"
+	text := "(CASE WHEN " + typ + " = 'string' THEN translate(" + v + " #>> '{}', '" + asciiUpper + "', '" + asciiLower + "') ELSE '' END COLLATE \"C\")"
+	return sortKey{
+		join:  " LEFT JOIN custom_field_values ocf ON ocf.item_id = i.id AND ocf.namespace = 'workspace' AND ocf.key = " + q.arg(key),
+		cols:  []string{class, num, text},
+		casts: []string{"integer", "float8", `text COLLATE "C"`},
+		text:  "(CASE WHEN " + class + " IS NULL THEN NULL ELSE " + class + "::text || '|' || " + num + "::text || '|' || " + text + " END)",
+	}
 }
 
 func orderExpr(field string) string {

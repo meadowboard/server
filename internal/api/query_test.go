@@ -2,11 +2,14 @@ package api
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"slices"
 	"testing"
+
+	"github.com/meadowboard/server/internal/store"
 )
 
 func (e *itemsEnv) query(t *testing.T, token, params string, body any) *httptest.ResponseRecorder {
@@ -94,4 +97,53 @@ func TestQueryItems(t *testing.T) {
 	assertProblem(t, env.query(t, env.token, "", map[string]any{"today": "tomorrow"}), 400, "problem.bad_request")
 	projects := env.issue(t, testHumanID, "", "projects:read")
 	assertProblem(t, env.query(t, projects, "", map[string]any{}), 403, "permission.scope_missing")
+}
+
+func TestQueryItems_OrderByCustomField(t *testing.T) {
+	env := newItemsEnv(t)
+	ctx := context.Background()
+	values := []struct{ title, value string }{
+		{"zeta", `"Zeta"`}, {"acme", `"acme"`}, {"ten", `10`}, {"two", `2`}, {"yes", `true`}, {"unset", ``}, {"huge", `1.7976931348623157e308`}, {"tiny", `-5e-324`},
+	}
+	for i, v := range values {
+		id := "0193a5e0-0000-7000-8000-0000000d001" + string(rune('1'+i))
+		decodeResult(t, env.send(t, "createItem", map[string]any{"item_id": id, "project_id": newProject, "title": v.title}))
+		if v.value == "" {
+			continue
+		}
+		if err := env.db.InTx(ctx, func(tx *store.Tx) error {
+			return tx.SetCustomFieldValue(ctx, id, "workspace", "code", json.RawMessage(v.value), env.clock.Now())
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	asc := map[string]any{"order_by": map[string]any{"field": "field:code"}}
+	desc := map[string]any{"order_by": map[string]any{"field": "field:code", "direction": "desc"}}
+	for _, tt := range []struct {
+		body map[string]any
+		want []string
+	}{
+		{asc, []string{"tiny", "two", "ten", "huge", "acme", "zeta", "yes", "unset"}},
+		{desc, []string{"yes", "zeta", "acme", "huge", "ten", "two", "tiny", "unset"}},
+	} {
+		// One item a page, so every position goes through a cursor.
+		var got []string
+		cursor := ""
+		for range 10 {
+			titles, next := queryTitles(t, env.query(t, env.token, "?limit=1"+cursor, tt.body))
+			got = append(got, titles...)
+			if next == nil {
+				break
+			}
+			cursor = "&cursor=" + *next
+		}
+		if !slices.Equal(got, tt.want) {
+			t.Errorf("order %v = %v, want %v", tt.body["order_by"], got, tt.want)
+		}
+	}
+	assertProblem(t, env.query(t, env.token, "", map[string]any{"order_by": map[string]any{"field": "field:Code"}}), 400, "problem.bad_request")
+
+	// Views take the same orders.
+	decodeResult(t, env.send(t, "createView", map[string]any{"view_id": viewMine, "name": "By code", "scope": map[string]any{"kind": "project", "id": newProject}, "order_by": map[string]any{"field": "field:code", "direction": "desc"}}))
+	assertProblem(t, env.send(t, "createView", map[string]any{"view_id": viewTeam, "name": "Bad", "scope": map[string]any{"kind": "project", "id": newProject}, "order_by": map[string]any{"field": "field:"}}), 400, "mutation.args_invalid")
 }

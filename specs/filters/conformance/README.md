@@ -12,7 +12,7 @@ Every other `*.json` file holds `cases`. Each case has a `name`, a `filter`, and
 |---|---|
 | `expect` | returns exactly these item ids, in any order. |
 | `expect_ordered` | returns exactly these item ids, in this order. The case gives `order_by` (`{field, direction}`), or uses the default order. |
-| `invalid` | rejects the filter, reporting this JSON pointer (`""` for the root). |
+| `invalid` | rejects the filter, reporting this JSON pointer (`""` for the root). `/order_by` means the case's `order_by` is the invalid part. |
 
 `include_archived: true` asks for items of archived projects too.
 
