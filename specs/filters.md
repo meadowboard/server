@@ -99,8 +99,30 @@ A query or view also has an order: `{"field": f, "direction": "asc" | "desc"}`, 
 | `due_on`, `start_on`, `estimate` | the value; items without one always come last |
 | `created_at`, `updated_at` | the instant |
 | `number` | the item number within its project |
+| `field:<key>` | the item's value of a custom field defined in the workspace, by the rules below |
 
 Ties are broken by item id, ascending, so the order is total and paging is stable. Rank is compared as a byte string.
+
+### Ordering by a custom field
+
+`field:<key>` takes a key of the form `^[a-z][a-z0-9_]{0,31}$`; anything else is rejected like any other unknown order field. The key needn't name an existing field. Like the filter operators, the order doesn't depend on the field's type: it is defined on the JSON value in `Item.custom_fields.workspace.<key>`, so every evaluator gives the same answer without the field definitions, and a view keeps working after a field is archived or across projects whose fields differ. Archived fields' values still order, and a key no item has orders every item by id.
+
+In `asc`, items are ordered by the class of their value, then within the class:
+
+| Class | Values | Within the class |
+|---|---|---|
+| 1 | numbers | by value, compared as IEEE 754 doubles |
+| 2 | strings (`text`, `url`, `date`, and the ids of `select` and `actor`) | by text: the ASCII letters `A`–`Z` are folded to lower case, then strings compare by Unicode code point (the same as by UTF-8 bytes) |
+| 3 | booleans | `false`, then `true` |
+| 4 | anything else (the lists of `multi_select`) | all equal |
+| last | no value | all equal |
+
+- `desc` reverses classes 1–4 and the order within them. Items without a value come last in both directions, as for the built-in fields.
+- Ties, including strings that differ only in ASCII case, are broken by item id ascending, in both directions.
+- Dates are `YYYY-MM-DD` strings, so text order is date order.
+- A `select` field orders by option id, not by the options' order, and `multi_select` and `actor` fields have no meaningful order. Grouping by the field gives option order.
+
+Cursors stay opaque: one carries the last item's sort key and id, and the next page is everything strictly after that position.
 
 ## Which items are considered
 

@@ -20,7 +20,7 @@ A view is a saved way of looking at items: a filter, a grouping, an order, the p
 
 ## Custom fields
 
-`group_by`, `sub_group_by` and `properties` also take `field:<key>`, a custom field defined in the workspace ([`fields.md`](fields.md)), checked only for the form of the key, since a view can outlive a field or apply to projects with different fields. The field that applies to an item is the one with the key among the workspace-wide fields and those of the item's project.
+`group_by`, `sub_group_by`, `properties` and the field of `order_by` ([`filters.md`](filters.md#ordering-by-a-custom-field)) also take `field:<key>`, a custom field defined in the workspace ([`fields.md`](fields.md)), checked only for the form of the key, since a view can outlive a field or apply to projects with different fields. The field that applies to an item is the one with the key among the workspace-wide fields and those of the item's project.
 
 - Grouping by a `select` field gives one group per option, in option order, then one for items without a value. A `multi_select` field groups like labels: an item appears under each of its options. An `actor` field gives one group per actor, as `assignee` does.
 - Grouping by a field of another type, by an archived field or by a key no field has shows the items as if `group_by` were not set (or `sub_group_by`, when that is the one).

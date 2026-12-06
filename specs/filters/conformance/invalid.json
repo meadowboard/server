@@ -637,6 +637,50 @@
         "value": "true"
       },
       "invalid": ""
+    },
+    {
+      "name": "order by field: without a key",
+      "filter": {
+        "all": []
+      },
+      "order_by": {
+        "field": "field:",
+        "direction": "asc"
+      },
+      "invalid": "/order_by"
+    },
+    {
+      "name": "order by a key with capitals",
+      "filter": {
+        "all": []
+      },
+      "order_by": {
+        "field": "field:Bad",
+        "direction": "asc"
+      },
+      "invalid": "/order_by"
+    },
+    {
+      "name": "order by a key longer than 32 characters",
+      "filter": {
+        "all": []
+      },
+      "order_by": {
+        "field": "field:abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "direction": "asc"
+      },
+      "invalid": "/order_by"
+    },
+    {
+      "name": "order by an unknown built-in field",
+      "filter": {
+        "all": []
+      },
+      "order_by": {
+        "field": "title",
+        "direction": "asc"
+      },
+      "invalid": "/order_by"
     }
   ]
 }

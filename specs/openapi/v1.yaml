@@ -1416,7 +1416,10 @@ components:
       additionalProperties: false
       required: [field]
       properties:
-        field: { type: string, enum: [rank, priority, due_on, start_on, estimate, created_at, updated_at, number] }
+        field:
+          type: string
+          description: 'A built-in field (rank, priority, due_on, start_on, estimate, created_at, updated_at or number), or field:<key> for a custom field defined in the workspace (specs/filters.md, Ordering by a custom field).'
+          pattern: '^(rank|priority|due_on|start_on|estimate|created_at|updated_at|number|field:[a-z][a-z0-9_]{0,31})$'
         direction: { type: string, enum: [asc, desc], default: asc }
     ItemFilter:
       description: |

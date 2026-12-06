@@ -417,8 +417,15 @@ func strictObject(raw json.RawMessage, out *map[string]json.RawMessage) error {
 
 // Order is the order of a query (specs/filters.md, Order).
 type Order struct {
+	// Field is a built-in field name or field:<key>.
 	Field string
 	Desc  bool
+}
+
+// CustomKey returns the key of a field:<key> order, and whether it is
+// one.
+func (o Order) CustomKey() (string, bool) {
+	return strings.CutPrefix(o.Field, CustomPrefix)
 }
 
 var orderFields = []string{"rank", "priority", "due_on", "start_on", "estimate", "created_at", "updated_at", "number"}
@@ -428,7 +435,11 @@ func ParseOrder(field, direction string) (Order, bool) {
 	if field == "" {
 		field = "rank"
 	}
-	if !slices.Contains(orderFields, field) {
+	if key, custom := strings.CutPrefix(field, CustomPrefix); custom {
+		if !customKeyRE.MatchString(key) {
+			return Order{}, false
+		}
+	} else if !slices.Contains(orderFields, field) {
 		return Order{}, false
 	}
 	switch direction {

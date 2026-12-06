@@ -177,6 +177,12 @@ func TestFilters_Conformance(t *testing.T) {
 		for _, c := range vector.Cases {
 			ran++
 			t.Run(strings.TrimSuffix(filepath.Base(file), ".json")+"/"+c.Name, func(t *testing.T) {
+				if c.Invalid != nil && *c.Invalid == "/order_by" {
+					if _, ok := filter.ParseOrder(c.OrderBy.Field, c.OrderBy.Direction); ok {
+						t.Fatalf("ParseOrder(%q) accepted an invalid order", c.OrderBy.Field)
+					}
+					return
+				}
 				node, err := filter.Parse(c.Filter, moment)
 				if c.Invalid != nil {
 					var fe *filter.Error
@@ -195,21 +201,29 @@ func TestFilters_Conformance(t *testing.T) {
 				if !ok {
 					t.Fatalf("bad order %+v", c.OrderBy)
 				}
-				// Page through two at a time, to test cursors as well.
+				// Page through one and two at a time, to test cursors as well;
+				// every page size must give the same answer.
 				var got []string
-				var after *QueryCursor
-				for range 10 {
-					items, keys, err := db.QueryItems(context.Background(), viewer, node, order, c.IncludeArchived, after, 2)
-					if err != nil {
-						t.Fatal(err)
+				for _, size := range []int{1, 2, 100} {
+					var page []string
+					var after *QueryCursor
+					for range 100 {
+						items, keys, err := db.QueryItems(context.Background(), viewer, node, order, c.IncludeArchived, after, size)
+						if err != nil {
+							t.Fatal(err)
+						}
+						for _, it := range items {
+							page = append(page, it.ID)
+						}
+						if len(items) < size {
+							break
+						}
+						after = &QueryCursor{Value: keys[len(keys)-1], ID: items[len(items)-1].ID}
 					}
-					for _, it := range items {
-						got = append(got, it.ID)
+					if got != nil && !slices.Equal(page, got) {
+						t.Fatalf("paged %d at a time: %v, but %v otherwise", size, page, got)
 					}
-					if len(items) < 2 {
-						break
-					}
-					after = &QueryCursor{Value: keys[len(keys)-1], ID: items[len(items)-1].ID}
+					got = page
 				}
 				if c.ExpectOrdered != nil {
 					if !slices.Equal(got, c.ExpectOrdered) {

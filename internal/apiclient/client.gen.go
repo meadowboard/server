@@ -3576,42 +3576,6 @@ func (e ItemOrderDirection) Valid() bool {
 	}
 }
 
-// Defines values for ItemOrderField.
-const (
-	ItemOrderFieldCreatedAt ItemOrderField = "created_at"
-	ItemOrderFieldDueOn     ItemOrderField = "due_on"
-	ItemOrderFieldEstimate  ItemOrderField = "estimate"
-	ItemOrderFieldNumber    ItemOrderField = "number"
-	ItemOrderFieldPriority  ItemOrderField = "priority"
-	ItemOrderFieldRank      ItemOrderField = "rank"
-	ItemOrderFieldStartOn   ItemOrderField = "start_on"
-	ItemOrderFieldUpdatedAt ItemOrderField = "updated_at"
-)
-
-// Valid indicates whether the value is a known member of the ItemOrderField enum.
-func (e ItemOrderField) Valid() bool {
-	switch e {
-	case ItemOrderFieldCreatedAt:
-		return true
-	case ItemOrderFieldDueOn:
-		return true
-	case ItemOrderFieldEstimate:
-		return true
-	case ItemOrderFieldNumber:
-		return true
-	case ItemOrderFieldPriority:
-		return true
-	case ItemOrderFieldRank:
-		return true
-	case ItemOrderFieldStartOn:
-		return true
-	case ItemOrderFieldUpdatedAt:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for LabelColor.
 const (
 	LabelColorBlue   LabelColor = "blue"
@@ -10211,14 +10175,13 @@ type ItemLinkRemovedPayloadKind string
 // ItemOrder How items are ordered (specs/filters.md, Order). Ties are broken by item id. Default: rank, ascending.
 type ItemOrder struct {
 	Direction *ItemOrderDirection `json:"direction,omitempty"`
-	Field     ItemOrderField      `json:"field"`
+
+	// Field A built-in field (rank, priority, due_on, start_on, estimate, created_at, updated_at or number), or field:<key> for a custom field defined in the workspace (specs/filters.md, Ordering by a custom field).
+	Field string `json:"field"`
 }
 
 // ItemOrderDirection defines model for ItemOrder.Direction.
 type ItemOrderDirection string
-
-// ItemOrderField defines model for ItemOrder.Field.
-type ItemOrderField string
 
 // ItemQuery A query for POST /v1/items/query. See specs/filters.md.
 type ItemQuery struct {

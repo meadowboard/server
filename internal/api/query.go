@@ -95,6 +95,10 @@ func (a *API) queryItems(w http.ResponseWriter, r *http.Request) {
 	}
 	ws, _ := WorkspaceFrom(r.Context())
 	items, keys, err := ws.DB.QueryItems(r.Context(), v, f, order, body.IncludeArchived, cursor, limit+1)
+	if errors.Is(err, store.ErrBadCursor) {
+		writeProblem(w, r, a.opts.Messages, http.StatusBadRequest, "problem.cursor_invalid")
+		return
+	}
 	if err != nil {
 		a.internalError(w, r, "query items", err)
 		return
