@@ -1128,6 +1128,36 @@ func (e ApproveProposalMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for ArchiveFieldMutationName.
+const (
+	ArchiveFieldMutationNameArchiveField ArchiveFieldMutationName = "archiveField"
+)
+
+// Valid indicates whether the value is a known member of the ArchiveFieldMutationName enum.
+func (e ArchiveFieldMutationName) Valid() bool {
+	switch e {
+	case ArchiveFieldMutationNameArchiveField:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ArchiveFieldMutationVersion.
+const (
+	ArchiveFieldMutationVersionN1 ArchiveFieldMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the ArchiveFieldMutationVersion enum.
+func (e ArchiveFieldMutationVersion) Valid() bool {
+	switch e {
+	case ArchiveFieldMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ArchiveProjectMutationName.
 const (
 	ArchiveProjectMutationNameArchiveProject ArchiveProjectMutationName = "archiveProject"
@@ -1428,6 +1458,111 @@ const (
 func (e CreateCycleMutationVersion) Valid() bool {
 	switch e {
 	case CreateCycleMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateFieldArgsOptionsColor.
+const (
+	CreateFieldArgsOptionsColorBlue   CreateFieldArgsOptionsColor = "blue"
+	CreateFieldArgsOptionsColorGray   CreateFieldArgsOptionsColor = "gray"
+	CreateFieldArgsOptionsColorGreen  CreateFieldArgsOptionsColor = "green"
+	CreateFieldArgsOptionsColorOrange CreateFieldArgsOptionsColor = "orange"
+	CreateFieldArgsOptionsColorPink   CreateFieldArgsOptionsColor = "pink"
+	CreateFieldArgsOptionsColorPurple CreateFieldArgsOptionsColor = "purple"
+	CreateFieldArgsOptionsColorRed    CreateFieldArgsOptionsColor = "red"
+	CreateFieldArgsOptionsColorTeal   CreateFieldArgsOptionsColor = "teal"
+	CreateFieldArgsOptionsColorYellow CreateFieldArgsOptionsColor = "yellow"
+)
+
+// Valid indicates whether the value is a known member of the CreateFieldArgsOptionsColor enum.
+func (e CreateFieldArgsOptionsColor) Valid() bool {
+	switch e {
+	case CreateFieldArgsOptionsColorBlue:
+		return true
+	case CreateFieldArgsOptionsColorGray:
+		return true
+	case CreateFieldArgsOptionsColorGreen:
+		return true
+	case CreateFieldArgsOptionsColorOrange:
+		return true
+	case CreateFieldArgsOptionsColorPink:
+		return true
+	case CreateFieldArgsOptionsColorPurple:
+		return true
+	case CreateFieldArgsOptionsColorRed:
+		return true
+	case CreateFieldArgsOptionsColorTeal:
+		return true
+	case CreateFieldArgsOptionsColorYellow:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateFieldArgsType.
+const (
+	CreateFieldArgsTypeActor       CreateFieldArgsType = "actor"
+	CreateFieldArgsTypeCheckbox    CreateFieldArgsType = "checkbox"
+	CreateFieldArgsTypeDate        CreateFieldArgsType = "date"
+	CreateFieldArgsTypeMultiSelect CreateFieldArgsType = "multi_select"
+	CreateFieldArgsTypeNumber      CreateFieldArgsType = "number"
+	CreateFieldArgsTypeSelect      CreateFieldArgsType = "select"
+	CreateFieldArgsTypeText        CreateFieldArgsType = "text"
+	CreateFieldArgsTypeUrl         CreateFieldArgsType = "url"
+)
+
+// Valid indicates whether the value is a known member of the CreateFieldArgsType enum.
+func (e CreateFieldArgsType) Valid() bool {
+	switch e {
+	case CreateFieldArgsTypeActor:
+		return true
+	case CreateFieldArgsTypeCheckbox:
+		return true
+	case CreateFieldArgsTypeDate:
+		return true
+	case CreateFieldArgsTypeMultiSelect:
+		return true
+	case CreateFieldArgsTypeNumber:
+		return true
+	case CreateFieldArgsTypeSelect:
+		return true
+	case CreateFieldArgsTypeText:
+		return true
+	case CreateFieldArgsTypeUrl:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateFieldMutationName.
+const (
+	CreateFieldMutationNameCreateField CreateFieldMutationName = "createField"
+)
+
+// Valid indicates whether the value is a known member of the CreateFieldMutationName enum.
+func (e CreateFieldMutationName) Valid() bool {
+	switch e {
+	case CreateFieldMutationNameCreateField:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateFieldMutationVersion.
+const (
+	CreateFieldMutationVersionN1 CreateFieldMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the CreateFieldMutationVersion enum.
+func (e CreateFieldMutationVersion) Valid() bool {
+	switch e {
+	case CreateFieldMutationVersionN1:
 		return true
 	default:
 		return false
@@ -2190,6 +2325,7 @@ const (
 	EventSubjectKindComment       EventSubjectKind = "comment"
 	EventSubjectKindCycle         EventSubjectKind = "cycle"
 	EventSubjectKindExport        EventSubjectKind = "export"
+	EventSubjectKindField         EventSubjectKind = "field"
 	EventSubjectKindImport        EventSubjectKind = "import"
 	EventSubjectKindInvitation    EventSubjectKind = "invitation"
 	EventSubjectKindItem          EventSubjectKind = "item"
@@ -2221,6 +2357,8 @@ func (e EventSubjectKind) Valid() bool {
 	case EventSubjectKindCycle:
 		return true
 	case EventSubjectKindExport:
+		return true
+	case EventSubjectKindField:
 		return true
 	case EventSubjectKindImport:
 		return true
@@ -2284,6 +2422,10 @@ const (
 	ExportCreated                  EventType = "export.created"
 	ExportReady                    EventType = "export.ready"
 	FavoritesChanged               EventType = "favorites.changed"
+	FieldArchived                  EventType = "field.archived"
+	FieldCreated                   EventType = "field.created"
+	FieldUnarchived                EventType = "field.unarchived"
+	FieldUpdated                   EventType = "field.updated"
 	ImportCompleted                EventType = "import.completed"
 	InvitationAccepted             EventType = "invitation.accepted"
 	InvitationCreated              EventType = "invitation.created"
@@ -2400,6 +2542,14 @@ func (e EventType) Valid() bool {
 	case ExportReady:
 		return true
 	case FavoritesChanged:
+		return true
+	case FieldArchived:
+		return true
+	case FieldCreated:
+		return true
+	case FieldUnarchived:
+		return true
+	case FieldUpdated:
 		return true
 	case ImportCompleted:
 		return true
@@ -2670,6 +2820,81 @@ func (e FavoriteKind) Valid() bool {
 	case FavoriteKindTeam:
 		return true
 	case FavoriteKindView:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FieldOptionsColor.
+const (
+	FieldOptionsColorBlue   FieldOptionsColor = "blue"
+	FieldOptionsColorGray   FieldOptionsColor = "gray"
+	FieldOptionsColorGreen  FieldOptionsColor = "green"
+	FieldOptionsColorOrange FieldOptionsColor = "orange"
+	FieldOptionsColorPink   FieldOptionsColor = "pink"
+	FieldOptionsColorPurple FieldOptionsColor = "purple"
+	FieldOptionsColorRed    FieldOptionsColor = "red"
+	FieldOptionsColorTeal   FieldOptionsColor = "teal"
+	FieldOptionsColorYellow FieldOptionsColor = "yellow"
+)
+
+// Valid indicates whether the value is a known member of the FieldOptionsColor enum.
+func (e FieldOptionsColor) Valid() bool {
+	switch e {
+	case FieldOptionsColorBlue:
+		return true
+	case FieldOptionsColorGray:
+		return true
+	case FieldOptionsColorGreen:
+		return true
+	case FieldOptionsColorOrange:
+		return true
+	case FieldOptionsColorPink:
+		return true
+	case FieldOptionsColorPurple:
+		return true
+	case FieldOptionsColorRed:
+		return true
+	case FieldOptionsColorTeal:
+		return true
+	case FieldOptionsColorYellow:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FieldType.
+const (
+	FieldTypeActor       FieldType = "actor"
+	FieldTypeCheckbox    FieldType = "checkbox"
+	FieldTypeDate        FieldType = "date"
+	FieldTypeMultiSelect FieldType = "multi_select"
+	FieldTypeNumber      FieldType = "number"
+	FieldTypeSelect      FieldType = "select"
+	FieldTypeText        FieldType = "text"
+	FieldTypeUrl         FieldType = "url"
+)
+
+// Valid indicates whether the value is a known member of the FieldType enum.
+func (e FieldType) Valid() bool {
+	switch e {
+	case FieldTypeActor:
+		return true
+	case FieldTypeCheckbox:
+		return true
+	case FieldTypeDate:
+		return true
+	case FieldTypeMultiSelect:
+		return true
+	case FieldTypeNumber:
+		return true
+	case FieldTypeSelect:
+		return true
+	case FieldTypeText:
+		return true
+	case FieldTypeUrl:
 		return true
 	default:
 		return false
@@ -3690,12 +3915,14 @@ const (
 	MutationNameAddTeamMember              MutationName = "addTeamMember"
 	MutationNameApplyChangeSet             MutationName = "applyChangeSet"
 	MutationNameApproveProposal            MutationName = "approveProposal"
+	MutationNameArchiveField               MutationName = "archiveField"
 	MutationNameArchiveProject             MutationName = "archiveProject"
 	MutationNameAssign                     MutationName = "assign"
 	MutationNameChangeMemberRole           MutationName = "changeMemberRole"
 	MutationNameCreateAgent                MutationName = "createAgent"
 	MutationNameCreateChangeSet            MutationName = "createChangeSet"
 	MutationNameCreateCycle                MutationName = "createCycle"
+	MutationNameCreateField                MutationName = "createField"
 	MutationNameCreateItem                 MutationName = "createItem"
 	MutationNameCreateLabel                MutationName = "createLabel"
 	MutationNameCreateProject              MutationName = "createProject"
@@ -3738,12 +3965,14 @@ const (
 	MutationNameSetPreferences             MutationName = "setPreferences"
 	MutationNameSetStatus                  MutationName = "setStatus"
 	MutationNameShipRelease                MutationName = "shipRelease"
+	MutationNameUnarchiveField             MutationName = "unarchiveField"
 	MutationNameUnarchiveProject           MutationName = "unarchiveProject"
 	MutationNameUnlinkItems                MutationName = "unlinkItems"
 	MutationNameUnwatchItem                MutationName = "unwatchItem"
 	MutationNameUpdateAgent                MutationName = "updateAgent"
 	MutationNameUpdateChangeSet            MutationName = "updateChangeSet"
 	MutationNameUpdateCycle                MutationName = "updateCycle"
+	MutationNameUpdateField                MutationName = "updateField"
 	MutationNameUpdateItemFields           MutationName = "updateItemFields"
 	MutationNameUpdateLabel                MutationName = "updateLabel"
 	MutationNameUpdateProject              MutationName = "updateProject"
@@ -3772,6 +4001,8 @@ func (e MutationName) Valid() bool {
 		return true
 	case MutationNameApproveProposal:
 		return true
+	case MutationNameArchiveField:
+		return true
 	case MutationNameArchiveProject:
 		return true
 	case MutationNameAssign:
@@ -3783,6 +4014,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameCreateChangeSet:
 		return true
 	case MutationNameCreateCycle:
+		return true
+	case MutationNameCreateField:
 		return true
 	case MutationNameCreateItem:
 		return true
@@ -3868,6 +4101,8 @@ func (e MutationName) Valid() bool {
 		return true
 	case MutationNameShipRelease:
 		return true
+	case MutationNameUnarchiveField:
+		return true
 	case MutationNameUnarchiveProject:
 		return true
 	case MutationNameUnlinkItems:
@@ -3879,6 +4114,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameUpdateChangeSet:
 		return true
 	case MutationNameUpdateCycle:
+		return true
+	case MutationNameUpdateField:
 		return true
 	case MutationNameUpdateItemFields:
 		return true
@@ -5175,6 +5412,36 @@ func (e TeamColorToken) Valid() bool {
 	}
 }
 
+// Defines values for UnarchiveFieldMutationName.
+const (
+	UnarchiveFieldMutationNameUnarchiveField UnarchiveFieldMutationName = "unarchiveField"
+)
+
+// Valid indicates whether the value is a known member of the UnarchiveFieldMutationName enum.
+func (e UnarchiveFieldMutationName) Valid() bool {
+	switch e {
+	case UnarchiveFieldMutationNameUnarchiveField:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UnarchiveFieldMutationVersion.
+const (
+	UnarchiveFieldMutationVersionN1 UnarchiveFieldMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the UnarchiveFieldMutationVersion enum.
+func (e UnarchiveFieldMutationVersion) Valid() bool {
+	switch e {
+	case UnarchiveFieldMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for UnarchiveProjectMutationName.
 const (
 	UnarchiveProjectMutationNameUnarchiveProject UnarchiveProjectMutationName = "unarchiveProject"
@@ -5391,6 +5658,75 @@ const (
 func (e UpdateCycleMutationVersion) Valid() bool {
 	switch e {
 	case UpdateCycleMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateFieldArgsFieldsOptionsColor.
+const (
+	UpdateFieldArgsFieldsOptionsColorBlue   UpdateFieldArgsFieldsOptionsColor = "blue"
+	UpdateFieldArgsFieldsOptionsColorGray   UpdateFieldArgsFieldsOptionsColor = "gray"
+	UpdateFieldArgsFieldsOptionsColorGreen  UpdateFieldArgsFieldsOptionsColor = "green"
+	UpdateFieldArgsFieldsOptionsColorOrange UpdateFieldArgsFieldsOptionsColor = "orange"
+	UpdateFieldArgsFieldsOptionsColorPink   UpdateFieldArgsFieldsOptionsColor = "pink"
+	UpdateFieldArgsFieldsOptionsColorPurple UpdateFieldArgsFieldsOptionsColor = "purple"
+	UpdateFieldArgsFieldsOptionsColorRed    UpdateFieldArgsFieldsOptionsColor = "red"
+	UpdateFieldArgsFieldsOptionsColorTeal   UpdateFieldArgsFieldsOptionsColor = "teal"
+	UpdateFieldArgsFieldsOptionsColorYellow UpdateFieldArgsFieldsOptionsColor = "yellow"
+)
+
+// Valid indicates whether the value is a known member of the UpdateFieldArgsFieldsOptionsColor enum.
+func (e UpdateFieldArgsFieldsOptionsColor) Valid() bool {
+	switch e {
+	case UpdateFieldArgsFieldsOptionsColorBlue:
+		return true
+	case UpdateFieldArgsFieldsOptionsColorGray:
+		return true
+	case UpdateFieldArgsFieldsOptionsColorGreen:
+		return true
+	case UpdateFieldArgsFieldsOptionsColorOrange:
+		return true
+	case UpdateFieldArgsFieldsOptionsColorPink:
+		return true
+	case UpdateFieldArgsFieldsOptionsColorPurple:
+		return true
+	case UpdateFieldArgsFieldsOptionsColorRed:
+		return true
+	case UpdateFieldArgsFieldsOptionsColorTeal:
+		return true
+	case UpdateFieldArgsFieldsOptionsColorYellow:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateFieldMutationName.
+const (
+	UpdateFieldMutationNameUpdateField UpdateFieldMutationName = "updateField"
+)
+
+// Valid indicates whether the value is a known member of the UpdateFieldMutationName enum.
+func (e UpdateFieldMutationName) Valid() bool {
+	switch e {
+	case UpdateFieldMutationNameUpdateField:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateFieldMutationVersion.
+const (
+	UpdateFieldMutationVersionN1 UpdateFieldMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the UpdateFieldMutationVersion enum.
+func (e UpdateFieldMutationVersion) Valid() bool {
+	switch e {
+	case UpdateFieldMutationVersionN1:
 		return true
 	default:
 		return false
@@ -7238,6 +7574,40 @@ type ApproveProposalMutationName string
 // ApproveProposalMutationVersion defines model for ApproveProposalMutation.Version.
 type ApproveProposalMutationVersion int
 
+// ArchiveFieldArgs Archive a field. See specs/mutations/archiveField.md.
+type ArchiveFieldArgs struct {
+	FieldId openapi_types.UUID `json:"field_id"`
+}
+
+// ArchiveFieldMutation defines model for ArchiveFieldMutation.
+type ArchiveFieldMutation struct {
+	// Args Archive a field. See specs/mutations/archiveField.md.
+	Args ArchiveFieldArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                  `json:"issued_at,omitempty"`
+	Name     ArchiveFieldMutationName    `json:"name"`
+	Version  ArchiveFieldMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// ArchiveFieldMutationName defines model for ArchiveFieldMutation.Name.
+type ArchiveFieldMutationName string
+
+// ArchiveFieldMutationVersion defines model for ArchiveFieldMutation.Version.
+type ArchiveFieldMutationVersion int
+
 // ArchiveProjectArgs Archive a project. See specs/mutations/archiveProject.md.
 type ArchiveProjectArgs struct {
 	// ProjectId The project.
@@ -7688,6 +8058,66 @@ type CreateCycleMutationName string
 
 // CreateCycleMutationVersion defines model for CreateCycleMutation.Version.
 type CreateCycleMutationVersion int
+
+// CreateFieldArgs Define a custom field for the workspace or one project. See specs/mutations/createField.md.
+type CreateFieldArgs struct {
+	// FieldId Id of the new field, a client-generated UUIDv7.
+	FieldId openapi_types.UUID `json:"field_id"`
+
+	// Key Stable key of the field in items' custom_fields.workspace and in filters (field:<key>). It never changes.
+	Key  string `json:"key"`
+	Name string `json:"name"`
+
+	// Options The choices, in order. Required, with at least one, for select and multi_select; not allowed for other types.
+	Options *[]struct {
+		Color CreateFieldArgsOptionsColor `json:"color"`
+
+		// Id Client-generated UUIDv7; keep it when renaming an option
+		Id   openapi_types.UUID `json:"id"`
+		Name string             `json:"name"`
+	} `json:"options,omitempty"`
+
+	// ProjectId The project the field belongs to. Absent or null for a workspace-wide field.
+	ProjectId nullable.Nullable[openapi_types.UUID] `json:"project_id,omitempty"`
+
+	// Type It never changes.
+	Type CreateFieldArgsType `json:"type"`
+}
+
+// CreateFieldArgsOptionsColor defines model for CreateFieldArgs.Options.Color.
+type CreateFieldArgsOptionsColor string
+
+// CreateFieldArgsType It never changes.
+type CreateFieldArgsType string
+
+// CreateFieldMutation defines model for CreateFieldMutation.
+type CreateFieldMutation struct {
+	// Args Define a custom field for the workspace or one project. See specs/mutations/createField.md.
+	Args CreateFieldArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                 `json:"issued_at,omitempty"`
+	Name     CreateFieldMutationName    `json:"name"`
+	Version  CreateFieldMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// CreateFieldMutationName defines model for CreateFieldMutation.Name.
+type CreateFieldMutationName string
+
+// CreateFieldMutationVersion defines model for CreateFieldMutation.Version.
+type CreateFieldMutationVersion int
 
 // CreateItemArgs Create an item in a project. See specs/mutations/createItem.md.
 type CreateItemArgs struct {
@@ -8775,6 +9205,53 @@ type FavoriteKind string
 type FavoritesChangedPayload struct {
 	// Favorites The whole list after the change.
 	Favorites []Favorite `json:"favorites"`
+}
+
+// Field A custom field defined in the workspace. Values are in Item.custom_fields.workspace under the key. See specs/fields.md.
+type Field struct {
+	ArchivedAt nullable.Nullable[time.Time] `json:"archived_at"`
+	Id         openapi_types.UUID           `json:"id"`
+	Key        string                       `json:"key"`
+	Name       string                       `json:"name"`
+
+	// Options The choices of a select or multi_select field, in order; empty for other types.
+	Options []struct {
+		Color FieldOptionsColor `json:"color"`
+
+		// Id Client-generated UUIDv7; keep it when renaming an option
+		Id   openapi_types.UUID `json:"id"`
+		Name string             `json:"name"`
+	} `json:"options"`
+	Position int `json:"position"`
+
+	// ProjectId null for a workspace-wide field
+	ProjectId nullable.Nullable[openapi_types.UUID] `json:"project_id"`
+	Type      FieldType                             `json:"type"`
+	Version   int64                                 `json:"version"`
+}
+
+// FieldOptionsColor defines model for Field.Options.Color.
+type FieldOptionsColor string
+
+// FieldType defines model for Field.Type.
+type FieldType string
+
+// FieldArchivedPayload Payload of `field.archived` and `field.unarchived`.
+type FieldArchivedPayload struct {
+	Version int64 `json:"version"`
+}
+
+// FieldCreatedPayload Payload of `field.created`. The subject's project is the field's project, or none for a workspace-wide field.
+type FieldCreatedPayload struct {
+	// Field A custom field defined in the workspace. Values are in Item.custom_fields.workspace under the key. See specs/fields.md.
+	Field Field `json:"field"`
+}
+
+// FieldUpdatedPayload Payload of `field.updated`.
+type FieldUpdatedPayload struct {
+	// Changes The changed properties (name, options, position), `{from, to}` each.
+	Changes map[string]map[string]any `json:"changes"`
+	Version int64                     `json:"version"`
 }
 
 // GrantItemAccessArgs Give an actor explicit access to a restricted item. See specs/mutations/grantItemAccess.md.
@@ -11013,6 +11490,40 @@ type TokenRevokedPayload struct {
 	TokenId openapi_types.UUID `json:"token_id"`
 }
 
+// UnarchiveFieldArgs Bring back an archived field. See specs/mutations/unarchiveField.md.
+type UnarchiveFieldArgs struct {
+	FieldId openapi_types.UUID `json:"field_id"`
+}
+
+// UnarchiveFieldMutation defines model for UnarchiveFieldMutation.
+type UnarchiveFieldMutation struct {
+	// Args Bring back an archived field. See specs/mutations/unarchiveField.md.
+	Args UnarchiveFieldArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                    `json:"issued_at,omitempty"`
+	Name     UnarchiveFieldMutationName    `json:"name"`
+	Version  UnarchiveFieldMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// UnarchiveFieldMutationName defines model for UnarchiveFieldMutation.Name.
+type UnarchiveFieldMutationName string
+
+// UnarchiveFieldMutationVersion defines model for UnarchiveFieldMutation.Version.
+type UnarchiveFieldMutationVersion int
+
 // UnarchiveProjectArgs Restore an archived project. See specs/mutations/unarchiveProject.md.
 type UnarchiveProjectArgs struct {
 	// ProjectId The project.
@@ -11263,6 +11774,60 @@ type UpdateCycleMutationName string
 
 // UpdateCycleMutationVersion defines model for UpdateCycleMutation.Version.
 type UpdateCycleMutationVersion int
+
+// UpdateFieldArgs Rename a field, change its options or move it. See specs/mutations/updateField.md.
+type UpdateFieldArgs struct {
+	FieldId openapi_types.UUID `json:"field_id"`
+
+	// Fields Only the fields to change.
+	Fields struct {
+		Name *string `json:"name,omitempty"`
+
+		// Options The complete new list of choices, for select and multi_select fields. An option keeps its id when renamed or recoloured.
+		Options *[]struct {
+			Color UpdateFieldArgsFieldsOptionsColor `json:"color"`
+
+			// Id Client-generated UUIDv7; keep it when renaming an option
+			Id   openapi_types.UUID `json:"id"`
+			Name string             `json:"name"`
+		} `json:"options,omitempty"`
+
+		// Position Fields are ordered by position, then id.
+		Position *int `json:"position,omitempty"`
+	} `json:"fields"`
+}
+
+// UpdateFieldArgsFieldsOptionsColor defines model for UpdateFieldArgs.Fields.Options.Color.
+type UpdateFieldArgsFieldsOptionsColor string
+
+// UpdateFieldMutation defines model for UpdateFieldMutation.
+type UpdateFieldMutation struct {
+	// Args Rename a field, change its options or move it. See specs/mutations/updateField.md.
+	Args UpdateFieldArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                 `json:"issued_at,omitempty"`
+	Name     UpdateFieldMutationName    `json:"name"`
+	Version  UpdateFieldMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// UpdateFieldMutationName defines model for UpdateFieldMutation.Name.
+type UpdateFieldMutationName string
+
+// UpdateFieldMutationVersion defines model for UpdateFieldMutation.Version.
+type UpdateFieldMutationVersion int
 
 // UpdateItemFieldsArgs Change the title, body, priority, cycle, release, parent, dates or estimate of an item. See specs/mutations/updateItemFields.md.
 type UpdateItemFieldsArgs struct {
@@ -11862,6 +12427,9 @@ type WorkspaceConfig struct {
 
 	// ConfigVersion How many configuration changes the workspace has had. Goes up by one with every applied mutation whose x-meadowboard-mutation.config is not null and that changed something. See specs/config.md, Version.
 	ConfigVersion int64 `json:"config_version"`
+
+	// Fields Workspace-wide fields, then the fields of the projects in projects, each ordered by position and id; archived ones included
+	Fields []Field `json:"fields"`
 
 	// Projects Every project the caller can see, archived ones included, ordered by key
 	Projects []struct {
@@ -15202,6 +15770,142 @@ func (t *Mutation) MergeUpdateWorkspaceSettingsMutation(v UpdateWorkspaceSetting
 	return err
 }
 
+// AsCreateFieldMutation returns the union data inside the Mutation as a CreateFieldMutation
+func (t Mutation) AsCreateFieldMutation() (CreateFieldMutation, error) {
+	var body CreateFieldMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCreateFieldMutation overwrites any union data inside the Mutation as the provided CreateFieldMutation
+func (t *Mutation) FromCreateFieldMutation(v CreateFieldMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"createField"}`))
+	t.union = b
+	return err
+}
+
+// MergeCreateFieldMutation performs a merge with any union data inside the Mutation, using the provided CreateFieldMutation
+func (t *Mutation) MergeCreateFieldMutation(v CreateFieldMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"createField"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsUpdateFieldMutation returns the union data inside the Mutation as a UpdateFieldMutation
+func (t Mutation) AsUpdateFieldMutation() (UpdateFieldMutation, error) {
+	var body UpdateFieldMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromUpdateFieldMutation overwrites any union data inside the Mutation as the provided UpdateFieldMutation
+func (t *Mutation) FromUpdateFieldMutation(v UpdateFieldMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"updateField"}`))
+	t.union = b
+	return err
+}
+
+// MergeUpdateFieldMutation performs a merge with any union data inside the Mutation, using the provided UpdateFieldMutation
+func (t *Mutation) MergeUpdateFieldMutation(v UpdateFieldMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"updateField"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsArchiveFieldMutation returns the union data inside the Mutation as a ArchiveFieldMutation
+func (t Mutation) AsArchiveFieldMutation() (ArchiveFieldMutation, error) {
+	var body ArchiveFieldMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchiveFieldMutation overwrites any union data inside the Mutation as the provided ArchiveFieldMutation
+func (t *Mutation) FromArchiveFieldMutation(v ArchiveFieldMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"archiveField"}`))
+	t.union = b
+	return err
+}
+
+// MergeArchiveFieldMutation performs a merge with any union data inside the Mutation, using the provided ArchiveFieldMutation
+func (t *Mutation) MergeArchiveFieldMutation(v ArchiveFieldMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"archiveField"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsUnarchiveFieldMutation returns the union data inside the Mutation as a UnarchiveFieldMutation
+func (t Mutation) AsUnarchiveFieldMutation() (UnarchiveFieldMutation, error) {
+	var body UnarchiveFieldMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromUnarchiveFieldMutation overwrites any union data inside the Mutation as the provided UnarchiveFieldMutation
+func (t *Mutation) FromUnarchiveFieldMutation(v UnarchiveFieldMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"unarchiveField"}`))
+	t.union = b
+	return err
+}
+
+// MergeUnarchiveFieldMutation performs a merge with any union data inside the Mutation, using the provided UnarchiveFieldMutation
+func (t *Mutation) MergeUnarchiveFieldMutation(v UnarchiveFieldMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"unarchiveField"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsUpdateChangeSetMutation returns the union data inside the Mutation as a UpdateChangeSetMutation
 func (t Mutation) AsUpdateChangeSetMutation() (UpdateChangeSetMutation, error) {
 	var body UpdateChangeSetMutation
@@ -15842,6 +16546,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsApplyChangeSetMutation()
 	case "approveProposal":
 		return t.AsApproveProposalMutation()
+	case "archiveField":
+		return t.AsArchiveFieldMutation()
 	case "archiveProject":
 		return t.AsArchiveProjectMutation()
 	case "assign":
@@ -15854,6 +16560,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsCreateChangeSetMutation()
 	case "createCycle":
 		return t.AsCreateCycleMutation()
+	case "createField":
+		return t.AsCreateFieldMutation()
 	case "createItem":
 		return t.AsCreateItemMutation()
 	case "createLabel":
@@ -15938,6 +16646,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsSetStatusMutation()
 	case "shipRelease":
 		return t.AsShipReleaseMutation()
+	case "unarchiveField":
+		return t.AsUnarchiveFieldMutation()
 	case "unarchiveProject":
 		return t.AsUnarchiveProjectMutation()
 	case "unlinkItems":
@@ -15950,6 +16660,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsUpdateChangeSetMutation()
 	case "updateCycle":
 		return t.AsUpdateCycleMutation()
+	case "updateField":
+		return t.AsUpdateFieldMutation()
 	case "updateItemFields":
 		return t.AsUpdateItemFieldsMutation()
 	case "updateLabel":

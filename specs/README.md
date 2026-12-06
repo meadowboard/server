@@ -22,6 +22,7 @@ Each release attaches `specs-vX.Y.Z.tar.gz`, which holds this directory and `loc
 | [`favorites.md`](favorites.md) | Each person's pinned projects, teams, views, cycles and releases. |
 | [`config.md`](config.md) | The whole workspace configuration in one document, its schema and its version. |
 | [`change-sets.md`](change-sets.md) | Configuration changes drafted together, reviewed and applied by an owner or admin. |
+| [`fields.md`](fields.md) | Custom fields defined for the workspace or a project. |
 | [`teams.md`](teams.md) | Teams: grouping projects and people inside a workspace, and what team membership lets you see. |
 | [`permissions.md`](permissions.md) | Who may see and change what: roles, project visibility, confidential and embargoed items. |
 | [`data-model.md`](data-model.md) | Tables and the rules they follow: statuses, priority, rank, item references. |

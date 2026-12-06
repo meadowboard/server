@@ -502,3 +502,31 @@ func FromView(w store.View) View {
 		Shared: w.Shared, Layout: w.Layout, Filter: w.Filter, GroupBy: Nullable(w.GroupBy), SubGroupBy: Nullable(w.SubGroupBy),
 		OrderBy: Order(w.OrderField, w.OrderDesc), Properties: props, Version: w.Version, CreatedAt: w.CreatedAt.UTC(), UpdatedAt: w.UpdatedAt.UTC()}
 }
+
+// Field is the Field schema.
+type Field struct {
+	ID         string              `json:"id"`
+	ProjectID  *string             `json:"project_id"`
+	Key        string              `json:"key"`
+	Name       string              `json:"name"`
+	Type       string              `json:"type"`
+	Options    []store.FieldOption `json:"options"`
+	Position   int                 `json:"position"`
+	ArchivedAt *time.Time          `json:"archived_at"`
+	Version    int64               `json:"version"`
+}
+
+// FromField converts a store field.
+func FromField(f store.Field) Field {
+	options := f.Options
+	if options == nil {
+		options = []store.FieldOption{}
+	}
+	var archived *time.Time
+	if f.ArchivedAt != nil {
+		t := f.ArchivedAt.UTC()
+		archived = &t
+	}
+	return Field{ID: f.ID, ProjectID: f.ProjectID, Key: f.Key, Name: f.Name, Type: f.Type, Options: options,
+		Position: f.Position, ArchivedAt: archived, Version: f.Version}
+}

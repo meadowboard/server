@@ -54,6 +54,25 @@ func (e *Executor) inverseOf(ctx context.Context, tx *store.Tx, author Caller, s
 		return []changeSetStep{step("reopenRelease", map[string]any{idKey: id})}, nil
 	case "reopenRelease":
 		return []changeSetStep{step("shipRelease", map[string]any{idKey: id})}, nil
+	case "createField":
+		// Fields are archived, never deleted (specs/fields.md).
+		return []changeSetStep{step("archiveField", map[string]any{idKey: id})}, nil
+	case "archiveField", "unarchiveField":
+		f, err := tx.LockField(ctx, id)
+		if errors.Is(err, store.ErrNotFound) {
+			return nil, nil // the step will be rejected anyway
+		} else if err != nil {
+			return nil, err
+		}
+		archive := st.Name == "archiveField"
+		if (f.ArchivedAt != nil) == archive {
+			return []changeSetStep{}, nil // the step changes nothing
+		}
+		other := "archiveField"
+		if archive {
+			other = "unarchiveField"
+		}
+		return []changeSetStep{step(other, map[string]any{idKey: id})}, nil
 	}
 	switch s.Config.Op {
 	case "member":
@@ -205,6 +224,12 @@ func (e *Executor) configEntity(ctx context.Context, tx *store.Tx, author Caller
 			return nil, err
 		}
 		v = wire.FromTeam(t)
+	case "field":
+		f, err := tx.LockField(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		v = wire.FromField(f)
 	case "view":
 		w, err := tx.LockView(ctx, author.Viewer, id)
 		if err != nil {

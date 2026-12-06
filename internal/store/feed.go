@@ -17,8 +17,9 @@ import (
 //     agent_owner also to the owner of the agent they are about. person
 //     events go only to the human they name, acting for themselves, and
 //     only while the rules below let them see the event.
-//   - project, status, label, cycle and release events need the project to be
-//     visible.
+//   - project, status, label, cycle and release events, and those of a
+//     project's fields, need the project to be visible. Events of
+//     workspace-wide fields and settings go to every signed-in reader.
 //   - item events need the item to be visible; item.access_* events also
 //     need explicit access, and link events need the other item to be
 //     visible too. Once an item is deleted, only its item.deleted
@@ -143,8 +144,9 @@ func (q *visibility) eventVisibleTo(e string, notifications bool) string {
 	changeSetEvents := gate(has("config:propose", "projects:write"), func() string {
 		return `EXISTS (SELECT 1 FROM change_sets cs WHERE cs.id = ` + e + `.subject_id AND ` + q.changeSet("cs") + `)`
 	})
-	// Workspace settings events go to every signed-in viewer that may read
-	// projects or items (specs/config.md, Settings).
+	// Workspace settings events, and those of workspace-wide fields, go to
+	// every signed-in viewer that may read projects or items
+	// (specs/config.md, Settings; specs/fields.md).
 	settingsEvents := gate(has("projects:read", "items:read") && q.v.ActorID != "", func() string { return "true" })
 	person := "false"
 	if q.v.ActorID != "" && q.v.principal() == q.v.ActorID {
@@ -169,6 +171,8 @@ func (q *visibility) eventVisibleTo(e string, notifications bool) string {
 		WHEN ` + e + `.subject_kind = 'notification' THEN ` + notificationEvents + `
 		WHEN ` + e + `.subject_kind = 'export' THEN ` + exportEvents + `
 		WHEN ` + e + `.subject_kind = 'settings' THEN ` + settingsEvents + `
+		WHEN ` + e + `.subject_kind = 'field' AND ` + e + `.subject_project_id IS NOT NULL THEN ` + projectEvents + `
+		WHEN ` + e + `.subject_kind = 'field' THEN ` + settingsEvents + `
 		WHEN ` + e + `.subject_kind = 'change_set' THEN ` + changeSetEvents + `
 		ELSE ` + admin + `
 	END)`
