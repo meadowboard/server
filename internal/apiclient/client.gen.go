@@ -2043,6 +2043,36 @@ func (e DisableAgentMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for DiscardChangeSetMutationName.
+const (
+	DiscardChangeSetMutationNameDiscardChangeSet DiscardChangeSetMutationName = "discardChangeSet"
+)
+
+// Valid indicates whether the value is a known member of the DiscardChangeSetMutationName enum.
+func (e DiscardChangeSetMutationName) Valid() bool {
+	switch e {
+	case DiscardChangeSetMutationNameDiscardChangeSet:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DiscardChangeSetMutationVersion.
+const (
+	DiscardChangeSetMutationVersionN1 DiscardChangeSetMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the DiscardChangeSetMutationVersion enum.
+func (e DiscardChangeSetMutationVersion) Valid() bool {
+	switch e {
+	case DiscardChangeSetMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EditCommentMutationName.
 const (
 	EditCommentMutationNameEditComment EditCommentMutationName = "editComment"
@@ -2191,6 +2221,8 @@ const (
 	AttachmentAdded                EventType = "attachment.added"
 	AttachmentRemoved              EventType = "attachment.removed"
 	ChangeSetCreated               EventType = "change_set.created"
+	ChangeSetDiscarded             EventType = "change_set.discarded"
+	ChangeSetUpdated               EventType = "change_set.updated"
 	CommentCreated                 EventType = "comment.created"
 	CommentDeleted                 EventType = "comment.deleted"
 	CommentEdited                  EventType = "comment.edited"
@@ -2291,6 +2323,10 @@ func (e EventType) Valid() bool {
 	case AttachmentRemoved:
 		return true
 	case ChangeSetCreated:
+		return true
+	case ChangeSetDiscarded:
+		return true
+	case ChangeSetUpdated:
 		return true
 	case CommentCreated:
 		return true
@@ -3619,6 +3655,7 @@ const (
 	MutationNameDeleteTeam                 MutationName = "deleteTeam"
 	MutationNameDeleteView                 MutationName = "deleteView"
 	MutationNameDisableAgent               MutationName = "disableAgent"
+	MutationNameDiscardChangeSet           MutationName = "discardChangeSet"
 	MutationNameEditComment                MutationName = "editComment"
 	MutationNameEnableAgent                MutationName = "enableAgent"
 	MutationNameGrantItemAccess            MutationName = "grantItemAccess"
@@ -3646,6 +3683,7 @@ const (
 	MutationNameUnlinkItems                MutationName = "unlinkItems"
 	MutationNameUnwatchItem                MutationName = "unwatchItem"
 	MutationNameUpdateAgent                MutationName = "updateAgent"
+	MutationNameUpdateChangeSet            MutationName = "updateChangeSet"
 	MutationNameUpdateCycle                MutationName = "updateCycle"
 	MutationNameUpdateItemFields           MutationName = "updateItemFields"
 	MutationNameUpdateLabel                MutationName = "updateLabel"
@@ -3718,6 +3756,8 @@ func (e MutationName) Valid() bool {
 		return true
 	case MutationNameDisableAgent:
 		return true
+	case MutationNameDiscardChangeSet:
+		return true
 	case MutationNameEditComment:
 		return true
 	case MutationNameEnableAgent:
@@ -3771,6 +3811,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameUnwatchItem:
 		return true
 	case MutationNameUpdateAgent:
+		return true
+	case MutationNameUpdateChangeSet:
 		return true
 	case MutationNameUpdateCycle:
 		return true
@@ -5193,6 +5235,36 @@ const (
 func (e UpdateAgentMutationVersion) Valid() bool {
 	switch e {
 	case UpdateAgentMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateChangeSetMutationName.
+const (
+	UpdateChangeSetMutationNameUpdateChangeSet UpdateChangeSetMutationName = "updateChangeSet"
+)
+
+// Valid indicates whether the value is a known member of the UpdateChangeSetMutationName enum.
+func (e UpdateChangeSetMutationName) Valid() bool {
+	switch e {
+	case UpdateChangeSetMutationNameUpdateChangeSet:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateChangeSetMutationVersion.
+const (
+	UpdateChangeSetMutationVersionN1 UpdateChangeSetMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the UpdateChangeSetMutationVersion enum.
+func (e UpdateChangeSetMutationVersion) Valid() bool {
+	switch e {
+	case UpdateChangeSetMutationVersionN1:
 		return true
 	default:
 		return false
@@ -7127,11 +7199,20 @@ type ChangeSetCreatedPayload struct {
 	ChangeSet ChangeSet `json:"change_set"`
 }
 
+// ChangeSetDiscardedPayload Payload of `change_set.discarded`. Visible to the author, owners and admins only.
+type ChangeSetDiscardedPayload = map[string]any
+
 // ChangeSetStep One configuration mutation of a change set, applied in order. `name` must be a mutation whose `x-meadowboard-mutation.config` is not null, and `args` must match its args schema. Wherever an id is expected, `{"$new": "<alias>"}` stands for an id the server chooses when the step is stored; the same alias is the same id in every step. See specs/change-sets.md.
 type ChangeSetStep struct {
 	Args    map[string]any `json:"args"`
 	Name    string         `json:"name"`
 	Version int            `json:"version"`
+}
+
+// ChangeSetUpdatedPayload Payload of `change_set.updated`, with the whole change set after the change. Visible to the author, owners and admins only.
+type ChangeSetUpdatedPayload struct {
+	// ChangeSet Configuration changes drafted together and applied together. See specs/change-sets.md.
+	ChangeSet ChangeSet `json:"change_set"`
 }
 
 // Comment defines model for Comment.
@@ -8130,6 +8211,41 @@ type DisableAgentMutationName string
 
 // DisableAgentMutationVersion defines model for DisableAgentMutation.Version.
 type DisableAgentMutationVersion int
+
+// DiscardChangeSetArgs Drop an open change set without applying it. See specs/mutations/discardChangeSet.md.
+type DiscardChangeSetArgs struct {
+	// ChangeSetId The change set.
+	ChangeSetId openapi_types.UUID `json:"change_set_id"`
+}
+
+// DiscardChangeSetMutation defines model for DiscardChangeSetMutation.
+type DiscardChangeSetMutation struct {
+	// Args Drop an open change set without applying it. See specs/mutations/discardChangeSet.md.
+	Args DiscardChangeSetArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                      `json:"issued_at,omitempty"`
+	Name     DiscardChangeSetMutationName    `json:"name"`
+	Version  DiscardChangeSetMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// DiscardChangeSetMutationName defines model for DiscardChangeSetMutation.Name.
+type DiscardChangeSetMutationName string
+
+// DiscardChangeSetMutationVersion defines model for DiscardChangeSetMutation.Version.
+type DiscardChangeSetMutationVersion int
 
 // EditCommentArgs Replace the body of a comment. See specs/mutations/editComment.md.
 type EditCommentArgs struct {
@@ -10743,6 +10859,48 @@ type UpdateAgentMutationName string
 
 // UpdateAgentMutationVersion defines model for UpdateAgentMutation.Version.
 type UpdateAgentMutationVersion int
+
+// UpdateChangeSetArgs Replace the title, rationale or steps of an open change set. See specs/mutations/updateChangeSet.md.
+type UpdateChangeSetArgs struct {
+	// ChangeSetId The change set.
+	ChangeSetId openapi_types.UUID `json:"change_set_id"`
+	Fields      struct {
+		RationaleMd nullable.Nullable[string] `json:"rationale_md,omitempty"`
+
+		// Steps Replaces every step. Aliases already in the change set keep their ids.
+		Steps *[]ChangeSetStep `json:"steps,omitempty"`
+		Title *string          `json:"title,omitempty"`
+	} `json:"fields"`
+}
+
+// UpdateChangeSetMutation defines model for UpdateChangeSetMutation.
+type UpdateChangeSetMutation struct {
+	// Args Replace the title, rationale or steps of an open change set. See specs/mutations/updateChangeSet.md.
+	Args UpdateChangeSetArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                     `json:"issued_at,omitempty"`
+	Name     UpdateChangeSetMutationName    `json:"name"`
+	Version  UpdateChangeSetMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// UpdateChangeSetMutationName defines model for UpdateChangeSetMutation.Name.
+type UpdateChangeSetMutationName string
+
+// UpdateChangeSetMutationVersion defines model for UpdateChangeSetMutation.Version.
+type UpdateChangeSetMutationVersion int
 
 // UpdateCycleArgs Rename a cycle or change its dates. See specs/mutations/updateCycle.md.
 type UpdateCycleArgs struct {
@@ -14626,6 +14784,74 @@ func (t *Mutation) MergeCreateChangeSetMutation(v CreateChangeSetMutation) error
 	return err
 }
 
+// AsUpdateChangeSetMutation returns the union data inside the Mutation as a UpdateChangeSetMutation
+func (t Mutation) AsUpdateChangeSetMutation() (UpdateChangeSetMutation, error) {
+	var body UpdateChangeSetMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromUpdateChangeSetMutation overwrites any union data inside the Mutation as the provided UpdateChangeSetMutation
+func (t *Mutation) FromUpdateChangeSetMutation(v UpdateChangeSetMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"updateChangeSet"}`))
+	t.union = b
+	return err
+}
+
+// MergeUpdateChangeSetMutation performs a merge with any union data inside the Mutation, using the provided UpdateChangeSetMutation
+func (t *Mutation) MergeUpdateChangeSetMutation(v UpdateChangeSetMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"updateChangeSet"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsDiscardChangeSetMutation returns the union data inside the Mutation as a DiscardChangeSetMutation
+func (t Mutation) AsDiscardChangeSetMutation() (DiscardChangeSetMutation, error) {
+	var body DiscardChangeSetMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromDiscardChangeSetMutation overwrites any union data inside the Mutation as the provided DiscardChangeSetMutation
+func (t *Mutation) FromDiscardChangeSetMutation(v DiscardChangeSetMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"discardChangeSet"}`))
+	t.union = b
+	return err
+}
+
+// MergeDiscardChangeSetMutation performs a merge with any union data inside the Mutation, using the provided DiscardChangeSetMutation
+func (t *Mutation) MergeDiscardChangeSetMutation(v DiscardChangeSetMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"discardChangeSet"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsCreateAgentMutation returns the union data inside the Mutation as a CreateAgentMutation
 func (t Mutation) AsCreateAgentMutation() (CreateAgentMutation, error) {
 	var body CreateAgentMutation
@@ -15174,6 +15400,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsDeleteViewMutation()
 	case "disableAgent":
 		return t.AsDisableAgentMutation()
+	case "discardChangeSet":
+		return t.AsDiscardChangeSetMutation()
 	case "editComment":
 		return t.AsEditCommentMutation()
 	case "enableAgent":
@@ -15228,6 +15456,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsUnwatchItemMutation()
 	case "updateAgent":
 		return t.AsUpdateAgentMutation()
+	case "updateChangeSet":
+		return t.AsUpdateChangeSetMutation()
 	case "updateCycle":
 		return t.AsUpdateCycleMutation()
 	case "updateItemFields":

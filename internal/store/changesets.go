@@ -111,3 +111,31 @@ func (db *DB) ListChangeSets(ctx context.Context, v Viewer, status string, after
 	}
 	return sets, nil
 }
+
+// LockChangeSet returns a change set the viewer can see and locks it until
+// the transaction ends, or ErrNotFound.
+func (tx *Tx) LockChangeSet(ctx context.Context, v Viewer, id string) (ChangeSet, error) {
+	q := newVisibility(v, id)
+	c, err := scanChangeSet(tx.tx.QueryRow(ctx, `SELECT `+changeSetColumns+` FROM change_sets cs WHERE cs.id = $1 AND `+q.changeSet("cs")+` FOR UPDATE OF cs`, q.args...))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ChangeSet{}, ErrNotFound
+	}
+	if err != nil {
+		return ChangeSet{}, fmt.Errorf("store: lock change set: %w", err)
+	}
+	return c, nil
+}
+
+// UpdateChangeSet stores a change set's title, rationale, steps, aliases
+// and status, and bumps its version.
+func (tx *Tx) UpdateChangeSet(ctx context.Context, c ChangeSet, at time.Time) (int64, error) {
+	var version int64
+	err := tx.tx.QueryRow(ctx, `UPDATE change_sets SET title = $2, rationale_md = $3, steps = $4, aliases = $5, status = $6,
+			updated_at = $7, version = version + 1
+		WHERE id = $1 RETURNING version`,
+		c.ID, c.Title, c.RationaleMD, []byte(c.Steps), []byte(c.Aliases), c.Status, at).Scan(&version)
+	if err != nil {
+		return 0, fmt.Errorf("store: update change set: %w", err)
+	}
+	return version, nil
+}
