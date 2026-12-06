@@ -46,6 +46,8 @@ Each operation with an `x-meadowboard-mcp-tool` extension is one read tool:
 | `get_agent` | `getAgent` |
 | `get_agent_stats` | `getAgentStats` |
 | `list_actors` | `listActors` |
+| `list_apps` | `listApps` |
+| `list_members` | `listMembers` |
 | `get_config` | `getConfig` |
 | `get_config_schema` | `getConfigSchema` |
 | `list_change_sets` | `listChangeSets` |

@@ -212,3 +212,12 @@ func TestMCP_Transport(t *testing.T) {
 		t.Errorf("ping = %s", res.Result)
 	}
 }
+
+func TestMCP_ListApps(t *testing.T) {
+	env := newMCPEnv(t)
+	got := env.call(t, env.agent, "list_apps", map[string]any{})
+	apps, ok := got.Structured["apps"].([]any)
+	if got.IsError || !ok || len(apps) != 0 {
+		t.Fatalf("list_apps = %+v", got)
+	}
+}
