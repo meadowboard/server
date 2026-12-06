@@ -4278,6 +4278,69 @@ func (e OidcProviderSource) Valid() bool {
 	}
 }
 
+// Defines values for PlaybookPlaybookVersion.
+const (
+	PlaybookPlaybookVersionN1 PlaybookPlaybookVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the PlaybookPlaybookVersion enum.
+func (e PlaybookPlaybookVersion) Valid() bool {
+	switch e {
+	case PlaybookPlaybookVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PlaybookQuestionsType.
+const (
+	PlaybookQuestionsTypeBoolean  PlaybookQuestionsType = "boolean"
+	PlaybookQuestionsTypeChoice   PlaybookQuestionsType = "choice"
+	PlaybookQuestionsTypeText     PlaybookQuestionsType = "text"
+	PlaybookQuestionsTypeTextList PlaybookQuestionsType = "text_list"
+)
+
+// Valid indicates whether the value is a known member of the PlaybookQuestionsType enum.
+func (e PlaybookQuestionsType) Valid() bool {
+	switch e {
+	case PlaybookQuestionsTypeBoolean:
+		return true
+	case PlaybookQuestionsTypeChoice:
+		return true
+	case PlaybookQuestionsTypeText:
+		return true
+	case PlaybookQuestionsTypeTextList:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PlaybookSummaryQuestionsType.
+const (
+	PlaybookSummaryQuestionsTypeBoolean  PlaybookSummaryQuestionsType = "boolean"
+	PlaybookSummaryQuestionsTypeChoice   PlaybookSummaryQuestionsType = "choice"
+	PlaybookSummaryQuestionsTypeText     PlaybookSummaryQuestionsType = "text"
+	PlaybookSummaryQuestionsTypeTextList PlaybookSummaryQuestionsType = "text_list"
+)
+
+// Valid indicates whether the value is a known member of the PlaybookSummaryQuestionsType enum.
+func (e PlaybookSummaryQuestionsType) Valid() bool {
+	switch e {
+	case PlaybookSummaryQuestionsTypeBoolean:
+		return true
+	case PlaybookSummaryQuestionsTypeChoice:
+		return true
+	case PlaybookSummaryQuestionsTypeText:
+		return true
+	case PlaybookSummaryQuestionsTypeTextList:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PreferenceContrast.
 const (
 	PreferenceContrastMore     PreferenceContrast = "more"
@@ -10252,6 +10315,85 @@ type Passkey struct {
 	Name       string                       `json:"name"`
 }
 
+// Playbook A setup playbook as the server embeds it. Text is given as message keys. See specs/playbooks.md.
+type Playbook struct {
+	DescriptionKey string `json:"description_key"`
+
+	// Id core.<name> for playbooks the server ships
+	Id              string                  `json:"id"`
+	NameKey         string                  `json:"name_key"`
+	PlaybookVersion PlaybookPlaybookVersion `json:"playbook_version"`
+	Questions       []struct {
+		// Default The answer when none is given
+		Default  any     `json:"default,omitempty"`
+		HelpKey  *string `json:"help_key,omitempty"`
+		Id       string  `json:"id"`
+		LabelKey string  `json:"label_key"`
+
+		// Options For choice questions
+		Options *[]struct {
+			Id       string `json:"id"`
+			LabelKey string `json:"label_key"`
+		} `json:"options,omitempty"`
+
+		// Pattern For text questions: a regular expression the answer must match
+		Pattern  *string               `json:"pattern,omitempty"`
+		Required bool                  `json:"required"`
+		Type     PlaybookQuestionsType `json:"type"`
+	} `json:"questions"`
+
+	// RecommendedApps Manifest ids of apps that suit the playbook
+	RecommendedApps []string `json:"recommended_apps"`
+	Steps           []struct {
+		// Args The args, where {"$answer": id}, {"$t": key} and {"$new": alias} stand for values (specs/playbooks.md)
+		Args map[string]any `json:"args"`
+
+		// ForEach A text_list question: the step is made once per entry
+		ForEach *string `json:"for_each,omitempty"`
+
+		// Mutation A configuration mutation
+		Mutation string `json:"mutation"`
+		Version  int    `json:"version"`
+		When     *struct {
+			Answer    string `json:"answer"`
+			Equals    any    `json:"equals,omitempty"`
+			NotEquals any    `json:"not_equals,omitempty"`
+		} `json:"when,omitempty"`
+	} `json:"steps"`
+	Version string `json:"version"`
+}
+
+// PlaybookPlaybookVersion defines model for Playbook.PlaybookVersion.
+type PlaybookPlaybookVersion int
+
+// PlaybookQuestionsType defines model for Playbook.Questions.Type.
+type PlaybookQuestionsType string
+
+// PlaybookSummary A playbook as listPlaybooks shows it, with its text in the caller's language.
+type PlaybookSummary struct {
+	Description string `json:"description"`
+	Id          string `json:"id"`
+	Name        string `json:"name"`
+	Questions   []struct {
+		Default any     `json:"default,omitempty"`
+		Help    *string `json:"help,omitempty"`
+		Id      string  `json:"id"`
+		Label   string  `json:"label"`
+		Options *[]struct {
+			Id    string `json:"id"`
+			Label string `json:"label"`
+		} `json:"options,omitempty"`
+		Pattern  *string                      `json:"pattern,omitempty"`
+		Required bool                         `json:"required"`
+		Type     PlaybookSummaryQuestionsType `json:"type"`
+	} `json:"questions"`
+	RecommendedApps []string `json:"recommended_apps"`
+	Version         string   `json:"version"`
+}
+
+// PlaybookSummaryQuestionsType defines model for PlaybookSummary.Questions.Type.
+type PlaybookSummaryQuestionsType string
+
 // PreferenceContrast defines model for PreferenceContrast.
 type PreferenceContrast string
 
@@ -10763,6 +10905,16 @@ type RemoveTeamMemberMutationName string
 
 // RemoveTeamMemberMutationVersion defines model for RemoveTeamMemberMutation.Version.
 type RemoveTeamMemberMutationVersion int
+
+// RenderedPlaybook What renderPlaybook returns. Submit it with createChangeSet, adjusted if needed.
+type RenderedPlaybook struct {
+	PlaybookId      string          `json:"playbook_id"`
+	PlaybookVersion string          `json:"playbook_version"`
+	Steps           []ChangeSetStep `json:"steps"`
+
+	// Title A title for the change set, in the workspace's default language
+	Title string `json:"title"`
+}
 
 // ReopenReleaseArgs Mark a released release as not released. See specs/mutations/reopenRelease.md.
 type ReopenReleaseArgs struct {
@@ -12841,6 +12993,12 @@ type ApproveOAuthRequestJSONBody struct {
 	Scopes []OAuthScope `json:"scopes"`
 }
 
+// RenderPlaybookJSONBody defines body for RenderPlaybook for application/json ContentType.
+type RenderPlaybookJSONBody struct {
+	// Answers Answers by question id. Questions left out take their default.
+	Answers map[string]any `json:"answers"`
+}
+
 // ListProjectsParams defines parameters for ListProjects.
 type ListProjectsParams struct {
 	// Archived Include archived projects
@@ -13065,6 +13223,9 @@ type CreateOidcProviderJSONRequestBody = OidcProviderInput
 
 // UpdateOidcProviderJSONRequestBody defines body for UpdateOidcProvider for application/json ContentType.
 type UpdateOidcProviderJSONRequestBody = OidcProviderInput
+
+// RenderPlaybookJSONRequestBody defines body for RenderPlaybook for application/json ContentType.
+type RenderPlaybookJSONRequestBody RenderPlaybookJSONBody
 
 // CreatePushSubscriptionJSONRequestBody defines body for CreatePushSubscription for application/json ContentType.
 type CreatePushSubscriptionJSONRequestBody CreatePushSubscriptionJSONBody
@@ -18021,6 +18182,43 @@ type ClientInterface interface {
 	// Corresponds with PUT /oidc-providers/{providerId} (the `UpdateOidcProvider` operationId).
 	UpdateOidcProvider(ctx context.Context, providerId openapi_types.UUID, body UpdateOidcProviderJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListPlaybooks List the setup playbooks
+	//
+	// The playbooks the server offers for setting up a workspace, with
+	// their questions, in the caller's language (Accept-Language). Not
+	// paged. See specs/playbooks.md.
+	//
+	// Corresponds with GET /playbooks (the `ListPlaybooks` operationId).
+	ListPlaybooks(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RenderPlaybookWithBody Turn a playbook and answers into change set steps
+	//
+	// Returns the configuration steps the playbook makes for the answers,
+	// ready for createChangeSet. Writes nothing. Names the playbook
+	// creates are in the workspace's default language. Unknown playbooks
+	// are playbook.not_found; answers that don't fit their questions are
+	// playbook.answers_invalid with the answer's JSON pointer in detail.
+	// See specs/playbooks.md.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /playbooks/{playbookId}/render (the `RenderPlaybook` operationId).
+	RenderPlaybookWithBody(ctx context.Context, playbookId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RenderPlaybook Turn a playbook and answers into change set steps
+	//
+	// Returns the configuration steps the playbook makes for the answers,
+	// ready for createChangeSet. Writes nothing. Names the playbook
+	// creates are in the workspace's default language. Unknown playbooks
+	// are playbook.not_found; answers that don't fit their questions are
+	// playbook.answers_invalid with the answer's JSON pointer in detail.
+	// See specs/playbooks.md.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /playbooks/{playbookId}/render (the `RenderPlaybook` operationId).
+	RenderPlaybook(ctx context.Context, playbookId string, body RenderPlaybookJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetPreferences Get the caller's preferences
 	//
 	// Humans only. Every key, with system for those never set. Changed with setPreferences. See specs/preferences.md.
@@ -19703,6 +19901,73 @@ func (c *Client) UpdateOidcProviderWithBody(ctx context.Context, providerId open
 // Corresponds with PUT /oidc-providers/{providerId} (the `UpdateOidcProvider` operationId).
 func (c *Client) UpdateOidcProvider(ctx context.Context, providerId openapi_types.UUID, body UpdateOidcProviderJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateOidcProviderRequest(c.Server, providerId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListPlaybooks List the setup playbooks
+//
+// The playbooks the server offers for setting up a workspace, with
+// their questions, in the caller's language (Accept-Language). Not
+// paged. See specs/playbooks.md.
+//
+// Corresponds with GET /playbooks (the `ListPlaybooks` operationId).
+func (c *Client) ListPlaybooks(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListPlaybooksRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RenderPlaybookWithBody Turn a playbook and answers into change set steps
+//
+// Returns the configuration steps the playbook makes for the answers,
+// ready for createChangeSet. Writes nothing. Names the playbook
+// creates are in the workspace's default language. Unknown playbooks
+// are playbook.not_found; answers that don't fit their questions are
+// playbook.answers_invalid with the answer's JSON pointer in detail.
+// See specs/playbooks.md.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /playbooks/{playbookId}/render (the `RenderPlaybook` operationId).
+func (c *Client) RenderPlaybookWithBody(ctx context.Context, playbookId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRenderPlaybookRequestWithBody(c.Server, playbookId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RenderPlaybook Turn a playbook and answers into change set steps
+//
+// Returns the configuration steps the playbook makes for the answers,
+// ready for createChangeSet. Writes nothing. Names the playbook
+// creates are in the workspace's default language. Unknown playbooks
+// are playbook.not_found; answers that don't fit their questions are
+// playbook.answers_invalid with the answer's JSON pointer in detail.
+// See specs/playbooks.md.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /playbooks/{playbookId}/render (the `RenderPlaybook` operationId).
+func (c *Client) RenderPlaybook(ctx context.Context, playbookId string, body RenderPlaybookJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRenderPlaybookRequest(c.Server, playbookId, body)
 	if err != nil {
 		return nil, err
 	}
@@ -22911,6 +23176,80 @@ func NewUpdateOidcProviderRequestWithBody(server string, providerId openapi_type
 	return req, nil
 }
 
+// NewListPlaybooksRequest constructs an http.Request for the ListPlaybooks method
+func NewListPlaybooksRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/playbooks"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewRenderPlaybookRequest calls the generic RenderPlaybook builder with application/json body
+func NewRenderPlaybookRequest(server string, playbookId string, body RenderPlaybookJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewRenderPlaybookRequestWithBody(server, playbookId, "application/json", bodyReader)
+}
+
+// NewRenderPlaybookRequestWithBody constructs an http.Request for the RenderPlaybook method, with any body, and a specified content type
+func NewRenderPlaybookRequestWithBody(server string, playbookId string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "playbookId", playbookId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/playbooks/" + pathParam0 + "/render"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewGetPreferencesRequest constructs an http.Request for the GetPreferences method
 func NewGetPreferencesRequest(server string) (*http.Request, error) {
 	var err error
@@ -24873,6 +25212,45 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with PUT /oidc-providers/{providerId} (the `UpdateOidcProvider` operationId).
 	UpdateOidcProviderWithResponse(ctx context.Context, providerId openapi_types.UUID, body UpdateOidcProviderJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateOidcProviderResponse, error)
+
+	// ListPlaybooksWithResponse List the setup playbooks
+	//
+	// The playbooks the server offers for setting up a workspace, with
+	// their questions, in the caller's language (Accept-Language). Not
+	// paged. See specs/playbooks.md.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /playbooks (the `ListPlaybooks` operationId).
+	ListPlaybooksWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListPlaybooksResponse, error)
+
+	// RenderPlaybookWithBodyWithResponse Turn a playbook and answers into change set steps
+	//
+	// Returns the configuration steps the playbook makes for the answers,
+	// ready for createChangeSet. Writes nothing. Names the playbook
+	// creates are in the workspace's default language. Unknown playbooks
+	// are playbook.not_found; answers that don't fit their questions are
+	// playbook.answers_invalid with the answer's JSON pointer in detail.
+	// See specs/playbooks.md.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /playbooks/{playbookId}/render (the `RenderPlaybook` operationId).
+	RenderPlaybookWithBodyWithResponse(ctx context.Context, playbookId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RenderPlaybookResponse, error)
+
+	// RenderPlaybookWithResponse Turn a playbook and answers into change set steps
+	//
+	// Returns the configuration steps the playbook makes for the answers,
+	// ready for createChangeSet. Writes nothing. Names the playbook
+	// creates are in the workspace's default language. Unknown playbooks
+	// are playbook.not_found; answers that don't fit their questions are
+	// playbook.answers_invalid with the answer's JSON pointer in detail.
+	// See specs/playbooks.md.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /playbooks/{playbookId}/render (the `RenderPlaybook` operationId).
+	RenderPlaybookWithResponse(ctx context.Context, playbookId string, body RenderPlaybookJSONRequestBody, reqEditors ...RequestEditorFn) (*RenderPlaybookResponse, error)
 
 	// GetPreferencesWithResponse Get the caller's preferences
 	//
@@ -28645,6 +29023,134 @@ func (r UpdateOidcProviderResponse) ContentType() string {
 	return ""
 }
 
+type ListPlaybooksResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Playbooks []PlaybookSummary `json:"playbooks"`
+	}
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListPlaybooksResponse) GetJSON200() *struct {
+	Playbooks []PlaybookSummary `json:"playbooks"`
+} {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r ListPlaybooksResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ListPlaybooksResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r ListPlaybooksResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListPlaybooksResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListPlaybooksResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListPlaybooksResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RenderPlaybookResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *RenderedPlaybook
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r RenderPlaybookResponse) GetJSON200() *RenderedPlaybook {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r RenderPlaybookResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r RenderPlaybookResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r RenderPlaybookResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r RenderPlaybookResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r RenderPlaybookResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RenderPlaybookResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RenderPlaybookResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RenderPlaybookResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type GetPreferencesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -31012,6 +31518,63 @@ func (c *ClientWithResponses) UpdateOidcProviderWithResponse(ctx context.Context
 		return nil, err
 	}
 	return ParseUpdateOidcProviderResponse(rsp)
+}
+
+// ListPlaybooksWithResponse List the setup playbooks
+//
+// The playbooks the server offers for setting up a workspace, with
+// their questions, in the caller's language (Accept-Language). Not
+// paged. See specs/playbooks.md.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /playbooks (the `ListPlaybooks` operationId).
+func (c *ClientWithResponses) ListPlaybooksWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListPlaybooksResponse, error) {
+	rsp, err := c.ListPlaybooks(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListPlaybooksResponse(rsp)
+}
+
+// RenderPlaybookWithBodyWithResponse Turn a playbook and answers into change set steps
+//
+// Returns the configuration steps the playbook makes for the answers,
+// ready for createChangeSet. Writes nothing. Names the playbook
+// creates are in the workspace's default language. Unknown playbooks
+// are playbook.not_found; answers that don't fit their questions are
+// playbook.answers_invalid with the answer's JSON pointer in detail.
+// See specs/playbooks.md.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /playbooks/{playbookId}/render (the `RenderPlaybook` operationId).
+func (c *ClientWithResponses) RenderPlaybookWithBodyWithResponse(ctx context.Context, playbookId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RenderPlaybookResponse, error) {
+	rsp, err := c.RenderPlaybookWithBody(ctx, playbookId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRenderPlaybookResponse(rsp)
+}
+
+// RenderPlaybookWithResponse Turn a playbook and answers into change set steps
+//
+// Returns the configuration steps the playbook makes for the answers,
+// ready for createChangeSet. Writes nothing. Names the playbook
+// creates are in the workspace's default language. Unknown playbooks
+// are playbook.not_found; answers that don't fit their questions are
+// playbook.answers_invalid with the answer's JSON pointer in detail.
+// See specs/playbooks.md.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /playbooks/{playbookId}/render (the `RenderPlaybook` operationId).
+func (c *ClientWithResponses) RenderPlaybookWithResponse(ctx context.Context, playbookId string, body RenderPlaybookJSONRequestBody, reqEditors ...RequestEditorFn) (*RenderPlaybookResponse, error) {
+	rsp, err := c.RenderPlaybook(ctx, playbookId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRenderPlaybookResponse(rsp)
 }
 
 // GetPreferencesWithResponse Get the caller's preferences
@@ -33943,6 +34506,102 @@ func ParseUpdateOidcProviderResponse(rsp *http.Response) (*UpdateOidcProviderRes
 			return nil, err
 		}
 		response.ApplicationproblemJSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListPlaybooksResponse parses an HTTP response from a ListPlaybooksWithResponse call
+func ParseListPlaybooksResponse(rsp *http.Response) (*ListPlaybooksResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListPlaybooksResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Playbooks []PlaybookSummary `json:"playbooks"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseRenderPlaybookResponse parses an HTTP response from a RenderPlaybookWithResponse call
+func ParseRenderPlaybookResponse(rsp *http.Response) (*RenderPlaybookResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RenderPlaybookResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest RenderedPlaybook
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
 
 	}
 

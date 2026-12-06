@@ -1,0 +1,328 @@
+{
+  "playbook_version": 1,
+  "id": "core.software_team",
+  "version": "1.0.0",
+  "name_key": "playbook.software_team.name",
+  "description_key": "playbook.software_team.description",
+  "questions": [
+    {
+      "id": "project_name",
+      "type": "text",
+      "label_key": "playbook.software_team.q.project_name",
+      "required": true
+    },
+    {
+      "id": "project_key",
+      "type": "text",
+      "label_key": "playbook.software_team.q.project_key",
+      "help_key": "playbook.software_team.q.project_key.help",
+      "required": true,
+      "pattern": "^[A-Z][A-Z0-9]{1,9}$"
+    },
+    {
+      "id": "use_cycles",
+      "type": "boolean",
+      "label_key": "playbook.software_team.q.use_cycles",
+      "help_key": "playbook.software_team.q.use_cycles.help",
+      "required": true,
+      "default": true
+    },
+    {
+      "id": "track_severity",
+      "type": "boolean",
+      "label_key": "playbook.software_team.q.track_severity",
+      "required": true,
+      "default": true
+    },
+    {
+      "id": "areas",
+      "type": "text_list",
+      "label_key": "playbook.software_team.q.areas",
+      "help_key": "playbook.software_team.q.areas.help",
+      "required": false
+    }
+  ],
+  "recommended_apps": [],
+  "steps": [
+    {
+      "when": {
+        "answer": "use_cycles",
+        "equals": true
+      },
+      "mutation": "createProject",
+      "version": 1,
+      "args": {
+        "project_id": {
+          "$new": "project"
+        },
+        "key": {
+          "$answer": "project_key"
+        },
+        "name": {
+          "$answer": "project_name"
+        },
+        "features": [
+          "cycles",
+          "releases",
+          "estimates"
+        ],
+        "status_ids": {
+          "in_progress": {
+            "$new": "status_in_progress"
+          }
+        }
+      }
+    },
+    {
+      "when": {
+        "answer": "use_cycles",
+        "equals": false
+      },
+      "mutation": "createProject",
+      "version": 1,
+      "args": {
+        "project_id": {
+          "$new": "project"
+        },
+        "key": {
+          "$answer": "project_key"
+        },
+        "name": {
+          "$answer": "project_name"
+        },
+        "features": [
+          "releases",
+          "estimates"
+        ],
+        "status_ids": {
+          "in_progress": {
+            "$new": "status_in_progress"
+          }
+        }
+      }
+    },
+    {
+      "mutation": "createStatus",
+      "version": 1,
+      "args": {
+        "status_id": {
+          "$new": "status_review"
+        },
+        "project_id": {
+          "$new": "project"
+        },
+        "name": {
+          "$t": "playbook.software_team.status_review"
+        },
+        "category": "in_progress",
+        "after_status_id": {
+          "$new": "status_in_progress"
+        }
+      }
+    },
+    {
+      "mutation": "createLabel",
+      "version": 1,
+      "args": {
+        "label_id": {
+          "$new": "label_bug"
+        },
+        "project_id": {
+          "$new": "project"
+        },
+        "name": {
+          "$t": "playbook.software_team.label_bug"
+        },
+        "color": "red"
+      }
+    },
+    {
+      "mutation": "createLabel",
+      "version": 1,
+      "args": {
+        "label_id": {
+          "$new": "label_feature"
+        },
+        "project_id": {
+          "$new": "project"
+        },
+        "name": {
+          "$t": "playbook.software_team.label_feature"
+        },
+        "color": "blue"
+      }
+    },
+    {
+      "for_each": "areas",
+      "mutation": "createLabel",
+      "version": 1,
+      "args": {
+        "label_id": {
+          "$new": "label_area"
+        },
+        "project_id": {
+          "$new": "project"
+        },
+        "name": {
+          "$answer": "item"
+        },
+        "color": "gray"
+      }
+    },
+    {
+      "when": {
+        "answer": "track_severity",
+        "equals": true
+      },
+      "mutation": "createField",
+      "version": 1,
+      "args": {
+        "field_id": {
+          "$new": "field_severity"
+        },
+        "project_id": {
+          "$new": "project"
+        },
+        "key": "severity",
+        "name": {
+          "$t": "playbook.software_team.field_severity"
+        },
+        "type": "select",
+        "options": [
+          {
+            "id": {
+              "$new": "severity_critical"
+            },
+            "name": {
+              "$t": "playbook.software_team.severity_critical"
+            },
+            "color": "red"
+          },
+          {
+            "id": {
+              "$new": "severity_high"
+            },
+            "name": {
+              "$t": "playbook.software_team.severity_high"
+            },
+            "color": "orange"
+          },
+          {
+            "id": {
+              "$new": "severity_medium"
+            },
+            "name": {
+              "$t": "playbook.software_team.severity_medium"
+            },
+            "color": "yellow"
+          },
+          {
+            "id": {
+              "$new": "severity_low"
+            },
+            "name": {
+              "$t": "playbook.software_team.severity_low"
+            },
+            "color": "gray"
+          }
+        ]
+      }
+    },
+    {
+      "mutation": "createRelease",
+      "version": 1,
+      "args": {
+        "release_id": {
+          "$new": "release_first"
+        },
+        "project_id": {
+          "$new": "project"
+        },
+        "name": {
+          "$t": "playbook.software_team.release_first"
+        }
+      }
+    },
+    {
+      "mutation": "createView",
+      "version": 1,
+      "args": {
+        "view_id": {
+          "$new": "view_board"
+        },
+        "name": {
+          "$t": "playbook.software_team.view_board"
+        },
+        "scope": {
+          "kind": "project",
+          "id": {
+            "$new": "project"
+          }
+        },
+        "shared": true,
+        "layout": "board",
+        "group_by": "status",
+        "filter": {
+          "field": "status_category",
+          "op": "in",
+          "value": [
+            "todo",
+            "in_progress"
+          ]
+        }
+      }
+    },
+    {
+      "when": {
+        "answer": "track_severity",
+        "equals": true
+      },
+      "mutation": "createView",
+      "version": 1,
+      "args": {
+        "view_id": {
+          "$new": "view_bugs"
+        },
+        "name": {
+          "$t": "playbook.software_team.view_bugs"
+        },
+        "scope": {
+          "kind": "project",
+          "id": {
+            "$new": "project"
+          }
+        },
+        "shared": true,
+        "layout": "list",
+        "group_by": "field:severity",
+        "filter": {
+          "all": [
+            {
+              "field": "label",
+              "op": "has_any",
+              "value": [
+                {
+                  "$new": "label_bug"
+                }
+              ]
+            },
+            {
+              "field": "status_category",
+              "op": "not_in",
+              "value": [
+                "done",
+                "cancelled"
+              ]
+            }
+          ]
+        },
+        "properties": [
+          "key",
+          "status",
+          "field:severity",
+          "assignee"
+        ]
+      }
+    }
+  ]
+}
