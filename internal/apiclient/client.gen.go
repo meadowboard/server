@@ -9507,8 +9507,11 @@ type EnableAgentMutationVersion int
 
 // Event One event. `type` selects the payload schema, listed in x-meadowboard-event-payloads; see specs/events.md. Consumers skip types they do not know.
 type Event struct {
-	Actor ActorRef           `json:"actor"`
-	Id    openapi_types.UUID `json:"id"`
+	Actor ActorRef `json:"actor"`
+
+	// AutomationId Present when an automation's run caused the event (specs/automations.md).
+	AutomationId *openapi_types.UUID `json:"automation_id,omitempty"`
+	Id           openapi_types.UUID  `json:"id"`
 
 	// ImportId Present when the event was written by an import, or, with `imported`, brought in by one (specs/export.md).
 	ImportId *openapi_types.UUID `json:"import_id,omitempty"`

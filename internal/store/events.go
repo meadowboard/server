@@ -41,6 +41,8 @@ type NewEvent struct {
 	OccurredAt    time.Time
 	// ImportID names the import that wrote the event, if any.
 	ImportID string
+	// AutomationID names the automation whose run caused the event, if any.
+	AutomationID string
 	// Outbox lists the delivery targets (for example "webhook:<app>") that
 	// get an outbox row for this event.
 	Outbox []string
@@ -76,6 +78,7 @@ type Event struct {
 	Visibility    string
 	OccurredAt    time.Time
 	ImportID      string // the import that wrote it, if any
+	AutomationID  string // the automation whose run caused it, if any
 }
 
 // eventLogLockKey is the transaction-level advisory lock that serialises
@@ -108,12 +111,12 @@ func (tx *Tx) AppendEvent(ctx context.Context, e NewEvent) (int64, error) {
 	err := tx.tx.QueryRow(ctx, `INSERT INTO events (
 			id, type, schema_version, actor_id, on_behalf_of_actor_id,
 			subject_kind, subject_id, subject_project_id,
-			mutation_name, client_mutation_id, payload, visibility_scope, occurred_at, evidence, audience_actor_id, import_id)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+			mutation_name, client_mutation_id, payload, visibility_scope, occurred_at, evidence, audience_actor_id, import_id, automation_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
 		RETURNING seq`,
 		e.ID, e.Type, e.SchemaVersion, e.ActorID, e.OnBehalfOfID,
 		e.Subject.Kind, e.Subject.ID, nullIfEmpty(e.Subject.ProjectID),
-		mutationName, clientMutationID, []byte(e.Payload), nullIfEmpty(e.Visibility), e.OccurredAt, nullJSON(e.Evidence), nullIfEmpty(e.Audience), nullIfEmpty(e.ImportID),
+		mutationName, clientMutationID, []byte(e.Payload), nullIfEmpty(e.Visibility), e.OccurredAt, nullJSON(e.Evidence), nullIfEmpty(e.Audience), nullIfEmpty(e.ImportID), nullIfEmpty(e.AutomationID),
 	).Scan(&seq)
 	if err != nil {
 		return 0, fmt.Errorf("store: append %s event: %w", e.Type, err)

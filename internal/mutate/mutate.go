@@ -47,6 +47,10 @@ type Caller struct {
 	// person's built-in agent: createAgent marks the agent with this kind
 	// (specs/assistant.md, Identity). Requests never set it.
 	BuiltinAgent string
+	// AutomationID is set only by the server itself, when an automation's
+	// run submits a mutation; every event the mutation writes records it
+	// (specs/automations.md). Requests never set it.
+	AutomationID string
 }
 
 // Has reports whether the caller was granted scope.
@@ -212,6 +216,7 @@ func (m *Mutation) emitTo(ctx context.Context, eventType string, subject store.S
 		Audience:      audience,
 		Evidence:      m.evidence,
 		OccurredAt:    m.Now,
+		AutomationID:  m.Caller.AutomationID,
 		Outbox:        outbox,
 	})
 	if err != nil {
