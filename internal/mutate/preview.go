@@ -154,7 +154,7 @@ func (e *Executor) runChangeSet(ctx context.Context, tx *store.Tx, c Caller, cs 
 			}
 			m := &Mutation{
 				Tx: sp, DB: e.DB, RoleOf: e.RoleOf, Caller: author, Spec: s, Now: now, ids: e.IDs, exec: e,
-				evidence: cs.Evidence, ref: ref,
+				evidence: cs.Evidence, ref: ref, applier: &c,
 				Request: Request{ClientMutationID: clientMutationID, Name: st.Name, Version: st.Version, Args: st.Args},
 				onEvent: func(eventType string, subject store.Subject, payload json.RawMessage) {
 					switch {

@@ -116,6 +116,9 @@ type Mutation struct {
 	// onEvent, when set, sees every event the mutation appends, for
 	// previewing a change set.
 	onEvent func(eventType string, subject store.Subject, payload json.RawMessage)
+	// applier is the person applying or previewing the change set this
+	// step belongs to; nil for a mutation submitted directly.
+	applier *Caller
 }
 
 // Reject rejects the mutation with one of its own reasons, answered with
@@ -258,6 +261,10 @@ type Executor struct {
 	// InvitationEmails says whether this deployment emails invitations,
 	// so invitation.created gets an outbox row for the email.
 	InvitationEmails bool
+	// Message returns a message from the server's catalogue in a locale,
+	// for names the server gives things it creates, such as built-in
+	// agents. Without it names are stored as msg:<key>.
+	Message func(locale, key string) string
 }
 
 // Submit runs a mutation and returns its result. Errors are internal
