@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/meadowboard/server/internal/mutate"
+	"github.com/meadowboard/server/internal/spec"
 	"github.com/meadowboard/server/internal/store"
 )
 
@@ -273,4 +274,101 @@ func TestAutomations_UpdateAndDelete(t *testing.T) {
 	if cfg := env.config(t, env.token); len(cfg.Automations) != 0 {
 		t.Fatalf("config = %+v", cfg.Automations)
 	}
+}
+
+// previewAsSession previews a change set as a person signed in with a
+// session.
+func (e *proposalsEnv) previewAsSession(t *testing.T, actorID, role, id string) mutate.Preview {
+	t.Helper()
+	catalog, err := spec.Mutations()
+	if err != nil {
+		t.Fatal(err)
+	}
+	actor, err := e.db.GetActor(t.Context(), actorID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ex := e.api.executor(Workspace{DB: e.db}, catalog)
+	p, rej, err := ex.PreviewChangeSet(t.Context(), mutate.Caller{Actor: actor,
+		Viewer: store.Viewer{ActorID: actorID, PrincipalID: actorID, Role: role, AllScopes: true, Now: e.clock.Now()}}, id)
+	if err != nil || rej != nil {
+		t.Fatalf("preview = %v, %v", rej, err)
+	}
+	return p
+}
+
+func TestAutomations_PreviewAndRevert(t *testing.T) {
+	env := newProposalsEnv(t)
+	const automationC = "0193a5e0-0000-7000-8000-00000000a703"
+	wantApplied(t, env.asSession(t, testHumanID, "admin", "createAutomation", env.automationArgs(automationA)))
+	deleted := env.automationArgs(automationC)
+	deleted["name"] = "Goes away"
+	wantApplied(t, env.asSession(t, testHumanID, "admin", "createAutomation", deleted))
+	before := env.config(t, env.token).Automations
+
+	steps := []any{
+		map[string]any{"name": "createAutomation", "version": 1, "args": env.automationArgs(automationB)},
+		map[string]any{"name": "updateAutomation", "version": 1, "args": map[string]any{"automation_id": automationA, "fields": map[string]any{"name": "Renamed", "enabled": false}}},
+		map[string]any{"name": "deleteAutomation", "version": 1, "args": map[string]any{"automation_id": automationC}},
+	}
+	decodeResult(t, env.send(t, "createChangeSet", map[string]any{"change_set_id": changeSetA, "title": "Rework", "steps": steps}))
+
+	// Another admin previews it: the effects show, and nothing is kept,
+	// not even an Automations agent for them.
+	p := env.previewAsSession(t, reviewerID, "admin", changeSetA)
+	var types []string
+	for _, s := range p.Steps {
+		if s.Status != "ok" || s.Irreversible || s.ItemsAffected != 0 {
+			t.Fatalf("step = %+v", s)
+		}
+		for _, e := range s.Effects {
+			types = append(types, e.Type)
+		}
+	}
+	if !p.OK || !slices.Equal(types, []string{"automation.created", "automation.updated", "automation.deleted"}) {
+		t.Fatalf("preview = %+v, effects %v", p, types)
+	}
+	if _, err := env.db.BuiltinAgent(t.Context(), reviewerID, "automations"); err == nil {
+		t.Fatal("a preview kept an agent")
+	}
+	// A member previewing sees the steps refused.
+	if p := env.previewAsSession(t, testHumanID, "member", changeSetA); p.OK || p.Steps[0].ReasonKey != "permission.denied" {
+		t.Fatalf("member preview = %+v", p)
+	}
+
+	version := env.config(t, env.token).ConfigVersion
+	wantApplied(t, env.asSession(t, testHumanID, "admin", "applyChangeSet", map[string]any{"change_set_id": changeSetA, "expected_config_version": version}))
+	applied, _ := env.changeSet(t, env.token, changeSetA)
+	var inverse []struct{ Name string }
+	_ = json.Unmarshal(applied.InverseSteps, &inverse)
+	var names []string
+	for _, s := range inverse {
+		names = append(names, s.Name)
+	}
+	if !slices.Equal(names, []string{"createAutomation", "updateAutomation", "deleteAutomation"}) {
+		t.Fatalf("inverse = %v (%s)", names, applied.InverseSteps)
+	}
+
+	wantApplied(t, env.asSession(t, testHumanID, "admin", "revertChangeSet", map[string]any{"change_set_id": changeSetA, "revert_change_set_id": changeSetB, "title": "Undo"}))
+	version = env.config(t, env.token).ConfigVersion
+	wantApplied(t, env.asSession(t, testHumanID, "admin", "applyChangeSet", map[string]any{"change_set_id": changeSetB, "expected_config_version": version}))
+	after := env.config(t, env.token).Automations
+	if len(after) != 2 {
+		t.Fatalf("after revert = %+v", after)
+	}
+	for i := range before {
+		b, a := before[i], after[i]
+		if a.ID != b.ID || a.Name != b.Name || a.Enabled != b.Enabled || !sameJSONText(a.Actions, b.Actions) || a.RunAsActorID != testHumanID {
+			t.Errorf("automation %d: before %+v, after %+v", i, b, a)
+		}
+	}
+}
+
+func sameJSONText(a, b json.RawMessage) bool {
+	var va, vb any
+	_ = json.Unmarshal(a, &va)
+	_ = json.Unmarshal(b, &vb)
+	ra, _ := json.Marshal(va)
+	rb, _ := json.Marshal(vb)
+	return string(ra) == string(rb)
 }

@@ -230,6 +230,12 @@ func (e *Executor) configEntity(ctx context.Context, tx *store.Tx, author Caller
 			return nil, err
 		}
 		v = wire.FromField(f)
+	case "automation":
+		au, err := tx.LockAutomation(ctx, author.Viewer, id)
+		if err != nil {
+			return nil, err
+		}
+		v = wire.FromAutomation(au)
 	case "view":
 		w, err := tx.LockView(ctx, author.Viewer, id)
 		if err != nil {

@@ -108,4 +108,16 @@ The person an automation runs for, `run_as_actor_id`, is whoever made the latest
 
 Each person has one built-in Automations agent (`specs/auth.md`), created with that person as actor the first time one of their changes takes effect. Its actions are recorded with that agent as actor and the person as `on_behalf_of`. It has `items:read`, `items:write`, `comments:read` and `comments:write` and autonomy `auto`, and no `confidential:read`, so it never sees or acts on a confidential or embargoed item. Disabling a person's Automations agent stops all of their automations.
 
+## Change sets
+
+Automation steps are previewed, applied and reverted like every other configuration step (`specs/change-sets.md`). A preview shows the `automation.*` effects as if the person previewing had applied them, and keeps nothing, not even a new Automations agent. A member previewing a draft sees the steps refused with `permission.denied`. The inverses recorded at apply are:
+
+| Step | Inverse |
+|---|---|
+| `createAutomation` | `deleteAutomation` |
+| `updateAutomation` | `updateAutomation` with the previous value of every field it set |
+| `deleteAutomation` | `createAutomation` with the same id, project, name, `enabled`, trigger and actions |
+
+Read-only fields are not restored: whoever applies the revert becomes the person the automation runs for, and `last_failure` starts empty.
+
 How triggers are queued and run is described when the server starts running them.
