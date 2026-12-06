@@ -36,7 +36,13 @@ func TestConfigSchema(t *testing.T) {
 	seen := map[string]bool{}
 	for _, k := range doc.Kinds {
 		kinds = append(kinds, k.Kind)
-		if k.EntitySchema["type"] != "object" || len(k.Mutations) == 0 || k.Mutations[0].Op != "create" {
+		// Every kind starts with its create, except the settings, which
+		// always exist.
+		first := "create"
+		if k.Kind == "settings" {
+			first = "update"
+		}
+		if k.EntitySchema["type"] != "object" || len(k.Mutations) == 0 || k.Mutations[0].Op != first {
 			t.Errorf("%s: entity %v, mutations %+v", k.Kind, k.EntitySchema["type"], k.Mutations)
 		}
 		for _, m := range k.Mutations {
@@ -46,7 +52,7 @@ func TestConfigSchema(t *testing.T) {
 			}
 		}
 	}
-	if got := strings.Join(kinds, ","); got != "project,team,status,label,cycle,release,view" {
+	if got := strings.Join(kinds, ","); got != "project,team,status,label,cycle,release,view,settings" {
 		t.Fatalf("kinds = %s", got)
 	}
 	// Every configuration mutation is listed, and nothing else.

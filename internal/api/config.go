@@ -34,6 +34,7 @@ type configAppJSON struct {
 // workspaceConfigJSON is the WorkspaceConfig schema.
 type workspaceConfigJSON struct {
 	ConfigVersion int64               `json:"config_version"`
+	Settings      wire.Settings       `json:"settings"`
 	Projects      []configProjectJSON `json:"projects"`
 	Teams         []wire.Team         `json:"teams"`
 	Views         []wire.View         `json:"views"`
@@ -61,6 +62,12 @@ func (a *API) getConfig(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out.ConfigVersion = version
+	settings, err := ws.DB.Settings(ctx)
+	if err != nil {
+		a.internalError(w, r, "config: settings", err)
+		return
+	}
+	out.Settings = wire.FromSettings(settings)
 
 	for after := ""; ; {
 		projects, err := ws.DB.ListProjects(ctx, v, after, true, "", configPage)

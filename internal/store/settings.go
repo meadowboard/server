@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // ConfigVersion returns the workspace's configuration version: how many
@@ -43,6 +45,54 @@ func (tx *Tx) LockConfigVersion(ctx context.Context) (int64, error) {
 	var v int64
 	if err := tx.tx.QueryRow(ctx, `SELECT config_version FROM workspace_settings FOR UPDATE`).Scan(&v); err != nil {
 		return 0, fmt.Errorf("store: lock config version: %w", err)
+	}
+	return v, nil
+}
+
+// Settings are the workspace-wide settings (specs/config.md, Settings).
+type Settings struct {
+	DefaultLocale string
+	Timezone      string
+	WeekStartsOn  string // monday, sunday or saturday
+	Version       int64
+	UpdatedAt     time.Time
+}
+
+const settingsColumns = `default_locale, timezone, week_starts_on, version, updated_at`
+
+func scanSettings(row pgx.Row) (Settings, error) {
+	var s Settings
+	err := row.Scan(&s.DefaultLocale, &s.Timezone, &s.WeekStartsOn, &s.Version, &s.UpdatedAt)
+	return s, err
+}
+
+// Settings returns the workspace's settings.
+func (db *DB) Settings(ctx context.Context) (Settings, error) {
+	s, err := scanSettings(db.pool.QueryRow(ctx, `SELECT `+settingsColumns+` FROM workspace_settings`))
+	if err != nil {
+		return Settings{}, fmt.Errorf("store: settings: %w", err)
+	}
+	return s, nil
+}
+
+// LockSettings returns the workspace's settings and locks them until the
+// transaction ends.
+func (tx *Tx) LockSettings(ctx context.Context) (Settings, error) {
+	s, err := scanSettings(tx.tx.QueryRow(ctx, `SELECT `+settingsColumns+` FROM workspace_settings FOR UPDATE`))
+	if err != nil {
+		return Settings{}, fmt.Errorf("store: lock settings: %w", err)
+	}
+	return s, nil
+}
+
+// UpdateSettings stores the workspace's settings and returns their new
+// version.
+func (tx *Tx) UpdateSettings(ctx context.Context, s Settings, at time.Time) (int64, error) {
+	var v int64
+	err := tx.tx.QueryRow(ctx, `UPDATE workspace_settings SET default_locale = $1, timezone = $2, week_starts_on = $3,
+			version = version + 1, updated_at = $4 RETURNING version`, s.DefaultLocale, s.Timezone, s.WeekStartsOn, at).Scan(&v)
+	if err != nil {
+		return 0, fmt.Errorf("store: update settings: %w", err)
 	}
 	return v, nil
 }

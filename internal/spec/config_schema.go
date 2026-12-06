@@ -16,7 +16,11 @@ import (
 // kindOrder lists configured kinds in the order they can be built: a
 // project before what belongs to it, statuses and labels before views that
 // use them. Kinds not listed follow in alphabetical order.
-var kindOrder = []string{"project", "team", "status", "label", "cycle", "release", "view"}
+var kindOrder = []string{"project", "team", "status", "label", "cycle", "release", "view", "settings"}
+
+// entitySchemas names the schema of kinds whose schema is not named after
+// the kind.
+var entitySchemas = map[string]string{"settings": "WorkspaceSettings"}
 
 // ConfigSchema returns the configuration schema document
 // (specs/config.md, Schema) as JSON.
@@ -85,7 +89,11 @@ func buildConfigSchema() ([]byte, error) {
 		if !ok {
 			continue
 		}
-		entity, err := r.resolve(map[string]any{"$ref": "#/components/schemas/" + strings.ToUpper(k[:1]) + k[1:]}, nil)
+		schema, ok := entitySchemas[k]
+		if !ok {
+			schema = strings.ToUpper(k[:1]) + k[1:]
+		}
+		entity, err := r.resolve(map[string]any{"$ref": "#/components/schemas/" + schema}, nil)
 		if err != nil {
 			return nil, fmt.Errorf("spec: %s entity: %w", k, err)
 		}

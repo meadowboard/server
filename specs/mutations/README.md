@@ -63,6 +63,7 @@ Each mutation also has a page here (`<name>.md`) with its permissions, validatio
 | [`disableAgent`](disableAgent.md) / [`enableAgent`](enableAgent.md) | humans only | `actor.disabled`, `token.revoked`, `proposal.superseded` / `actor.enabled` | yes |
 | [`createProposal`](createProposal.md) | `items:propose` | `proposal.created`, `proposal.superseded` | (creates) |
 | [`approveProposal`](approveProposal.md) / [`rejectProposal`](rejectProposal.md) | `items:write`, humans only | `proposal.approved` / `proposal.rejected` | no |
+| [`updateWorkspaceSettings`](updateWorkspaceSettings.md) | `projects:write`, owners and admins | `settings.updated` | last writer wins |
 | [`createChangeSet`](createChangeSet.md) | `config:propose` (or `projects:write`) | `change_set.created` | (creates) |
 | [`updateChangeSet`](updateChangeSet.md) / [`discardChangeSet`](discardChangeSet.md) | `config:propose` (or `projects:write`) | `change_set.updated` / `change_set.discarded` | last writer wins / yes |
 | [`applyChangeSet`](applyChangeSet.md) | `projects:write`, owners and admins only | the steps' events, `change_set.applied` | conflicts on `config_version` |
@@ -82,14 +83,15 @@ Some mutations change how the workspace is set up rather than its items: project
 
 | Key | Meaning |
 |---|---|
-| `kind` | The configured entity: `project`, `status`, `label`, `cycle`, `release`, `team` or `view`. |
+| `kind` | The configured entity: `settings`, `project`, `status`, `label`, `cycle`, `release`, `team` or `view`. |
 | `op` | `create`, `update`, `delete`, or `member` for adding or removing a member of the entity. |
 | `reversible` | Whether applying an inverse mutation restores everything the mutation changed. `false` when it also changes items that an inverse cannot put back, for example `deleteStatus`, which moves the status's items to another status. |
 
-`config` is `null` for every other mutation, including those that change items, comments, members of the workspace, agents, proposals and personal settings. Every kind can be created by a mutation, and every configuration mutation needs `projects:write`.
+`config` is `null` for every other mutation, including those that change items, comments, members of the workspace, agents, proposals and personal settings. Every kind can be created by a mutation, except the workspace's `settings`, which always exist, and every configuration mutation needs `projects:write`.
 
 | Kind | Create | Update | Delete | Member |
 |---|---|---|---|---|
+| `settings` | | `updateWorkspaceSettings` | | |
 | `project` | `createProject` | `updateProject`, `archiveProject`, `unarchiveProject` | | `addProjectMember`, `removeProjectMember` |
 | `status` | `createStatus` | `updateStatus` | `deleteStatus` (not reversible) | |
 | `label` | `createLabel` | `updateLabel` | `deleteLabel` (not reversible) | |

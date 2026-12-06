@@ -2199,6 +2199,7 @@ const (
 	EventSubjectKindProject       EventSubjectKind = "project"
 	EventSubjectKindProposal      EventSubjectKind = "proposal"
 	EventSubjectKindRelease       EventSubjectKind = "release"
+	EventSubjectKindSettings      EventSubjectKind = "settings"
 	EventSubjectKindStatus        EventSubjectKind = "status"
 	EventSubjectKindTeam          EventSubjectKind = "team"
 	EventSubjectKindView          EventSubjectKind = "view"
@@ -2238,6 +2239,8 @@ func (e EventSubjectKind) Valid() bool {
 	case EventSubjectKindProposal:
 		return true
 	case EventSubjectKindRelease:
+		return true
+	case EventSubjectKindSettings:
 		return true
 	case EventSubjectKindStatus:
 		return true
@@ -2321,6 +2324,7 @@ const (
 	ReleaseCreated                 EventType = "release.created"
 	ReleaseDeleted                 EventType = "release.deleted"
 	ReleaseUpdated                 EventType = "release.updated"
+	SettingsUpdated                EventType = "settings.updated"
 	StatusCreated                  EventType = "status.created"
 	StatusDeleted                  EventType = "status.deleted"
 	StatusUpdated                  EventType = "status.updated"
@@ -2476,6 +2480,8 @@ func (e EventType) Valid() bool {
 	case ReleaseDeleted:
 		return true
 	case ReleaseUpdated:
+		return true
+	case SettingsUpdated:
 		return true
 	case StatusCreated:
 		return true
@@ -3745,6 +3751,7 @@ const (
 	MutationNameUpdateStatus               MutationName = "updateStatus"
 	MutationNameUpdateTeam                 MutationName = "updateTeam"
 	MutationNameUpdateView                 MutationName = "updateView"
+	MutationNameUpdateWorkspaceSettings    MutationName = "updateWorkspaceSettings"
 	MutationNameWatchItem                  MutationName = "watchItem"
 )
 
@@ -3886,6 +3893,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameUpdateTeam:
 		return true
 	case MutationNameUpdateView:
+		return true
+	case MutationNameUpdateWorkspaceSettings:
 		return true
 	case MutationNameWatchItem:
 		return true
@@ -5745,6 +5754,57 @@ func (e UpdateViewMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for UpdateWorkspaceSettingsArgsFieldsWeekStartsOn.
+const (
+	UpdateWorkspaceSettingsArgsFieldsWeekStartsOnMonday   UpdateWorkspaceSettingsArgsFieldsWeekStartsOn = "monday"
+	UpdateWorkspaceSettingsArgsFieldsWeekStartsOnSaturday UpdateWorkspaceSettingsArgsFieldsWeekStartsOn = "saturday"
+	UpdateWorkspaceSettingsArgsFieldsWeekStartsOnSunday   UpdateWorkspaceSettingsArgsFieldsWeekStartsOn = "sunday"
+)
+
+// Valid indicates whether the value is a known member of the UpdateWorkspaceSettingsArgsFieldsWeekStartsOn enum.
+func (e UpdateWorkspaceSettingsArgsFieldsWeekStartsOn) Valid() bool {
+	switch e {
+	case UpdateWorkspaceSettingsArgsFieldsWeekStartsOnMonday:
+		return true
+	case UpdateWorkspaceSettingsArgsFieldsWeekStartsOnSaturday:
+		return true
+	case UpdateWorkspaceSettingsArgsFieldsWeekStartsOnSunday:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateWorkspaceSettingsMutationName.
+const (
+	UpdateWorkspaceSettingsMutationNameUpdateWorkspaceSettings UpdateWorkspaceSettingsMutationName = "updateWorkspaceSettings"
+)
+
+// Valid indicates whether the value is a known member of the UpdateWorkspaceSettingsMutationName enum.
+func (e UpdateWorkspaceSettingsMutationName) Valid() bool {
+	switch e {
+	case UpdateWorkspaceSettingsMutationNameUpdateWorkspaceSettings:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateWorkspaceSettingsMutationVersion.
+const (
+	UpdateWorkspaceSettingsMutationVersionN1 UpdateWorkspaceSettingsMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the UpdateWorkspaceSettingsMutationVersion enum.
+func (e UpdateWorkspaceSettingsMutationVersion) Valid() bool {
+	switch e {
+	case UpdateWorkspaceSettingsMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ViewOrderByDirection.
 const (
 	ViewOrderByDirectionAsc  ViewOrderByDirection = "asc"
@@ -5928,6 +5988,27 @@ const (
 func (e WatchItemMutationVersion) Valid() bool {
 	switch e {
 	case WatchItemMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WorkspaceSettingsWeekStartsOn.
+const (
+	WorkspaceSettingsWeekStartsOnMonday   WorkspaceSettingsWeekStartsOn = "monday"
+	WorkspaceSettingsWeekStartsOnSaturday WorkspaceSettingsWeekStartsOn = "saturday"
+	WorkspaceSettingsWeekStartsOnSunday   WorkspaceSettingsWeekStartsOn = "sunday"
+)
+
+// Valid indicates whether the value is a known member of the WorkspaceSettingsWeekStartsOn enum.
+func (e WorkspaceSettingsWeekStartsOn) Valid() bool {
+	switch e {
+	case WorkspaceSettingsWeekStartsOnMonday:
+		return true
+	case WorkspaceSettingsWeekStartsOnSaturday:
+		return true
+	case WorkspaceSettingsWeekStartsOnSunday:
 		return true
 	default:
 		return false
@@ -10601,6 +10682,18 @@ type SetStatusMutationName string
 // SetStatusMutationVersion defines model for SetStatusMutation.Version.
 type SetStatusMutationVersion int
 
+// SettingsUpdatedPayload Payload of `settings.updated`. The subject is the workspace (kind `settings`, id the workspace id).
+type SettingsUpdatedPayload struct {
+	// Changes The changed settings, `{from, to}` each.
+	Changes map[string]struct {
+		From string `json:"from"`
+		To   string `json:"to"`
+	} `json:"changes"`
+
+	// Settings Workspace-wide settings. See specs/config.md, Settings.
+	Settings WorkspaceSettings `json:"settings"`
+}
+
 // ShipReleaseArgs Mark a release as released, optionally moving its unfinished items to another release. See specs/mutations/shipRelease.md.
 type ShipReleaseArgs struct {
 	// MoveUnfinishedTo An unreleased release of the same project that items not in a done or cancelled status move to. Null takes them out of any release. Omitted: they stay in this release.
@@ -11542,6 +11635,50 @@ type UpdateViewMutationName string
 // UpdateViewMutationVersion defines model for UpdateViewMutation.Version.
 type UpdateViewMutationVersion int
 
+// UpdateWorkspaceSettingsArgs Change workspace-wide settings. See specs/mutations/updateWorkspaceSettings.md.
+type UpdateWorkspaceSettingsArgs struct {
+	Fields struct {
+		// DefaultLocale A BCP 47 language tag such as en, cs or pt-BR.
+		DefaultLocale *string `json:"default_locale,omitempty"`
+
+		// Timezone An IANA time zone such as Europe/Prague.
+		Timezone     *string                                        `json:"timezone,omitempty"`
+		WeekStartsOn *UpdateWorkspaceSettingsArgsFieldsWeekStartsOn `json:"week_starts_on,omitempty"`
+	} `json:"fields"`
+}
+
+// UpdateWorkspaceSettingsArgsFieldsWeekStartsOn defines model for UpdateWorkspaceSettingsArgs.Fields.WeekStartsOn.
+type UpdateWorkspaceSettingsArgsFieldsWeekStartsOn string
+
+// UpdateWorkspaceSettingsMutation defines model for UpdateWorkspaceSettingsMutation.
+type UpdateWorkspaceSettingsMutation struct {
+	// Args Change workspace-wide settings. See specs/mutations/updateWorkspaceSettings.md.
+	Args UpdateWorkspaceSettingsArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                             `json:"issued_at,omitempty"`
+	Name     UpdateWorkspaceSettingsMutationName    `json:"name"`
+	Version  UpdateWorkspaceSettingsMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// UpdateWorkspaceSettingsMutationName defines model for UpdateWorkspaceSettingsMutation.Name.
+type UpdateWorkspaceSettingsMutationName string
+
+// UpdateWorkspaceSettingsMutationVersion defines model for UpdateWorkspaceSettingsMutation.Version.
+type UpdateWorkspaceSettingsMutationVersion int
+
 // View A saved view. See specs/views.md.
 type View struct {
 	CreatedAt time.Time `json:"created_at"`
@@ -11740,12 +11877,32 @@ type WorkspaceConfig struct {
 		Statuses []Status `json:"statuses"`
 	} `json:"projects"`
 
+	// Settings Workspace-wide settings. See specs/config.md, Settings.
+	Settings WorkspaceSettings `json:"settings"`
+
 	// Teams Ordered by key
 	Teams []Team `json:"teams"`
 
 	// Views Shared views the caller can see, oldest first. Personal views are left out.
 	Views []View `json:"views"`
 }
+
+// WorkspaceSettings Workspace-wide settings. See specs/config.md, Settings.
+type WorkspaceSettings struct {
+	// DefaultLocale BCP 47 language tag the workspace uses where no person's language applies, for example names a setup playbook creates. Default en.
+	DefaultLocale string `json:"default_locale"`
+
+	// Timezone IANA time zone the workspace plans in, for example Europe/Prague. Default UTC.
+	Timezone  string    `json:"timezone"`
+	UpdatedAt time.Time `json:"updated_at"`
+	Version   int64     `json:"version"`
+
+	// WeekStartsOn Default monday.
+	WeekStartsOn WorkspaceSettingsWeekStartsOn `json:"week_starts_on"`
+}
+
+// WorkspaceSettingsWeekStartsOn Default monday.
+type WorkspaceSettingsWeekStartsOn string
 
 // AppId defines model for appId.
 type AppId = openapi_types.UUID
@@ -15011,6 +15168,40 @@ func (t *Mutation) MergeCreateChangeSetMutation(v CreateChangeSetMutation) error
 	return err
 }
 
+// AsUpdateWorkspaceSettingsMutation returns the union data inside the Mutation as a UpdateWorkspaceSettingsMutation
+func (t Mutation) AsUpdateWorkspaceSettingsMutation() (UpdateWorkspaceSettingsMutation, error) {
+	var body UpdateWorkspaceSettingsMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromUpdateWorkspaceSettingsMutation overwrites any union data inside the Mutation as the provided UpdateWorkspaceSettingsMutation
+func (t *Mutation) FromUpdateWorkspaceSettingsMutation(v UpdateWorkspaceSettingsMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"updateWorkspaceSettings"}`))
+	t.union = b
+	return err
+}
+
+// MergeUpdateWorkspaceSettingsMutation performs a merge with any union data inside the Mutation, using the provided UpdateWorkspaceSettingsMutation
+func (t *Mutation) MergeUpdateWorkspaceSettingsMutation(v UpdateWorkspaceSettingsMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"updateWorkspaceSettings"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsUpdateChangeSetMutation returns the union data inside the Mutation as a UpdateChangeSetMutation
 func (t Mutation) AsUpdateChangeSetMutation() (UpdateChangeSetMutation, error) {
 	var body UpdateChangeSetMutation
@@ -15773,6 +15964,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsUpdateTeamMutation()
 	case "updateView":
 		return t.AsUpdateViewMutation()
+	case "updateWorkspaceSettings":
+		return t.AsUpdateWorkspaceSettingsMutation()
 	case "watchItem":
 		return t.AsWatchItemMutation()
 	default:
