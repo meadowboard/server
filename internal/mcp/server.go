@@ -171,7 +171,7 @@ func (s *Server) dispatch(ctx context.Context, c *apiclient.ClientWithResponses,
 		}
 		return map[string]any{
 			"protocolVersion": version,
-			"capabilities":    map[string]any{"tools": map[string]any{"listChanged": true}},
+			"capabilities":    map[string]any{"tools": map[string]any{"listChanged": true}, "prompts": map[string]any{"listChanged": false}},
 			"serverInfo":      map[string]any{"name": "meadowboard", "version": s.version},
 		}, callError{}
 	case "ping":
@@ -182,6 +182,27 @@ func (s *Server) dispatch(ctx context.Context, c *apiclient.ClientWithResponses,
 			return nil, callError{codeInternalError, err}
 		}
 		return map[string]any{"tools": s.list(who)}, callError{}
+	case "prompts/list":
+		if _, err := s.caller(ctx, c); err != nil {
+			return nil, callError{codeInternalError, err}
+		}
+		return map[string]any{"prompts": []map[string]any{setupWorkspace}}, callError{}
+	case "prompts/get":
+		var p struct {
+			Name      string            `json:"name"`
+			Arguments map[string]string `json:"arguments"`
+		}
+		if err := json.Unmarshal(req.Params, &p); err != nil || p.Name == "" {
+			return nil, callError{codeInvalidParams, errors.New("invalid params")}
+		}
+		if _, err := s.caller(ctx, c); err != nil {
+			return nil, callError{codeInternalError, err}
+		}
+		res, err := getPrompt(p.Name, p.Arguments)
+		if err != nil {
+			return nil, callError{codeInvalidParams, err}
+		}
+		return res, callError{}
 	case "tools/call":
 		var p struct {
 			Name      string                     `json:"name"`
