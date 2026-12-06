@@ -31,3 +31,5 @@ For each configured kind, in an order the kinds can be built in (`project`, `tea
 ## Changing it
 
 Configuration changes are the mutations whose `x-meadowboard-mutation.config` is not null (`specs/mutations/README.md`, Configuration). Every kind of entity in this document can be created, changed and, where the catalogue allows, removed by those mutations.
+
+Several changes can be drafted together and applied as one, after a review, as a change set (`specs/change-sets.md`).

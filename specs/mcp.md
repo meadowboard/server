@@ -48,6 +48,8 @@ Each operation with an `x-meadowboard-mcp-tool` extension is one read tool:
 | `list_actors` | `listActors` |
 | `get_config` | `getConfig` |
 | `get_config_schema` | `getConfigSchema` |
+| `list_change_sets` | `listChangeSets` |
+| `get_change_set` | `getChangeSet` |
 | `list_events` | `syncEvents` |
 
 - `inputSchema` is an object with one property per path and query parameter of the operation, named as in the operation, with the parameter's schema. Path parameters are required. For an operation with a JSON request body (such as `findSimilarItems`), the body schema's properties are added too, with its `required` list and `minProperties`. No operation used as a read tool has a body property with the same name as one of its parameters.

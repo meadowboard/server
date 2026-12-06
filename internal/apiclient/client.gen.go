@@ -1212,6 +1212,27 @@ func (e ChangeMemberRoleMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for ChangeSetStatus.
+const (
+	ChangeSetStatusApplied   ChangeSetStatus = "applied"
+	ChangeSetStatusDiscarded ChangeSetStatus = "discarded"
+	ChangeSetStatusOpen      ChangeSetStatus = "open"
+)
+
+// Valid indicates whether the value is a known member of the ChangeSetStatus enum.
+func (e ChangeSetStatus) Valid() bool {
+	switch e {
+	case ChangeSetStatusApplied:
+		return true
+	case ChangeSetStatusDiscarded:
+		return true
+	case ChangeSetStatusOpen:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ConfigSchemaKindsMutationsOp.
 const (
 	ConfigSchemaKindsMutationsOpCreate ConfigSchemaKindsMutationsOp = "create"
@@ -1299,6 +1320,36 @@ const (
 func (e CreateAgentMutationVersion) Valid() bool {
 	switch e {
 	case CreateAgentMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateChangeSetMutationName.
+const (
+	CreateChangeSetMutationNameCreateChangeSet CreateChangeSetMutationName = "createChangeSet"
+)
+
+// Valid indicates whether the value is a known member of the CreateChangeSetMutationName enum.
+func (e CreateChangeSetMutationName) Valid() bool {
+	switch e {
+	case CreateChangeSetMutationNameCreateChangeSet:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateChangeSetMutationVersion.
+const (
+	CreateChangeSetMutationVersionN1 CreateChangeSetMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the CreateChangeSetMutationVersion enum.
+func (e CreateChangeSetMutationVersion) Valid() bool {
+	switch e {
+	case CreateChangeSetMutationVersionN1:
 		return true
 	default:
 		return false
@@ -2057,6 +2108,7 @@ const (
 	EventSubjectKindActor         EventSubjectKind = "actor"
 	EventSubjectKindApp           EventSubjectKind = "app"
 	EventSubjectKindAttachment    EventSubjectKind = "attachment"
+	EventSubjectKindChangeSet     EventSubjectKind = "change_set"
 	EventSubjectKindComment       EventSubjectKind = "comment"
 	EventSubjectKindCycle         EventSubjectKind = "cycle"
 	EventSubjectKindExport        EventSubjectKind = "export"
@@ -2082,6 +2134,8 @@ func (e EventSubjectKind) Valid() bool {
 	case EventSubjectKindApp:
 		return true
 	case EventSubjectKindAttachment:
+		return true
+	case EventSubjectKindChangeSet:
 		return true
 	case EventSubjectKindComment:
 		return true
@@ -2136,6 +2190,7 @@ const (
 	AppWebhookSecretRotated        EventType = "app.webhook_secret_rotated"
 	AttachmentAdded                EventType = "attachment.added"
 	AttachmentRemoved              EventType = "attachment.removed"
+	ChangeSetCreated               EventType = "change_set.created"
 	CommentCreated                 EventType = "comment.created"
 	CommentDeleted                 EventType = "comment.deleted"
 	CommentEdited                  EventType = "comment.edited"
@@ -2234,6 +2289,8 @@ func (e EventType) Valid() bool {
 	case AttachmentAdded:
 		return true
 	case AttachmentRemoved:
+		return true
+	case ChangeSetCreated:
 		return true
 	case CommentCreated:
 		return true
@@ -3543,6 +3600,7 @@ const (
 	MutationNameAssign                     MutationName = "assign"
 	MutationNameChangeMemberRole           MutationName = "changeMemberRole"
 	MutationNameCreateAgent                MutationName = "createAgent"
+	MutationNameCreateChangeSet            MutationName = "createChangeSet"
 	MutationNameCreateCycle                MutationName = "createCycle"
 	MutationNameCreateItem                 MutationName = "createItem"
 	MutationNameCreateLabel                MutationName = "createLabel"
@@ -3621,6 +3679,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameChangeMemberRole:
 		return true
 	case MutationNameCreateAgent:
+		return true
+	case MutationNameCreateChangeSet:
 		return true
 	case MutationNameCreateCycle:
 		return true
@@ -3816,6 +3876,7 @@ const (
 	CommentsRead     OAuthScope = "comments:read"
 	CommentsWrite    OAuthScope = "comments:write"
 	ConfidentialRead OAuthScope = "confidential:read"
+	ConfigPropose    OAuthScope = "config:propose"
 	ItemsPropose     OAuthScope = "items:propose"
 	ItemsRead        OAuthScope = "items:read"
 	ItemsWrite       OAuthScope = "items:write"
@@ -3834,6 +3895,8 @@ func (e OAuthScope) Valid() bool {
 	case CommentsWrite:
 		return true
 	case ConfidentialRead:
+		return true
+	case ConfigPropose:
 		return true
 	case ItemsPropose:
 		return true
@@ -5751,6 +5814,27 @@ func (e ListAgentsParamsStatus) Valid() bool {
 	}
 }
 
+// Defines values for ListChangeSetsParamsStatus.
+const (
+	ListChangeSetsParamsStatusApplied   ListChangeSetsParamsStatus = "applied"
+	ListChangeSetsParamsStatusDiscarded ListChangeSetsParamsStatus = "discarded"
+	ListChangeSetsParamsStatusOpen      ListChangeSetsParamsStatus = "open"
+)
+
+// Valid indicates whether the value is a known member of the ListChangeSetsParamsStatus enum.
+func (e ListChangeSetsParamsStatus) Valid() bool {
+	switch e {
+	case ListChangeSetsParamsStatusApplied:
+		return true
+	case ListChangeSetsParamsStatusDiscarded:
+		return true
+	case ListChangeSetsParamsStatusOpen:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CreateImportParamsIdConflict.
 const (
 	CreateImportParamsIdConflictReject CreateImportParamsIdConflict = "reject"
@@ -7011,6 +7095,45 @@ type ChangeMemberRoleMutationName string
 // ChangeMemberRoleMutationVersion defines model for ChangeMemberRoleMutation.Version.
 type ChangeMemberRoleMutationVersion int
 
+// ChangeSet Configuration changes drafted together and applied together. See specs/change-sets.md.
+type ChangeSet struct {
+	// Aliases The id the server chose for each alias.
+	Aliases       map[string]openapi_types.UUID `json:"aliases"`
+	AuthorActorId openapi_types.UUID            `json:"author_actor_id"`
+	CreatedAt     time.Time                     `json:"created_at"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence          `json:"evidence,omitempty"`
+	Id       openapi_types.UUID `json:"id"`
+
+	// OnBehalfOfActorId Null when the author acted for itself.
+	OnBehalfOfActorId nullable.Nullable[openapi_types.UUID] `json:"on_behalf_of_actor_id"`
+	RationaleMd       nullable.Nullable[string]             `json:"rationale_md"`
+	Status            ChangeSetStatus                       `json:"status"`
+
+	// Steps The steps in order, with every `{"$new": alias}` replaced by its id.
+	Steps     []ChangeSetStep `json:"steps"`
+	Title     string          `json:"title"`
+	UpdatedAt time.Time       `json:"updated_at"`
+	Version   int             `json:"version"`
+}
+
+// ChangeSetStatus defines model for ChangeSet.Status.
+type ChangeSetStatus string
+
+// ChangeSetCreatedPayload Payload of `change_set.created`. Visible to the author, owners and admins only.
+type ChangeSetCreatedPayload struct {
+	// ChangeSet Configuration changes drafted together and applied together. See specs/change-sets.md.
+	ChangeSet ChangeSet `json:"change_set"`
+}
+
+// ChangeSetStep One configuration mutation of a change set, applied in order. `name` must be a mutation whose `x-meadowboard-mutation.config` is not null, and `args` must match its args schema. Wherever an id is expected, `{"$new": "<alias>"}` stands for an id the server chooses when the step is stored; the same alias is the same id in every step. See specs/change-sets.md.
+type ChangeSetStep struct {
+	Args    map[string]any `json:"args"`
+	Name    string         `json:"name"`
+	Version int            `json:"version"`
+}
+
 // Comment defines model for Comment.
 type Comment struct {
 	AuthorActorId     openapi_types.UUID                    `json:"author_actor_id"`
@@ -7134,6 +7257,48 @@ type CreateAgentMutationName string
 
 // CreateAgentMutationVersion defines model for CreateAgentMutation.Version.
 type CreateAgentMutationVersion int
+
+// CreateChangeSetArgs Draft configuration changes for an owner or admin to review and apply. See specs/mutations/createChangeSet.md.
+type CreateChangeSetArgs struct {
+	// ChangeSetId Id of the new change set, a client-generated UUIDv7.
+	ChangeSetId openapi_types.UUID `json:"change_set_id"`
+
+	// RationaleMd Why the changes are proposed, for the reviewer.
+	RationaleMd *string         `json:"rationale_md,omitempty"`
+	Steps       []ChangeSetStep `json:"steps"`
+
+	// Title What the change set does, in a few words.
+	Title string `json:"title"`
+}
+
+// CreateChangeSetMutation defines model for CreateChangeSetMutation.
+type CreateChangeSetMutation struct {
+	// Args Draft configuration changes for an owner or admin to review and apply. See specs/mutations/createChangeSet.md.
+	Args CreateChangeSetArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                     `json:"issued_at,omitempty"`
+	Name     CreateChangeSetMutationName    `json:"name"`
+	Version  CreateChangeSetMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// CreateChangeSetMutationName defines model for CreateChangeSetMutation.Name.
+type CreateChangeSetMutationName string
+
+// CreateChangeSetMutationVersion defines model for CreateChangeSetMutation.Version.
+type CreateChangeSetMutationVersion int
 
 // CreateCycleArgs Create a cycle (time box) in a project. See specs/mutations/createCycle.md.
 type CreateCycleArgs struct {
@@ -11218,6 +11383,12 @@ type RequestId = openapi_types.UUID
 // TeamId defines model for teamId.
 type TeamId = openapi_types.UUID
 
+// ChangeSetList defines model for ChangeSetList.
+type ChangeSetList struct {
+	ChangeSets []ChangeSet               `json:"change_sets"`
+	NextCursor nullable.Nullable[string] `json:"next_cursor"`
+}
+
 // CommentList defines model for CommentList.
 type CommentList struct {
 	Comments   []Comment                 `json:"comments"`
@@ -11405,6 +11576,18 @@ type VerifyPasskeySignInJSONBody struct {
 	// Credential WebAuthn Level 3 AuthenticationResponseJSON
 	Credential map[string]any `json:"credential"`
 }
+
+// ListChangeSetsParams defines parameters for ListChangeSets.
+type ListChangeSetsParams struct {
+	Status *ListChangeSetsParamsStatus `form:"status,omitempty" json:"status,omitempty"`
+
+	// Cursor Opaque cursor from a previous next_cursor
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListChangeSetsParamsStatus defines parameters for ListChangeSets.
+type ListChangeSetsParamsStatus string
 
 // CreateExportJSONBody defines body for CreateExport for application/json ContentType.
 type CreateExportJSONBody struct {
@@ -14409,6 +14592,40 @@ func (t *Mutation) MergeRejectProposalMutation(v RejectProposalMutation) error {
 	return err
 }
 
+// AsCreateChangeSetMutation returns the union data inside the Mutation as a CreateChangeSetMutation
+func (t Mutation) AsCreateChangeSetMutation() (CreateChangeSetMutation, error) {
+	var body CreateChangeSetMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCreateChangeSetMutation overwrites any union data inside the Mutation as the provided CreateChangeSetMutation
+func (t *Mutation) FromCreateChangeSetMutation(v CreateChangeSetMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"createChangeSet"}`))
+	t.union = b
+	return err
+}
+
+// MergeCreateChangeSetMutation performs a merge with any union data inside the Mutation, using the provided CreateChangeSetMutation
+func (t *Mutation) MergeCreateChangeSetMutation(v CreateChangeSetMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"createChangeSet"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsCreateAgentMutation returns the union data inside the Mutation as a CreateAgentMutation
 func (t Mutation) AsCreateAgentMutation() (CreateAgentMutation, error) {
 	var body CreateAgentMutation
@@ -14919,6 +15136,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsChangeMemberRoleMutation()
 	case "createAgent":
 		return t.AsCreateAgentMutation()
+	case "createChangeSet":
+		return t.AsCreateChangeSetMutation()
 	case "createCycle":
 		return t.AsCreateCycleMutation()
 	case "createItem":
@@ -15646,6 +15865,20 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /auth/sign-out (the `SignOut` operationId).
 	SignOut(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListChangeSets List configuration change sets, newest first
+	//
+	// Owners and admins see every change set; others see the ones they wrote, through any agent acting for them. Ordered by created_at, newest first, then by id, descending. See specs/change-sets.md.
+	//
+	// Corresponds with GET /change-sets (the `ListChangeSets` operationId).
+	ListChangeSets(ctx context.Context, params *ListChangeSetsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetChangeSet Get a configuration change set with its steps
+	//
+	// Visible to owners, admins and its author; any other caller gets change_set.not_found. See specs/change-sets.md.
+	//
+	// Corresponds with GET /change-sets/{changeSetId} (the `GetChangeSet` operationId).
+	GetChangeSet(ctx context.Context, changeSetId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetConfig Read the workspace configuration
 	//
@@ -16778,6 +17011,40 @@ func (c *Client) VerifyPasskeySignIn(ctx context.Context, body VerifyPasskeySign
 // Corresponds with POST /auth/sign-out (the `SignOut` operationId).
 func (c *Client) SignOut(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSignOutRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListChangeSets List configuration change sets, newest first
+//
+// Owners and admins see every change set; others see the ones they wrote, through any agent acting for them. Ordered by created_at, newest first, then by id, descending. See specs/change-sets.md.
+//
+// Corresponds with GET /change-sets (the `ListChangeSets` operationId).
+func (c *Client) ListChangeSets(ctx context.Context, params *ListChangeSetsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListChangeSetsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetChangeSet Get a configuration change set with its steps
+//
+// Visible to owners, admins and its author; any other caller gets change_set.not_found. See specs/change-sets.md.
+//
+// Corresponds with GET /change-sets/{changeSetId} (the `GetChangeSet` operationId).
+func (c *Client) GetChangeSet(ctx context.Context, changeSetId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetChangeSetRequest(c.Server, changeSetId)
 	if err != nil {
 		return nil, err
 	}
@@ -19111,6 +19378,118 @@ func NewSignOutRequest(server string) (*http.Request, error) {
 	}
 
 	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListChangeSetsRequest constructs an http.Request for the ListChangeSets method
+func NewListChangeSetsRequest(server string, params *ListChangeSetsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/change-sets"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Status != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "status", *params.Status, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetChangeSetRequest constructs an http.Request for the GetChangeSet method
+func NewGetChangeSetRequest(server string, changeSetId openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "changeSetId", changeSetId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/change-sets/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -22216,6 +22595,24 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /auth/sign-out (the `SignOut` operationId).
 	SignOutWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SignOutResponse, error)
 
+	// ListChangeSetsWithResponse List configuration change sets, newest first
+	//
+	// Owners and admins see every change set; others see the ones they wrote, through any agent acting for them. Ordered by created_at, newest first, then by id, descending. See specs/change-sets.md.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /change-sets (the `ListChangeSets` operationId).
+	ListChangeSetsWithResponse(ctx context.Context, params *ListChangeSetsParams, reqEditors ...RequestEditorFn) (*ListChangeSetsResponse, error)
+
+	// GetChangeSetWithResponse Get a configuration change set with its steps
+	//
+	// Visible to owners, admins and its author; any other caller gets change_set.not_found. See specs/change-sets.md.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /change-sets/{changeSetId} (the `GetChangeSet` operationId).
+	GetChangeSetWithResponse(ctx context.Context, changeSetId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetChangeSetResponse, error)
+
 	// GetConfigWithResponse Read the workspace configuration
 	//
 	// Everything that shapes how the workspace works, in one document, as
@@ -24016,6 +24413,122 @@ func (r SignOutResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r SignOutResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListChangeSetsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ChangeSetList
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListChangeSetsResponse) GetJSON200() *ChangeSetList {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r ListChangeSetsResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ListChangeSetsResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r ListChangeSetsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListChangeSetsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListChangeSetsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListChangeSetsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetChangeSetResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		// ChangeSet Configuration changes drafted together and applied together. See specs/change-sets.md.
+		ChangeSet ChangeSet `json:"change_set"`
+	}
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetChangeSetResponse) GetJSON200() *struct {
+	// ChangeSet Configuration changes drafted together and applied together. See specs/change-sets.md.
+	ChangeSet ChangeSet `json:"change_set"`
+} {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r GetChangeSetResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r GetChangeSetResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetChangeSetResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetChangeSetResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetChangeSetResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetChangeSetResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -27833,6 +28346,36 @@ func (c *ClientWithResponses) SignOutWithResponse(ctx context.Context, reqEditor
 	return ParseSignOutResponse(rsp)
 }
 
+// ListChangeSetsWithResponse List configuration change sets, newest first
+//
+// Owners and admins see every change set; others see the ones they wrote, through any agent acting for them. Ordered by created_at, newest first, then by id, descending. See specs/change-sets.md.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /change-sets (the `ListChangeSets` operationId).
+func (c *ClientWithResponses) ListChangeSetsWithResponse(ctx context.Context, params *ListChangeSetsParams, reqEditors ...RequestEditorFn) (*ListChangeSetsResponse, error) {
+	rsp, err := c.ListChangeSets(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListChangeSetsResponse(rsp)
+}
+
+// GetChangeSetWithResponse Get a configuration change set with its steps
+//
+// Visible to owners, admins and its author; any other caller gets change_set.not_found. See specs/change-sets.md.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /change-sets/{changeSetId} (the `GetChangeSet` operationId).
+func (c *ClientWithResponses) GetChangeSetWithResponse(ctx context.Context, changeSetId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetChangeSetResponse, error) {
+	rsp, err := c.GetChangeSet(ctx, changeSetId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetChangeSetResponse(rsp)
+}
+
 // GetConfigWithResponse Read the workspace configuration
 //
 // Everything that shapes how the workspace works, in one document, as
@@ -29757,6 +30300,89 @@ func ParseSignOutResponse(rsp *http.Response) (*SignOutResponse, error) {
 			return nil, err
 		}
 		response.ApplicationproblemJSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListChangeSetsResponse parses an HTTP response from a ListChangeSetsWithResponse call
+func ParseListChangeSetsResponse(rsp *http.Response) (*ListChangeSetsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListChangeSetsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ChangeSetList
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetChangeSetResponse parses an HTTP response from a GetChangeSetWithResponse call
+func ParseGetChangeSetResponse(rsp *http.Response) (*GetChangeSetResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetChangeSetResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			// ChangeSet Configuration changes drafted together and applied together. See specs/change-sets.md.
+			ChangeSet ChangeSet `json:"change_set"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
 
 	}
 

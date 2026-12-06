@@ -68,6 +68,7 @@ func Handlers() map[string]Handler {
 		"revokeItemAccess":           revokeItemAccess,
 		"setCustomFieldValue":        setCustomFieldValue,
 		"createProposal":             createProposal,
+		"createChangeSet":            createChangeSet,
 		"approveProposal":            approveProposal,
 		"rejectProposal":             rejectProposal,
 		"createAgent":                createAgent,

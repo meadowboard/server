@@ -131,6 +131,7 @@ Consumers skip event types they do not know: new types are added in minor specs 
 | `access.revoked` | any | `AccessRevokedPayload` | Per recipient, derived at delivery and never stored (see the rules above). The recipient deletes the subject and everything under it from local state. |
 | `export.created` | export | `ExportCreatedPayload` | Visible to the exporting actor, owners and admins only. See `specs/export.md`. |
 | `export.ready` | export | `ExportReadyPayload` | Visible to the exporting actor, owners and admins only. |
+| `change_set.created` | change_set | `ChangeSetCreatedPayload` | Visible to the author, owners and admins only, with `config:propose` or `projects:write`. See `specs/change-sets.md`. |
 | `import.completed` | import | `ImportCompletedPayload` | After every creation event of the import. Visible to owners and admins only. |
 | `model_provider.updated` | model_provider | `ModelProviderUpdatedPayload` | Never contains the API key. Visible to owners and admins only. See `specs/model-providers.md`. |
 | `model_provider.removed` | model_provider | `ModelProviderRemovedPayload` | Visible to owners and admins only. |
