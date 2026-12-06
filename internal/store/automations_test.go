@@ -8,6 +8,8 @@ import (
 	"slices"
 	"testing"
 	"time"
+
+	"github.com/meadowboard/server/internal/domain/filter"
 )
 
 const (
@@ -270,4 +272,47 @@ func prefixed(ids []string) []string {
 		out = append(out, AutomationTargetPrefix+id)
 	}
 	return out
+}
+
+func TestItemMatchesFilter(t *testing.T) {
+	db := permissionsDB(t)
+	ctx := context.Background()
+	// An admin's agent without confidential:read, as automations act.
+	agent := Viewer{ActorID: permAgent, PrincipalID: permAdmin, Role: "admin", Scopes: []string{"items:read"}, Now: testTime}
+	all := filter.Node{Kind: filter.All}
+	notMine, err := filter.Parse(json.RawMessage(`{"field":"assignee","op":"not_in","value":["@me"]}`), filter.Moment{Me: permMember})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name    string
+		item    string
+		project *string
+		f       filter.Node
+		want    bool
+	}{
+		{"a plain item", "pub1", nil, all, true},
+		{"in the automation's project", "pub1", ptr(permPublic), all, true},
+		{"outside the automation's project", "ws1", ptr(permPublic), all, false},
+		{"a confidential item", "pub2", nil, all, false},
+		{"an embargoed item", "ws4", nil, all, false},
+		{"an embargo that is over", "ws5", nil, all, true},
+		{"a filter that matches", "ws1", nil, notMine, true},
+		{"a filter that doesn't", "ws3", nil, notMine, false},
+		{"a missing item", "", nil, all, false},
+	} {
+		id := permItems[tc.item]
+		if id == "" {
+			id = "0193a5e0-0000-7000-8000-0000000e02ff"
+		}
+		if got, err := db.ItemMatchesFilter(ctx, agent, id, tc.project, tc.f); err != nil || got != tc.want {
+			t.Errorf("%s: %v, %v; want %v", tc.name, got, err, tc.want)
+		}
+	}
+	if _, err := db.pool.Exec(ctx, `UPDATE projects SET archived_at = $1 WHERE id = $2`, testTime, permPublic); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := db.ItemMatchesFilter(ctx, agent, permItems["pub1"], nil, all); err != nil || got {
+		t.Errorf("an item in an archived project: %v, %v", got, err)
+	}
 }

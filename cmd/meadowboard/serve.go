@@ -15,6 +15,7 @@ import (
 	"github.com/meadowboard/server/internal/api"
 	"github.com/meadowboard/server/internal/appmanifest"
 	"github.com/meadowboard/server/internal/apps"
+	"github.com/meadowboard/server/internal/automation"
 	"github.com/meadowboard/server/internal/events"
 	"github.com/meadowboard/server/internal/mail"
 	"github.com/meadowboard/server/internal/mcp"
@@ -44,6 +45,10 @@ const invitationEmailInterval = 10 * time.Second
 // webhookInterval is how often the outbox is checked for webhooks to
 // deliver.
 const webhookInterval = 2 * time.Second
+
+// automationInterval is how often the outbox is checked for automation
+// runs that are due.
+const automationInterval = 2 * time.Second
 
 // appRefreshInterval is how often installed apps' manifests are fetched
 // again (specs/apps.md, Updating).
@@ -188,6 +193,9 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 	webhookDeliverer := &events.WebhookDeliverer{Routes: controlPlane, Pools: pools, Key: cfg.SecretKey, Sender: &webhooks.Sender{},
 		IDs: system.UUIDv7{}, Now: system.Clock{}.Now, Log: log}
 	go webhookDeliverer.Run(sweepCtx, webhookInterval)
+
+	automationRunner := &automation.Runner{Routes: controlPlane, Pools: pools, Executor: publicAPI.Executor, Now: system.Clock{}.Now, Log: log}
+	go automationRunner.Run(sweepCtx, automationInterval)
 
 	appRefresher := &events.AppRefresher{Routes: controlPlane, Pools: pools, Log: log,
 		Updater: &apps.Updater{Fetcher: &appmanifest.Fetcher{}, IDs: system.UUIDv7{}, Now: system.Clock{}.Now}}
