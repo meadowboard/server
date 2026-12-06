@@ -1,0 +1,212 @@
+{
+  "playbook_version": 1,
+  "id": "core.agency",
+  "version": "1.0.0",
+  "name_key": "playbook.agency.name",
+  "description_key": "playbook.agency.description",
+  "questions": [
+    {
+      "id": "client_name",
+      "type": "text",
+      "label_key": "playbook.agency.q.client_name",
+      "help_key": "playbook.agency.q.client_name.help",
+      "required": true
+    },
+    {
+      "id": "project_key",
+      "type": "text",
+      "label_key": "playbook.agency.q.project_key",
+      "help_key": "playbook.agency.q.project_key.help",
+      "required": true,
+      "pattern": "^[A-Z][A-Z0-9]{1,9}$"
+    },
+    {
+      "id": "services",
+      "type": "text_list",
+      "label_key": "playbook.agency.q.services",
+      "help_key": "playbook.agency.q.services.help",
+      "required": false
+    },
+    {
+      "id": "track_billable",
+      "type": "boolean",
+      "label_key": "playbook.agency.q.track_billable",
+      "required": true,
+      "default": true
+    },
+    {
+      "id": "track_budget",
+      "type": "boolean",
+      "label_key": "playbook.agency.q.track_budget",
+      "required": true,
+      "default": true
+    }
+  ],
+  "recommended_apps": [],
+  "steps": [
+    {
+      "mutation": "createProject",
+      "version": 1,
+      "args": {
+        "project_id": {
+          "$new": "project"
+        },
+        "key": {
+          "$answer": "project_key"
+        },
+        "name": {
+          "$answer": "client_name"
+        },
+        "features": [
+          "releases",
+          "estimates"
+        ],
+        "status_ids": {
+          "in_progress": {
+            "$new": "status_in_progress"
+          }
+        }
+      }
+    },
+    {
+      "mutation": "createStatus",
+      "version": 1,
+      "args": {
+        "status_id": {
+          "$new": "status_client_review"
+        },
+        "project_id": {
+          "$new": "project"
+        },
+        "name": {
+          "$t": "playbook.agency.status_client_review"
+        },
+        "category": "in_progress",
+        "after_status_id": {
+          "$new": "status_in_progress"
+        }
+      }
+    },
+    {
+      "for_each": "services",
+      "mutation": "createLabel",
+      "version": 1,
+      "args": {
+        "label_id": {
+          "$new": "label_service"
+        },
+        "project_id": {
+          "$new": "project"
+        },
+        "name": {
+          "$answer": "item"
+        },
+        "color": "purple"
+      }
+    },
+    {
+      "when": {
+        "answer": "track_billable",
+        "equals": true
+      },
+      "mutation": "createField",
+      "version": 1,
+      "args": {
+        "field_id": {
+          "$new": "field_billable"
+        },
+        "project_id": {
+          "$new": "project"
+        },
+        "key": "billable",
+        "name": {
+          "$t": "playbook.agency.field_billable"
+        },
+        "type": "checkbox"
+      }
+    },
+    {
+      "when": {
+        "answer": "track_budget",
+        "equals": true
+      },
+      "mutation": "createField",
+      "version": 1,
+      "args": {
+        "field_id": {
+          "$new": "field_budget"
+        },
+        "project_id": {
+          "$new": "project"
+        },
+        "key": "budget",
+        "name": {
+          "$t": "playbook.agency.field_budget"
+        },
+        "type": "number"
+      }
+    },
+    {
+      "mutation": "createView",
+      "version": 1,
+      "args": {
+        "view_id": {
+          "$new": "view_board"
+        },
+        "name": {
+          "$t": "playbook.agency.view_board"
+        },
+        "scope": {
+          "kind": "project",
+          "id": {
+            "$new": "project"
+          }
+        },
+        "shared": true,
+        "layout": "board",
+        "group_by": "status",
+        "filter": {
+          "field": "status_category",
+          "op": "in",
+          "value": [
+            "todo",
+            "in_progress"
+          ]
+        }
+      }
+    },
+    {
+      "mutation": "createView",
+      "version": 1,
+      "args": {
+        "view_id": {
+          "$new": "view_client_review"
+        },
+        "name": {
+          "$t": "playbook.agency.view_client_review"
+        },
+        "scope": {
+          "kind": "project",
+          "id": {
+            "$new": "project"
+          }
+        },
+        "shared": true,
+        "layout": "list",
+        "filter": {
+          "field": "status",
+          "op": "in",
+          "value": [
+            {
+              "$new": "status_client_review"
+            }
+          ]
+        },
+        "order_by": {
+          "field": "updated_at",
+          "direction": "asc"
+        }
+      }
+    }
+  ]
+}

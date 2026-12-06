@@ -54,3 +54,5 @@ Nothing else is evaluated. Rendering a playbook never fails on args; the change 
 | Id | For |
 |---|---|
 | `core.software_team` | A team building software: a project with a board, an "In review" status after "In progress", bug and feature labels, a label per product area, a first release, optional cycles and an optional severity field with an "Open bugs" view grouped by it. |
+| `core.agency` | One client of an agency or studio: a project named after the client with a board, a "Client review" status after "In progress", a label per service, optional billable (checkbox) and budget (number) fields, and a "Waiting for client" view. |
+| `core.support_desk` | Answering customer requests: a project with "Waiting on us" and "Waiting on customer" statuses, a label per channel, an optional customer field, and "Unassigned", "Waiting on customer" and board views. |
