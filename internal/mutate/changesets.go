@@ -28,6 +28,7 @@ type createChangeSetArgs struct {
 	Title       string          `json:"title"`
 	RationaleMD *string         `json:"rationale_md"`
 	Steps       []changeSetStep `json:"steps"`
+	Source      json.RawMessage `json:"source"`
 }
 
 // createChangeSet stores a draft of configuration changes for an owner or
@@ -66,7 +67,7 @@ func createChangeSet(ctx context.Context, m *Mutation) error {
 	c := store.ChangeSet{
 		ID: a.ChangeSetID, Title: title, RationaleMD: normalizedMarkdown(a.RationaleMD),
 		AuthorID: m.Caller.Actor.ID, OnBehalfOfID: m.Caller.Viewer.PrincipalID, Status: "open",
-		Steps: rawSteps, Aliases: rawAliases, Evidence: m.evidence, CreatedAt: m.Now, UpdatedAt: m.Now, Version: 1,
+		Steps: rawSteps, Aliases: rawAliases, Evidence: m.evidence, Source: nullableJSON(a.Source), CreatedAt: m.Now, UpdatedAt: m.Now, Version: 1,
 	}
 	if err := m.Tx.InsertChangeSet(ctx, c); err != nil {
 		return err
@@ -143,6 +144,7 @@ type updateChangeSetArgs struct {
 		Title       *string         `json:"title"`
 		RationaleMD json.RawMessage `json:"rationale_md"`
 		Steps       []changeSetStep `json:"steps"`
+		Source      json.RawMessage `json:"source"`
 	} `json:"fields"`
 }
 
@@ -189,7 +191,11 @@ func updateChangeSet(ctx context.Context, m *Mutation) error {
 			return err
 		}
 	}
-	if next.Title == c.Title && sameText(next.RationaleMD, c.RationaleMD) && sameJSON(next.Steps, c.Steps) && sameJSON(next.Aliases, c.Aliases) {
+	if len(a.Fields.Source) > 0 {
+		next.Source = nullableJSON(a.Fields.Source)
+	}
+	if next.Title == c.Title && sameText(next.RationaleMD, c.RationaleMD) && sameJSON(next.Steps, c.Steps) && sameJSON(next.Aliases, c.Aliases) &&
+		sameOptionalJSON(next.Source, c.Source) {
 		return nil // nothing changes
 	}
 	if next.Version, err = m.Tx.UpdateChangeSet(ctx, next, m.Now); err != nil {
@@ -220,6 +226,23 @@ func discardChangeSet(ctx context.Context, m *Mutation) error {
 		return err
 	}
 	return m.Emit(ctx, "change_set.discarded", store.Subject{Kind: "change_set", ID: c.ID}, struct{}{})
+}
+
+// nullableJSON returns nil for an absent or null JSON value, otherwise the
+// value.
+func nullableJSON(v json.RawMessage) json.RawMessage {
+	if len(v) == 0 || string(bytes.TrimSpace(v)) == "null" {
+		return nil
+	}
+	return v
+}
+
+// sameOptionalJSON is sameJSON where either side may be absent.
+func sameOptionalJSON(a, b json.RawMessage) bool {
+	if len(a) == 0 || len(b) == 0 {
+		return len(a) == len(b)
+	}
+	return sameJSON(a, b)
 }
 
 func sameText(a, b *string) bool {

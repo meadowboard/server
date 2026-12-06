@@ -22,6 +22,9 @@ type ChangeSet struct {
 	Steps        json.RawMessage // [{name, version, args}]
 	Aliases      json.RawMessage // {alias: id}
 	Evidence     json.RawMessage // nil when none was given
+	// Source is the playbook and answers the steps were rendered from, as
+	// the author recorded them; nil when none was given.
+	Source json.RawMessage
 	// AppliedBy, AppliedAt and AppliedConfigVersion are set once applied.
 	AppliedBy            string
 	AppliedAt            *time.Time
@@ -37,12 +40,12 @@ type ChangeSet struct {
 }
 
 const changeSetColumns = `cs.id::text, cs.title, cs.rationale_md, cs.author_actor_id::text, cs.on_behalf_of_actor_id::text,
-	cs.status, cs.steps, cs.aliases, cs.evidence, coalesce(cs.applied_by_actor_id::text, ''), cs.applied_at, cs.applied_config_version,
+	cs.status, cs.steps, cs.aliases, cs.evidence, cs.source, coalesce(cs.applied_by_actor_id::text, ''), cs.applied_at, cs.applied_config_version,
 	cs.inverse_steps, coalesce(cs.reverts_change_set_id::text, ''), cs.created_at, cs.updated_at, cs.version`
 
 func scanChangeSet(row pgx.Row) (ChangeSet, error) {
 	var c ChangeSet
-	err := row.Scan(&c.ID, &c.Title, &c.RationaleMD, &c.AuthorID, &c.OnBehalfOfID, &c.Status, &c.Steps, &c.Aliases, &c.Evidence,
+	err := row.Scan(&c.ID, &c.Title, &c.RationaleMD, &c.AuthorID, &c.OnBehalfOfID, &c.Status, &c.Steps, &c.Aliases, &c.Evidence, &c.Source,
 		&c.AppliedBy, &c.AppliedAt, &c.AppliedConfigVersion, &c.InverseSteps, &c.RevertsID, &c.CreatedAt, &c.UpdatedAt, &c.Version)
 	return c, err
 }
@@ -71,9 +74,9 @@ func (tx *Tx) InsertChangeSet(ctx context.Context, c ChangeSet) error {
 		evidence = []byte(c.Evidence)
 	}
 	_, err := tx.tx.Exec(ctx, `INSERT INTO change_sets (id, title, rationale_md, author_actor_id, on_behalf_of_actor_id, status,
-			steps, aliases, evidence, reverts_change_set_id, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, 'open', $6, $7, $8, $9, $10, $10)`,
-		c.ID, c.Title, c.RationaleMD, c.AuthorID, c.OnBehalfOfID, []byte(c.Steps), []byte(aliases), evidence, nullIfEmpty(c.RevertsID), c.CreatedAt)
+			steps, aliases, evidence, source, reverts_change_set_id, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, 'open', $6, $7, $8, $9, $10, $11, $11)`,
+		c.ID, c.Title, c.RationaleMD, c.AuthorID, c.OnBehalfOfID, []byte(c.Steps), []byte(aliases), evidence, nullJSON(c.Source), nullIfEmpty(c.RevertsID), c.CreatedAt)
 	if err != nil {
 		return fmt.Errorf("store: insert change set: %w", err)
 	}
@@ -136,14 +139,14 @@ func (tx *Tx) LockChangeSet(ctx context.Context, v Viewer, id string) (ChangeSet
 	return c, nil
 }
 
-// UpdateChangeSet stores a change set's title, rationale, steps, aliases
-// and status, and bumps its version.
+// UpdateChangeSet stores a change set's title, rationale, steps, aliases,
+// source and status, and bumps its version.
 func (tx *Tx) UpdateChangeSet(ctx context.Context, c ChangeSet, at time.Time) (int64, error) {
 	var version int64
-	err := tx.tx.QueryRow(ctx, `UPDATE change_sets SET title = $2, rationale_md = $3, steps = $4, aliases = $5, status = $6,
-			updated_at = $7, version = version + 1
+	err := tx.tx.QueryRow(ctx, `UPDATE change_sets SET title = $2, rationale_md = $3, steps = $4, aliases = $5, source = $6, status = $7,
+			updated_at = $8, version = version + 1
 		WHERE id = $1 RETURNING version`,
-		c.ID, c.Title, c.RationaleMD, []byte(c.Steps), []byte(c.Aliases), c.Status, at).Scan(&version)
+		c.ID, c.Title, c.RationaleMD, []byte(c.Steps), []byte(c.Aliases), nullJSON(c.Source), c.Status, at).Scan(&version)
 	if err != nil {
 		return 0, fmt.Errorf("store: update change set: %w", err)
 	}

@@ -69,7 +69,7 @@ The control-plane and workspace schemas are applied by forward-only migrations i
 | Table | Purpose | Key columns |
 |---|---|---|
 | `proposals` | Changes awaiting review | id, project_id, item_id (nullable for new items), proposer_actor_id, on_behalf_of_actor_id, mutation_name, mutation_version, mutation_args (JSONB), base_item_version, evidence (JSONB: commits, PRs, test results, links), rationale_md, status (`open` \| `approved` \| `rejected` \| `superseded` \| `conflict`), reviewed_by, reviewed_at, review_note_md |
-| `change_sets` | Configuration changes drafted together for review | id, title, rationale_md, author_actor_id, on_behalf_of_actor_id, status (`open` \| `applied` \| `discarded`), steps (JSONB: ordered `{name, version, args}` configuration mutations), aliases (JSONB: alias to the id the server chose), evidence (JSONB), created_at, updated_at, version. See `specs/change-sets.md` |
+| `change_sets` | Configuration changes drafted together for review | id, title, rationale_md, author_actor_id, on_behalf_of_actor_id, status (`open` \| `applied` \| `discarded`), steps (JSONB: ordered `{name, version, args}` configuration mutations), aliases (JSONB: alias to the id the server chose), evidence (JSONB), source (JSONB, nullable: the playbook id, version and answers the steps were rendered from), created_at, updated_at, version. See `specs/change-sets.md` |
 
 Agent statistics (`getAgentStats`) are not stored. They are counted per request from `proposals` and `events`, under the caller's visibility, so they never count a proposal or event the caller may not see.
 

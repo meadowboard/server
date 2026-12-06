@@ -12,6 +12,10 @@ A change set holds 1 to 200 steps, applied in order. Each step is an ordinary co
 
 Entities a step creates get ids like any other: UUIDv7 values that a later step can name. Because generating UUIDv7 values is awkward for language models, wherever a step's args expect an id, `{"$new": "<alias>"}` may stand in for it. When the change set is stored, the server replaces every alias with one new UUIDv7, the same alias with the same id across all steps, and records the mapping in the change set's `aliases`. The stored steps hold only real ids. A JSON object can never be a valid id, so the replacement needs no knowledge of the args schemas.
 
+## Source
+
+A change set rendered from a playbook (`specs/playbooks.md`) can record where it came from in `source`: the `playbook_id`, the `playbook_version` and the `answers` given to `renderPlaybook`. Clients use it to name the playbook on the review screen and to let someone change the answers, render again and replace the steps and source with `updateChangeSet`. The server stores it as the author gives it and does not check it against the playbook or the steps, which the author may have adjusted, so it is a description, not a guarantee: reviewers judge the steps. A change set made by `revertChangeSet` has no source.
+
 ## Lifecycle
 
 | Status | Meaning |

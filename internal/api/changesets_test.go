@@ -234,6 +234,51 @@ func TestChangeSets_UpdateAndDiscard(t *testing.T) {
 	assertProblem(t, env.sendAs(t, agent, "updateChangeSet", map[string]any{"change_set_id": changeSetA, "fields": map[string]any{"title": "x"}}), http.StatusUnprocessableEntity, "change_set.not_open")
 }
 
+func TestChangeSets_RecordTheirSource(t *testing.T) {
+	env := newItemsEnv(t)
+	source := map[string]any{"playbook_id": "core.support_desk", "playbook_version": "1.0.0", "answers": map[string]any{"project_key": "SUP"}}
+	decodeResult(t, env.send(t, "createChangeSet", map[string]any{"change_set_id": changeSetA, "title": "Support desk", "steps": labelSteps(map[string]any{"$new": "bug"}), "source": source}))
+	cs, _ := env.changeSet(t, env.token, changeSetA)
+	if cs.Source == nil || cs.Source.PlaybookID != "core.support_desk" || cs.Source.PlaybookVersion != "1.0.0" || string(cs.Source.Answers) != `{"project_key":"SUP"}` {
+		t.Fatalf("source = %+v", cs.Source)
+	}
+	var created struct {
+		ChangeSet wire.ChangeSet `json:"change_set"`
+	}
+	if ev := env.lastEvent(t, "change_set.created"); json.Unmarshal(ev.Payload, &created) != nil || created.ChangeSet.Source == nil || created.ChangeSet.Source.PlaybookID != "core.support_desk" {
+		t.Fatalf("created payload = %s", ev.Payload)
+	}
+
+	// Changed answers replace it; the same source again changes nothing.
+	source["answers"] = map[string]any{"project_key": "HELP"}
+	decodeResult(t, env.send(t, "updateChangeSet", map[string]any{"change_set_id": changeSetA, "fields": map[string]any{"source": source}}))
+	if cs, _ := env.changeSet(t, env.token, changeSetA); cs.Version != 2 || cs.Source == nil || string(cs.Source.Answers) != `{"project_key":"HELP"}` {
+		t.Fatalf("after update = %+v", cs)
+	}
+	decodeResult(t, env.send(t, "updateChangeSet", map[string]any{"change_set_id": changeSetA, "fields": map[string]any{"source": source}}))
+	if cs, _ := env.changeSet(t, env.token, changeSetA); cs.Version != 2 {
+		t.Fatalf("a no-op update bumped the version to %d", cs.Version)
+	}
+	// Null clears it.
+	decodeResult(t, env.send(t, "updateChangeSet", map[string]any{"change_set_id": changeSetA, "fields": map[string]any{"source": nil}}))
+	if cs, _ := env.changeSet(t, env.token, changeSetA); cs.Source != nil {
+		t.Fatalf("source = %+v", cs.Source)
+	}
+
+	// Without a source there is none, and a malformed one is rejected.
+	decodeResult(t, env.send(t, "createChangeSet", map[string]any{"change_set_id": changeSetB, "title": "Bugs", "steps": labelSteps(map[string]any{"$new": "bug"})}))
+	if cs, _ := env.changeSet(t, env.token, changeSetB); cs.Source != nil {
+		t.Fatalf("source = %+v", cs.Source)
+	}
+	for _, bad := range []map[string]any{
+		{"playbook_id": "Support", "playbook_version": "1.0.0", "answers": map[string]any{}},
+		{"playbook_id": "core.support_desk", "playbook_version": "1", "answers": map[string]any{}},
+		{"playbook_id": "core.support_desk", "playbook_version": "1.0.0"},
+	} {
+		assertProblem(t, env.send(t, "updateChangeSet", map[string]any{"change_set_id": changeSetB, "fields": map[string]any{"source": bad}}), http.StatusBadRequest, "mutation.args_invalid")
+	}
+}
+
 func (e *itemsEnv) preview(t *testing.T, token, id string) (changeSetPreviewJSON, *httptest.ResponseRecorder) {
 	t.Helper()
 	req := httptest.NewRequest(http.MethodPost, "/v1/change-sets/"+id+"/preview", nil)
