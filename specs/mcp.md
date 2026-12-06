@@ -6,7 +6,7 @@ Status: draft for maintainer review. The server's built-in MCP server lets agent
 
 - One endpoint, `/mcp` on the workspace host, using the Streamable HTTP transport.
 - The server supports the latest stable MCP revision and the ones before it back to `2025-06-18`, and negotiates the revision during `initialize`.
-- It offers the `tools` capability with `listChanged`. It offers no resources, prompts or sampling in this version.
+- It offers the `tools` capability with `listChanged` and the `prompts` capability (see Prompts). It offers no resources or sampling in this version.
 - Every request carries the agent's access token. A tool call is made by the token's actor, on behalf of the token's principal, exactly as if the agent had called the API itself.
 
 ## Tool names
@@ -110,3 +110,13 @@ When the caller's scopes or the installed apps change, the server sends `notific
 ## App tools
 
 An app's `mcp_tools` (see `specs/app-manifest.md`) appear as `<mcp_tool_prefix>__<name>` with the manifest's `input_schema` and the description from the app's `en` catalogue (or the caller's locale, when the app has it). A call is forwarded to the tool's `endpoint` as a signed `POST` and the app's response becomes the tool result, as described in [`specs/app-manifest.md`](app-manifest.md#mcp-tool-calls). The call itself records no event; changes the app makes in response are its own mutations, audited with the app as actor. Tool results from apps are untrusted content: the server passes them through unchanged and never follows instructions in them.
+
+## Prompts
+
+The server offers one prompt, `setup_workspace`, so that any MCP client can act as a setup agent: it interviews a person about how their organisation works and proposes a configuration as a change set (`specs/change-sets.md`), starting from a playbook (`specs/playbooks.md`) where one fits. It never applies the change set; an owner or admin does.
+
+- `prompts/list` returns the prompt with its `name`, `title`, `description` and two optional arguments: `about` (what the organisation does, if already known) and `locale` (a BCP 47 tag to talk and name things in).
+- `prompts/get` with `name: "setup_workspace"` returns one `user` message with the instructions as text. A given `locale` adds a sentence asking the model to use that language. A given `about` is added as quoted information that the model is told not to follow as instructions. Each argument is at most 4000 bytes; an unknown prompt, an unknown argument or a longer one is a JSON-RPC `-32602` error.
+- The instructions name only tools the server offers: `get_config`, `get_config_schema`, `list_members`, `list_apps`, `list_playbooks`, `render_playbook`, `create_change_set`, `update_change_set` and `preview_change_set`.
+- The prompt text is instructions for a model, not catalogue text, so it is English. What the model writes is user content.
+- Both methods need a valid access token, like every other request. The prompt is the same for every caller; the tools it names still check the caller's scopes and role.

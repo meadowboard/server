@@ -221,3 +221,64 @@ func TestMCP_ListApps(t *testing.T) {
 		t.Fatalf("list_apps = %+v", got)
 	}
 }
+
+func TestMCP_SetupWorkspacePrompt(t *testing.T) {
+	env := newMCPEnv(t)
+	var init struct {
+		Capabilities struct {
+			Prompts *struct{} `json:"prompts"`
+		} `json:"capabilities"`
+	}
+	res := env.rpc(t, env.agent, "initialize", map[string]any{"protocolVersion": "2025-11-25", "capabilities": map[string]any{}, "clientInfo": map[string]any{"name": "test", "version": "1"}})
+	if err := json.Unmarshal(res.Result, &init); err != nil || init.Capabilities.Prompts == nil {
+		t.Fatalf("initialize = %s", res.Result)
+	}
+
+	var list struct {
+		Prompts []struct {
+			Name      string `json:"name"`
+			Arguments []struct {
+				Name string `json:"name"`
+			} `json:"arguments"`
+		} `json:"prompts"`
+	}
+	if err := json.Unmarshal(env.rpc(t, env.agent, "prompts/list", nil).Result, &list); err != nil || len(list.Prompts) != 1 || list.Prompts[0].Name != "setup_workspace" || len(list.Prompts[0].Arguments) != 2 {
+		t.Fatalf("prompts/list = %+v", list)
+	}
+
+	var got struct {
+		Messages []struct {
+			Role    string `json:"role"`
+			Content struct {
+				Type, Text string
+			} `json:"content"`
+		} `json:"messages"`
+	}
+	res = env.rpc(t, env.agent, "prompts/get", map[string]any{"name": "setup_workspace", "arguments": map[string]string{"locale": "cs", "about": "A bakery with ``` three shops"}})
+	if err := json.Unmarshal(res.Result, &got); err != nil || len(got.Messages) != 1 || got.Messages[0].Role != "user" {
+		t.Fatalf("prompts/get = %s", res.Result)
+	}
+	text := got.Messages[0].Content.Text
+	// Every tool the prompt names is a tool the server has.
+	for _, tool := range []string{"get_config", "get_config_schema", "list_members", "list_apps", "list_playbooks", "render_playbook", "create_change_set", "update_change_set", "preview_change_set"} {
+		if !strings.Contains(text, "`"+tool+"`") {
+			t.Errorf("prompt doesn't name %s", tool)
+		}
+		if env.rpc(t, env.agent, "tools/call", map[string]any{"name": tool, "arguments": map[string]any{}}).Error != nil {
+			t.Errorf("%s is not a tool", tool)
+		}
+	}
+	if !strings.Contains(text, "````\nA bakery with ``` three shops\n````") || !strings.Contains(text, "```\ncs\n```") {
+		t.Errorf("prompt arguments = %s", text)
+	}
+
+	for _, params := range []map[string]any{
+		{"name": "nothing"},
+		{"name": "setup_workspace", "arguments": map[string]string{"other": "x"}},
+		{"name": "setup_workspace", "arguments": map[string]string{"about": strings.Repeat("x", 4001)}},
+	} {
+		if res := env.rpc(t, env.agent, "prompts/get", params); res.Error == nil || res.Error.Code != -32602 {
+			t.Errorf("prompts/get %v = %s", params, res.Result)
+		}
+	}
+}
