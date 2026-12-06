@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -12,6 +13,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/meadowboard/server/internal/metrics"
 	"github.com/meadowboard/server/internal/models"
 	"github.com/meadowboard/server/internal/store"
 	"github.com/meadowboard/server/internal/system"
@@ -328,4 +330,90 @@ func (w testWriter) Write(p []byte) (int, error) {
 	w.t.Helper()
 	w.t.Log(strings.TrimSpace(string(p)))
 	return len(p), nil
+}
+
+func TestAssistSetup_OneInFlight(t *testing.T) {
+	env, model := newAssistantEnv(t)
+	reg := metrics.NewRegistry()
+	m := NewMetrics(reg, "test")
+	env.api.opts.Metrics = m
+	env.api.limits.metrics = m
+	var logs bytes.Buffer
+	env.api.opts.Log = slog.New(slog.NewJSONHandler(&logs, nil))
+
+	entered, release := make(chan struct{}), make(chan struct{})
+	model.turns = []func(models.ChatRequest) (models.ChatResponse, error){
+		func(models.ChatRequest) (models.ChatResponse, error) {
+			close(entered)
+			<-release
+			return models.ChatResponse{Text: "First.", Stop: models.StopEnd}, nil
+		},
+	}
+	body := assistBody("", "We make furniture.")
+	first := make(chan *httptest.ResponseRecorder)
+	go func() { first <- env.assist(t, "admin", true, body) }()
+	<-entered
+
+	// While the first request runs, the same person is refused.
+	rec := env.assist(t, "admin", true, body)
+	wantProblem(t, rec, http.StatusTooManyRequests, "problem.rate_limited")
+	if got := rec.Header().Get("Retry-After"); got != "5" {
+		t.Fatalf("Retry-After = %q", got)
+	}
+	close(release)
+	if rec := <-first; rec.Code != http.StatusOK {
+		t.Fatalf("first = %d %s", rec.Code, rec.Body)
+	}
+	// Once it is done, the next one runs.
+	if rec := env.assist(t, "admin", true, body); rec.Code != http.StatusOK {
+		t.Fatalf("after the first = %d %s", rec.Code, rec.Body)
+	}
+
+	var text bytes.Buffer
+	if err := reg.WriteText(&text); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		`meadowboard_assistant_requests_total{outcome="ok"} 2`,
+		`meadowboard_rate_limited_total{limit="assistant"} 1`,
+		`meadowboard_assistant_tool_calls_count 2`,
+		`meadowboard_assistant_provider_seconds_count 2`,
+	} {
+		if !strings.Contains(text.String(), want) {
+			t.Errorf("metrics lack %s:\n%s", want, text.String())
+		}
+	}
+	// One log line per request that reached the model, without its text.
+	if n := strings.Count(logs.String(), `"msg":"assistant: request"`); n != 2 {
+		t.Errorf("%d request log lines:\n%s", n, logs.String())
+	}
+	for _, leak := range []string{"furniture", "First."} {
+		if strings.Contains(logs.String(), leak) {
+			t.Errorf("the log holds %q", leak)
+		}
+	}
+}
+
+func TestRateLimits_AssistantBucket(t *testing.T) {
+	rl := newRateLimiter(nil, RateLimits{Requests: 1, Mutations: 1, Assistant: 1})
+	human, agent := Principal{Actor: store.Actor{Kind: "human"}}, Principal{Actor: store.Actor{Kind: "agent"}}
+	for _, tc := range []struct {
+		method, path string
+		p            Principal
+		want         []string
+	}{
+		{http.MethodPost, "/v1/assistant/setup", human, []string{"requests", "assistant"}},
+		{http.MethodPost, "/v1/assistant/setup", agent, []string{"requests"}},
+		{http.MethodGet, "/v1/assistant/setup", human, []string{"requests"}},
+		{http.MethodPost, "/v1/mutations", human, []string{"requests", "mutations"}},
+		{http.MethodGet, "/v1/items", human, []string{"requests"}},
+	} {
+		var got []string
+		for _, l := range rl.forRequest(httptest.NewRequest(tc.method, tc.path, nil), tc.p) {
+			got = append(got, l.name)
+		}
+		if !slices.Equal(got, tc.want) {
+			t.Errorf("%s %s as %s = %v, want %v", tc.method, tc.path, tc.p.Actor.Kind, got, tc.want)
+		}
+	}
 }

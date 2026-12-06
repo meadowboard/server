@@ -95,7 +95,7 @@ func loadConfig(getenv func(string) string) (config, error) {
 		BaseDomain:       getenv("MB_BASE_DOMAIN"),
 		DefaultWorkspace: getenv("MB_DEFAULT_WORKSPACE"),
 		MetricsAddr:      getenv("MB_METRICS_ADDR"),
-		RateLimits:       api.RateLimits{Requests: 1200, Mutations: 300},
+		RateLimits:       api.RateLimits{Requests: 1200, Mutations: 300, Assistant: 10},
 		ReplayDays:       30,
 	}
 	if cfg.ListenAddr == "" {
@@ -114,7 +114,8 @@ func loadConfig(getenv func(string) string) (config, error) {
 	for _, l := range []struct {
 		env string
 		to  *int
-	}{{"MB_RATE_LIMIT_REQUESTS", &cfg.RateLimits.Requests}, {"MB_RATE_LIMIT_MUTATIONS", &cfg.RateLimits.Mutations}} {
+	}{{"MB_RATE_LIMIT_REQUESTS", &cfg.RateLimits.Requests}, {"MB_RATE_LIMIT_MUTATIONS", &cfg.RateLimits.Mutations},
+		{"MB_RATE_LIMIT_ASSISTANT", &cfg.RateLimits.Assistant}} {
 		if v := getenv(l.env); v != "" {
 			n, err := strconv.Atoi(v)
 			if err != nil || n < 0 {
