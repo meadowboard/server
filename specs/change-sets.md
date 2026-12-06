@@ -20,7 +20,7 @@ Entities a step creates get ids like any other: UUIDv7 values that a later step 
 | `applied` | An owner or admin applied every step. |
 | `discarded` | Its author or an owner or admin dropped it. |
 
-A change set is created with `createChangeSet`. Drafting checks that each step names a configuration mutation and that its args match the schema; whether the steps fit the current configuration is checked when the change set is previewed and applied.
+A change set is created with `createChangeSet`, changed with `updateChangeSet` and dropped with `discardChangeSet`, which its author, the person an agent drafted it for, and owners and admins may do while it is `open`. Drafting checks that each step names a configuration mutation and that its args match the schema; whether the steps fit the current configuration is checked when the change set is previewed and applied.
 
 ## Who sees and writes them
 

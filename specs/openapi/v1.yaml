@@ -1505,6 +1505,8 @@ components:
       - approveProposal
       - rejectProposal
       - createChangeSet
+      - updateChangeSet
+      - discardChangeSet
       - createAgent
       - updateAgent
       - disableAgent
@@ -2772,6 +2774,50 @@ components:
           maxItems: 200
           items:
             $ref: '#/components/schemas/ChangeSetStep'
+    UpdateChangeSetArgs:
+      type: object
+      description: Replace the title, rationale or steps of an open change set. See specs/mutations/updateChangeSet.md.
+      additionalProperties: false
+      required:
+      - change_set_id
+      - fields
+      properties:
+        change_set_id:
+          type: string
+          format: uuid
+          description: The change set.
+        fields:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          properties:
+            title:
+              type: string
+              minLength: 1
+              maxLength: 200
+            rationale_md:
+              type:
+              - string
+              - 'null'
+              maxLength: 20000
+            steps:
+              type: array
+              minItems: 1
+              maxItems: 200
+              items:
+                $ref: '#/components/schemas/ChangeSetStep'
+              description: Replaces every step. Aliases already in the change set keep their ids.
+    DiscardChangeSetArgs:
+      type: object
+      description: Drop an open change set without applying it. See specs/mutations/discardChangeSet.md.
+      additionalProperties: false
+      required:
+      - change_set_id
+      properties:
+        change_set_id:
+          type: string
+          format: uuid
+          description: The change set.
     ChangeSetStep:
       type: object
       required:
@@ -4930,6 +4976,78 @@ components:
         - human
         - agent
         - app
+    UpdateChangeSetMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - updateChangeSet
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/UpdateChangeSetArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'config:propose'
+        events:
+        - change_set.updated
+        risk: low
+        commutative: false
+        config: null
+        reasons:
+          mutation.unknown: 400
+          mutation.args_invalid: 400
+          change_set.not_found: 404
+          change_set.not_open: 422
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    DiscardChangeSetMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - discardChangeSet
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/DiscardChangeSetArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'config:propose'
+        events:
+        - change_set.discarded
+        risk: low
+        commutative: false
+        config: null
+        reasons:
+          change_set.not_found: 404
+          change_set.not_open: 422
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
     CreateAgentMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -5596,6 +5714,8 @@ components:
       - $ref: '#/components/schemas/ApproveProposalMutation'
       - $ref: '#/components/schemas/RejectProposalMutation'
       - $ref: '#/components/schemas/CreateChangeSetMutation'
+      - $ref: '#/components/schemas/UpdateChangeSetMutation'
+      - $ref: '#/components/schemas/DiscardChangeSetMutation'
       - $ref: '#/components/schemas/CreateAgentMutation'
       - $ref: '#/components/schemas/UpdateAgentMutation'
       - $ref: '#/components/schemas/DisableAgentMutation'
@@ -5664,6 +5784,8 @@ components:
           approveProposal: '#/components/schemas/ApproveProposalMutation'
           rejectProposal: '#/components/schemas/RejectProposalMutation'
           createChangeSet: '#/components/schemas/CreateChangeSetMutation'
+          updateChangeSet: '#/components/schemas/UpdateChangeSetMutation'
+          discardChangeSet: '#/components/schemas/DiscardChangeSetMutation'
           createAgent: '#/components/schemas/CreateAgentMutation'
           updateAgent: '#/components/schemas/UpdateAgentMutation'
           disableAgent: '#/components/schemas/DisableAgentMutation'
@@ -6340,6 +6462,8 @@ components:
       - export.created
       - export.ready
       - change_set.created
+      - change_set.updated
+      - change_set.discarded
       - import.completed
       - model_provider.updated
       - model_provider.removed
@@ -7820,6 +7944,20 @@ components:
         change_set:
           $ref: '#/components/schemas/ChangeSet'
       description: Payload of `change_set.created`. Visible to the author, owners and admins only.
+    ChangeSetUpdatedPayload:
+      type: object
+      required:
+      - change_set
+      additionalProperties: false
+      properties:
+        change_set:
+          $ref: '#/components/schemas/ChangeSet'
+      description: Payload of `change_set.updated`, with the whole change set after the change. Visible to the author, owners and admins only.
+    ChangeSetDiscardedPayload:
+      type: object
+      additionalProperties: false
+      properties: {}
+      description: Payload of `change_set.discarded`. Visible to the author, owners and admins only.
     ExportReadyPayload:
       type: object
       required:
@@ -8166,6 +8304,8 @@ components:
         export.created: '#/components/schemas/ExportCreatedPayload'
         export.ready: '#/components/schemas/ExportReadyPayload'
         change_set.created: '#/components/schemas/ChangeSetCreatedPayload'
+        change_set.updated: '#/components/schemas/ChangeSetUpdatedPayload'
+        change_set.discarded: '#/components/schemas/ChangeSetDiscardedPayload'
         import.completed: '#/components/schemas/ImportCompletedPayload'
         model_provider.updated: '#/components/schemas/ModelProviderUpdatedPayload'
         model_provider.removed: '#/components/schemas/ModelProviderRemovedPayload'

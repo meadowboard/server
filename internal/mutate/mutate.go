@@ -390,12 +390,16 @@ func hasScope(c Caller, scope string) bool {
 	return c.Has(scope) || (scope == "items:propose" && c.Has("items:write")) || (scope == "config:propose" && c.Has("projects:write"))
 }
 
+// draftingMutations write change sets, which change nothing until a human
+// applies them.
+var draftingMutations = []string{"createChangeSet", "updateChangeSet", "discardChangeSet"}
+
 // decideAutonomy applies the autonomy table in specs/mutations/README.md
 // and reports whether the mutation must be proposed. Mutations that can't
 // be proposed are denied. Proposing itself, and drafting a change set,
 // are never held back: neither changes anything until a human approves.
 func (e *Executor) decideAutonomy(ctx context.Context, c Caller, s *spec.Mutation) (bool, *Rejection) {
-	if c.Actor.Kind != "agent" || s.Name == "createProposal" || s.Name == "createChangeSet" {
+	if c.Actor.Kind != "agent" || s.Name == "createProposal" || slices.Contains(draftingMutations, s.Name) {
 		return false, nil
 	}
 	agent, err := e.DB.GetAgent(ctx, c.Actor.ID)

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"reflect"
 	"strconv"
 
 	"github.com/meadowboard/server/internal/domain"
@@ -115,4 +116,125 @@ func changeSetSteps(m *Mutation, steps []changeSetStep, aliases map[string]strin
 		out = append(out, changeSetStep{Name: st.Name, Version: st.Version, Args: args})
 	}
 	return out, nil
+}
+
+// lockOpenChangeSet locks an open change set the caller may change: its
+// author, the person an agent drafted it for, or an owner or admin.
+func lockOpenChangeSet(ctx context.Context, m *Mutation, id string) (store.ChangeSet, error) {
+	if m.Caller.Viewer.Role == "guest" {
+		return store.ChangeSet{}, Reject(http.StatusForbidden, "permission.denied")
+	}
+	c, err := m.Tx.LockChangeSet(ctx, m.Caller.Viewer, id)
+	if errors.Is(err, store.ErrNotFound) {
+		return c, m.Reject("change_set.not_found")
+	} else if err != nil {
+		return c, err
+	}
+	if c.Status != "open" {
+		return c, m.Reject("change_set.not_open")
+	}
+	return c, nil
+}
+
+type updateChangeSetArgs struct {
+	ChangeSetID string `json:"change_set_id"`
+	Fields      struct {
+		Title       *string         `json:"title"`
+		RationaleMD json.RawMessage `json:"rationale_md"`
+		Steps       []changeSetStep `json:"steps"`
+	} `json:"fields"`
+}
+
+// updateChangeSet replaces the title, rationale or steps of an open change
+// set (specs/mutations/updateChangeSet.md). Aliases keep the ids they were
+// given, so steps that name them still refer to the same entities.
+func updateChangeSet(ctx context.Context, m *Mutation) error {
+	var a updateChangeSetArgs
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	c, err := lockOpenChangeSet(ctx, m, a.ChangeSetID)
+	if err != nil {
+		return err
+	}
+	next := c
+	if a.Fields.Title != nil {
+		next.Title = domain.NormalizeText(*a.Fields.Title)
+		if !domain.TextLengthBetween(next.Title, 1, 200) {
+			return InvalidArg("/fields/title")
+		}
+	}
+	if len(a.Fields.RationaleMD) > 0 {
+		var r *string
+		if err := json.Unmarshal(a.Fields.RationaleMD, &r); err != nil {
+			return InvalidArg("/fields/rationale_md")
+		}
+		next.RationaleMD = normalizedMarkdown(r)
+	}
+	if a.Fields.Steps != nil {
+		aliases := map[string]string{}
+		if err := json.Unmarshal(c.Aliases, &aliases); err != nil {
+			return err
+		}
+		steps, rej := changeSetSteps(m, a.Fields.Steps, aliases)
+		if rej != nil {
+			rej.Detail = "/fields" + rej.Detail
+			return rej
+		}
+		if next.Steps, err = json.Marshal(steps); err != nil {
+			return err
+		}
+		if next.Aliases, err = json.Marshal(aliases); err != nil {
+			return err
+		}
+	}
+	if next.Title == c.Title && sameText(next.RationaleMD, c.RationaleMD) && sameJSON(next.Steps, c.Steps) && sameJSON(next.Aliases, c.Aliases) {
+		return nil // nothing changes
+	}
+	if next.Version, err = m.Tx.UpdateChangeSet(ctx, next, m.Now); err != nil {
+		return err
+	}
+	next.UpdatedAt = m.Now
+	return m.Emit(ctx, "change_set.updated", store.Subject{Kind: "change_set", ID: c.ID}, struct {
+		ChangeSet wire.ChangeSet `json:"change_set"`
+	}{wire.FromChangeSet(next)})
+}
+
+type discardChangeSetArgs struct {
+	ChangeSetID string `json:"change_set_id"`
+}
+
+// discardChangeSet drops an open change set without applying it.
+func discardChangeSet(ctx context.Context, m *Mutation) error {
+	var a discardChangeSetArgs
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	c, err := lockOpenChangeSet(ctx, m, a.ChangeSetID)
+	if err != nil {
+		return err
+	}
+	c.Status = "discarded"
+	if _, err := m.Tx.UpdateChangeSet(ctx, c, m.Now); err != nil {
+		return err
+	}
+	return m.Emit(ctx, "change_set.discarded", store.Subject{Kind: "change_set", ID: c.ID}, struct{}{})
+}
+
+func sameText(a, b *string) bool {
+	return (a == nil) == (b == nil) && (a == nil || *a == *b)
+}
+
+// sameJSON reports whether two JSON documents hold the same value,
+// whatever their formatting.
+func sameJSON(a, b json.RawMessage) bool {
+	decode := func(raw json.RawMessage) (any, bool) {
+		dec := json.NewDecoder(bytes.NewReader(raw))
+		dec.UseNumber()
+		var v any
+		return v, dec.Decode(&v) == nil
+	}
+	va, okA := decode(a)
+	vb, okB := decode(b)
+	return okA && okB && reflect.DeepEqual(va, vb)
 }

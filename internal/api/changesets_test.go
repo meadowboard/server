@@ -177,3 +177,57 @@ func TestChangeSets_VisibleToAuthorAndAdmins(t *testing.T) {
 	// Drafting needs config:propose.
 	assertProblem(t, env.sendAs(t, reader, "createChangeSet", map[string]any{"change_set_id": "0193a5e0-0000-7000-8000-00000000c5e3", "title": "x", "steps": labelSteps(map[string]any{"$new": "c"})}), http.StatusForbidden, "permission.scope_missing")
 }
+
+func TestChangeSets_UpdateAndDiscard(t *testing.T) {
+	env := newItemsEnv(t)
+	env.withAgentClient(t, "config:propose")
+	agent := env.issue(t, testAgentID, testHumanID, "config:propose")
+	decodeResult(t, env.sendAs(t, agent, "createChangeSet", map[string]any{"change_set_id": changeSetA, "title": "Track bugs", "steps": labelSteps(map[string]any{"$new": "bug"})}))
+	first, _ := env.changeSet(t, agent, changeSetA)
+	bug := first.Aliases["bug"]
+
+	// New steps keep the ids of known aliases and add new ones.
+	steps := append(labelSteps(map[string]any{"$new": "bug"}), map[string]any{"name": "createLabel", "version": 1,
+		"args": map[string]any{"label_id": map[string]any{"$new": "chore"}, "project_id": newProject, "name": "Chore", "color": "gray"}})
+	decodeResult(t, env.sendAs(t, agent, "updateChangeSet", map[string]any{"change_set_id": changeSetA, "fields": map[string]any{"title": "Track work", "rationale_md": "Why", "steps": steps}}))
+	cs, _ := env.changeSet(t, agent, changeSetA)
+	if cs.Title != "Track work" || cs.RationaleMD == nil || *cs.RationaleMD != "Why" || cs.Version != 2 || cs.Aliases["bug"] != bug || !isUUID(cs.Aliases["chore"]) || cs.Aliases["chore"] == bug {
+		t.Fatalf("after update = %+v", cs)
+	}
+	if got := env.feedTypes(t, agent, changeSetA); len(got) != 2 || got[1] != "change_set.updated" {
+		t.Fatalf("feed = %v", got)
+	}
+	// The same change again changes nothing and emits nothing.
+	decodeResult(t, env.sendAs(t, agent, "updateChangeSet", map[string]any{"change_set_id": changeSetA, "fields": map[string]any{"title": "Track work", "steps": steps}}))
+	if again, _ := env.changeSet(t, agent, changeSetA); again.Version != 2 {
+		t.Fatalf("a no-op update bumped the version to %d", again.Version)
+	}
+	// Step errors point into fields.
+	rec := env.sendAs(t, agent, "updateChangeSet", map[string]any{"change_set_id": changeSetA, "fields": map[string]any{"steps": []any{map[string]any{"name": "createItem", "version": 1, "args": map[string]any{}}}}})
+	var p Problem
+	_ = json.Unmarshal(rec.Body.Bytes(), &p)
+	if p.ReasonKey != "mutation.unknown" || p.Detail != "/fields/steps/0/name" {
+		t.Fatalf("bad step = %d %+v", rec.Code, p)
+	}
+	// Clearing the rationale.
+	decodeResult(t, env.sendAs(t, agent, "updateChangeSet", map[string]any{"change_set_id": changeSetA, "fields": map[string]any{"rationale_md": nil}}))
+	if cs, _ := env.changeSet(t, agent, changeSetA); cs.RationaleMD != nil {
+		t.Fatalf("rationale = %q", *cs.RationaleMD)
+	}
+
+	// Someone who can't see it can't change it.
+	env.colleague(t)
+	grace := env.issue(t, reviewerID, "", "config:propose")
+	assertProblem(t, env.sendAs(t, grace, "discardChangeSet", map[string]any{"change_set_id": changeSetA}), http.StatusNotFound, "change_set.not_found")
+
+	// The person the agent drafted for may discard it; then it is closed.
+	decodeResult(t, env.send(t, "discardChangeSet", map[string]any{"change_set_id": changeSetA}))
+	if cs, _ := env.changeSet(t, agent, changeSetA); cs.Status != "discarded" {
+		t.Fatalf("status = %s", cs.Status)
+	}
+	if got := env.feedTypes(t, agent, changeSetA); got[len(got)-1] != "change_set.discarded" {
+		t.Fatalf("feed = %v", got)
+	}
+	assertProblem(t, env.sendAs(t, agent, "discardChangeSet", map[string]any{"change_set_id": changeSetA}), http.StatusUnprocessableEntity, "change_set.not_open")
+	assertProblem(t, env.sendAs(t, agent, "updateChangeSet", map[string]any{"change_set_id": changeSetA, "fields": map[string]any{"title": "x"}}), http.StatusUnprocessableEntity, "change_set.not_open")
+}
