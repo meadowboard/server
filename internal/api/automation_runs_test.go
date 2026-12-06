@@ -1,9 +1,11 @@
 package api
 
 import (
+	"bytes"
 	"context"
 	"encoding/binary"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"sync"
@@ -15,6 +17,7 @@ import (
 	"github.com/meadowboard/server/internal/automation"
 	domain "github.com/meadowboard/server/internal/domain/automation"
 	"github.com/meadowboard/server/internal/domain/domaintest"
+	"github.com/meadowboard/server/internal/metrics"
 	"github.com/meadowboard/server/internal/mutate"
 	"github.com/meadowboard/server/internal/store"
 )
@@ -51,7 +54,7 @@ func newRunnerEnv(t *testing.T) *runnerEnv {
 	env := newProposalsEnv(t)
 	env.api.opts.IDs = &clockIDs{clock: env.clock}
 	env.setRole(testHumanAccount, "admin")
-	r := &automation.Runner{Executor: env.api.Executor, Now: env.clock.Now,
+	r := &automation.Runner{Executor: env.api.Executor, IDs: env.api.opts.IDs, Now: env.clock.Now,
 		Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Jitter: func() float64 { return 0 }}
 	return &runnerEnv{proposalsEnv: env, runner: r}
 }
@@ -66,7 +69,7 @@ func (e *runnerEnv) run(t *testing.T) {
 	}
 }
 
-// eventsOf returns the events an automation caused.
+// eventsOf returns the events an automation's actions caused.
 func (e *runnerEnv) eventsOf(t *testing.T, automationID string) []store.Event {
 	t.Helper()
 	events, err := e.db.EventsAfter(context.Background(), 0, 1000)
@@ -75,7 +78,7 @@ func (e *runnerEnv) eventsOf(t *testing.T, automationID string) []store.Event {
 	}
 	var out []store.Event
 	for _, ev := range events {
-		if ev.AutomationID == automationID {
+		if ev.AutomationID == automationID && ev.Mutation != nil {
 			out = append(out, ev)
 		}
 	}
@@ -176,6 +179,9 @@ func TestAutomationRuns_SkippedAndFailed(t *testing.T) {
 	if n := len(env.eventsOf(t, automationB)); n != 0 {
 		t.Fatalf("the automation acted %d times", n)
 	}
+	if n := env.countEvents(t, "automation.failed"); n != 1 {
+		t.Fatalf("failed runs recorded = %d, want only the demoted person's", n)
+	}
 
 	// Back as an admin, it runs.
 	env.setRole(testHumanAccount, "admin")
@@ -199,4 +205,161 @@ func callerFor(agent store.Actor, principal, role string, scopes []string, now t
 
 func mutationRequest(id, name string, args json.RawMessage) mutate.Request {
 	return mutate.Request{ClientMutationID: id, Name: name, Version: 1, Args: args}
+}
+
+func TestAutomationRuns_FailuresSwitchItOff(t *testing.T) {
+	env := newRunnerEnv(t)
+	wantApplied(t, env.asSession(t, testHumanID, "admin", "createAutomation", map[string]any{"automation_id": automationB, "name": "Comment on status",
+		"trigger": map[string]any{"event": "item.updated", "changed": "status"},
+		"actions": []any{map[string]any{"name": "addComment", "version": 1, "args": map[string]any{"item_id": "@item", "body_md": "Seen"}}}}))
+	agent, _ := env.db.BuiltinAgent(t.Context(), testHumanID, "automations")
+	statuses := []string{env.statuses["todo"], env.statuses["in_progress"]}
+	n := 0
+	change := func(times int) {
+		for range times {
+			n++
+			wantApplied(t, env.asSession(t, reviewerID, "member", "setStatus", map[string]any{"item_id": item1, "status_id": statuses[n%2]}))
+		}
+	}
+	automation := func() store.Automation {
+		a, err := env.db.GetAutomation(t.Context(), automationB)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return a
+	}
+
+	env.setRole(testHumanAccount, "member")
+	change(3)
+	env.run(t)
+	a := automation()
+	if a.ConsecutiveFailures != 3 || a.LastFailure == nil || a.LastFailure.ReasonKey != "automation.run_as_not_allowed" || a.LastFailure.Action != nil || !a.Enabled {
+		t.Fatalf("after three failures: %+v", a)
+	}
+	failed := env.lastEvent(t, "automation.failed")
+	trigger := env.lastEvent(t, "item.updated")
+	var payload struct {
+		ReasonKey  string `json:"reason_key"`
+		Action     *int   `json:"action"`
+		TriggerSeq int64  `json:"trigger_seq"`
+	}
+	if err := json.Unmarshal(failed.Payload, &payload); err != nil {
+		t.Fatal(err)
+	}
+	if payload.ReasonKey != "automation.run_as_not_allowed" || payload.Action != nil || payload.TriggerSeq != trigger.Seq ||
+		failed.ActorID != agent.ActorID || failed.OnBehalfOfID != testHumanID || failed.AutomationID != automationB || failed.Mutation != nil ||
+		failed.Subject.Kind != "automation" || failed.Subject.ID != automationB {
+		t.Fatalf("automation.failed = %+v %s", failed, failed.Payload)
+	}
+	if lf, _ := json.Marshal(a.LastFailure); bytes.Contains(failed.Payload, []byte(item1)) || bytes.Contains(lf, []byte(item1)) {
+		t.Fatalf("a failure names the item: %s, %s", failed.Payload, lf)
+	}
+
+	// A run that completes resets the count.
+	env.setRole(testHumanAccount, "admin")
+	change(1)
+	env.run(t)
+	if a := automation(); a.ConsecutiveFailures != 0 || len(env.eventsOf(t, automationB)) != 1 {
+		t.Fatalf("after a success: %d failures, %d actions", a.ConsecutiveFailures, len(env.eventsOf(t, automationB)))
+	}
+
+	// Ten failures in a row switch it off.
+	env.setRole(testHumanAccount, "member")
+	configBefore, _ := env.db.ConfigVersion(t.Context())
+	change(10)
+	env.run(t)
+	a = automation()
+	if a.Enabled || a.DisabledReason == nil || *a.DisabledReason != "failing" || a.ConsecutiveFailures != 10 {
+		t.Fatalf("after ten failures: %+v", a)
+	}
+	if v, _ := env.db.ConfigVersion(t.Context()); v != configBefore+1 {
+		t.Fatalf("config_version = %d, want %d", v, configBefore+1)
+	}
+	off := env.lastEvent(t, "automation.updated")
+	var changes struct {
+		Changes map[string]struct{ From, To any } `json:"changes"`
+		Version int64                             `json:"version"`
+	}
+	_ = json.Unmarshal(off.Payload, &changes)
+	if changes.Changes["enabled"].To != false || changes.Changes["disabled_reason"].To != "failing" || changes.Version != a.Version ||
+		off.Mutation != nil || off.AutomationID != automationB {
+		t.Fatalf("automation.updated = %+v %s", off, off.Payload)
+	}
+	if n := env.countEvents(t, "automation.failed"); n != 13 {
+		t.Fatalf("automation.failed events = %d, want 13", n)
+	}
+
+	// Switched back on by an admin, it runs as them.
+	wantApplied(t, env.asSession(t, reviewerID, "admin", "updateAutomation", map[string]any{"automation_id": automationB, "fields": map[string]any{"enabled": true}}))
+	if a := automation(); !a.Enabled || a.DisabledReason != nil || a.ConsecutiveFailures != 0 || a.RunAsActorID != reviewerID {
+		t.Fatalf("switched back on: %+v", a)
+	}
+}
+
+func TestAutomationRuns_InternalErrorsAreRetriedThenGivenUp(t *testing.T) {
+	env := newRunnerEnv(t)
+	reg := metrics.NewRegistry()
+	env.runner.Metrics = automation.NewMetrics(reg)
+	attempts := 0
+	executor := env.runner.Executor
+	env.runner.Executor = func(id string, db *store.DB) (mutate.Executor, error) {
+		ex, err := executor(id, db)
+		handlers := map[string]mutate.Handler{}
+		for k, v := range ex.Handlers {
+			handlers[k] = v
+		}
+		handlers["addComment"] = func(context.Context, *mutate.Mutation) error {
+			attempts++
+			return errors.New("the database went away")
+		}
+		ex.Handlers = handlers
+		return ex, err
+	}
+	wantApplied(t, env.asSession(t, testHumanID, "admin", "createAutomation", map[string]any{"automation_id": automationB, "name": "Comment on status",
+		"trigger": map[string]any{"event": "item.updated", "changed": "status"},
+		"actions": []any{map[string]any{"name": "addComment", "version": 1, "args": map[string]any{"item_id": "@item", "body_md": "Seen"}}}}))
+	wantApplied(t, env.asSession(t, reviewerID, "member", "setStatus", map[string]any{"item_id": item1, "status_id": env.statuses["done"]}))
+
+	runOnce := func() {
+		t.Helper()
+		if err := env.runner.RunWorkspace(t.Context(), testWorkspaceID, env.db); err != nil {
+			t.Fatal(err)
+		}
+	}
+	runOnce()
+	for i, wait := range []time.Duration{5 * time.Second, 30 * time.Second, 2 * time.Minute, 10 * time.Minute} {
+		if attempts != i+1 || env.countEvents(t, "automation.failed") != 0 {
+			t.Fatalf("attempt %d: %d attempts, %d failures", i+1, attempts, env.countEvents(t, "automation.failed"))
+		}
+		env.clock.Advance(wait - time.Second)
+		runOnce()
+		if attempts != i+1 {
+			t.Fatalf("retried %d before its time", i+1)
+		}
+		env.clock.Advance(time.Second)
+		runOnce()
+	}
+	if attempts != 5 {
+		t.Fatalf("attempts = %d, want 5", attempts)
+	}
+	failed := env.lastEvent(t, "automation.failed")
+	var payload struct {
+		ReasonKey string `json:"reason_key"`
+	}
+	if json.Unmarshal(failed.Payload, &payload) != nil || payload.ReasonKey != "automation.gave_up" {
+		t.Fatalf("automation.failed = %s", failed.Payload)
+	}
+	if left := env.pendingRuns(t); len(left) != 0 {
+		t.Fatalf("runs left: %v", left)
+	}
+	var text bytes.Buffer
+	if err := reg.WriteText(&text); err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range []string{`meadowboard_automation_runs_total{result="retried"} 4`, `meadowboard_automation_runs_total{result="failed"} 1`,
+		`meadowboard_automation_runs_total{result="ran"} 0`, `meadowboard_automation_run_seconds_count 5`} {
+		if !bytes.Contains(text.Bytes(), []byte(line+"\n")) {
+			t.Errorf("metrics lack %s:\n%s", line, text.String())
+		}
+	}
 }

@@ -282,3 +282,56 @@ func (db *DB) ItemMatchesFilter(ctx context.Context, v Viewer, itemID string, pr
 	}
 	return ok, nil
 }
+
+// FinishAutomationRun marks a claimed run finished, and reports whether
+// it was still pending, so that a run two servers took is recorded once.
+func (tx *Tx) FinishAutomationRun(ctx context.Context, seq int64, target string, at time.Time) (bool, error) {
+	tag, err := tx.tx.Exec(ctx, `UPDATE outbox SET delivered_at = $3, next_attempt_at = NULL
+		WHERE event_seq = $1 AND target = $2 AND delivered_at IS NULL`, seq, target, at)
+	if err != nil {
+		return false, fmt.Errorf("store: finish automation run: %w", err)
+	}
+	return tag.RowsAffected() == 1, nil
+}
+
+// MaxAutomationFailures is how many consecutive failed runs switch an
+// automation off (specs/automations.md, Failures).
+const MaxAutomationFailures = 10
+
+// RecordAutomationFailure records a failed run on an automation:
+// last_failure and one more consecutive failure. When that makes
+// MaxAutomationFailures and the automation is enabled, it is switched
+// off with disabled_reason "failing" and a new version, and switchedOff
+// is true; before is then the automation as it was. It returns
+// ErrNotFound when the automation is gone.
+func (tx *Tx) RecordAutomationFailure(ctx context.Context, id, reasonKey string, action *int, at time.Time) (before, after Automation, switchedOff bool, err error) {
+	before, err = scanAutomation(tx.tx.QueryRow(ctx, `SELECT `+automationColumns+` FROM automations a WHERE a.id = $1 FOR UPDATE`, id))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Automation{}, Automation{}, false, ErrNotFound
+	}
+	if err != nil {
+		return Automation{}, Automation{}, false, fmt.Errorf("store: record automation failure: %w", err)
+	}
+	switchedOff = before.Enabled && before.ConsecutiveFailures+1 >= MaxAutomationFailures
+	after, err = scanAutomation(tx.tx.QueryRow(ctx, `UPDATE automations a SET consecutive_failures = a.consecutive_failures + 1,
+			last_failure_at = $2, last_failure_reason = $3, last_failure_action = $4,
+			enabled = CASE WHEN $5 THEN false ELSE a.enabled END,
+			disabled_reason = CASE WHEN $5 THEN 'failing' ELSE a.disabled_reason END,
+			version = CASE WHEN $5 THEN a.version + 1 ELSE a.version END,
+			updated_at = CASE WHEN $5 THEN $2 ELSE a.updated_at END
+		WHERE a.id = $1 RETURNING `+automationColumns, id, at, reasonKey, action, switchedOff))
+	if err != nil {
+		return Automation{}, Automation{}, false, fmt.Errorf("store: record automation failure: %w", err)
+	}
+	return before, after, switchedOff, nil
+}
+
+// RecordAutomationSuccess resets an automation's count of consecutive
+// failures after a run that completed. It writes nothing when the count
+// is already zero.
+func (tx *Tx) RecordAutomationSuccess(ctx context.Context, id string) error {
+	if _, err := tx.tx.Exec(ctx, `UPDATE automations SET consecutive_failures = 0 WHERE id = $1 AND consecutive_failures <> 0`, id); err != nil {
+		return fmt.Errorf("store: record automation success: %w", err)
+	}
+	return nil
+}

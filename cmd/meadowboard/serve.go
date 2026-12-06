@@ -194,7 +194,8 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 		IDs: system.UUIDv7{}, Now: system.Clock{}.Now, Log: log}
 	go webhookDeliverer.Run(sweepCtx, webhookInterval)
 
-	automationRunner := &automation.Runner{Routes: controlPlane, Pools: pools, Executor: publicAPI.Executor, Now: system.Clock{}.Now, Log: log}
+	automationRunner := &automation.Runner{Routes: controlPlane, Pools: pools, Executor: publicAPI.Executor, IDs: system.UUIDv7{},
+		Now: system.Clock{}.Now, Log: log, Metrics: automation.NewMetrics(reg)}
 	go automationRunner.Run(sweepCtx, automationInterval)
 
 	appRefresher := &events.AppRefresher{Routes: controlPlane, Pools: pools, Log: log,
