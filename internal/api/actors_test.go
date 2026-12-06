@@ -145,3 +145,41 @@ func TestListActors_Guest(t *testing.T) {
 		t.Fatalf("guest after the agent was assigned = %q", got)
 	}
 }
+
+func TestListActors_ItemAccess(t *testing.T) {
+	env := newActorsEnv(t)
+	decodeResult(t, env.send(t, "grantItemAccess", map[string]any{"item_id": actorsItem, "actor_id": reviewerID}))
+	decodeResult(t, env.send(t, "grantItemAccess", map[string]any{"item_id": actorsItem, "actor_id": testAgentID}))
+	reader := env.issue(t, testHumanID, "", "members:read", "confidential:read")
+	for _, limit := range []int{1, 10} {
+		if got := env.listActorNames(t, reader, url.Values{"item": {actorsItem}}, limit); !slices.Equal(got, []string{"Grace", "Triage bot"}) {
+			t.Fatalf("limit %d: item access = %q", limit, got)
+		}
+	}
+
+	// Revoked access is no longer listed.
+	decodeResult(t, env.send(t, "revokeItemAccess", map[string]any{"item_id": actorsItem, "actor_id": testAgentID}))
+	if got := env.listActorNames(t, reader, url.Values{"item": {actorsItem}}, 10); !slices.Equal(got, []string{"Grace"}) {
+		t.Fatalf("after revoking = %q", got)
+	}
+
+	// Who has access is confidential: it needs confidential:read.
+	member := env.issue(t, testHumanID, "", "members:read")
+	assertProblem(t, env.get("/v1/actors?item="+actorsItem, "Bearer "+member), http.StatusForbidden, "permission.scope_missing")
+	assertProblem(t, env.get("/v1/actors?item=0193a5e0-0000-7000-8000-00000000f0ff", "Bearer "+reader), http.StatusNotFound, "item.not_found")
+	if rec := env.get("/v1/actors?item=nope", "Bearer "+reader); rec.Code != http.StatusBadRequest {
+		t.Fatalf("bad item: status = %d", rec.Code)
+	}
+}
+
+func TestListActors_ItemAccessHiddenItem(t *testing.T) {
+	env := newActorsEnv(t)
+	decodeResult(t, env.send(t, "grantItemAccess", map[string]any{"item_id": actorsItem, "actor_id": testAgentID}))
+	decodeResult(t, env.send(t, "setConfidential", map[string]any{"item_id": actorsItem, "confidential": true, "embargo_until": nil}))
+	env.api.opts.Directory.(fakeDirectory)["role:"+reviewerAccount] = store.WorkspaceBySlug{Status: "guest"}
+	decodeResult(t, env.send(t, "addProjectMember", map[string]any{"project_id": actorsProject, "actor_id": reviewerID}))
+	// A guest in the project with confidential:read but no access to the
+	// confidential item can't tell it exists, nor who may see it.
+	guest := env.issue(t, reviewerID, "", "members:read", "confidential:read")
+	assertProblem(t, env.get("/v1/actors?item="+actorsItem, "Bearer "+guest), http.StatusNotFound, "item.not_found")
+}

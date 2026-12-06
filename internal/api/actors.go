@@ -49,11 +49,14 @@ func (a *API) listActors(w http.ResponseWriter, r *http.Request) {
 	if err == nil && hasCursor && !isUUID(after.ID) {
 		err = errBadCursor
 	}
-	f := store.ActorFilter{Kind: q.Get("kind"), ProjectID: q.Get("project")}
+	f := store.ActorFilter{Kind: q.Get("kind"), ProjectID: q.Get("project"), ItemID: q.Get("item")}
 	if f.Kind != "" && !actorKinds[f.Kind] {
 		err = errBadPaging
 	}
 	if f.ProjectID != "" && !isUUID(f.ProjectID) {
+		err = errBadPaging
+	}
+	if f.ItemID != "" && !isUUID(f.ItemID) {
 		err = errBadPaging
 	}
 	switch q.Get("include_disabled") {
@@ -90,6 +93,11 @@ func (a *API) listActors(w http.ResponseWriter, r *http.Request) {
 		a.pagingProblem(w, r, err)
 		return
 	}
+	// Who was given access to a restricted item is itself confidential.
+	if f.ItemID != "" && !p.Has("confidential:read") {
+		writeProblem(w, r, a.opts.Messages, http.StatusForbidden, "permission.scope_missing")
+		return
+	}
 	out := actorListJSON{Actors: []actorEntryJSON{}}
 	if _, ok := q["q"]; ok && len(f.Words) == 0 {
 		writeJSON(w, http.StatusOK, out) // nothing to match, such as punctuation only
@@ -103,6 +111,10 @@ func (a *API) listActors(w http.ResponseWriter, r *http.Request) {
 	actors, err := ws.DB.ListActors(r.Context(), p.Viewer(a.opts.Clock.Now()), f, cursor, limit+1)
 	if errors.Is(err, store.ErrNotFound) {
 		writeProblem(w, r, a.opts.Messages, http.StatusNotFound, "project.not_found")
+		return
+	}
+	if errors.Is(err, store.ErrItemNotFound) {
+		writeProblem(w, r, a.opts.Messages, http.StatusNotFound, "item.not_found")
 		return
 	}
 	if err != nil {
