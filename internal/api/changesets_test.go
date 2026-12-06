@@ -412,3 +412,55 @@ func TestChangeSets_ApplyIsAllOrNothing(t *testing.T) {
 		t.Fatalf("status = %s", cs.Status)
 	}
 }
+
+func TestChangeSets_Revert(t *testing.T) {
+	env := newItemsEnv(t)
+	env.api.opts.Directory.(fakeDirectory)["role:"+testHumanAccount] = store.WorkspaceBySlug{Status: "admin"}
+	const old = "0193a5e0-0000-7000-8000-00000000c5a1"
+	decodeResult(t, env.send(t, "createLabel", map[string]any{"label_id": old, "project_id": newProject, "name": "Old", "color": "blue"}))
+	before := env.workflow(t)
+	steps := []any{
+		map[string]any{"name": "createLabel", "version": 1, "args": map[string]any{"label_id": map[string]any{"$new": "bug"}, "project_id": newProject, "name": "Bug", "color": "red"}},
+		map[string]any{"name": "updateProject", "version": 1, "args": map[string]any{"project_id": newProject, "fields": map[string]any{"name": "Web app"}}},
+		map[string]any{"name": "createStatus", "version": 1, "args": map[string]any{"status_id": map[string]any{"$new": "review"}, "project_id": newProject, "name": "Review", "category": "in_progress"}},
+		map[string]any{"name": "deleteLabel", "version": 1, "args": map[string]any{"label_id": old}},
+	}
+	decodeResult(t, env.send(t, "createChangeSet", map[string]any{"change_set_id": changeSetA, "title": "Rework", "steps": steps}))
+	version, _ := env.db.ConfigVersion(t.Context())
+	decodeResult(t, env.send(t, "applyChangeSet", map[string]any{"change_set_id": changeSetA, "expected_config_version": version}))
+
+	applied, _ := env.changeSet(t, env.token, changeSetA)
+	var inverse []struct{ Name string }
+	if err := json.Unmarshal(applied.InverseSteps, &inverse); err != nil {
+		t.Fatalf("inverse_steps = %s", applied.InverseSteps)
+	}
+	names := []string{}
+	for _, s := range inverse {
+		names = append(names, s.Name)
+	}
+	if fmt.Sprint(names) != "[createLabel deleteStatus updateProject deleteLabel]" {
+		t.Fatalf("inverse = %v", names)
+	}
+
+	// Reverting an open change set is refused; reverting the applied one
+	// drafts a new change set and changes nothing yet.
+	decodeResult(t, env.send(t, "createChangeSet", map[string]any{"change_set_id": "0193a5e0-0000-7000-8000-00000000c5a2", "title": "Draft", "steps": labelSteps(map[string]any{"$new": "x"})}))
+	assertProblem(t, env.send(t, "revertChangeSet", map[string]any{"change_set_id": "0193a5e0-0000-7000-8000-00000000c5a2", "revert_change_set_id": changeSetB, "title": "Undo"}), http.StatusUnprocessableEntity, "change_set.not_applied")
+	decodeResult(t, env.send(t, "revertChangeSet", map[string]any{"change_set_id": changeSetA, "revert_change_set_id": changeSetB, "title": "Undo rework"}))
+	revert, _ := env.changeSet(t, env.token, changeSetB)
+	if revert.Status != "open" || revert.RevertsID == nil || *revert.RevertsID != changeSetA || revert.AuthorActorID != testHumanID {
+		t.Fatalf("revert = %+v", revert)
+	}
+
+	preview, rec := env.preview(t, env.token, changeSetB)
+	if rec.Code != http.StatusOK || !preview.OK {
+		t.Fatalf("preview = %d %+v", rec.Code, preview)
+	}
+	version, _ = env.db.ConfigVersion(t.Context())
+	decodeResult(t, env.send(t, "applyChangeSet", map[string]any{"change_set_id": changeSetB, "expected_config_version": version}))
+	after := env.workflow(t)
+	if after.Project.Name != before.Project.Name || len(after.Statuses) != len(before.Statuses) || len(after.Labels) != 1 ||
+		after.Labels[0].ID != old || after.Labels[0].Name != "Old" || after.Labels[0].Color != "blue" {
+		t.Fatalf("after revert: %+v", after)
+	}
+}

@@ -3722,6 +3722,7 @@ const (
 	MutationNameRemoveProjectMember        MutationName = "removeProjectMember"
 	MutationNameRemoveTeamMember           MutationName = "removeTeamMember"
 	MutationNameReopenRelease              MutationName = "reopenRelease"
+	MutationNameRevertChangeSet            MutationName = "revertChangeSet"
 	MutationNameRevokeInvitation           MutationName = "revokeInvitation"
 	MutationNameRevokeItemAccess           MutationName = "revokeItemAccess"
 	MutationNameSetConfidential            MutationName = "setConfidential"
@@ -3839,6 +3840,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameRemoveTeamMember:
 		return true
 	case MutationNameReopenRelease:
+		return true
+	case MutationNameRevertChangeSet:
 		return true
 	case MutationNameRevokeInvitation:
 		return true
@@ -4545,6 +4548,36 @@ const (
 func (e ReopenReleaseMutationVersion) Valid() bool {
 	switch e {
 	case ReopenReleaseMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RevertChangeSetMutationName.
+const (
+	RevertChangeSetMutationNameRevertChangeSet RevertChangeSetMutationName = "revertChangeSet"
+)
+
+// Valid indicates whether the value is a known member of the RevertChangeSetMutationName enum.
+func (e RevertChangeSetMutationName) Valid() bool {
+	switch e {
+	case RevertChangeSetMutationNameRevertChangeSet:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RevertChangeSetMutationVersion.
+const (
+	RevertChangeSetMutationVersionN1 RevertChangeSetMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the RevertChangeSetMutationVersion enum.
+func (e RevertChangeSetMutationVersion) Valid() bool {
+	switch e {
+	case RevertChangeSetMutationVersionN1:
 		return true
 	default:
 		return false
@@ -7277,10 +7310,16 @@ type ChangeSet struct {
 	Evidence *Evidence          `json:"evidence,omitempty"`
 	Id       openapi_types.UUID `json:"id"`
 
+	// InverseSteps Once applied, the steps that undo it, last step first, as revertChangeSet would draft them. Null until applied.
+	InverseSteps nullable.Nullable[[]ChangeSetStep] `json:"inverse_steps"`
+
 	// OnBehalfOfActorId Null when the author acted for itself.
 	OnBehalfOfActorId nullable.Nullable[openapi_types.UUID] `json:"on_behalf_of_actor_id"`
 	RationaleMd       nullable.Nullable[string]             `json:"rationale_md"`
-	Status            ChangeSetStatus                       `json:"status"`
+
+	// RevertsChangeSetId The applied change set this one undoes, if it was made by revertChangeSet.
+	RevertsChangeSetId nullable.Nullable[openapi_types.UUID] `json:"reverts_change_set_id"`
+	Status             ChangeSetStatus                       `json:"status"`
 
 	// Steps The steps in order, with every `{"$new": alias}` replaced by its id.
 	Steps     []ChangeSetStep `json:"steps"`
@@ -10184,6 +10223,47 @@ type ReopenReleaseMutationName string
 
 // ReopenReleaseMutationVersion defines model for ReopenReleaseMutation.Version.
 type ReopenReleaseMutationVersion int
+
+// RevertChangeSetArgs Draft a change set that undoes an applied one. See specs/mutations/revertChangeSet.md.
+type RevertChangeSetArgs struct {
+	// ChangeSetId The applied change set to undo.
+	ChangeSetId openapi_types.UUID `json:"change_set_id"`
+
+	// RevertChangeSetId Id of the new change set, a client-generated UUIDv7.
+	RevertChangeSetId openapi_types.UUID `json:"revert_change_set_id"`
+
+	// Title Title of the new change set.
+	Title string `json:"title"`
+}
+
+// RevertChangeSetMutation defines model for RevertChangeSetMutation.
+type RevertChangeSetMutation struct {
+	// Args Draft a change set that undoes an applied one. See specs/mutations/revertChangeSet.md.
+	Args RevertChangeSetArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                     `json:"issued_at,omitempty"`
+	Name     RevertChangeSetMutationName    `json:"name"`
+	Version  RevertChangeSetMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// RevertChangeSetMutationName defines model for RevertChangeSetMutation.Name.
+type RevertChangeSetMutationName string
+
+// RevertChangeSetMutationVersion defines model for RevertChangeSetMutation.Version.
+type RevertChangeSetMutationVersion int
 
 // RevokeInvitationArgs Withdraw a pending invitation. See specs/mutations/revokeInvitation.md.
 type RevokeInvitationArgs struct {
@@ -15033,6 +15113,40 @@ func (t *Mutation) MergeApplyChangeSetMutation(v ApplyChangeSetMutation) error {
 	return err
 }
 
+// AsRevertChangeSetMutation returns the union data inside the Mutation as a RevertChangeSetMutation
+func (t Mutation) AsRevertChangeSetMutation() (RevertChangeSetMutation, error) {
+	var body RevertChangeSetMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromRevertChangeSetMutation overwrites any union data inside the Mutation as the provided RevertChangeSetMutation
+func (t *Mutation) FromRevertChangeSetMutation(v RevertChangeSetMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"revertChangeSet"}`))
+	t.union = b
+	return err
+}
+
+// MergeRevertChangeSetMutation performs a merge with any union data inside the Mutation, using the provided RevertChangeSetMutation
+func (t *Mutation) MergeRevertChangeSetMutation(v RevertChangeSetMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"revertChangeSet"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsCreateAgentMutation returns the union data inside the Mutation as a CreateAgentMutation
 func (t Mutation) AsCreateAgentMutation() (CreateAgentMutation, error) {
 	var body CreateAgentMutation
@@ -15613,6 +15727,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsRemoveTeamMemberMutation()
 	case "reopenRelease":
 		return t.AsReopenReleaseMutation()
+	case "revertChangeSet":
+		return t.AsRevertChangeSetMutation()
 	case "revokeInvitation":
 		return t.AsRevokeInvitationMutation()
 	case "revokeItemAccess":

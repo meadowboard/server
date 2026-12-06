@@ -1510,6 +1510,7 @@ components:
       - updateChangeSet
       - discardChangeSet
       - applyChangeSet
+      - revertChangeSet
       - createAgent
       - updateAgent
       - disableAgent
@@ -2915,6 +2916,28 @@ components:
           type: integer
           minimum: 0
           description: The `config_version` the caller previewed against. Any other version is a conflict.
+    RevertChangeSetArgs:
+      type: object
+      description: Draft a change set that undoes an applied one. See specs/mutations/revertChangeSet.md.
+      additionalProperties: false
+      required:
+      - change_set_id
+      - revert_change_set_id
+      - title
+      properties:
+        change_set_id:
+          type: string
+          format: uuid
+          description: The applied change set to undo.
+        revert_change_set_id:
+          type: string
+          format: uuid
+          description: Id of the new change set, a client-generated UUIDv7.
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Title of the new change set.
     ChangeSetStep:
       type: object
       required:
@@ -5180,6 +5203,40 @@ components:
         proposable: false
         actors:
         - human
+    RevertChangeSetMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - revertChangeSet
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/RevertChangeSetArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - change_set.created
+        risk: low
+        commutative: false
+        config: null
+        reasons:
+          change_set.not_found: 404
+          change_set.not_applied: 422
+          change_set.nothing_to_revert: 422
+        proposable: false
+        actors:
+        - human
     CreateAgentMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -5849,6 +5906,7 @@ components:
       - $ref: '#/components/schemas/UpdateChangeSetMutation'
       - $ref: '#/components/schemas/DiscardChangeSetMutation'
       - $ref: '#/components/schemas/ApplyChangeSetMutation'
+      - $ref: '#/components/schemas/RevertChangeSetMutation'
       - $ref: '#/components/schemas/CreateAgentMutation'
       - $ref: '#/components/schemas/UpdateAgentMutation'
       - $ref: '#/components/schemas/DisableAgentMutation'
@@ -5920,6 +5978,7 @@ components:
           updateChangeSet: '#/components/schemas/UpdateChangeSetMutation'
           discardChangeSet: '#/components/schemas/DiscardChangeSetMutation'
           applyChangeSet: '#/components/schemas/ApplyChangeSetMutation'
+          revertChangeSet: '#/components/schemas/RevertChangeSetMutation'
           createAgent: '#/components/schemas/CreateAgentMutation'
           updateAgent: '#/components/schemas/UpdateAgentMutation'
           disableAgent: '#/components/schemas/DisableAgentMutation'
@@ -6386,6 +6445,8 @@ components:
       - applied_by_actor_id
       - applied_at
       - applied_config_version
+      - reverts_change_set_id
+      - inverse_steps
       - created_at
       - updated_at
       - version
@@ -6443,6 +6504,19 @@ components:
           - integer
           - 'null'
           description: The configuration version after it was applied.
+        reverts_change_set_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: The applied change set this one undoes, if it was made by revertChangeSet.
+        inverse_steps:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/ChangeSetStep'
+          description: Once applied, the steps that undo it, last step first, as revertChangeSet would draft them. Null until applied.
         created_at:
           type: string
           format: date-time

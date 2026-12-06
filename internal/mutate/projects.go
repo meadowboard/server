@@ -72,6 +72,7 @@ func Handlers() map[string]Handler {
 		"updateChangeSet":            updateChangeSet,
 		"discardChangeSet":           discardChangeSet,
 		"applyChangeSet":             applyChangeSet,
+		"revertChangeSet":            revertChangeSet,
 		"approveProposal":            approveProposal,
 		"rejectProposal":             rejectProposal,
 		"createAgent":                createAgent,

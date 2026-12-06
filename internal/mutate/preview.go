@@ -21,6 +21,8 @@ type StepPreview struct {
 	Irreversible  bool
 	ItemsAffected int
 	Effects       []Effect
+	// inverse undoes the step; worked out only when applying.
+	inverse []changeSetStep
 }
 
 // Effect is a configuration event a step would record.
@@ -143,6 +145,13 @@ func (e *Executor) runChangeSet(ctx context.Context, tx *store.Tx, c Caller, cs 
 		}
 		var lastSeq int64
 		err := tx.Savepoint(ctx, func(sp *store.Tx) error {
+			if apply != nil {
+				inv, err := e.inverseOf(ctx, sp, author, st, s)
+				if err != nil {
+					return err
+				}
+				p.inverse = inv
+			}
 			m := &Mutation{
 				Tx: sp, DB: e.DB, RoleOf: e.RoleOf, Caller: author, Spec: s, Now: now, ids: e.IDs, exec: e,
 				evidence: cs.Evidence, ref: ref,
