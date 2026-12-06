@@ -8260,6 +8260,15 @@ type CreateProjectArgs struct {
 	// ProjectId Id of the new project, a client-generated UUIDv7.
 	ProjectId openapi_types.UUID `json:"project_id"`
 
+	// StatusIds Ids for the default statuses, client-generated UUIDv7s by category, so that later mutations can refer to them before the server confirms the project. The server chooses the ids of categories left out.
+	StatusIds *struct {
+		Backlog    *openapi_types.UUID `json:"backlog,omitempty"`
+		Cancelled  *openapi_types.UUID `json:"cancelled,omitempty"`
+		Done       *openapi_types.UUID `json:"done,omitempty"`
+		InProgress *openapi_types.UUID `json:"in_progress,omitempty"`
+		Todo       *openapi_types.UUID `json:"todo,omitempty"`
+	} `json:"status_ids,omitempty"`
+
 	// TeamId Default: none. The team the project belongs to. The caller must be a member of it, unless an owner or admin.
 	TeamId nullable.Nullable[openapi_types.UUID] `json:"team_id,omitempty"`
 

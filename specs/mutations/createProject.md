@@ -16,6 +16,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `lead_actor_id` | string \| null (uuid) | no | The person or agent who leads the project. Default: none. |
 | `team_id` | string \| null (uuid) | no | The team the project belongs to. Default: none. The caller must be a member of the team, unless its role is `owner` or `admin`. |
 | `features` | array of `cycles` \| `releases` \| `estimates` | no | Optional parts of the project that clients show. Default: `["cycles"]`. |
+| `status_ids` | object | no | Client-generated UUIDv7s for the default statuses, by category (`backlog`, `todo`, `in_progress`, `done`, `cancelled`), so that later mutations, such as `createStatus` with `after_status_id` in the same change set, can refer to them. The server chooses the ids of categories left out. An id that is already taken is `mutation.id_conflict`, and a repeated id `mutation.args_invalid`, both with `detail` `/status_ids/<category>`. |
 
 ## Permissions
 

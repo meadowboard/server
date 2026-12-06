@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/meadowboard/server/internal/mutate"
@@ -289,4 +290,38 @@ func withField(name string, value any) []byte {
 	m[name] = value
 	b, _ := json.Marshal(m)
 	return b
+}
+
+// The client may choose the ids of the default statuses.
+func TestCreateProject_ChosenStatusIDs(t *testing.T) {
+	env := newTestEnv(t)
+	token := env.issue(t, testHumanID, "", "projects:write", "projects:read")
+	const todo, done = "0193a5e0-0000-7000-8000-00000000d001", "0193a5e0-0000-7000-8000-00000000d002"
+	body := createProjectBody(1, newProject, "WEB")
+	body["args"].(map[string]any)["status_ids"] = map[string]any{"todo": todo, "done": todo}
+	rec := env.mutate(t, token, body)
+	assertProblem(t, rec, http.StatusBadRequest, "mutation.args_invalid")
+	if p := problemOf(t, rec); p.Detail != "/status_ids/done" {
+		t.Fatalf("detail = %q", p.Detail)
+	}
+	body = createProjectBody(2, newProject, "WEB")
+	body["args"].(map[string]any)["status_ids"] = map[string]any{"todo": todo, "done": strings.ToUpper(done)}
+	decodeResult(t, env.mutate(t, token, body))
+	var detail projectDetailJSON
+	_ = json.Unmarshal(env.get("/v1/projects/"+newProject, "Bearer "+token).Body.Bytes(), &detail)
+	ids := map[string]string{}
+	for _, s := range detail.Statuses {
+		ids[s.Category] = s.ID
+	}
+	if len(ids) != 5 || ids["todo"] != todo || ids["done"] != done || ids["backlog"] == "" {
+		t.Fatalf("statuses = %v", ids)
+	}
+	// A taken id is a conflict.
+	body = createProjectBody(3, "0193a5e0-0000-7000-8000-00000000f002", "APP")
+	body["args"].(map[string]any)["status_ids"] = map[string]any{"backlog": done}
+	rec = env.mutate(t, token, body)
+	assertProblem(t, rec, http.StatusBadRequest, "mutation.id_conflict")
+	if p := problemOf(t, rec); p.Detail != "/status_ids/backlog" {
+		t.Fatalf("detail = %q", p.Detail)
+	}
 }
