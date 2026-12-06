@@ -35,3 +35,14 @@ func (tx *Tx) ConfigVersion(ctx context.Context) (int64, error) {
 	}
 	return v, nil
 }
+
+// LockConfigVersion returns the configuration version and locks it until
+// the transaction ends, so no other configuration change commits in
+// between.
+func (tx *Tx) LockConfigVersion(ctx context.Context) (int64, error) {
+	var v int64
+	if err := tx.tx.QueryRow(ctx, `SELECT config_version FROM workspace_settings FOR UPDATE`).Scan(&v); err != nil {
+		return 0, fmt.Errorf("store: lock config version: %w", err)
+	}
+	return v, nil
+}

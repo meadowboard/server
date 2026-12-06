@@ -254,6 +254,9 @@ type ChangeSet struct {
 	Steps             json.RawMessage   `json:"steps"`
 	Aliases           map[string]string `json:"aliases"`
 	Evidence          json.RawMessage   `json:"evidence,omitempty"`
+	AppliedByActorID  *string           `json:"applied_by_actor_id"`
+	AppliedAt         *time.Time        `json:"applied_at"`
+	AppliedConfigVer  *int64            `json:"applied_config_version"`
 	CreatedAt         time.Time         `json:"created_at"`
 	UpdatedAt         time.Time         `json:"updated_at"`
 	Version           int64             `json:"version"`
@@ -264,6 +267,7 @@ func FromChangeSet(c store.ChangeSet) ChangeSet {
 	w := ChangeSet{
 		ID: c.ID, Title: c.Title, RationaleMD: c.RationaleMD, AuthorActorID: c.AuthorID, Status: c.Status,
 		Steps: c.Steps, Aliases: map[string]string{}, Evidence: c.Evidence,
+		AppliedAt: utcPtr(c.AppliedAt), AppliedConfigVer: c.AppliedConfigVersion,
 		CreatedAt: c.CreatedAt.UTC(), UpdatedAt: c.UpdatedAt.UTC(), Version: c.Version,
 	}
 	if len(c.Aliases) > 0 {
@@ -271,6 +275,9 @@ func FromChangeSet(c store.ChangeSet) ChangeSet {
 	}
 	if c.OnBehalfOfID != "" && c.OnBehalfOfID != c.AuthorID {
 		w.OnBehalfOfActorID = &c.OnBehalfOfID
+	}
+	if c.AppliedBy != "" {
+		w.AppliedByActorID = &c.AppliedBy
 	}
 	return w
 }

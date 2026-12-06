@@ -17,7 +17,7 @@ Entities a step creates get ids like any other: UUIDv7 values that a later step 
 | Status | Meaning |
 |---|---|
 | `open` | Drafted and waiting for review. |
-| `applied` | An owner or admin applied every step. |
+| `applied` | An owner or admin applied every step (see [Apply](#apply)). |
 | `discarded` | Its author or an owner or admin dropped it. |
 
 A change set is created with `createChangeSet`, changed with `updateChangeSet` and dropped with `discardChangeSet`, which its author, the person an agent drafted it for, and owners and admins may do while it is `open`. Drafting checks that each step names a configuration mutation and that its args match the schema; whether the steps fit the current configuration is checked when the change set is previewed and applied.
@@ -38,6 +38,12 @@ The result (`ChangeSetPreview`) carries the `config_version` it ran against, whe
 | `effects` | The configuration events the step would record (`label.created`, `status.updated`…), with their payloads. |
 
 A rejected step is rolled back on its own and the preview goes on, so the author sees every problem at once; later steps that need what it would have created are rejected too. Previewing assigns event sequence numbers that are then rolled back, which leaves gaps in `seq`; consumers already tolerate gaps (`specs/events.md`).
+
+## Apply
+
+An owner or admin applies an open change set with `applyChangeSet`, passing the `config_version` of their preview. In one transaction the server locks the configuration version and answers `conflict` (with the current version) if it changed since; then it runs every step exactly as a preview does, as the author with the applier's role; then it bumps `config_version` once, marks the change set `applied` with who applied it, when, and the resulting version, and records `change_set.applied`.
+
+If any step would be rejected, nothing is applied, the change set stays `open`, and the result is `change_set.step_failed` with the step in `detail`; a preview shows the step's own reason. The steps' events are attributed to the author, acting for the person the change set was drafted for, and their `mutation` names the `applyChangeSet` mutation, so the audit trail shows both who proposed each change and that it came in through the change set.
 
 ## Who sees and writes them
 
