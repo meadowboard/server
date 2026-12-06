@@ -73,6 +73,7 @@ func Handlers() map[string]Handler {
 		"updateWorkspaceSettings":    updateWorkspaceSettings,
 		"createField":                createField,
 		"updateField":                updateField,
+		"reorderFields":              reorderFields,
 		"archiveField":               archiveField,
 		"unarchiveField":             unarchiveField,
 		"updateChangeSet":            updateChangeSet,

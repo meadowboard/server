@@ -57,6 +57,28 @@ func (e *Executor) inverseOf(ctx context.Context, tx *store.Tx, author Caller, s
 	case "createField":
 		// Fields are archived, never deleted (specs/fields.md).
 		return []changeSetStep{step("archiveField", map[string]any{idKey: id})}, nil
+	case "reorderFields":
+		// Put every field of the scope back where it was.
+		var a reorderFieldsArgs
+		if err := json.Unmarshal(st.Args, &a); err != nil {
+			return nil, nil // the step will be rejected anyway
+		}
+		fields, err := tx.LockScopeFields(ctx, a.ProjectID)
+		if err != nil {
+			return nil, err
+		}
+		if len(fields) == 0 {
+			return nil, nil // the step will be rejected anyway
+		}
+		ids := make([]string, len(fields))
+		for i, f := range fields {
+			ids[i] = f.ID
+		}
+		inv := map[string]any{"field_ids": ids}
+		if a.ProjectID != nil {
+			inv["project_id"] = *a.ProjectID
+		}
+		return []changeSetStep{step("reorderFields", inv)}, nil
 	case "archiveField", "unarchiveField":
 		f, err := tx.LockField(ctx, id)
 		if errors.Is(err, store.ErrNotFound) {

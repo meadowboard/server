@@ -1,10 +1,13 @@
 package store
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -158,4 +161,27 @@ func (tx *Tx) FieldForProject(ctx context.Context, projectID, key string) (Field
 		return Field{}, fmt.Errorf("store: field for project: %w", err)
 	}
 	return f, nil
+}
+
+// LockScopeFields locks every field of a scope (projectID nil for the
+// workspace-wide fields), archived ones included, and returns them in
+// order: by position, then id. Rows are locked in id order so that
+// concurrent reorders of one scope can't deadlock.
+func (tx *Tx) LockScopeFields(ctx context.Context, projectID *string) ([]Field, error) {
+	rows, err := tx.tx.Query(ctx, `SELECT `+fieldColumns+` FROM fields f
+		WHERE f.project_id IS NOT DISTINCT FROM $1::uuid ORDER BY f.id FOR UPDATE`, projectID)
+	if err != nil {
+		return nil, fmt.Errorf("store: lock scope fields: %w", err)
+	}
+	fields, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (Field, error) { return scanField(r) })
+	if err != nil {
+		return nil, fmt.Errorf("store: lock scope fields: %w", err)
+	}
+	slices.SortFunc(fields, func(a, b Field) int {
+		if c := cmp.Compare(a.Position, b.Position); c != 0 {
+			return c
+		}
+		return strings.Compare(a.ID, b.ID)
+	})
+	return fields, nil
 }

@@ -1585,6 +1585,7 @@ components:
       - updateWorkspaceSettings
       - createField
       - updateField
+      - reorderFields
       - archiveField
       - unarchiveField
       - createAutomation
@@ -2936,6 +2937,20 @@ components:
                   name: { type: string, minLength: 1, maxLength: 50 }
                   color: { type: string, enum: [gray, red, orange, yellow, green, teal, blue, purple, pink] }
             position: { type: integer, minimum: 0, maximum: 10000, description: 'Fields are ordered by position, then id.' }
+    ReorderFieldsArgs:
+      type: object
+      description: Put the fields of one scope in a new order. See specs/mutations/reorderFields.md.
+      additionalProperties: false
+      required: [field_ids]
+      properties:
+        project_id: { type: [string, 'null'], format: uuid, description: 'The project whose fields to reorder. Absent or null for the workspace-wide fields.' }
+        field_ids:
+          type: array
+          minItems: 1
+          maxItems: 100
+          uniqueItems: true
+          description: 'Fields of the scope, archived ones allowed, in their new order. They come first; the scope''s other fields follow in their current order.'
+          items: { type: string, format: uuid }
     CreateAutomationArgs:
       type: object
       description: Create an automation for the workspace or one project. See specs/mutations/createAutomation.md.
@@ -5443,6 +5458,42 @@ components:
         - human
         - agent
         - app
+    ReorderFieldsMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - reorderFields
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/ReorderFieldsArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - field.updated
+        risk: high
+        commutative: false
+        config: { kind: field, op: update, reversible: true }
+        reasons:
+          project.not_found: 404
+          project.archived: 400
+          field.not_found: 404
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
     ArchiveFieldMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -6463,6 +6514,7 @@ components:
       - $ref: '#/components/schemas/UpdateWorkspaceSettingsMutation'
       - $ref: '#/components/schemas/CreateFieldMutation'
       - $ref: '#/components/schemas/UpdateFieldMutation'
+      - $ref: '#/components/schemas/ReorderFieldsMutation'
       - $ref: '#/components/schemas/ArchiveFieldMutation'
       - $ref: '#/components/schemas/UnarchiveFieldMutation'
       - $ref: '#/components/schemas/CreateAutomationMutation'
@@ -6543,6 +6595,7 @@ components:
           updateWorkspaceSettings: '#/components/schemas/UpdateWorkspaceSettingsMutation'
           createField: '#/components/schemas/CreateFieldMutation'
           updateField: '#/components/schemas/UpdateFieldMutation'
+          reorderFields: '#/components/schemas/ReorderFieldsMutation'
           archiveField: '#/components/schemas/ArchiveFieldMutation'
           unarchiveField: '#/components/schemas/UnarchiveFieldMutation'
           createAutomation: '#/components/schemas/CreateAutomationMutation'
