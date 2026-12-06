@@ -8548,7 +8548,7 @@ type CreateViewMutationName string
 // CreateViewMutationVersion defines model for CreateViewMutation.Version.
 type CreateViewMutationVersion int
 
-// CustomFieldValue A custom field value. Its type follows the field in the app manifest: string, url, date (YYYY-MM-DD) and enum are strings, number is a number and boolean is a boolean.
+// CustomFieldValue A custom field value. For an app's field its type follows the field in the app manifest: string, url, date (YYYY-MM-DD) and enum are strings, number is a number and boolean is a boolean. For a field defined in the workspace (namespace workspace): text, url, date, select (an option id) and actor (an actor id) are strings, number is a number, checkbox is a boolean and multi_select is an array of option ids.
 type CustomFieldValue = any
 
 // Cycle defines model for Cycle.
@@ -9677,10 +9677,10 @@ type ItemUpdatedPayload struct {
 
 		// CustomFields Changed custom field values by the app's manifest id, then field key. A missing value is null.
 		CustomFields *map[string]map[string]struct {
-			// From A custom field value. Its type follows the field in the app manifest: string, url, date (YYYY-MM-DD) and enum are strings, number is a number and boolean is a boolean.
+			// From A custom field value. For an app's field its type follows the field in the app manifest: string, url, date (YYYY-MM-DD) and enum are strings, number is a number and boolean is a boolean. For a field defined in the workspace (namespace workspace): text, url, date, select (an option id) and actor (an actor id) are strings, number is a number, checkbox is a boolean and multi_select is an array of option ids.
 			From nullable.Nullable[CustomFieldValue] `json:"from"`
 
-			// To A custom field value. Its type follows the field in the app manifest: string, url, date (YYYY-MM-DD) and enum are strings, number is a number and boolean is a boolean.
+			// To A custom field value. For an app's field its type follows the field in the app manifest: string, url, date (YYYY-MM-DD) and enum are strings, number is a number and boolean is a boolean. For a field defined in the workspace (namespace workspace): text, url, date, select (an option id) and actor (an actor id) are strings, number is a number, checkbox is a boolean and multi_select is an array of option ids.
 			To nullable.Nullable[CustomFieldValue] `json:"to"`
 		} `json:"custom_fields,omitempty"`
 		CycleId *struct {
@@ -10954,24 +10954,24 @@ type SetConfidentialMutationName string
 // SetConfidentialMutationVersion defines model for SetConfidentialMutation.Version.
 type SetConfidentialMutationVersion int
 
-// SetCustomFieldValueArgs Set or clear the value of an app-defined custom field on an item. See specs/mutations/setCustomFieldValue.md.
+// SetCustomFieldValueArgs Set or clear the value of a custom field on an item, defined by an app or in the workspace. See specs/mutations/setCustomFieldValue.md.
 type SetCustomFieldValueArgs struct {
-	// App The manifest id of the app that defines the field, e.g. `com.example.files`.
+	// App The namespace of the field. The manifest id of the app that defines it, e.g. `com.example.files`, or `workspace` for a field defined in the workspace (specs/fields.md).
 	App string `json:"app"`
 
 	// ItemId The item.
 	ItemId openapi_types.UUID `json:"item_id"`
 
-	// Key The field key from the app's manifest.
+	// Key The field key from the app's manifest, or the key of the workspace's field.
 	Key string `json:"key"`
 
-	// Value The new value, matching the field's type in the app manifest, or null to clear it. string: at most 2000 characters. number: a finite number. boolean. date: `YYYY-MM-DD`. url: an `https` URL of at most 2048 characters. enum: one of the field's option values.
+	// Value The new value, matching the field's type, or null to clear it. App fields (manifest types): string: at most 2000 characters. number: a finite number. boolean. date: `YYYY-MM-DD`. url: an `https` URL of at most 2048 characters. enum: one of the field's option values. Workspace fields: text as string; number; date; checkbox as boolean; url; select: an option id; multi_select: a non-empty array of distinct option ids; actor: an actor id.
 	Value nullable.Nullable[any] `json:"value"`
 }
 
 // SetCustomFieldValueMutation defines model for SetCustomFieldValueMutation.
 type SetCustomFieldValueMutation struct {
-	// Args Set or clear the value of an app-defined custom field on an item. See specs/mutations/setCustomFieldValue.md.
+	// Args Set or clear the value of a custom field on an item, defined by an app or in the workspace. See specs/mutations/setCustomFieldValue.md.
 	Args SetCustomFieldValueArgs `json:"args"`
 
 	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
@@ -11233,6 +11233,9 @@ type Snapshot struct {
 
 	// Favorites The caller's favourites, in order; empty for agents and apps
 	Favorites []Favorite `json:"favorites"`
+
+	// Fields The workspace-wide custom fields, then those of the requested projects, archived ones included. Always sent; optional so that clients accept snapshots from older servers.
+	Fields    *[]Field   `json:"fields,omitempty"`
 	ItemLinks []ItemLink `json:"item_links"`
 	Items     []Item     `json:"items"`
 	Labels    []Label    `json:"labels"`

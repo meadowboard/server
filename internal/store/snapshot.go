@@ -17,6 +17,7 @@ type Snapshot struct {
 	Labels      []Label
 	Cycles      []Cycle
 	Releases    []Release
+	Fields      []Field
 	Teams       []Team
 	Views       []View
 	Favorites   []Favorite
@@ -91,6 +92,11 @@ func takeSnapshot(ctx context.Context, tx pgx.Tx, v Viewer, projectIDs []string,
 		return rel, r.Scan(rel.scanTargets()...)
 	}, `SELECT `+releaseColumns+` FROM releases WHERE project_id = ANY($1::uuid[]) ORDER BY project_id, `+releaseOrder, ids); err != nil {
 		return Snapshot{}, fmt.Errorf("store: snapshot releases: %w", err)
+	}
+	// Fields: the workspace-wide ones and those of the snapshot's projects.
+	if s.Fields, err = collect(ctx, tx, scanField, `SELECT `+fieldColumns+` FROM fields f
+		WHERE f.project_id IS NULL OR f.project_id = ANY($1::uuid[]) ORDER BY f.project_id NULLS FIRST, f.position, f.id`, ids); err != nil {
+		return Snapshot{}, fmt.Errorf("store: snapshot fields: %w", err)
 	}
 	// Teams, views and favourites are workspace-wide: every team the
 	// viewer can see, the views it can see except those of projects

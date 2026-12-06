@@ -144,3 +144,18 @@ func (tx *Tx) FieldOptionUsed(ctx context.Context, key, optionID string) (bool, 
 	}
 	return used, nil
 }
+
+// FieldForProject returns the field with key that applies to items of a
+// project: the workspace-wide one or the project's own, archived or not.
+// There is at most one (specs/fields.md).
+func (tx *Tx) FieldForProject(ctx context.Context, projectID, key string) (Field, error) {
+	f, err := scanField(tx.tx.QueryRow(ctx, `SELECT `+fieldColumns+` FROM fields f
+		WHERE f.key = $2 AND (f.project_id IS NULL OR f.project_id = $1)`, projectID, key))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Field{}, ErrNotFound
+	}
+	if err != nil {
+		return Field{}, fmt.Errorf("store: field for project: %w", err)
+	}
+	return f, nil
+}

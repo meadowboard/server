@@ -1,6 +1,9 @@
 package domain
 
-import "testing"
+import (
+	"encoding/json"
+	"testing"
+)
 
 func TestValidFieldKey(t *testing.T) {
 	for _, tc := range []struct {
@@ -39,6 +42,40 @@ func TestInvalidFieldOption(t *testing.T) {
 	} {
 		if got := InvalidFieldOption(tc.ids, tc.names); got != tc.want {
 			t.Errorf("%s: got %d, want %d", tc.name, got, tc.want)
+		}
+	}
+}
+
+func TestValidFieldValue(t *testing.T) {
+	opts := []string{"a", "b"}
+	for _, tc := range []struct {
+		fieldType, value string
+		want             bool
+	}{
+		{"text", `"hello"`, true},
+		{"text", `3`, false},
+		{"number", `3.5`, true},
+		{"number", `"3"`, false},
+		{"date", `"2026-12-06"`, true},
+		{"date", `"2026-13-01"`, false},
+		{"checkbox", `true`, true},
+		{"checkbox", `"yes"`, false},
+		{"url", `"https://example.com/x"`, true},
+		{"url", `"http://example.com"`, false},
+		{"select", `"a"`, true},
+		{"select", `"c"`, false},
+		{"select", `["a"]`, false},
+		{"multi_select", `["a", "b"]`, true},
+		{"multi_select", `[]`, false},
+		{"multi_select", `["a", "a"]`, false},
+		{"multi_select", `["c"]`, false},
+		{"multi_select", `"a"`, false},
+		{"actor", `"0193a5e0-0000-7000-8000-000000000001"`, true},
+		{"actor", `"someone"`, false},
+		{"unknown", `"x"`, false},
+	} {
+		if got := ValidFieldValue(tc.fieldType, opts, json.RawMessage(tc.value)); got != tc.want {
+			t.Errorf("%s %s: got %v", tc.fieldType, tc.value, got)
 		}
 	}
 }

@@ -28,12 +28,25 @@ Mutations: [`createField`](mutations/createField.md), [`updateField`](mutations/
 
 ## Values
 
-Values live in `Item.custom_fields` under the reserved namespace `workspace`, by key. App ids are reverse-DNS names, so they never clash with it. Setting values, filtering by them (`field:<key>`) and grouping by them are specified separately.
+Values live in `Item.custom_fields` under the reserved namespace `workspace`, by key. App ids are reverse-DNS names, so they never clash with it. [`setCustomFieldValue`](mutations/setCustomFieldValue.md) with `app` `workspace` sets and clears them, checked against the field that applies to the item's project: the workspace-wide field with the key, or the project's own.
+
+| Type | Value |
+|---|---|
+| `text` | A string of at most 2000 characters. |
+| `number` | A finite number. |
+| `date` | `YYYY-MM-DD`. |
+| `checkbox` | `true` or `false`. |
+| `url` | An `https` URL of at most 2048 characters. |
+| `select` | One option id. |
+| `multi_select` | A non-empty array of distinct option ids. |
+| `actor` | The id of an existing actor. |
+
+An archived field's values can't change. When an item moves to another project, its values stay: one whose field doesn't apply in the new project is kept but not shown, and can only be cleared. Filtering by values (`field:<key>`) and grouping by them are specified separately.
 
 A select option that any item uses can't be removed (`field.option_in_use`); rename it instead, which keeps its id.
 
 ## Reading and events
 
-`GET /v1/config` lists the fields in `fields`: the workspace-wide ones first, then those of the projects the caller can see, each by position and id, archived ones included.
+Sync snapshots (`GET /v1/sync/snapshot`) carry the workspace-wide fields and those of the requested projects, and `field.*` events keep them current. `GET /v1/config` lists the fields in `fields`: the workspace-wide ones first, then those of the projects the caller can see, each by position and id, archived ones included.
 
 `field.created`, `field.updated`, `field.archived` and `field.unarchived` have subject kind `field`. Events of a project's field carry the project and reach whoever may see the project; events of a workspace-wide field reach every signed-in viewer with `projects:read` or `items:read`.
