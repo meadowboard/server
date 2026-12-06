@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"reflect"
+	"slices"
 	"strconv"
 
 	"github.com/meadowboard/server/internal/domain"
@@ -267,19 +268,86 @@ func applyChangeSet(ctx context.Context, m *Mutation) error {
 	if version != a.ExpectedConfigVersion {
 		return &Conflict{Current: map[string]any{"config_version": version}}
 	}
-	if _, rej, err := m.exec.runChangeSet(ctx, m.Tx, m.Caller, c, m); err != nil {
+	steps, rej, err := m.exec.runChangeSet(ctx, m.Tx, m.Caller, c, m)
+	if err != nil {
 		return err
 	} else if rej != nil {
 		return rej
 	}
+	// Undo runs the steps' inverses last step first.
+	inverse := []changeSetStep{}
+	for _, st := range slices.Backward(steps) {
+		inverse = append(inverse, st.inverse...)
+	}
+	rawInverse, err := json.Marshal(inverse)
+	if err != nil {
+		return err
+	}
 	if version, err = m.Tx.BumpConfigVersion(ctx, m.Now); err != nil {
 		return err
 	}
-	if _, err := m.Tx.MarkChangeSetApplied(ctx, c.ID, m.Caller.Actor.ID, version, m.Now); err != nil {
+	if _, err := m.Tx.MarkChangeSetApplied(ctx, c.ID, m.Caller.Actor.ID, version, rawInverse, m.Now); err != nil {
 		return err
 	}
 	return m.Emit(ctx, "change_set.applied", store.Subject{Kind: "change_set", ID: c.ID}, struct {
 		AppliedBy     string `json:"applied_by_actor_id"`
 		ConfigVersion int64  `json:"config_version"`
 	}{m.Caller.Actor.ID, version})
+}
+
+type revertChangeSetArgs struct {
+	ChangeSetID       string `json:"change_set_id"`
+	RevertChangeSetID string `json:"revert_change_set_id"`
+	Title             string `json:"title"`
+}
+
+// revertChangeSet drafts a new change set that undoes an applied one,
+// from the inverse steps recorded when it was applied
+// (specs/mutations/revertChangeSet.md). Like any change set, it is
+// previewed and applied before anything changes.
+func revertChangeSet(ctx context.Context, m *Mutation) error {
+	var a revertChangeSetArgs
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	if role := m.Caller.Viewer.Role; role != "owner" && role != "admin" {
+		return Reject(http.StatusForbidden, "permission.denied")
+	}
+	title := domain.NormalizeText(a.Title)
+	if !domain.TextLengthBetween(title, 1, 200) {
+		return InvalidArg("/title")
+	}
+	orig, err := m.Tx.LockChangeSet(ctx, m.Caller.Viewer, a.ChangeSetID)
+	if errors.Is(err, store.ErrNotFound) {
+		return m.Reject("change_set.not_found")
+	} else if err != nil {
+		return err
+	}
+	if orig.Status != "applied" {
+		return m.Reject("change_set.not_applied")
+	}
+	var inverse []changeSetStep
+	if len(orig.InverseSteps) > 0 {
+		if err := json.Unmarshal(orig.InverseSteps, &inverse); err != nil {
+			return err
+		}
+	}
+	if len(inverse) == 0 {
+		return m.Reject("change_set.nothing_to_revert")
+	}
+	if taken, err := m.Tx.EntityIDTaken(ctx, "change_sets", a.RevertChangeSetID); err != nil {
+		return err
+	} else if taken {
+		return &Rejection{HTTPStatus: http.StatusBadRequest, ReasonKey: "mutation.id_conflict", Detail: "/revert_change_set_id"}
+	}
+	c := store.ChangeSet{
+		ID: a.RevertChangeSetID, Title: title, AuthorID: m.Caller.Actor.ID, OnBehalfOfID: m.Caller.Viewer.PrincipalID, Status: "open",
+		Steps: orig.InverseSteps, Aliases: json.RawMessage(`{}`), RevertsID: orig.ID, CreatedAt: m.Now, UpdatedAt: m.Now, Version: 1,
+	}
+	if err := m.Tx.InsertChangeSet(ctx, c); err != nil {
+		return err
+	}
+	return m.Emit(ctx, "change_set.created", store.Subject{Kind: "change_set", ID: c.ID}, struct {
+		ChangeSet wire.ChangeSet `json:"change_set"`
+	}{wire.FromChangeSet(c)})
 }

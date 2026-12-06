@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"sort"
 	"strings"
 	"sync"
 
@@ -293,4 +294,15 @@ func load() (*Catalog, error) {
 		return nil, fmt.Errorf("spec: MutationName lists %v but these mutations are declared: %v", names.Enum, cat.Names())
 	}
 	return cat, nil
+}
+
+// ArgNames returns the top-level property names of the mutation's args,
+// sorted.
+func (m *Mutation) ArgNames() []string {
+	names := make([]string, 0, len(m.args.Properties))
+	for k := range m.args.Properties {
+		names = append(names, k)
+	}
+	sort.Strings(names)
+	return names
 }

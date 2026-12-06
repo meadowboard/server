@@ -17,7 +17,7 @@ Entities a step creates get ids like any other: UUIDv7 values that a later step 
 | Status | Meaning |
 |---|---|
 | `open` | Drafted and waiting for review. |
-| `applied` | An owner or admin applied every step (see [Apply](#apply)). |
+| `applied` | An owner or admin applied every step (see [Apply](#apply)). It can be undone (see [Revert](#revert)). |
 | `discarded` | Its author or an owner or admin dropped it. |
 
 A change set is created with `createChangeSet`, changed with `updateChangeSet` and dropped with `discardChangeSet`, which its author, the person an agent drafted it for, and owners and admins may do while it is `open`. Drafting checks that each step names a configuration mutation and that its args match the schema; whether the steps fit the current configuration is checked when the change set is previewed and applied.
@@ -44,6 +44,22 @@ A rejected step is rolled back on its own and the preview goes on, so the author
 An owner or admin applies an open change set with `applyChangeSet`, passing the `config_version` of their preview. In one transaction the server locks the configuration version and answers `conflict` (with the current version) if it changed since; then it runs every step exactly as a preview does, as the author with the applier's role; then it bumps `config_version` once, marks the change set `applied` with who applied it, when, and the resulting version, and records `change_set.applied`.
 
 If any step would be rejected, nothing is applied, the change set stays `open`, and the result is `change_set.step_failed` with the step in `detail`; a preview shows the step's own reason. The steps' events are attributed to the author, acting for the person the change set was drafted for, and their `mutation` names the `applyChangeSet` mutation, so the audit trail shows both who proposed each change and that it came in through the change set.
+
+## Revert
+
+When a change set is applied, the server works out, for each step and from the state just before it, the steps that undo it, and stores them last step first as the change set's `inverse_steps`:
+
+| Step | Undone by |
+|---|---|
+| create | delete with the same id (`archiveProject` for a project) |
+| update | the same update with the previous value of every field it set |
+| delete | create with the same id and previous values (a team also gets its members back, a shipped release is shipped again) |
+| add or remove a member | the opposite |
+| archive or ship | unarchive or reopen, and the other way round |
+
+`revertChangeSet` (owners and admins) drafts a new change set from those steps, with `reverts_change_set_id` naming the original. It is previewed and applied like any other, so later changes that conflict show up as rejected steps, and a revert can itself be reverted.
+
+Undoing restores configuration, not item data a destructive step changed: `deleteStatus` moves the status's items, and bringing the status back does not move them back. Such steps are not `reversible` and previews flag them. A deleted built-in status without a name of its own cannot be recreated, and nothing outside change sets is undone: app installs, invitations and provider settings.
 
 ## Who sees and writes them
 

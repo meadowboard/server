@@ -66,6 +66,7 @@ Each mutation also has a page here (`<name>.md`) with its permissions, validatio
 | [`createChangeSet`](createChangeSet.md) | `config:propose` (or `projects:write`) | `change_set.created` | (creates) |
 | [`updateChangeSet`](updateChangeSet.md) / [`discardChangeSet`](discardChangeSet.md) | `config:propose` (or `projects:write`) | `change_set.updated` / `change_set.discarded` | last writer wins / yes |
 | [`applyChangeSet`](applyChangeSet.md) | `projects:write`, owners and admins only | the steps' events, `change_set.applied` | conflicts on `config_version` |
+| [`revertChangeSet`](revertChangeSet.md) | `projects:write`, owners and admins only | `change_set.created` | (creates) |
 | [`inviteMember`](inviteMember.md) / [`revokeInvitation`](revokeInvitation.md) | owners and admins | `invitation.created` / `invitation.revoked` | (creates) / yes |
 | [`changeMemberRole`](changeMemberRole.md) | owners and admins | `member.role_changed` | last writer wins |
 | [`removeMember`](removeMember.md) | owners and admins, or the member | `member.removed`, `actor.disabled` | yes |

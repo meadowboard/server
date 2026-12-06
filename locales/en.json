@@ -115,6 +115,8 @@
   "change_set.not_found": "This change set doesn't exist or you can't see it.",
   "change_set.author_not_allowed": "The author of this change set may no longer make these changes.",
   "change_set.step_failed": "A step of this change set can't be applied. Preview it to see why.",
+  "change_set.not_applied": "Only an applied change set can be undone.",
+  "change_set.nothing_to_revert": "None of the changes in this change set can be undone.",
   "change_set.not_open": "This change set was already applied or discarded.",
   "proposal.not_found": "This proposal doesn't exist or you can't see it.",
   "proposal.not_open": "This proposal has already been decided.",
