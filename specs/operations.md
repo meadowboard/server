@@ -81,6 +81,10 @@ Once an hour, and when it starts, the server deletes from every workspace databa
 
 Every `/v1` request is addressed to one workspace, chosen from the request's host as described above. An unknown workspace gets `404` with `reason_key` `problem.workspace_unknown`. A suspended or deleting workspace, or one whose database can't be reached, gets `503` with `problem.workspace_unavailable`. Errors are RFC 9457 problem documents (`application/problem+json`) whose `title` is localised from the request's `Accept-Language`.
 
+## Request timeouts
+
+The server reads a request within 30 seconds and writes its response within 60 seconds. `POST /v1/assistant/setup` may take up to 120 seconds (`specs/assistant.md`) and extends its own write deadline to 130 seconds. A reverse proxy in front of the server needs a read timeout above 130 seconds for that path, or the person sees a proxy error while the assistant is still working.
+
 ## Client addresses
 
 The server uses a client's IP address where it has no actor to go by, for example to rate-limit requests without credentials (`specs/api-conventions.md`).

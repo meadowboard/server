@@ -98,6 +98,17 @@ func createAgent(ctx context.Context, m *Mutation) error {
 	if rec.OwnerActorID == "" {
 		rec.OwnerActorID = m.Caller.Viewer.PrincipalID
 	}
+	if kind := m.Caller.BuiltinAgent; kind != "" {
+		if rec.OwnerActorID != m.Caller.Viewer.PrincipalID {
+			return m.Reject("agent.grant_not_allowed")
+		}
+		rec.Builtin = &kind
+		if taken, err := m.Tx.BuiltinAgentTaken(ctx, rec.OwnerActorID, kind); err != nil {
+			return err
+		} else if taken {
+			return &Rejection{HTTPStatus: http.StatusBadRequest, ReasonKey: "mutation.id_conflict", Detail: "/agent_id"}
+		}
+	}
 	if rec.AutonomyLevel == "" {
 		rec.AutonomyLevel = "propose"
 	}

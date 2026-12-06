@@ -48,6 +48,9 @@ type Options struct {
 	// Embedder embeds search text for similar items; &models.Client{}
 	// when nil.
 	Embedder ModelEmbedder
+	// Chat talks to the workspace's chat model for the setup assistant;
+	// &models.Client{} when nil.
+	Chat ModelChatter
 	// Accounts holds sign-in codes and sessions; nil turns human sign-in
 	// off.
 	Accounts Accounts
@@ -93,6 +96,9 @@ type API struct {
 	limits  *rateLimiter
 	streams *streamHub
 	oidc    oidcClients
+	// mcp is the server's MCP endpoint, which the setup assistant talks
+	// to; nil until SetMCP.
+	mcp http.Handler
 
 	// observe, when set, sees every response the API writes. Tests use it
 	// to check responses against the OpenAPI document.

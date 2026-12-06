@@ -205,3 +205,27 @@ func (tx *Tx) ReplaceOAuthClient(ctx context.Context, c OAuthClient, at time.Tim
 	}
 	return *revoked, nil
 }
+
+// BuiltinAgentTaken reports whether a person already has a built-in agent
+// of a kind.
+func (tx *Tx) BuiltinAgentTaken(ctx context.Context, ownerID, kind string) (bool, error) {
+	var taken bool
+	if err := tx.tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM agents WHERE owner_actor_id = $1 AND builtin = $2)`, ownerID, kind).Scan(&taken); err != nil {
+		return false, fmt.Errorf("store: builtin agent taken: %w", err)
+	}
+	return taken, nil
+}
+
+// BuiltinAgent returns a person's built-in agent of a kind, or
+// ErrNotFound.
+func (db *DB) BuiltinAgent(ctx context.Context, ownerID, kind string) (AgentListing, error) {
+	a, err := scanAgentListing(db.pool.QueryRow(ctx, `SELECT `+agentRecordColumns+`
+		FROM agents g JOIN actors a ON a.id = g.actor_id WHERE g.owner_actor_id = $1 AND g.builtin = $2`, ownerID, kind))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return AgentListing{}, ErrNotFound
+	}
+	if err != nil {
+		return AgentListing{}, fmt.Errorf("store: builtin agent: %w", err)
+	}
+	return a, nil
+}
