@@ -24,7 +24,7 @@ Each scope has at most 100 fields, archived ones included (`field.limit_reached`
 
 Fields are archived, never deleted, so that every change can be undone: an archived field keeps its values and its key, is hidden from people and accepts no new values. `unarchiveField` brings it back.
 
-Mutations: [`createField`](mutations/createField.md), [`updateField`](mutations/updateField.md), [`archiveField`](mutations/archiveField.md) and [`unarchiveField`](mutations/unarchiveField.md). They are configuration mutations of kind `field` (`specs/mutations/README.md`, Configuration), so they bump `config_version` and can be steps of a change set; the inverse of `createField` is `archiveField`.
+Mutations: [`createField`](mutations/createField.md), [`updateField`](mutations/updateField.md), [`reorderFields`](mutations/reorderFields.md), [`archiveField`](mutations/archiveField.md) and [`unarchiveField`](mutations/unarchiveField.md). They are configuration mutations of kind `field` (`specs/mutations/README.md`, Configuration), so they bump `config_version` and can be steps of a change set; the inverse of `createField` is `archiveField`.
 
 ## Values
 

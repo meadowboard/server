@@ -234,3 +234,66 @@ func setFieldArchived(ctx context.Context, m *Mutation, archived bool) error {
 		Version int64 `json:"version"`
 	}{version})
 }
+
+type reorderFieldsArgs struct {
+	ProjectID *string  `json:"project_id"`
+	FieldIDs  []string `json:"field_ids"`
+}
+
+// reorderFields implements specs/mutations/reorderFields.md.
+func reorderFields(ctx context.Context, m *Mutation) error {
+	var a reorderFieldsArgs
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	if len(a.FieldIDs) == 0 || len(a.FieldIDs) > domain.MaxFieldsPerScope {
+		return InvalidArg("/field_ids")
+	}
+	seen := make(map[string]bool, len(a.FieldIDs))
+	for i, id := range a.FieldIDs {
+		if seen[id] {
+			return InvalidArg("/field_ids/" + strconv.Itoa(i))
+		}
+		seen[id] = true
+	}
+	if err := mayManageFields(ctx, m, a.ProjectID); err != nil {
+		return err
+	}
+	fields, err := m.Tx.LockScopeFields(ctx, a.ProjectID)
+	if err != nil {
+		return err
+	}
+	byID := make(map[string]store.Field, len(fields))
+	for _, f := range fields {
+		byID[f.ID] = f
+	}
+	order := make([]store.Field, 0, len(fields))
+	for i, id := range a.FieldIDs {
+		f, ok := byID[id]
+		if !ok {
+			return &Rejection{HTTPStatus: http.StatusNotFound, ReasonKey: "field.not_found", Detail: "/field_ids/" + strconv.Itoa(i)}
+		}
+		order = append(order, f)
+	}
+	for _, f := range fields {
+		if !seen[f.ID] {
+			order = append(order, f)
+		}
+	}
+	for i, f := range order {
+		if f.Position == i {
+			continue
+		}
+		from := f.Position
+		f.Position = i
+		version, err := m.Tx.UpdateField(ctx, f, m.Now)
+		if err != nil {
+			return err
+		}
+		changes := map[string]fieldChange{"position": {From: from, To: i}}
+		if err := m.Emit(ctx, "field.updated", fieldSubject(f), versionedChanges{Changes: changes, Version: version}); err != nil {
+			return err
+		}
+	}
+	return nil
+}

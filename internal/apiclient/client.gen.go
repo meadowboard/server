@@ -4140,6 +4140,7 @@ const (
 	MutationNameRemoveProjectMember        MutationName = "removeProjectMember"
 	MutationNameRemoveTeamMember           MutationName = "removeTeamMember"
 	MutationNameReopenRelease              MutationName = "reopenRelease"
+	MutationNameReorderFields              MutationName = "reorderFields"
 	MutationNameRevertChangeSet            MutationName = "revertChangeSet"
 	MutationNameRevokeInvitation           MutationName = "revokeInvitation"
 	MutationNameRevokeItemAccess           MutationName = "revokeItemAccess"
@@ -4270,6 +4271,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameRemoveTeamMember:
 		return true
 	case MutationNameReopenRelease:
+		return true
+	case MutationNameReorderFields:
 		return true
 	case MutationNameRevertChangeSet:
 		return true
@@ -5055,6 +5058,36 @@ const (
 func (e ReopenReleaseMutationVersion) Valid() bool {
 	switch e {
 	case ReopenReleaseMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReorderFieldsMutationName.
+const (
+	ReorderFieldsMutationNameReorderFields ReorderFieldsMutationName = "reorderFields"
+)
+
+// Valid indicates whether the value is a known member of the ReorderFieldsMutationName enum.
+func (e ReorderFieldsMutationName) Valid() bool {
+	switch e {
+	case ReorderFieldsMutationNameReorderFields:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReorderFieldsMutationVersion.
+const (
+	ReorderFieldsMutationVersionN1 ReorderFieldsMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the ReorderFieldsMutationVersion enum.
+func (e ReorderFieldsMutationVersion) Valid() bool {
+	switch e {
+	case ReorderFieldsMutationVersionN1:
 		return true
 	default:
 		return false
@@ -11416,6 +11449,44 @@ type ReopenReleaseMutationName string
 // ReopenReleaseMutationVersion defines model for ReopenReleaseMutation.Version.
 type ReopenReleaseMutationVersion int
 
+// ReorderFieldsArgs Put the fields of one scope in a new order. See specs/mutations/reorderFields.md.
+type ReorderFieldsArgs struct {
+	// FieldIds Fields of the scope, archived ones allowed, in their new order. They come first; the scope's other fields follow in their current order.
+	FieldIds []openapi_types.UUID `json:"field_ids"`
+
+	// ProjectId The project whose fields to reorder. Absent or null for the workspace-wide fields.
+	ProjectId nullable.Nullable[openapi_types.UUID] `json:"project_id,omitempty"`
+}
+
+// ReorderFieldsMutation defines model for ReorderFieldsMutation.
+type ReorderFieldsMutation struct {
+	// Args Put the fields of one scope in a new order. See specs/mutations/reorderFields.md.
+	Args ReorderFieldsArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                   `json:"issued_at,omitempty"`
+	Name     ReorderFieldsMutationName    `json:"name"`
+	Version  ReorderFieldsMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// ReorderFieldsMutationName defines model for ReorderFieldsMutation.Name.
+type ReorderFieldsMutationName string
+
+// ReorderFieldsMutationVersion defines model for ReorderFieldsMutation.Version.
+type ReorderFieldsMutationVersion int
+
 // RevertChangeSetArgs Draft a change set that undoes an applied one. See specs/mutations/revertChangeSet.md.
 type RevertChangeSetArgs struct {
 	// ChangeSetId The applied change set to undo.
@@ -16640,6 +16711,40 @@ func (t *Mutation) MergeUpdateFieldMutation(v UpdateFieldMutation) error {
 	return err
 }
 
+// AsReorderFieldsMutation returns the union data inside the Mutation as a ReorderFieldsMutation
+func (t Mutation) AsReorderFieldsMutation() (ReorderFieldsMutation, error) {
+	var body ReorderFieldsMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromReorderFieldsMutation overwrites any union data inside the Mutation as the provided ReorderFieldsMutation
+func (t *Mutation) FromReorderFieldsMutation(v ReorderFieldsMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"reorderFields"}`))
+	t.union = b
+	return err
+}
+
+// MergeReorderFieldsMutation performs a merge with any union data inside the Mutation, using the provided ReorderFieldsMutation
+func (t *Mutation) MergeReorderFieldsMutation(v ReorderFieldsMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"reorderFields"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsArchiveFieldMutation returns the union data inside the Mutation as a ArchiveFieldMutation
 func (t Mutation) AsArchiveFieldMutation() (ArchiveFieldMutation, error) {
 	var body ArchiveFieldMutation
@@ -17534,6 +17639,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsRemoveTeamMemberMutation()
 	case "reopenRelease":
 		return t.AsReopenReleaseMutation()
+	case "reorderFields":
+		return t.AsReorderFieldsMutation()
 	case "revertChangeSet":
 		return t.AsRevertChangeSetMutation()
 	case "revokeInvitation":

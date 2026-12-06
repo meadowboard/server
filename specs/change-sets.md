@@ -56,7 +56,7 @@ When a change set is applied, the server works out, for each step and from the s
 | Step | Undone by |
 |---|---|
 | create | delete with the same id (`archiveProject` for a project) |
-| update | the same update with the previous value of every field it set |
+| update | the same update with the previous value of every field it set (`reorderFields`: a `reorderFields` listing the scope's fields in their previous order) |
 | delete | create with the same id and previous values (a team also gets its members back, a shipped release is shipped again) |
 | add or remove a member | the opposite |
 | archive or ship | unarchive or reopen, and the other way round |

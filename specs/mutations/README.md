@@ -66,6 +66,7 @@ Each mutation also has a page here (`<name>.md`) with its permissions, validatio
 | [`updateWorkspaceSettings`](updateWorkspaceSettings.md) | `projects:write`, owners and admins | `settings.updated` | last writer wins |
 | [`createField`](createField.md) | `projects:write`; owners and admins for workspace-wide fields | `field.created` | (creates) |
 | [`updateField`](updateField.md) | `projects:write`, as `createField` | `field.updated` | last writer wins |
+| [`reorderFields`](reorderFields.md) | `projects:write`, as `createField` | `field.updated` | last writer wins |
 | [`archiveField`](archiveField.md) / [`unarchiveField`](unarchiveField.md) | `projects:write`, as `createField` | `field.archived` / `field.unarchived` | yes |
 | [`createAutomation`](createAutomation.md) | `projects:write`; owners and admins; people only | `automation.created`, `actor.created` | (creates) |
 | [`updateAutomation`](updateAutomation.md) | `projects:write`, as `createAutomation` | `automation.updated`, `actor.created` | last writer wins |
@@ -103,7 +104,7 @@ Some mutations change how the workspace is set up rather than its items: project
 | `label` | `createLabel` | `updateLabel` | `deleteLabel` (not reversible) | |
 | `cycle` | `createCycle` | `updateCycle` | `deleteCycle` (not reversible) | |
 | `release` | `createRelease` | `updateRelease`, `shipRelease` (not reversible), `reopenRelease` | `deleteRelease` (not reversible) | |
-| `field` | `createField` | `updateField`, `archiveField`, `unarchiveField` | | |
+| `field` | `createField` | `updateField`, `reorderFields`, `archiveField`, `unarchiveField` | | |
 | `team` | `createTeam` | `updateTeam` | `deleteTeam` (not reversible) | `addTeamMember`, `removeTeamMember` |
 | `view` | `createView` | `updateView` | `deleteView` | |
 | `automation` | `createAutomation` | `updateAutomation` | `deleteAutomation` | |
