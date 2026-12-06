@@ -136,3 +136,71 @@ func TestFields(t *testing.T) {
 		t.Fatalf("after revert, fields = %+v", fields)
 	}
 }
+
+func TestFieldValues(t *testing.T) {
+	env := newItemsEnv(t)
+	env.api.opts.Directory.(fakeDirectory)["role:"+testHumanAccount] = store.WorkspaceBySlug{Status: "admin"}
+	options := []any{
+		map[string]any{"id": optionLow, "name": "Low", "color": "gray"},
+		map[string]any{"id": optionHigh, "name": "High", "color": "red"},
+	}
+	decodeResult(t, env.send(t, "createField", map[string]any{"field_id": fieldSeverity, "project_id": newProject, "key": "severity", "name": "Severity", "type": "select", "options": options}))
+	decodeResult(t, env.send(t, "createField", map[string]any{"field_id": fieldTier, "key": "areas", "name": "Areas", "type": "multi_select", "options": options}))
+	decodeResult(t, env.send(t, "createField", map[string]any{"field_id": fieldOther, "key": "owner", "name": "Owner", "type": "actor"}))
+	decodeResult(t, env.send(t, "createItem", map[string]any{"item_id": item1, "project_id": newProject, "title": "Crash"}))
+
+	set := func(key string, value any) map[string]any {
+		return map[string]any{"item_id": item1, "app": "workspace", "key": key, "value": value}
+	}
+	decodeResult(t, env.send(t, "setCustomFieldValue", set("severity", optionHigh)))
+	ev := env.lastEvent(t, "item.updated")
+	var payload struct {
+		Changes struct {
+			CustomFields map[string]map[string]struct{ From, To any } `json:"custom_fields"`
+		}
+	}
+	_ = json.Unmarshal(ev.Payload, &payload)
+	if c := payload.Changes.CustomFields["workspace"]["severity"]; c.From != nil || c.To != optionHigh {
+		t.Fatalf("item.updated = %s", ev.Payload)
+	}
+	decodeResult(t, env.send(t, "setCustomFieldValue", set("areas", []any{optionLow, optionHigh})))
+	decodeResult(t, env.send(t, "setCustomFieldValue", set("owner", testHumanID)))
+	got := env.item(t, item1).Item.CustomFields["workspace"]
+	if got["severity"] != optionHigh || len(got["areas"].([]any)) != 2 || got["owner"] != testHumanID {
+		t.Fatalf("custom_fields.workspace = %v", got)
+	}
+
+	rejected := []struct {
+		name   string
+		args   map[string]any
+		status int
+		reason string
+	}{
+		{"an unknown option", set("severity", "0193a5e0-0000-7000-8000-00000000f0a9"), http.StatusUnprocessableEntity, "custom_field.value_invalid"},
+		{"a list for a select", set("severity", []any{optionLow}), http.StatusUnprocessableEntity, "custom_field.value_invalid"},
+		{"a repeated option", set("areas", []any{optionLow, optionLow}), http.StatusUnprocessableEntity, "custom_field.value_invalid"},
+		{"an unknown actor", set("owner", "0193a5e0-0000-7000-8000-0000000000ff"), http.StatusUnprocessableEntity, "custom_field.value_invalid"},
+		{"an undefined key", set("budget", 3), http.StatusNotFound, "custom_field.not_found"},
+	}
+	for _, tt := range rejected {
+		rec := env.send(t, "setCustomFieldValue", tt.args)
+		if rec.Code != tt.status {
+			t.Errorf("%s: %d %s", tt.name, rec.Code, rec.Body)
+			continue
+		}
+		assertProblem(t, rec, tt.status, tt.reason)
+	}
+	// Clearing a value of an undefined field is allowed.
+	decodeResult(t, env.send(t, "setCustomFieldValue", set("budget", nil)))
+
+	// An archived field is read-only.
+	decodeResult(t, env.send(t, "archiveField", map[string]any{"field_id": fieldOther}))
+	assertProblem(t, env.send(t, "setCustomFieldValue", set("owner", nil)), http.StatusUnprocessableEntity, "custom_field.read_only")
+
+	// The snapshot carries the definitions.
+	var snap struct{ Fields []struct{ ID, Key string } }
+	rec := env.get("/v1/sync/snapshot?scope="+newProject, "Bearer "+env.token)
+	if err := json.Unmarshal(rec.Body.Bytes(), &snap); err != nil || len(snap.Fields) != 3 || snap.Fields[2].Key != "severity" {
+		t.Fatalf("snapshot fields = %+v (%d)", snap.Fields, rec.Code)
+	}
+}

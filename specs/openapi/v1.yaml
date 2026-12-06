@@ -1451,8 +1451,9 @@ components:
         created_at: { type: string, format: date-time }
         last_used_at: { type: [string, 'null'], format: date-time }
     CustomFieldValue:
-      type: [string, number, boolean, 'null']
-      description: 'A custom field value. Its type follows the field in the app manifest: string, url, date (YYYY-MM-DD) and enum are strings, number is a number and boolean is a boolean.'
+      type: [string, number, boolean, array, 'null']
+      items: { type: string }
+      description: 'A custom field value. For an app''s field its type follows the field in the app manifest: string, url, date (YYYY-MM-DD) and enum are strings, number is a number and boolean is a boolean. For a field defined in the workspace (namespace workspace): text, url, date, select (an option id) and actor (an actor id) are strings, number is a number, checkbox is a boolean and multi_select is an array of option ids.'
     MutationName:
       type: string
       enum:
@@ -1764,7 +1765,7 @@ components:
           description: A label of the item's project.
     SetCustomFieldValueArgs:
       type: object
-      description: Set or clear the value of an app-defined custom field on an item. See specs/mutations/setCustomFieldValue.md.
+      description: Set or clear the value of a custom field on an item, defined by an app or in the workspace. See specs/mutations/setCustomFieldValue.md.
       additionalProperties: false
       required:
       - item_id
@@ -1779,18 +1780,21 @@ components:
         app:
           type: string
           maxLength: 200
-          description: The manifest id of the app that defines the field, e.g. `com.example.files`.
+          description: The namespace of the field. The manifest id of the app that defines it, e.g. `com.example.files`, or `workspace` for a field defined in the workspace (specs/fields.md).
         key:
           type: string
           pattern: ^[a-z][a-z0-9_]{0,63}$
-          description: The field key from the app's manifest.
+          description: The field key from the app's manifest, or the key of the workspace's field.
         value:
           type:
           - string
           - number
           - boolean
+          - array
           - 'null'
-          description: 'The new value, matching the field''s type in the app manifest, or null to clear it. string: at most 2000 characters. number: a finite number. boolean. date: `YYYY-MM-DD`. url: an `https` URL of at most 2048 characters. enum: one of the field''s option values.'
+          items: { type: string }
+          maxItems: 100
+          description: 'The new value, matching the field''s type, or null to clear it. App fields (manifest types): string: at most 2000 characters. number: a finite number. boolean. date: `YYYY-MM-DD`. url: an `https` URL of at most 2048 characters. enum: one of the field''s option values. Workspace fields: text as string; number; date; checkbox as boolean; url; select: an option id; multi_select: a non-empty array of distinct option ids; actor: an actor id.'
     LinkItemsArgs:
       type: object
       description: Link two items. See specs/mutations/linkItems.md.
@@ -9030,6 +9034,7 @@ components:
         labels: { type: array, items: { $ref: '#/components/schemas/Label' } }
         cycles: { type: array, items: { $ref: '#/components/schemas/Cycle' } }
         releases: { type: array, items: { $ref: '#/components/schemas/Release' } }
+        fields: { type: array, items: { $ref: '#/components/schemas/Field' }, description: 'The workspace-wide custom fields, then those of the requested projects, archived ones included. Always sent; optional so that clients accept snapshots from older servers.' }
         teams: { type: array, items: { $ref: '#/components/schemas/Team' } }
         views: { type: array, items: { $ref: '#/components/schemas/View' } }
         favorites: { type: array, items: { $ref: '#/components/schemas/Favorite' }, description: 'The caller''s favourites, in order; empty for agents and apps' }

@@ -45,7 +45,13 @@ func setCustomFieldValue(ctx context.Context, m *Mutation) error {
 			return m.Reject("custom_field.namespace_not_allowed")
 		}
 	}
-	if err := checkField(ctx, m, a.App, a.Key, value); err != nil {
+	check := checkField
+	if a.App == domain.WorkspaceNamespace {
+		check = func(ctx context.Context, m *Mutation, _, key string, value json.RawMessage) error {
+			return checkWorkspaceField(ctx, m, it.ProjectID, key, value)
+		}
+	}
+	if err := check(ctx, m, a.App, a.Key, value); err != nil {
 		return err
 	}
 
@@ -120,6 +126,45 @@ func checkField(ctx context.Context, m *Mutation, app, key string, value json.Ra
 	}
 	if value != nil {
 		return m.Reject("custom_field.not_found")
+	}
+	return nil
+}
+
+// checkWorkspaceField checks that a field defined in the workspace applies
+// to items of the project and that value fits it (specs/fields.md,
+// Values). Archived fields are read-only. A value whose field no longer
+// applies, for example after the item moved, can only be cleared.
+func checkWorkspaceField(ctx context.Context, m *Mutation, projectID, key string, value json.RawMessage) error {
+	f, err := m.Tx.FieldForProject(ctx, projectID, key)
+	if errors.Is(err, store.ErrNotFound) {
+		if value != nil {
+			return m.Reject("custom_field.not_found")
+		}
+		return nil
+	} else if err != nil {
+		return err
+	}
+	if f.ArchivedAt != nil {
+		return m.Reject("custom_field.read_only")
+	}
+	if value == nil {
+		return nil
+	}
+	ids := make([]string, len(f.Options))
+	for i, o := range f.Options {
+		ids[i] = o.ID
+	}
+	if !domain.ValidFieldValue(f.Type, ids, value) {
+		return m.Reject("custom_field.value_invalid")
+	}
+	if f.Type == "actor" {
+		var id string
+		_ = json.Unmarshal(value, &id)
+		if _, err := m.DB.GetActor(ctx, id); errors.Is(err, store.ErrNotFound) {
+			return m.Reject("custom_field.value_invalid")
+		} else if err != nil {
+			return err
+		}
 	}
 	return nil
 }
