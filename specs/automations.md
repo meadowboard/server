@@ -120,4 +120,12 @@ Automation steps are previewed, applied and reverted like every other configurat
 
 Read-only fields are not restored: whoever applies the revert becomes the person the automation runs for, and `last_failure` starts empty.
 
-How triggers are queued and run is described when the server starts running them.
+## Running
+
+When an event triggers automations, the server queues one run per automation in the outbox (`specs/data-model.md`), in the transaction that writes the event. So a committed change never loses its runs, and a rolled-back one never has any. Which automations run is decided then, by the conditions under [Trigger](#trigger); an automation's runs are queued for workspace-wide automations and those of the event's project alike, whether or not the item is confidential, and whether the item may be acted on is decided when the run starts.
+
+**Loop guard.** An event that an automation's run caused carries the automation's id as `automation_id` (`specs/events.md`) and never triggers an automation, that one or any other. Neither does an event an import wrote. The guard sits where runs are queued, so it holds for every automation and every way of submitting a change. An app that reacts to an automation's event through the API makes ordinary changes, which do trigger automations; its webhook deliveries and its rate limits bound such a loop.
+
+**Edits drop pending runs.** Every applied `updateAutomation` that changes the automation, and every `deleteAutomation`, drops the automation's runs that have not finished, in the same transaction. So a run never resumes with a changed definition, or for another person after a take-over. Triggers from the last seconds before an edit are lost; there is no backfill.
+
+Runs are taken in event order and, for one event, in the order the automations were created. How a run acts is described when the server starts running them.

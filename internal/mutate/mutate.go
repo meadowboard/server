@@ -217,6 +217,7 @@ func (m *Mutation) emitTo(ctx context.Context, eventType string, subject store.S
 		Evidence:      m.evidence,
 		OccurredAt:    m.Now,
 		AutomationID:  m.Caller.AutomationID,
+		MayTrigger:    m.Spec.Config == nil,
 		Outbox:        outbox,
 	})
 	if err != nil {

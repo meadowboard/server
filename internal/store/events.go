@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -43,6 +44,10 @@ type NewEvent struct {
 	ImportID string
 	// AutomationID names the automation whose run caused the event, if any.
 	AutomationID string
+	// MayTrigger marks an event recorded by an item-level mutation, which
+	// may start automations (specs/automations.md, Trigger). An event with
+	// an AutomationID or an ImportID never does.
+	MayTrigger bool
 	// Outbox lists the delivery targets (for example "webhook:<app>") that
 	// get an outbox row for this event.
 	Outbox []string
@@ -134,8 +139,24 @@ func (tx *Tx) AppendEvent(ctx context.Context, e NewEvent) (int64, error) {
 		ON CONFLICT DO NOTHING`, seq, e.Type); err != nil {
 		return 0, fmt.Errorf("store: add webhook outbox rows: %w", err)
 	}
+	// Every enabled automation the event triggers gets a run, in the same
+	// transaction, so none is lost and none is invented. Events that an
+	// automation or an import caused never trigger one: that is the loop
+	// guard.
+	if e.MayTrigger && e.AutomationID == "" && e.ImportID == "" && slices.Contains(automationTriggerEvents, e.Type) {
+		if _, err := tx.tx.Exec(ctx, `INSERT INTO outbox (event_seq, target)
+			SELECT $1, '`+AutomationTargetPrefix+`' || id::text FROM automations
+			WHERE enabled AND trigger_event = $2 AND (project_id IS NULL OR project_id = $3::uuid)
+			ON CONFLICT DO NOTHING`, seq, e.Type, nullIfEmpty(e.Subject.ProjectID)); err != nil {
+			return 0, fmt.Errorf("store: add automation outbox rows: %w", err)
+		}
+	}
 	return seq, nil
 }
+
+// automationTriggerEvents are the event types an automation's trigger may
+// name (specs/automations.md, Trigger).
+var automationTriggerEvents = []string{"item.created", "item.updated", "comment.created"}
 
 func validateEvent(e NewEvent) error {
 	var missing []string

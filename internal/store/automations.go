@@ -1,10 +1,13 @@
 package store
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -139,10 +142,13 @@ func (tx *Tx) UpdateAutomation(ctx context.Context, a Automation, at time.Time) 
 	if err != nil {
 		return Automation{}, fmt.Errorf("store: update automation: %w", err)
 	}
+	if err := tx.dropAutomationRuns(ctx, a.ID); err != nil {
+		return Automation{}, err
+	}
 	return a, nil
 }
 
-// DeleteAutomation deletes an automation.
+// DeleteAutomation deletes an automation and its pending runs.
 func (tx *Tx) DeleteAutomation(ctx context.Context, id string) error {
 	tag, err := tx.tx.Exec(ctx, `DELETE FROM automations WHERE id = $1`, id)
 	if err != nil {
@@ -151,7 +157,62 @@ func (tx *Tx) DeleteAutomation(ctx context.Context, id string) error {
 	if tag.RowsAffected() == 0 {
 		return ErrNotFound
 	}
+	return tx.dropAutomationRuns(ctx, id)
+}
+
+// dropAutomationRuns deletes an automation's runs that have not finished,
+// so that a run never resumes with a changed definition or for another
+// person (specs/automations.md, Running).
+func (tx *Tx) dropAutomationRuns(ctx context.Context, id string) error {
+	if _, err := tx.tx.Exec(ctx, `DELETE FROM outbox WHERE target = $1 AND delivered_at IS NULL`, AutomationTargetPrefix+id); err != nil {
+		return fmt.Errorf("store: drop automation runs: %w", err)
+	}
 	return nil
+}
+
+// AutomationTargetPrefix starts the outbox target of an automation's run:
+// "automation:<automation id>".
+const AutomationTargetPrefix = "automation:"
+
+// AutomationRun is a pending run of one automation for one event.
+type AutomationRun struct {
+	EventSeq     int64
+	Target       string
+	AutomationID string
+	Attempts     int // including this one
+}
+
+// ClaimAutomationRuns returns up to limit automation runs that are due,
+// in event order and, for one event, in the order the automations were
+// created, and leases them until now+lease so that another server
+// instance doesn't run them too. A claimed run counts as an attempt.
+func (db *DB) ClaimAutomationRuns(ctx context.Context, now time.Time, lease time.Duration, limit int) ([]AutomationRun, error) {
+	rows, err := db.pool.Query(ctx, `WITH due AS (
+			SELECT event_seq, target FROM outbox
+			WHERE delivered_at IS NULL AND target LIKE '`+AutomationTargetPrefix+`%' AND (next_attempt_at IS NULL OR next_attempt_at <= $1)
+			ORDER BY event_seq, target
+			LIMIT $3 FOR UPDATE SKIP LOCKED
+		)
+		UPDATE outbox o SET attempts = o.attempts + 1, next_attempt_at = $2
+		FROM due WHERE o.event_seq = due.event_seq AND o.target = due.target
+		RETURNING o.event_seq, o.target, o.attempts`, now, now.Add(lease), limit)
+	if err != nil {
+		return nil, fmt.Errorf("store: claim automation runs: %w", err)
+	}
+	list, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (AutomationRun, error) {
+		var run AutomationRun
+		err := r.Scan(&run.EventSeq, &run.Target, &run.Attempts)
+		run.AutomationID = strings.TrimPrefix(run.Target, AutomationTargetPrefix)
+		return run, err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("store: claim automation runs: %w", err)
+	}
+	// Automation ids are UUIDv7, so their text sorts in creation order.
+	slices.SortFunc(list, func(a, b AutomationRun) int {
+		return cmp.Or(cmp.Compare(a.EventSeq, b.EventSeq), cmp.Compare(a.Target, b.Target))
+	})
+	return list, nil
 }
 
 // ProjectOf returns the project of a status, label, cycle or release,

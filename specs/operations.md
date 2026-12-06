@@ -22,7 +22,7 @@ When `MB_METRICS_ADDR` is set, the server serves `GET /metrics` on that address 
 | `meadowboard_http_request_duration_seconds` | histogram | `method`, `route` | Time from reading the request to writing the last byte. Buckets: 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10. Sync stream connections are not counted here. |
 | `meadowboard_mutations_total` | counter | `name`, `status` | Mutations by name and result status (`applied`, `proposed`, `conflict`, `rejected`), from the API and the sync socket. An unknown mutation name is counted as `other`. |
 | `meadowboard_sync_connections` | gauge | | Open sync stream connections. Served once the sync stream is. |
-| `meadowboard_outbox_pending` | gauge | `target_kind` (`webhook`) | Outbox rows not delivered yet, across all workspaces. Served once webhook delivery is. |
+| `meadowboard_outbox_pending` | gauge | `target_kind` (`webhook`, `automation`) | Outbox rows not delivered yet, across all workspaces. Served once webhook delivery is. |
 | `meadowboard_webhook_deliveries_total` | counter | `result` (`delivered`, `failed`, `dropped`) | Webhook delivery attempts. `dropped` is a delivery given up after its last retry. Served once webhook delivery is. |
 | `meadowboard_rate_limited_total` | counter | `limit` (`requests`, `mutations`, `assistant`) | Requests answered with `429`. |
 | `meadowboard_assistant_requests_total` | counter | `outcome` (`ok`, `provider_failed`, `timeout`, `cancelled`, `error`) | Setup assistant requests that reached the model. |
