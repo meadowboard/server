@@ -36,7 +36,7 @@ The result (`ChangeSetPreview`) carries the `config_version` it ran against, whe
 
 | Field | Holds |
 |---|---|
-| `status` | `ok`, or `rejected` with the `reason_key` (and `detail`) the mutation would be rejected with. |
+| `status` | `ok`, or `rejected` with the `reason_key` (and `detail`) the mutation would be rejected with, and a `title` that says it in words, in the language `Accept-Language` asks for, as a problem's title does. |
 | `irreversible` | The step's mutation is not reversible (`config.reversible` is false). |
 | `items_affected` | How many items the step would change, for example by moving them off a deleted status. |
 | `effects` | The configuration events the step would record (`label.created`, `status.updated`…), with their payloads. |

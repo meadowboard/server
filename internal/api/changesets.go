@@ -104,6 +104,7 @@ type stepPreviewJSON struct {
 	Name          string       `json:"name"`
 	Status        string       `json:"status"`
 	ReasonKey     *string      `json:"reason_key"`
+	Title         *string      `json:"title"`
 	Detail        *string      `json:"detail"`
 	Irreversible  bool         `json:"irreversible"`
 	ItemsAffected int          `json:"items_affected"`
@@ -150,7 +151,8 @@ func (a *API) previewChangeSet(w http.ResponseWriter, r *http.Request) {
 	for _, st := range preview.Steps {
 		sp := stepPreviewJSON{Index: st.Index, Name: st.Name, Status: st.Status, Irreversible: st.Irreversible, ItemsAffected: st.ItemsAffected, Effects: []effectJSON{}}
 		if st.ReasonKey != "" {
-			sp.ReasonKey = &st.ReasonKey
+			title := a.opts.Messages.Message(r.Header.Get("Accept-Language"), st.ReasonKey)
+			sp.ReasonKey, sp.Title = &st.ReasonKey, &title
 		}
 		if st.Detail != "" {
 			sp.Detail = &st.Detail

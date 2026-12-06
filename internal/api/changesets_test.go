@@ -323,14 +323,15 @@ func TestChangeSets_PreviewChangesNothing(t *testing.T) {
 	if got.ChangeSetID != changeSetA || got.ConfigVersion != version || got.OK || len(got.Steps) != 5 {
 		t.Fatalf("preview = %+v", got)
 	}
-	if s := got.Steps[0]; s.Status != "ok" || len(s.Effects) != 1 || s.Effects[0].Type != "label.created" || s.Irreversible {
+	if s := got.Steps[0]; s.Status != "ok" || len(s.Effects) != 1 || s.Effects[0].Type != "label.created" || s.Irreversible || s.Title != nil {
 		t.Fatalf("step 0 = %+v", s)
 	}
 	if s := got.Steps[1]; s.Status != "ok" || len(s.Effects) != 1 || s.Effects[0].Type != "label.updated" {
 		t.Fatalf("step 1 = %+v", s)
 	}
 	// Step 1 renamed the label to Defect, so a second Defect is taken.
-	if s := got.Steps[2]; s.Status != "rejected" || s.ReasonKey == nil || *s.ReasonKey != "label.name_taken" || len(s.Effects) != 0 {
+	if s := got.Steps[2]; s.Status != "rejected" || s.ReasonKey == nil || *s.ReasonKey != "label.name_taken" || len(s.Effects) != 0 ||
+		s.Title == nil || *s.Title != "msg:label.name_taken" {
 		t.Fatalf("step 2 = %+v", s)
 	}
 	if s := got.Steps[4]; s.Status != "ok" || !s.Irreversible || s.ItemsAffected != 1 || s.Effects[len(s.Effects)-1].Type != "status.deleted" {
