@@ -110,7 +110,13 @@ type Catalog struct {
 	evidence *jsonschema.Schema
 	manifest *jsonschema.Schema
 	export   *jsonschema.Schema
+	playbook *jsonschema.Schema
 	payloads map[string]*jsonschema.Schema
+}
+
+// ValidatePlaybook checks a playbook (JSON) against the Playbook schema.
+func (c *Catalog) ValidatePlaybook(doc []byte) error {
+	return validate(c.playbook, doc)
 }
 
 // ValidateAppManifest checks an app manifest (JSON) against the
@@ -225,6 +231,9 @@ func load() (*Catalog, error) {
 	}
 	if cat.export, err = c.Compile(docURL + "#/components/schemas/ExportDocument"); err != nil {
 		return nil, fmt.Errorf("spec: compile ExportDocument: %w", err)
+	}
+	if cat.playbook, err = c.Compile(docURL + "#/components/schemas/Playbook"); err != nil {
+		return nil, fmt.Errorf("spec: compile Playbook: %w", err)
 	}
 	var event struct {
 		Payloads map[string]string `json:"x-meadowboard-event-payloads"`

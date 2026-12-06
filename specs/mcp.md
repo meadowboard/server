@@ -50,6 +50,8 @@ Each operation with an `x-meadowboard-mcp-tool` extension is one read tool:
 | `list_members` | `listMembers` |
 | `get_config` | `getConfig` |
 | `get_config_schema` | `getConfigSchema` |
+| `list_playbooks` | `listPlaybooks` |
+| `render_playbook` | `renderPlaybook` |
 | `list_change_sets` | `listChangeSets` |
 | `get_change_set` | `getChangeSet` |
 | `preview_change_set` | `previewChangeSet` |

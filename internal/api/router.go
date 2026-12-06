@@ -132,6 +132,8 @@ func New(opts Options) *API {
 	a.HandleAuthenticated("GET /v1/teams", http.HandlerFunc(a.listTeams))
 	a.HandleAuthenticated("GET /v1/config", http.HandlerFunc(a.getConfig))
 	a.HandleAuthenticated("GET /v1/config/schema", http.HandlerFunc(a.getConfigSchema))
+	a.HandleAuthenticated("GET /v1/playbooks", http.HandlerFunc(a.listPlaybooks))
+	a.HandleAuthenticated("POST /v1/playbooks/{playbookId}/render", http.HandlerFunc(a.renderPlaybook))
 	a.HandleAuthenticated("GET /v1/views", http.HandlerFunc(a.listViews))
 	a.HandleAuthenticated("GET /v1/views/{viewId}", http.HandlerFunc(a.getView))
 	a.HandleAuthenticated("GET /v1/teams/{teamId}", http.HandlerFunc(a.getTeam))

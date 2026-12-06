@@ -71,6 +71,53 @@ paths:
         '200': { description: The configuration schema, content: { application/json: { schema: { $ref: '#/components/schemas/ConfigSchema' } } } }
         '401': { $ref: '#/components/responses/Problem' }
         '403': { $ref: '#/components/responses/Problem' }
+  /playbooks:
+    get:
+      operationId: listPlaybooks
+      x-meadowboard-scopes: [projects:read]
+      x-meadowboard-mcp-tool: list_playbooks
+      summary: List the setup playbooks
+      description: |
+        The playbooks the server offers for setting up a workspace, with
+        their questions, in the caller's language (Accept-Language). Not
+        paged. See specs/playbooks.md.
+      tags: [config]
+      responses:
+        '200': { description: Playbooks, content: { application/json: { schema: { type: object, required: [playbooks], properties: { playbooks: { type: array, items: { $ref: '#/components/schemas/PlaybookSummary' } } } } } } }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /playbooks/{playbookId}/render:
+    post:
+      operationId: renderPlaybook
+      x-meadowboard-scopes: [projects:read]
+      x-meadowboard-mcp-tool: render_playbook
+      summary: Turn a playbook and answers into change set steps
+      description: |
+        Returns the configuration steps the playbook makes for the answers,
+        ready for createChangeSet. Writes nothing. Names the playbook
+        creates are in the workspace's default language. Unknown playbooks
+        are playbook.not_found; answers that don't fit their questions are
+        playbook.answers_invalid with the answer's JSON pointer in detail.
+        See specs/playbooks.md.
+      tags: [config]
+      parameters:
+      - { name: playbookId, in: path, required: true, schema: { type: string, maxLength: 200 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [answers]
+              properties:
+                answers: { type: object, description: 'Answers by question id. Questions left out take their default.' }
+      responses:
+        '200': { description: The rendered steps, content: { application/json: { schema: { $ref: '#/components/schemas/RenderedPlaybook' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
   /views:
     get:
       operationId: listViews
@@ -6564,6 +6611,101 @@ components:
         position: { type: integer, minimum: 0 }
         archived_at: { type: [string, 'null'], format: date-time }
         version: { type: integer, format: int64, minimum: 1 }
+    Playbook:
+      type: object
+      description: A setup playbook as the server embeds it. Text is given as message keys. See specs/playbooks.md.
+      additionalProperties: false
+      required: [playbook_version, id, version, name_key, description_key, questions, recommended_apps, steps]
+      properties:
+        playbook_version: { type: integer, enum: [1] }
+        id: { type: string, maxLength: 200, pattern: '^[a-z0-9]+(\.[a-z0-9_]+)+$', description: 'core.<name> for playbooks the server ships' }
+        version: { type: string, pattern: '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' }
+        name_key: { type: string, pattern: '^playbook\.' }
+        description_key: { type: string, pattern: '^playbook\.' }
+        questions:
+          type: array
+          maxItems: 20
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, type, label_key, required]
+            properties:
+              id: { type: string, pattern: '^[a-z][a-z0-9_]{0,31}$' }
+              type: { type: string, enum: [text, text_list, boolean, choice] }
+              label_key: { type: string, pattern: '^playbook\.' }
+              help_key: { type: string, pattern: '^playbook\.' }
+              required: { type: boolean }
+              default: { description: 'The answer when none is given' }
+              pattern: { type: string, description: 'For text questions: a regular expression the answer must match' }
+              options:
+                type: array
+                description: For choice questions
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [id, label_key]
+                  properties:
+                    id: { type: string, pattern: '^[a-z][a-z0-9_]{0,31}$' }
+                    label_key: { type: string, pattern: '^playbook\.' }
+        recommended_apps: { type: array, items: { type: string }, description: 'Manifest ids of apps that suit the playbook' }
+        steps:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            required: [mutation, version, args]
+            properties:
+              mutation: { type: string, description: 'A configuration mutation' }
+              version: { type: integer, minimum: 1 }
+              args: { type: object, description: 'The args, where {"$answer": id}, {"$t": key} and {"$new": alias} stand for values (specs/playbooks.md)' }
+              when:
+                type: object
+                additionalProperties: false
+                required: [answer]
+                minProperties: 2
+                maxProperties: 2
+                properties:
+                  answer: { type: string }
+                  equals: {}
+                  not_equals: {}
+              for_each: { type: string, description: 'A text_list question: the step is made once per entry' }
+    PlaybookSummary:
+      type: object
+      description: A playbook as listPlaybooks shows it, with its text in the caller's language.
+      required: [id, version, name, description, questions, recommended_apps]
+      properties:
+        id: { type: string }
+        version: { type: string }
+        name: { type: string }
+        description: { type: string }
+        questions:
+          type: array
+          items:
+            type: object
+            required: [id, type, label, required]
+            properties:
+              id: { type: string }
+              type: { type: string, enum: [text, text_list, boolean, choice] }
+              label: { type: string }
+              help: { type: string }
+              required: { type: boolean }
+              default: {}
+              pattern: { type: string }
+              options:
+                type: array
+                items: { type: object, required: [id, label], properties: { id: { type: string }, label: { type: string } } }
+        recommended_apps: { type: array, items: { type: string } }
+    RenderedPlaybook:
+      type: object
+      description: What renderPlaybook returns. Submit it with createChangeSet, adjusted if needed.
+      required: [playbook_id, playbook_version, title, steps]
+      properties:
+        playbook_id: { type: string }
+        playbook_version: { type: string }
+        title: { type: string, description: 'A title for the change set, in the workspace''s default language' }
+        steps: { type: array, items: { $ref: '#/components/schemas/ChangeSetStep' } }
     WorkspaceConfig:
       type: object
       description: The workspace configuration the caller may see. See specs/config.md.
