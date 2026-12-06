@@ -127,6 +127,8 @@ func (a *API) createAgentClientSecret(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, r, a.opts.Messages, http.StatusNotFound, "agent.not_found")
 	case errors.Is(err, auth.ErrNotAllowed):
 		writeProblem(w, r, a.opts.Messages, http.StatusForbidden, "agent.not_allowed")
+	case errors.Is(err, auth.ErrBuiltinAgent):
+		writeProblem(w, r, a.opts.Messages, http.StatusForbidden, "agent.builtin")
 	case err != nil:
 		a.internalError(w, r, "create agent client secret", err)
 	default:

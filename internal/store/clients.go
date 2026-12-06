@@ -16,14 +16,15 @@ type Agent struct {
 	Description   string
 	AutonomyLevel string // propose, auto_low_risk or auto
 	GrantedScopes []string
+	Builtin       *string // the kind of built-in agent, such as setup_assistant; nil for others
 }
 
 // GetAgent returns the agent with the given actor id, or ErrNotFound.
 func (db *DB) GetAgent(ctx context.Context, actorID string) (Agent, error) {
 	var a Agent
-	err := db.pool.QueryRow(ctx, `SELECT actor_id::text, owner_actor_id::text, description, autonomy_level, granted_scopes
+	err := db.pool.QueryRow(ctx, `SELECT actor_id::text, owner_actor_id::text, description, autonomy_level, granted_scopes, builtin
 		FROM agents WHERE actor_id = $1`, actorID).
-		Scan(&a.ActorID, &a.OwnerActorID, &a.Description, &a.AutonomyLevel, &a.GrantedScopes)
+		Scan(&a.ActorID, &a.OwnerActorID, &a.Description, &a.AutonomyLevel, &a.GrantedScopes, &a.Builtin)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Agent{}, ErrNotFound
 	}
@@ -39,8 +40,8 @@ func (tx *Tx) InsertAgent(ctx context.Context, a Agent, at time.Time) error {
 	if scopes == nil {
 		scopes = []string{}
 	}
-	_, err := tx.tx.Exec(ctx, `INSERT INTO agents (actor_id, owner_actor_id, description, autonomy_level, granted_scopes, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $6)`, a.ActorID, a.OwnerActorID, a.Description, a.AutonomyLevel, scopes, at)
+	_, err := tx.tx.Exec(ctx, `INSERT INTO agents (actor_id, owner_actor_id, description, autonomy_level, granted_scopes, builtin, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $7)`, a.ActorID, a.OwnerActorID, a.Description, a.AutonomyLevel, scopes, a.Builtin, at)
 	if err != nil {
 		return fmt.Errorf("store: insert agent: %w", err)
 	}

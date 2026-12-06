@@ -340,6 +340,7 @@ type AgentDetails struct {
 	AutonomyLevel string   `json:"autonomy_level"`
 	GrantedScopes []string `json:"granted_scopes"`
 	ModelHint     *string  `json:"model_hint"`
+	Builtin       *string  `json:"builtin,omitempty"`
 }
 
 // FromAgent converts a store agent record.
@@ -349,7 +350,7 @@ func FromAgent(a store.AgentRecord) (Actor, AgentDetails) {
 		scopes = []string{}
 	}
 	return Actor{ID: a.ActorID, Kind: "agent", DisplayName: a.DisplayName},
-		AgentDetails{OwnerActorID: a.OwnerActorID, Description: Nullable(a.Description), AutonomyLevel: a.AutonomyLevel, GrantedScopes: scopes, ModelHint: a.ModelHint}
+		AgentDetails{OwnerActorID: a.OwnerActorID, Description: Nullable(a.Description), AutonomyLevel: a.AutonomyLevel, GrantedScopes: scopes, ModelHint: a.ModelHint, Builtin: a.Builtin}
 }
 
 // ActorRef is the ActorRef schema.

@@ -191,3 +191,55 @@ func TestAgents_MemberCannotWidenAnAdminGrant(t *testing.T) {
 	wantApplied(t, env.asSession(t, testHumanID, "member", "updateAgent", map[string]any{"agent_id": testAgentID,
 		"fields": map[string]any{"granted_scopes": []string{"items:read", "items:write"}}}))
 }
+
+// A built-in agent can be disabled and enabled, but not changed, given
+// credentials or picked on the consent screen.
+func TestAgents_Builtin(t *testing.T) {
+	env := newProposalsEnv(t)
+	kind := "setup_assistant"
+	err := env.db.InTx(context.Background(), func(tx *store.Tx) error {
+		return tx.InsertAgentRecord(context.Background(), store.AgentRecord{
+			Agent:       store.Agent{ActorID: agentNew, OwnerActorID: testHumanID, AutonomyLevel: "propose", GrantedScopes: []string{"config:propose", "projects:read"}, Builtin: &kind},
+			DisplayName: "Setup assistant", Status: "active",
+		}, env.clock.Now())
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// One built-in agent of a kind per person.
+	err = env.db.InTx(context.Background(), func(tx *store.Tx) error {
+		return tx.InsertAgentRecord(context.Background(), store.AgentRecord{
+			Agent:       store.Agent{ActorID: "0193a5e0-0000-7000-8000-00000000f802", OwnerActorID: testHumanID, AutonomyLevel: "propose", Builtin: &kind},
+			DisplayName: "Setup assistant", Status: "active",
+		}, env.clock.Now())
+	})
+	if err == nil {
+		t.Fatal("a person got two setup assistants")
+	}
+
+	ag, err := env.db.GetAgentListing(context.Background(), agentNew)
+	if err != nil || ag.Builtin == nil || *ag.Builtin != kind {
+		t.Fatalf("listing = %+v, %v", ag, err)
+	}
+	var got agentResponse
+	if code := env.getJSON(t, "/v1/agents/"+agentNew, env.issue(t, testHumanID, "", "members:read"), &got); code != http.StatusOK {
+		t.Fatalf("get = %d", code)
+	}
+
+	wantRejected(t, env.asSession(t, testHumanID, "admin", "updateAgent", map[string]any{"agent_id": agentNew, "fields": map[string]any{"granted_scopes": []string{"items:write"}}}), "agent.builtin")
+	assertProblem(t, env.rotateSecret(t, testHumanID, "admin", agentNew, ""), http.StatusForbidden, "agent.builtin")
+	wantApplied(t, env.asSession(t, testHumanID, "member", "disableAgent", map[string]any{"agent_id": agentNew}))
+	wantApplied(t, env.asSession(t, testHumanID, "member", "enableAgent", map[string]any{"agent_id": agentNew}))
+
+	actor, err := env.db.GetActor(context.Background(), testHumanID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := Principal{Actor: actor, OnBehalfOfID: testHumanID, Role: "admin", AllScopes: true}
+	if ok, err := env.api.ownsActiveAgent(context.Background(), Workspace{DB: env.db}, p, agentNew); err != nil || ok {
+		t.Fatalf("the consent screen accepts a built-in agent: %v %v", ok, err)
+	}
+	if ok, err := env.api.ownsActiveAgent(context.Background(), Workspace{DB: env.db}, p, testAgentID); err != nil || !ok {
+		t.Fatalf("the consent screen refuses the person's own agent: %v %v", ok, err)
+	}
+}

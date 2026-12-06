@@ -62,6 +62,7 @@
   "email.invitation.subject": "{inviter} invited you to {workspace} on Meadowboard",
   "email.invitation.body": "{inviter} invited you to join {workspace}. Sign in with this email address to accept: {url}\n\nThe invitation expires in {days, plural, one {# day} other {# days}}.",
   "agent.grant_not_allowed": "Only workspace owners and admins can give an agent full autonomy, access to confidential items, or another owner.",
+  "agent.builtin": "This agent is built into Meadowboard. You can turn it off or on, but not change it or give it credentials.",
   "agent.not_allowed": "Only the agent's owner or a workspace admin can change this agent.",
   "agent.not_found": "This agent doesn't exist.",
   "agent.owner_not_human": "An agent's owner must be an active person in this workspace.",

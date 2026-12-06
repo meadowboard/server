@@ -201,6 +201,9 @@ func updateAgent(ctx context.Context, m *Mutation) error {
 	if err != nil {
 		return err
 	}
+	if was.Builtin != nil {
+		return m.Reject("agent.builtin")
+	}
 	now := was
 	now.GrantedScopes = slices.Clone(was.GrantedScopes)
 	f := a.Fields

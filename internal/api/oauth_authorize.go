@@ -546,7 +546,7 @@ func (a *API) ownsActiveAgent(ctx context.Context, ws Workspace, p Principal, ag
 	if err != nil {
 		return false, err
 	}
-	return agent.OwnerActorID == p.Actor.ID, nil
+	return agent.OwnerActorID == p.Actor.ID && agent.Builtin == nil, nil
 }
 
 // createConsentAgent creates an agent owned by the person, with autonomy

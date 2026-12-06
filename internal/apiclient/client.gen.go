@@ -348,6 +348,21 @@ func (e AgentDetailsAutonomyLevel) Valid() bool {
 	}
 }
 
+// Defines values for AgentDetailsBuiltin.
+const (
+	SetupAssistant AgentDetailsBuiltin = "setup_assistant"
+)
+
+// Valid indicates whether the value is a known member of the AgentDetailsBuiltin enum.
+func (e AgentDetailsBuiltin) Valid() bool {
+	switch e {
+	case SetupAssistant:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AgentUpdatedPayloadChangesAutonomyLevelFrom.
 const (
 	AgentUpdatedPayloadChangesAutonomyLevelFromAuto        AgentUpdatedPayloadChangesAutonomyLevelFrom = "auto"
@@ -6923,6 +6938,9 @@ type AgentClientSecretCreatedPayload struct {
 // AgentDetails defines model for AgentDetails.
 type AgentDetails struct {
 	AutonomyLevel AgentDetailsAutonomyLevel `json:"autonomy_level"`
+
+	// Builtin Present only for an agent the server creates and runs itself, such as a person's setup assistant (specs/assistant.md). A built-in agent can't be changed with updateAgent or get client credentials, but can be disabled and enabled.
+	Builtin       *AgentDetailsBuiltin      `json:"builtin,omitempty"`
 	Description   nullable.Nullable[string] `json:"description"`
 	GrantedScopes []OAuthScope              `json:"granted_scopes"`
 	ModelHint     nullable.Nullable[string] `json:"model_hint"`
@@ -6931,6 +6949,9 @@ type AgentDetails struct {
 
 // AgentDetailsAutonomyLevel defines model for AgentDetails.AutonomyLevel.
 type AgentDetailsAutonomyLevel string
+
+// AgentDetailsBuiltin Present only for an agent the server creates and runs itself, such as a person's setup assistant (specs/assistant.md). A built-in agent can't be changed with updateAgent or get client credentials, but can be disabled and enabled.
+type AgentDetailsBuiltin string
 
 // AgentStats defines model for AgentStats.
 type AgentStats struct {
@@ -17515,6 +17536,7 @@ type ClientInterface interface {
 	// valid until they expire unless revoke_tokens is true. Allowed for the
 	// agent's owner and admins, with a session. The credentials are used at
 	// the token endpoint (specs/auth.md). Emits agent.client_secret_created.
+	// A built-in agent never gets credentials: agent.builtin (403).
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -17528,6 +17550,7 @@ type ClientInterface interface {
 	// valid until they expire unless revoke_tokens is true. Allowed for the
 	// agent's owner and admins, with a session. The credentials are used at
 	// the token endpoint (specs/auth.md). Emits agent.client_secret_created.
+	// A built-in agent never gets credentials: agent.builtin (403).
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -18454,6 +18477,7 @@ func (c *Client) GetAgent(ctx context.Context, agentId openapi_types.UUID, reqEd
 // valid until they expire unless revoke_tokens is true. Allowed for the
 // agent's owner and admins, with a session. The credentials are used at
 // the token endpoint (specs/auth.md). Emits agent.client_secret_created.
+// A built-in agent never gets credentials: agent.builtin (403).
 //
 // Takes any type of body and a specified content type.
 //
@@ -18477,6 +18501,7 @@ func (c *Client) CreateAgentClientSecretWithBody(ctx context.Context, agentId op
 // valid until they expire unless revoke_tokens is true. Allowed for the
 // agent's owner and admins, with a session. The credentials are used at
 // the token endpoint (specs/auth.md). Emits agent.client_secret_created.
+// A built-in agent never gets credentials: agent.builtin (403).
 //
 // Takes a body of the `application/json` content type.
 //
@@ -24460,6 +24485,7 @@ type ClientWithResponsesInterface interface {
 	// valid until they expire unless revoke_tokens is true. Allowed for the
 	// agent's owner and admins, with a session. The credentials are used at
 	// the token endpoint (specs/auth.md). Emits agent.client_secret_created.
+	// A built-in agent never gets credentials: agent.builtin (403).
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -24473,6 +24499,7 @@ type ClientWithResponsesInterface interface {
 	// valid until they expire unless revoke_tokens is true. Allowed for the
 	// agent's owner and admins, with a session. The credentials are used at
 	// the token endpoint (specs/auth.md). Emits agent.client_secret_created.
+	// A built-in agent never gets credentials: agent.builtin (403).
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -30293,6 +30320,7 @@ func (c *ClientWithResponses) GetAgentWithResponse(ctx context.Context, agentId 
 // valid until they expire unless revoke_tokens is true. Allowed for the
 // agent's owner and admins, with a session. The credentials are used at
 // the token endpoint (specs/auth.md). Emits agent.client_secret_created.
+// A built-in agent never gets credentials: agent.builtin (403).
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -30312,6 +30340,7 @@ func (c *ClientWithResponses) CreateAgentClientSecretWithBodyWithResponse(ctx co
 // valid until they expire unless revoke_tokens is true. Allowed for the
 // agent's owner and admins, with a session. The credentials are used at
 // the token endpoint (specs/auth.md). Emits agent.client_secret_created.
+// A built-in agent never gets credentials: agent.builtin (403).
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
