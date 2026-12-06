@@ -131,3 +131,44 @@ func TestAutomations_StoreRoundTrip(t *testing.T) {
 		t.Error("changed with item.created was stored")
 	}
 }
+
+func TestLockBuiltinAgent(t *testing.T) {
+	db := permissionsDB(t)
+	ctx := context.Background()
+	agent := "0193a5e0-0000-7000-8000-0000000e0a10"
+	lock := func(kind string) (string, error) {
+		var id string
+		err := db.InTx(ctx, func(tx *Tx) error {
+			var err error
+			id, err = tx.LockBuiltinAgent(ctx, permAdmin, kind)
+			return err
+		})
+		return id, err
+	}
+	if _, err := lock("automations"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("before = %v", err)
+	}
+	kind := "automations"
+	err := db.InTx(ctx, func(tx *Tx) error {
+		return tx.InsertAgentRecord(ctx, AgentRecord{Agent: Agent{ActorID: agent, OwnerActorID: permAdmin, AutonomyLevel: "auto",
+			GrantedScopes: []string{"items:read"}, Builtin: &kind}, DisplayName: "Automations", Status: "active"}, testTime)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if id, err := lock("automations"); err != nil || id != agent {
+		t.Fatalf("after = %s, %v", id, err)
+	}
+	if _, err := lock("setup_assistant"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("another kind = %v", err)
+	}
+	// Only the known kinds can be stored.
+	other := "janitor"
+	err = db.InTx(ctx, func(tx *Tx) error {
+		return tx.InsertAgentRecord(ctx, AgentRecord{Agent: Agent{ActorID: "0193a5e0-0000-7000-8000-0000000e0a11", OwnerActorID: permAdmin,
+			AutonomyLevel: "auto", Builtin: &other}, DisplayName: "x", Status: "active"}, testTime)
+	})
+	if err == nil {
+		t.Fatal("an unknown kind was stored")
+	}
+}

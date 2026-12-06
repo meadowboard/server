@@ -350,12 +350,15 @@ func (e AgentDetailsAutonomyLevel) Valid() bool {
 
 // Defines values for AgentDetailsBuiltin.
 const (
+	Automations    AgentDetailsBuiltin = "automations"
 	SetupAssistant AgentDetailsBuiltin = "setup_assistant"
 )
 
 // Valid indicates whether the value is a known member of the AgentDetailsBuiltin enum.
 func (e AgentDetailsBuiltin) Valid() bool {
 	switch e {
+	case Automations:
+		return true
 	case SetupAssistant:
 		return true
 	default:
@@ -7140,7 +7143,7 @@ type AgentClientSecretCreatedPayload struct {
 type AgentDetails struct {
 	AutonomyLevel AgentDetailsAutonomyLevel `json:"autonomy_level"`
 
-	// Builtin Present only for an agent the server creates and runs itself, such as a person's setup assistant (specs/assistant.md). A built-in agent can't be changed with updateAgent or get client credentials, but can be disabled and enabled.
+	// Builtin Present only for an agent the server creates and runs itself, such as a person's setup assistant (specs/assistant.md) or Automations agent (specs/automations.md). A built-in agent can't be changed with updateAgent or get client credentials, but can be disabled and enabled.
 	Builtin       *AgentDetailsBuiltin      `json:"builtin,omitempty"`
 	Description   nullable.Nullable[string] `json:"description"`
 	GrantedScopes []OAuthScope              `json:"granted_scopes"`
@@ -7151,7 +7154,7 @@ type AgentDetails struct {
 // AgentDetailsAutonomyLevel defines model for AgentDetails.AutonomyLevel.
 type AgentDetailsAutonomyLevel string
 
-// AgentDetailsBuiltin Present only for an agent the server creates and runs itself, such as a person's setup assistant (specs/assistant.md). A built-in agent can't be changed with updateAgent or get client credentials, but can be disabled and enabled.
+// AgentDetailsBuiltin Present only for an agent the server creates and runs itself, such as a person's setup assistant (specs/assistant.md) or Automations agent (specs/automations.md). A built-in agent can't be changed with updateAgent or get client credentials, but can be disabled and enabled.
 type AgentDetailsBuiltin string
 
 // AgentStats defines model for AgentStats.
