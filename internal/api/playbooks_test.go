@@ -116,7 +116,7 @@ func TestPlaybooks_AgencyAndSupportDesk(t *testing.T) {
 		},
 		{
 			id:      "core.support_desk",
-			answers: map[string]any{"project_name": "Help", "project_key": "HELP", "channels": []string{"Email", "Chat", "Phone"}},
+			answers: map[string]any{"project_name": "Help", "project_key": "HELP", "channels": []string{"Email", "Chat", "Phone"}, "reopen_on_reply": false},
 			key:     "HELP", statuses: 7, labels: 3, fields: 1, views: 3,
 			extraStatus: "msg:playbook.support_desk.status_waiting_on_customer",
 			fieldKeys:   []string{"customer"},
@@ -166,6 +166,65 @@ func TestPlaybooks_AgencyAndSupportDesk(t *testing.T) {
 			if len(cfg.Views) != tt.views {
 				t.Fatalf("views = %+v", cfg.Views)
 			}
+			if len(cfg.Automations) != 0 {
+				t.Fatalf("automations = %+v", cfg.Automations)
+			}
 		})
+	}
+}
+
+// The support desk playbook's automation, applied by an admin, moves a
+// request waiting on the customer back to "Waiting on us" when anyone
+// but its assignee comments.
+func TestPlaybooks_SupportDeskReopensOnReply(t *testing.T) {
+	env := newRunnerEnv(t)
+	rec := env.renderPlaybook(t, "core.support_desk", map[string]any{"project_name": "Help", "project_key": "HELP"})
+	var rendered struct {
+		Title string
+		Steps []any
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &rendered); err != nil || rec.Code != http.StatusOK {
+		t.Fatalf("render = %d %s", rec.Code, rec.Body)
+	}
+	decodeResult(t, env.send(t, "createChangeSet", map[string]any{"change_set_id": changeSetA, "title": rendered.Title, "steps": rendered.Steps}))
+	if p := env.previewAsSession(t, testHumanID, "admin", changeSetA); !p.OK {
+		t.Fatalf("preview = %+v", p)
+	}
+	wantApplied(t, env.asSession(t, testHumanID, "admin", "applyChangeSet", map[string]any{"change_set_id": changeSetA, "expected_config_version": env.config(t, env.token).ConfigVersion}))
+
+	cfg := env.config(t, env.token)
+	if len(cfg.Automations) != 1 || cfg.Automations[0].Name != "msg:playbook.support_desk.automation_reopen" || cfg.Automations[0].RunAsActorID != testHumanID {
+		t.Fatalf("automations = %+v", cfg.Automations)
+	}
+	var help *configProjectJSON
+	for i := range cfg.Projects {
+		if cfg.Projects[i].Project.Key == "HELP" {
+			help = &cfg.Projects[i]
+		}
+	}
+	status := map[string]string{}
+	for _, s := range help.Statuses {
+		if s.Name != nil {
+			status[*s.Name] = s.ID
+		}
+	}
+	waitingOnUs, waitingOnCustomer := status["msg:playbook.support_desk.status_waiting_on_us"], status["msg:playbook.support_desk.status_waiting_on_customer"]
+
+	const request = "0193a5e0-0000-7000-8000-00000000a7f1"
+	wantApplied(t, env.asSession(t, testHumanID, "admin", "createItem", map[string]any{"item_id": request, "project_id": help.Project.ID, "title": "Login broken",
+		"status_id": waitingOnCustomer, "assignee_actor_id": testHumanID}))
+	statusOf := func() string { return env.item(t, request).Item.StatusID }
+
+	// The assignee's own follow-up keeps it waiting on the customer.
+	wantApplied(t, env.asSession(t, testHumanID, "admin", "addComment", map[string]any{"comment_id": "0193a5e0-0000-7000-8000-00000000a7f2", "item_id": request, "body_md": "Any update?"}))
+	env.run(t)
+	if got := statusOf(); got != waitingOnCustomer {
+		t.Fatalf("after the assignee's comment: status %s, want waiting on customer", got)
+	}
+	// Someone else's reply reopens it.
+	wantApplied(t, env.asSession(t, reviewerID, "member", "addComment", map[string]any{"comment_id": "0193a5e0-0000-7000-8000-00000000a7f3", "item_id": request, "body_md": "Here it is"}))
+	env.run(t)
+	if got := statusOf(); got != waitingOnUs {
+		t.Fatalf("after a reply: status %s, want waiting on us", got)
 	}
 }

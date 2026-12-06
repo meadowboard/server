@@ -215,10 +215,12 @@
   "playbook.support_desk.q.channels": "Where do requests come from?",
   "playbook.support_desk.q.channels.help": "Each one becomes a label, such as Email, Chat or Phone. You can leave this empty.",
   "playbook.support_desk.q.track_customer": "Do you want to note the customer on each request?",
+  "playbook.support_desk.q.reopen_on_reply": "Should a reply move a request back to \"Waiting on us\"?",
   "playbook.support_desk.status_waiting_on_us": "Waiting on us",
   "playbook.support_desk.status_waiting_on_customer": "Waiting on customer",
   "playbook.support_desk.field_customer": "Customer",
   "playbook.support_desk.view_unassigned": "Unassigned",
   "playbook.support_desk.view_waiting": "Waiting on customer",
-  "playbook.support_desk.view_board": "Board"
+  "playbook.support_desk.view_board": "Board",
+  "playbook.support_desk.automation_reopen": "Reopen on reply"
 }
