@@ -7891,10 +7891,11 @@ components:
         client_secret: { type: string, pattern: '^mbcs_', description: 'Shown once. Only its hash is stored.' }
     App:
       type: object
-      required: [id, manifest_id, version, granted_scopes, installed_at, manifest_url, available_update, manifest_problem, custom_fields]
+      required: [id, manifest_id, name, version, granted_scopes, installed_at, manifest_url, available_update, manifest_problem, custom_fields]
       properties:
         id: { type: string, format: uuid, description: 'The app actor id' }
         manifest_id: { type: string, description: 'Reverse-DNS id from the manifest' }
+        name: { type: string, description: 'The manifest name_key resolved through the app''s catalogues for the request''s Accept-Language (specs/app-manifest.md, Localisation); the manifest id when no catalogue has it.' }
         version: { type: string }
         granted_scopes: { type: array, items: { $ref: '#/components/schemas/OAuthScope' } }
         installed_at: { type: string, format: date-time }
@@ -7910,15 +7911,16 @@ components:
         manifest_problem: { type: [string, 'null'], description: 'reason_key of the last failed manifest fetch (app.manifest_unreachable or app.manifest_invalid), or of a newer manifest that was not applied (app.tool_prefix_changed or app.tool_prefix_taken); null once the installed manifest is current.' }
         custom_fields:
           type: array
-          description: 'The custom fields the installed manifest declares, in manifest order, so clients can show and edit their values on items (Item.custom_fields, setCustomFieldValue). Empty when there are none. label_key values resolve through the app''s own catalogue.'
+          description: 'The custom fields the installed manifest declares, in manifest order, so clients can show and edit their values on items (Item.custom_fields, setCustomFieldValue). Empty when there are none.'
           items:
             type: object
-            required: [key, type, label_key]
+            required: [key, type, label_key, label]
             properties:
               key: { type: string }
               type: { type: string, enum: [string, number, boolean, date, url, enum] }
               label_key: { type: string }
-              options: { type: array, description: 'Present exactly when type is enum', items: { type: object, required: [value, label_key], properties: { value: { type: string }, label_key: { type: string } } } }
+              label: { type: string, description: 'label_key resolved like App.name; the key when no catalogue has it' }
+              options: { type: array, description: 'Present exactly when type is enum', items: { type: object, required: [value, label_key, label], properties: { value: { type: string }, label_key: { type: string }, label: { type: string, description: 'label_key resolved like App.name; the value when no catalogue has it' } } } }
     Snapshot:
       type: object
       description: |

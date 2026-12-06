@@ -424,21 +424,83 @@ func TestApps_ListTheirCustomFields(t *testing.T) {
 		t.Fatalf("get = %d %s", rec.Code, rec.Body)
 	}
 	want := []appCustomFieldJSON{
-		{Key: "storage_path", Type: "string", LabelKey: "fields.path"},
-		{Key: "sync", Type: "enum", LabelKey: "fields.sync", Options: []appCustomFieldOptionJSON{
-			{Value: "on", LabelKey: "fields.sync.on"}, {Value: "off", LabelKey: "fields.sync.off"}}},
+		{Key: "storage_path", Type: "string", LabelKey: "fields.path", Label: "storage_path"},
+		{Key: "sync", Type: "enum", LabelKey: "fields.sync", Label: "sync", Options: []appCustomFieldOptionJSON{
+			{Value: "on", LabelKey: "fields.sync.on", Label: "on"}, {Value: "off", LabelKey: "fields.sync.off", Label: "off"}}},
 	}
 	gotJSON, _ := json.Marshal(got.CustomFields)
 	wantJSON, _ := json.Marshal(want)
 	if string(gotJSON) != string(wantJSON) {
 		t.Fatalf("custom fields = %s, want %s", gotJSON, wantJSON)
 	}
-	if strings.Contains(rec.Body.String(), `"storage_path","type":"string","label_key":"fields.path","options"`) {
+	if strings.Contains(rec.Body.String(), `"label":"storage_path","options"`) {
 		t.Fatalf("a field that is not an enum has options: %s", rec.Body)
 	}
 
 	// An app without custom fields lists none, never null.
 	if rec := env.get("/v1/apps/"+notes.AppID, "Bearer "+env.agent); !strings.Contains(rec.Body.String(), `"custom_fields":[]`) {
 		t.Fatalf("no custom fields = %d %s", rec.Code, rec.Body)
+	}
+}
+
+func TestApps_NameAndLabelsFromTheirCatalogues(t *testing.T) {
+	env := newAppsEnv(t)
+	env.manifests[filesManifestURL] = manifestJSON("com.example.files", "https://files.example.com",
+		`"custom_fields":[{"key":"storage_path","type":"string","label_key":"fields.path"},
+		{"key":"tier","type":"enum","label_key":"fields.tier","options":[{"value":"hot","label_key":"fields.tier.hot"},{"value":"cold","label_key":"fields.tier.cold"}]}]`)
+	env.manifests["https://files.example.com/locales/en.json"] = `{"app.name":"Files","fields.path":"Storage path","fields.tier.hot":"Hot storage"}`
+	env.manifests["https://files.example.com/locales/de.json"] = `{"app.name":"Dateien","fields.path":"Speicherort"}`
+	files := env.install(t, filesManifestURL, "items:read")
+
+	get := func(acceptLanguage string) appJSON {
+		t.Helper()
+		req := httptest.NewRequest(http.MethodGet, "/v1/apps/"+files.AppID, nil)
+		req.Header.Set("Authorization", "Bearer "+env.agent)
+		req.Header.Set("Accept-Language", acceptLanguage)
+		rec := httptest.NewRecorder()
+		env.api.ServeHTTP(rec, req)
+		var out appJSON
+		if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil || rec.Code != http.StatusOK {
+			t.Fatalf("get = %d %s", rec.Code, rec.Body)
+		}
+		return out
+	}
+	labels := func(app appJSON) string {
+		var parts []string
+		for _, f := range app.CustomFields {
+			parts = append(parts, f.Label)
+			for _, o := range f.Options {
+				parts = append(parts, o.Label)
+			}
+		}
+		return app.Name + ": " + strings.Join(parts, ", ")
+	}
+
+	// German where the catalogue has it, then English, then the key or value.
+	if got := labels(get("de-DE,de;q=0.9")); got != "Dateien: Speicherort, tier, Hot storage, cold" {
+		t.Fatalf("de = %q", got)
+	}
+	if got := labels(get("cs")); got != "Files: Storage path, tier, Hot storage, cold" {
+		t.Fatalf("cs = %q", got)
+	}
+
+	// An update fetches the catalogues again; one that fails keeps the
+	// last good copy.
+	env.manifests["https://files.example.com/locales/en.json"] = `{"app.name":"Files","fields.path":"Path","fields.tier":"Tier"}`
+	delete(env.manifests, "https://files.example.com/locales/de.json")
+	if rec, _ := env.update(t, files.AppID, ""); rec.Code != http.StatusOK {
+		t.Fatalf("update = %d %s", rec.Code, rec.Body)
+	}
+	if got := labels(get("en")); got != "Files: Path, Tier, hot, cold" {
+		t.Fatalf("en after update = %q", got)
+	}
+	if got := labels(get("de")); got != "Dateien: Speicherort, Tier, hot, cold" {
+		t.Fatalf("de after update = %q", got)
+	}
+
+	// Without catalogues the app is named by its manifest id.
+	notes := env.install(t, notesManifestURL, "items:read")
+	if got := env.app(t, notes.AppID).Name; got != "org.example.notes" {
+		t.Fatalf("name without catalogues = %q", got)
 	}
 }

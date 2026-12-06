@@ -6235,13 +6235,18 @@ type App struct {
 		Version     string       `json:"version"`
 	}] `json:"available_update"`
 
-	// CustomFields The custom fields the installed manifest declares, in manifest order, so clients can show and edit their values on items (Item.custom_fields, setCustomFieldValue). Empty when there are none. label_key values resolve through the app's own catalogue.
+	// CustomFields The custom fields the installed manifest declares, in manifest order, so clients can show and edit their values on items (Item.custom_fields, setCustomFieldValue). Empty when there are none.
 	CustomFields []struct {
-		Key      string `json:"key"`
+		Key string `json:"key"`
+
+		// Label label_key resolved like App.name; the key when no catalogue has it
+		Label    string `json:"label"`
 		LabelKey string `json:"label_key"`
 
 		// Options Present exactly when type is enum
 		Options *[]struct {
+			// Label label_key resolved like App.name; the value when no catalogue has it
+			Label    string `json:"label"`
 			LabelKey string `json:"label_key"`
 			Value    string `json:"value"`
 		} `json:"options,omitempty"`
@@ -6259,8 +6264,11 @@ type App struct {
 	// ManifestProblem reason_key of the last failed manifest fetch (app.manifest_unreachable or app.manifest_invalid), or of a newer manifest that was not applied (app.tool_prefix_changed or app.tool_prefix_taken); null once the installed manifest is current.
 	ManifestProblem nullable.Nullable[string] `json:"manifest_problem"`
 	ManifestUrl     string                    `json:"manifest_url"`
-	Version         string                    `json:"version"`
-	Webhook         nullable.Nullable[struct {
+
+	// Name The manifest name_key resolved through the app's catalogues for the request's Accept-Language (specs/app-manifest.md, Localisation); the manifest id when no catalogue has it.
+	Name    string `json:"name"`
+	Version string `json:"version"`
+	Webhook nullable.Nullable[struct {
 		Enabled bool   `json:"enabled"`
 		Url     string `json:"url"`
 	}] `json:"webhook,omitempty"`

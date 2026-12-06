@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/meadowboard/server/internal/appmanifest"
@@ -44,6 +45,7 @@ type availableUpdateJSON struct {
 type appJSON struct {
 	ID              string               `json:"id"`
 	ManifestID      string               `json:"manifest_id"`
+	Name            string               `json:"name"`
 	Version         string               `json:"version"`
 	GrantedScopes   []string             `json:"granted_scopes"`
 	InstalledAt     time.Time            `json:"installed_at"`
@@ -57,6 +59,7 @@ type appJSON struct {
 type appCustomFieldOptionJSON struct {
 	Value    string `json:"value"`
 	LabelKey string `json:"label_key"`
+	Label    string `json:"label"`
 }
 
 // appCustomFieldJSON is a custom field the installed manifest declares.
@@ -64,20 +67,38 @@ type appCustomFieldJSON struct {
 	Key      string                     `json:"key"`
 	Type     string                     `json:"type"`
 	LabelKey string                     `json:"label_key"`
+	Label    string                     `json:"label"`
 	Options  []appCustomFieldOptionJSON `json:"options,omitempty"`
 }
 
-func fromAppRecord(a store.AppRecord) appJSON {
+// fromAppRecord builds the App resource, with the app's name and field
+// labels from its catalogues in the best language for acceptLanguage.
+func fromAppRecord(a store.AppRecord, acceptLanguage string) appJSON {
 	var m struct {
 		Version      string               `json:"version"`
+		NameKey      string               `json:"name_key"`
+		Locales      []string             `json:"locales"`
 		CustomFields []appCustomFieldJSON `json:"custom_fields"`
 	}
 	_ = json.Unmarshal(a.Manifest, &m)
-	out := appJSON{ID: a.ActorID, ManifestID: a.AppKey, Version: m.Version, GrantedScopes: a.GrantedScopes,
-		InstalledAt: a.InstalledAt.UTC(), ManifestURL: a.ManifestURL, ManifestProblem: a.ManifestProblem,
-		CustomFields: m.CustomFields}
+	catalogues := appmanifest.Catalogues(a.Catalogues)
+	message := func(key, fallback string) string {
+		if msg, ok := catalogues.Message(m.Locales, acceptLanguage, key); ok && strings.TrimSpace(msg) != "" {
+			return msg
+		}
+		return fallback
+	}
+	out := appJSON{ID: a.ActorID, ManifestID: a.AppKey, Name: message(m.NameKey, a.AppKey), Version: m.Version,
+		GrantedScopes: a.GrantedScopes, InstalledAt: a.InstalledAt.UTC(), ManifestURL: a.ManifestURL,
+		ManifestProblem: a.ManifestProblem, CustomFields: m.CustomFields}
 	if out.CustomFields == nil {
 		out.CustomFields = []appCustomFieldJSON{}
+	}
+	for i, f := range out.CustomFields {
+		out.CustomFields[i].Label = message(f.LabelKey, f.Key)
+		for j, o := range f.Options {
+			f.Options[j].Label = message(o.LabelKey, o.Value)
+		}
 	}
 	if out.GrantedScopes == nil {
 		out.GrantedScopes = []string{}
@@ -107,7 +128,7 @@ func (a *API) listApps(w http.ResponseWriter, r *http.Request) {
 		Apps []appJSON `json:"apps"`
 	}{Apps: []appJSON{}}
 	for _, app := range apps {
-		out.Apps = append(out.Apps, fromAppRecord(app))
+		out.Apps = append(out.Apps, fromAppRecord(app, r.Header.Get("Accept-Language")))
 	}
 	writeJSON(w, http.StatusOK, out)
 }
@@ -129,7 +150,7 @@ func (a *API) getApp(w http.ResponseWriter, r *http.Request) {
 		a.internalError(w, r, "get app", err)
 		return
 	}
-	writeJSON(w, http.StatusOK, fromAppRecord(app))
+	writeJSON(w, http.StatusOK, fromAppRecord(app, r.Header.Get("Accept-Language")))
 }
 
 // appEvents appends the events of an app change in one transaction.
@@ -295,6 +316,7 @@ func (a *API) installApp(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	scopes := slices.Compact(slices.Sorted(slices.Values(in.GrantedScopes)))
+	catalogues := appmanifest.FetchCatalogues(r.Context(), a.opts.AppManifests, m)
 
 	ws, _ := WorkspaceFrom(r.Context())
 	now := a.opts.Clock.Now()
@@ -349,7 +371,7 @@ func (a *API) installApp(w http.ResponseWriter, r *http.Request) {
 		}
 		sealed := a.opts.SecretKey.Seal(signingSecret, webhooks.SecretPurpose(ws.ID, out.AppID))
 		rec := store.AppRecord{ActorID: out.AppID, AppKey: m.ID, Manifest: m.Raw, ManifestURL: in.ManifestURL,
-			GrantedScopes: scopes, SigningSecretRef: &sealed}
+			GrantedScopes: scopes, SigningSecretRef: &sealed, Catalogues: catalogues}
 		if u := m.WebhookURL(); u != "" {
 			rec.Webhook = &store.WebhookSubscription{URL: u, EventTypes: m.Events, Enabled: true}
 		}
@@ -605,7 +627,7 @@ func (a *API) updateApp(w http.ResponseWriter, r *http.Request) {
 		a.internalError(w, r, "get app", err)
 		return
 	}
-	writeJSON(w, http.StatusOK, fromAppRecord(app))
+	writeJSON(w, http.StatusOK, fromAppRecord(app, r.Header.Get("Accept-Language")))
 }
 
 func (a *API) appUpdater() *apps.Updater {

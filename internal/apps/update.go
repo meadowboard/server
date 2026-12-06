@@ -94,6 +94,10 @@ func (u *Updater) Update(ctx context.Context, db *store.DB, appID string, by Act
 			problem = &Problem{ReasonKey: "app.manifest_invalid", Detail: "/id"}
 		}
 	}
+	var catalogues appmanifest.Catalogues
+	if problem == nil {
+		catalogues = appmanifest.FetchCatalogues(ctx, u.Fetcher, newest)
+	}
 
 	now := u.Now()
 	err = db.InTx(ctx, func(tx *store.Tx) error {
@@ -125,6 +129,13 @@ func (u *Updater) Update(ctx context.Context, db *store.DB, appID string, by Act
 			}
 		} else if err := tx.SetManifestProblem(ctx, appID, nil, now); err != nil {
 			return err
+		}
+
+		// The catalogues of the installed manifest follow it.
+		if problem == nil && !changed {
+			if err := tx.MergeAppCatalogues(ctx, appID, catalogues, now); err != nil {
+				return err
+			}
 		}
 
 		// The scopes the newest usable manifest asks for.
@@ -168,6 +179,9 @@ func (u *Updater) Update(ctx context.Context, db *store.DB, appID string, by Act
 				webhook = &store.WebhookSubscription{URL: url, EventTypes: newest.Events}
 			}
 			if err := tx.ApplyManifest(ctx, appID, newest.Raw, webhook, now); err != nil {
+				return err
+			}
+			if err := tx.MergeAppCatalogues(ctx, appID, catalogues, now); err != nil {
 				return err
 			}
 			if err := e.emit(ctx, "app.updated", store.Subject{Kind: "app", ID: appID}, map[string]any{
