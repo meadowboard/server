@@ -39,6 +39,7 @@ import (
 //   - person events about an actor (their own preferences) need nothing
 //     more.
 //   - export events go to the actor that started the export.
+//   - change set events go to the change set's author, owners and admins.
 //   - Anything else goes to owners and admins only.
 //
 // Each kind also needs the scopes that reading that kind needs.
@@ -137,6 +138,11 @@ func (q *visibility) eventVisibleTo(e string, notifications bool) string {
 	if q.v.ActorID != "" && !q.admin() {
 		exportEvents = `EXISTS (SELECT 1 FROM exports x WHERE x.id = ` + e + `.subject_id AND x.actor_id = ` + q.arg(q.v.ActorID) + `::uuid)`
 	}
+	// Change set events go to owners and admins and to the change set's
+	// author (specs/change-sets.md).
+	changeSetEvents := gate(has("config:propose", "projects:write"), func() string {
+		return `EXISTS (SELECT 1 FROM change_sets cs WHERE cs.id = ` + e + `.subject_id AND ` + q.changeSet("cs") + `)`
+	})
 	person := "false"
 	if q.v.ActorID != "" && q.v.principal() == q.v.ActorID {
 		person = e + ".audience_actor_id = " + q.arg(q.v.ActorID) + "::uuid"
@@ -159,6 +165,7 @@ func (q *visibility) eventVisibleTo(e string, notifications bool) string {
 		WHEN ` + e + `.subject_kind = 'actor' THEN ` + actorEvents + `
 		WHEN ` + e + `.subject_kind = 'notification' THEN ` + notificationEvents + `
 		WHEN ` + e + `.subject_kind = 'export' THEN ` + exportEvents + `
+		WHEN ` + e + `.subject_kind = 'change_set' THEN ` + changeSetEvents + `
 		ELSE ` + admin + `
 	END)`
 }

@@ -242,6 +242,39 @@ func FromProposal(p store.Proposal) Proposal {
 	return w
 }
 
+// ChangeSet is the ChangeSet schema. on_behalf_of_actor_id is null when
+// the author acted for itself.
+type ChangeSet struct {
+	ID                string            `json:"id"`
+	Title             string            `json:"title"`
+	RationaleMD       *string           `json:"rationale_md"`
+	AuthorActorID     string            `json:"author_actor_id"`
+	OnBehalfOfActorID *string           `json:"on_behalf_of_actor_id"`
+	Status            string            `json:"status"`
+	Steps             json.RawMessage   `json:"steps"`
+	Aliases           map[string]string `json:"aliases"`
+	Evidence          json.RawMessage   `json:"evidence,omitempty"`
+	CreatedAt         time.Time         `json:"created_at"`
+	UpdatedAt         time.Time         `json:"updated_at"`
+	Version           int64             `json:"version"`
+}
+
+// FromChangeSet converts a store change set.
+func FromChangeSet(c store.ChangeSet) ChangeSet {
+	w := ChangeSet{
+		ID: c.ID, Title: c.Title, RationaleMD: c.RationaleMD, AuthorActorID: c.AuthorID, Status: c.Status,
+		Steps: c.Steps, Aliases: map[string]string{}, Evidence: c.Evidence,
+		CreatedAt: c.CreatedAt.UTC(), UpdatedAt: c.UpdatedAt.UTC(), Version: c.Version,
+	}
+	if len(c.Aliases) > 0 {
+		_ = json.Unmarshal(c.Aliases, &w.Aliases)
+	}
+	if c.OnBehalfOfID != "" && c.OnBehalfOfID != c.AuthorID {
+		w.OnBehalfOfActorID = &c.OnBehalfOfID
+	}
+	return w
+}
+
 // Comment is the Comment schema. on_behalf_of_actor_id is null when the
 // author acted for itself.
 type Comment struct {

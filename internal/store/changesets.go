@@ -1,0 +1,113 @@
+package store
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+)
+
+// ChangeSet is a group of configuration mutations drafted together and
+// applied together (specs/change-sets.md).
+type ChangeSet struct {
+	ID           string
+	Title        string
+	RationaleMD  *string
+	AuthorID     string
+	OnBehalfOfID string
+	Status       string          // open, applied or discarded
+	Steps        json.RawMessage // [{name, version, args}]
+	Aliases      json.RawMessage // {alias: id}
+	Evidence     json.RawMessage // nil when none was given
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+	Version      int64
+}
+
+const changeSetColumns = `cs.id::text, cs.title, cs.rationale_md, cs.author_actor_id::text, cs.on_behalf_of_actor_id::text,
+	cs.status, cs.steps, cs.aliases, cs.evidence, cs.created_at, cs.updated_at, cs.version`
+
+func scanChangeSet(row pgx.Row) (ChangeSet, error) {
+	var c ChangeSet
+	err := row.Scan(&c.ID, &c.Title, &c.RationaleMD, &c.AuthorID, &c.OnBehalfOfID, &c.Status, &c.Steps, &c.Aliases, &c.Evidence,
+		&c.CreatedAt, &c.UpdatedAt, &c.Version)
+	return c, err
+}
+
+// changeSet returns the predicate for change sets the viewer can see:
+// every one for owners and admins, otherwise those the viewer's actor or
+// principal wrote, and those an agent wrote for the viewer's principal.
+func (q *visibility) changeSet(cs string) string {
+	if q.v.ActorID == "" {
+		return "false"
+	}
+	if q.admin() {
+		return "true"
+	}
+	return `(` + cs + `.author_actor_id IN ` + q.actors() + ` OR ` + cs + `.on_behalf_of_actor_id = ` + q.arg(q.v.principal()) + `::uuid)`
+}
+
+// InsertChangeSet stores a new open change set.
+func (tx *Tx) InsertChangeSet(ctx context.Context, c ChangeSet) error {
+	aliases := c.Aliases
+	if len(aliases) == 0 {
+		aliases = json.RawMessage(`{}`)
+	}
+	var evidence any
+	if len(c.Evidence) > 0 {
+		evidence = []byte(c.Evidence)
+	}
+	_, err := tx.tx.Exec(ctx, `INSERT INTO change_sets (id, title, rationale_md, author_actor_id, on_behalf_of_actor_id, status,
+			steps, aliases, evidence, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, 'open', $6, $7, $8, $9, $9)`,
+		c.ID, c.Title, c.RationaleMD, c.AuthorID, c.OnBehalfOfID, []byte(c.Steps), []byte(aliases), evidence, c.CreatedAt)
+	if err != nil {
+		return fmt.Errorf("store: insert change set: %w", err)
+	}
+	return nil
+}
+
+// GetChangeSet returns a change set the viewer can see, or ErrNotFound.
+func (db *DB) GetChangeSet(ctx context.Context, v Viewer, id string) (ChangeSet, error) {
+	q := newVisibility(v, id)
+	c, err := scanChangeSet(db.pool.QueryRow(ctx, `SELECT `+changeSetColumns+` FROM change_sets cs WHERE cs.id = $1 AND `+q.changeSet("cs"), q.args...))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ChangeSet{}, ErrNotFound
+	}
+	if err != nil {
+		return ChangeSet{}, fmt.Errorf("store: get change set: %w", err)
+	}
+	return c, nil
+}
+
+// ChangeSetCursor is the position after which ListChangeSets continues.
+type ChangeSetCursor struct {
+	CreatedAt time.Time
+	ID        string
+}
+
+// ListChangeSets returns up to limit change sets the viewer can see,
+// newest first, optionally only those with a status.
+func (db *DB) ListChangeSets(ctx context.Context, v Viewer, status string, after *ChangeSetCursor, limit int) ([]ChangeSet, error) {
+	q := newVisibility(v)
+	where := q.changeSet("cs")
+	if status != "" {
+		where += ` AND cs.status = ` + q.arg(status)
+	}
+	if after != nil {
+		where += ` AND (cs.created_at, cs.id) < (` + q.arg(after.CreatedAt) + `, ` + q.arg(after.ID) + `::uuid)`
+	}
+	rows, err := db.pool.Query(ctx, `SELECT `+changeSetColumns+` FROM change_sets cs WHERE `+where+
+		` ORDER BY cs.created_at DESC, cs.id DESC LIMIT `+q.arg(limit), q.args...)
+	if err != nil {
+		return nil, fmt.Errorf("store: list change sets: %w", err)
+	}
+	sets, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (ChangeSet, error) { return scanChangeSet(r) })
+	if err != nil {
+		return nil, fmt.Errorf("store: list change sets: %w", err)
+	}
+	return sets, nil
+}

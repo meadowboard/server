@@ -121,6 +121,6 @@ func issueToken(ctx context.Context, tx *store.Tx, now time.Time, ids domain.IDG
 // Scopes lists every OAuth scope (OAuthScope in specs/openapi/v1.yaml).
 // Sessions have all of them.
 var Scopes = []string{
-	"attachments:write", "comments:read", "comments:write", "confidential:read", "items:propose",
+	"attachments:write", "comments:read", "comments:write", "confidential:read", "config:propose", "items:propose",
 	"items:read", "items:write", "members:read", "projects:read", "projects:write",
 }

@@ -112,6 +112,7 @@
   "project.key_taken": "Another project already uses this key.",
   "project.last_member": "A private project needs at least one member.",
   "project.lead_invalid": "The project lead must be an active member of the workspace who can see the project.",
+  "change_set.not_found": "This change set doesn't exist or you can't see it.",
   "proposal.not_found": "This proposal doesn't exist or you can't see it.",
   "proposal.not_open": "This proposal has already been decided.",
   "proposal.reviewer_not_human": "Only people can approve or reject proposals.",
