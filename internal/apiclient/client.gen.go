@@ -1212,6 +1212,48 @@ func (e ChangeMemberRoleMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for ConfigSchemaKindsMutationsOp.
+const (
+	ConfigSchemaKindsMutationsOpCreate ConfigSchemaKindsMutationsOp = "create"
+	ConfigSchemaKindsMutationsOpDelete ConfigSchemaKindsMutationsOp = "delete"
+	ConfigSchemaKindsMutationsOpMember ConfigSchemaKindsMutationsOp = "member"
+	ConfigSchemaKindsMutationsOpUpdate ConfigSchemaKindsMutationsOp = "update"
+)
+
+// Valid indicates whether the value is a known member of the ConfigSchemaKindsMutationsOp enum.
+func (e ConfigSchemaKindsMutationsOp) Valid() bool {
+	switch e {
+	case ConfigSchemaKindsMutationsOpCreate:
+		return true
+	case ConfigSchemaKindsMutationsOpDelete:
+		return true
+	case ConfigSchemaKindsMutationsOpMember:
+		return true
+	case ConfigSchemaKindsMutationsOpUpdate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ConfigSchemaKindsMutationsRisk.
+const (
+	High ConfigSchemaKindsMutationsRisk = "high"
+	Low  ConfigSchemaKindsMutationsRisk = "low"
+)
+
+// Valid indicates whether the value is a known member of the ConfigSchemaKindsMutationsRisk enum.
+func (e ConfigSchemaKindsMutationsRisk) Valid() bool {
+	switch e {
+	case High:
+		return true
+	case Low:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CreateAgentArgsAutonomyLevel.
 const (
 	CreateAgentArgsAutonomyLevelAuto        CreateAgentArgsAutonomyLevel = "auto"
@@ -7000,6 +7042,46 @@ type CommentEditedPayload struct {
 	} `json:"changes"`
 	EditedAt time.Time `json:"edited_at"`
 }
+
+// ConfigSchema How the workspace can be configured. Generated from this document. See specs/config.md.
+type ConfigSchema struct {
+	// Kinds Configured kinds, in an order they can be built in: a project before what belongs to it
+	Kinds []struct {
+		// EntitySchema JSON Schema of the entity as GET /v1/config returns it, with references inlined
+		EntitySchema map[string]any `json:"entity_schema"`
+
+		// Kind As x-meadowboard-mutation.config.kind
+		Kind string `json:"kind"`
+
+		// Mutations Creates first, then updates, member changes and deletes
+		Mutations []struct {
+			// ArgsSchema JSON Schema of the args, with references inlined
+			ArgsSchema map[string]any `json:"args_schema"`
+
+			// Name Every mutation the server accepts. See specs/mutations/<name>.md.
+			Name MutationName                 `json:"name"`
+			Op   ConfigSchemaKindsMutationsOp `json:"op"`
+
+			// Reasons The mutation's own rejection reason keys
+			Reasons    []string                       `json:"reasons"`
+			Reversible bool                           `json:"reversible"`
+			Risk       ConfigSchemaKindsMutationsRisk `json:"risk"`
+			Scopes     []OAuthScope                   `json:"scopes"`
+
+			// Version The newest version the server accepts
+			Version int `json:"version"`
+		} `json:"mutations"`
+	} `json:"kinds"`
+
+	// SpecsVersion The specs release the server implements
+	SpecsVersion string `json:"specs_version"`
+}
+
+// ConfigSchemaKindsMutationsOp defines model for ConfigSchema.Kinds.Mutations.Op.
+type ConfigSchemaKindsMutationsOp string
+
+// ConfigSchemaKindsMutationsRisk defines model for ConfigSchema.Kinds.Mutations.Risk.
+type ConfigSchemaKindsMutationsRisk string
 
 // CreateAgentArgs Register an agent. See specs/mutations/createAgent.md.
 type CreateAgentArgs struct {
@@ -15572,6 +15654,16 @@ type ClientInterface interface {
 	// Corresponds with GET /config (the `GetConfig` operationId).
 	GetConfig(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetConfigSchema Describe how the workspace can be configured
+	//
+	// Every kind of configured entity, its schema, and the mutations that
+	// create, change and remove it with their self-contained args
+	// schemas. The same for every workspace on a server version. See
+	// specs/config.md.
+	//
+	// Corresponds with GET /config/schema (the `GetConfigSchema` operationId).
+	GetConfigSchema(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// CreateExportWithBody Start an export of what the caller can see
 	//
 	// See specs/export.md.
@@ -16703,6 +16795,26 @@ func (c *Client) SignOut(ctx context.Context, reqEditors ...RequestEditorFn) (*h
 // Corresponds with GET /config (the `GetConfig` operationId).
 func (c *Client) GetConfig(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetConfigRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetConfigSchema Describe how the workspace can be configured
+//
+// Every kind of configured entity, its schema, and the mutations that
+// create, change and remove it with their self-contained args
+// schemas. The same for every workspace on a server version. See
+// specs/config.md.
+//
+// Corresponds with GET /config/schema (the `GetConfigSchema` operationId).
+func (c *Client) GetConfigSchema(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetConfigSchemaRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -19013,6 +19125,33 @@ func NewGetConfigRequest(server string) (*http.Request, error) {
 	}
 
 	operationPath := "/config"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetConfigSchemaRequest constructs an http.Request for the GetConfigSchema method
+func NewGetConfigSchemaRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/config/schema"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -22086,6 +22225,18 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /config (the `GetConfig` operationId).
 	GetConfigWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetConfigResponse, error)
 
+	// GetConfigSchemaWithResponse Describe how the workspace can be configured
+	//
+	// Every kind of configured entity, its schema, and the mutations that
+	// create, change and remove it with their self-contained args
+	// schemas. The same for every workspace on a server version. See
+	// specs/config.md.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /config/schema (the `GetConfigSchema` operationId).
+	GetConfigSchemaWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetConfigSchemaResponse, error)
+
 	// CreateExportWithBodyWithResponse Start an export of what the caller can see
 	//
 	// See specs/export.md.
@@ -23917,6 +24068,61 @@ func (r GetConfigResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetConfigResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetConfigSchemaResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ConfigSchema
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetConfigSchemaResponse) GetJSON200() *ConfigSchema {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r GetConfigSchemaResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r GetConfigSchemaResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r GetConfigSchemaResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetConfigSchemaResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetConfigSchemaResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetConfigSchemaResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -27642,6 +27848,24 @@ func (c *ClientWithResponses) GetConfigWithResponse(ctx context.Context, reqEdit
 	return ParseGetConfigResponse(rsp)
 }
 
+// GetConfigSchemaWithResponse Describe how the workspace can be configured
+//
+// Every kind of configured entity, its schema, and the mutations that
+// create, change and remove it with their self-contained args
+// schemas. The same for every workspace on a server version. See
+// specs/config.md.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /config/schema (the `GetConfigSchema` operationId).
+func (c *ClientWithResponses) GetConfigSchemaWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetConfigSchemaResponse, error) {
+	rsp, err := c.GetConfigSchema(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetConfigSchemaResponse(rsp)
+}
+
 // CreateExportWithBodyWithResponse Start an export of what the caller can see
 //
 // See specs/export.md.
@@ -29552,6 +29776,46 @@ func ParseGetConfigResponse(rsp *http.Response) (*GetConfigResponse, error) {
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest WorkspaceConfig
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetConfigSchemaResponse parses an HTTP response from a GetConfigSchemaWithResponse call
+func ParseGetConfigSchemaResponse(rsp *http.Response) (*GetConfigSchemaResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetConfigSchemaResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ConfigSchema
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

@@ -8,3 +8,8 @@ import _ "embed"
 //
 //go:embed specs/openapi/v1.yaml
 var OpenAPI []byte
+
+// SpecsVersion is specs/VERSION: the version of the contract.
+//
+//go:embed specs/VERSION
+var SpecsVersion string

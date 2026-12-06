@@ -1,9 +1,11 @@
 package api
 
 import (
+	"encoding/json"
 	"net/http"
 	"slices"
 
+	"github.com/meadowboard/server/internal/spec"
 	"github.com/meadowboard/server/internal/store"
 	"github.com/meadowboard/server/internal/wire"
 )
@@ -155,4 +157,17 @@ func (a *API) configMembers(r *http.Request, db *store.DB, v store.Viewer, proje
 	}
 	slices.Sort(ids)
 	return ids, nil
+}
+
+// getConfigSchema is GET /v1/config/schema (specs/config.md, Schema).
+func (a *API) getConfigSchema(w http.ResponseWriter, r *http.Request) {
+	if _, ok := a.requireScope(w, r, "projects:read"); !ok {
+		return
+	}
+	doc, err := spec.ConfigSchema()
+	if err != nil {
+		a.internalError(w, r, "config schema", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, json.RawMessage(doc))
 }

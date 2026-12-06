@@ -55,6 +55,22 @@ paths:
         '200': { description: The workspace configuration, content: { application/json: { schema: { $ref: '#/components/schemas/WorkspaceConfig' } } } }
         '401': { $ref: '#/components/responses/Problem' }
         '403': { $ref: '#/components/responses/Problem' }
+  /config/schema:
+    get:
+      operationId: getConfigSchema
+      x-meadowboard-scopes: [projects:read]
+      x-meadowboard-mcp-tool: get_config_schema
+      summary: Describe how the workspace can be configured
+      description: |
+        Every kind of configured entity, its schema, and the mutations that
+        create, change and remove it with their self-contained args
+        schemas. The same for every workspace on a server version. See
+        specs/config.md.
+      tags: [config]
+      responses:
+        '200': { description: The configuration schema, content: { application/json: { schema: { $ref: '#/components/schemas/ConfigSchema' } } } }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
   /views:
     get:
       operationId: listViews
@@ -5770,6 +5786,36 @@ components:
         version: { type: integer }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+    ConfigSchema:
+      type: object
+      description: How the workspace can be configured. Generated from this document. See specs/config.md.
+      required: [specs_version, kinds]
+      properties:
+        specs_version: { type: string, description: 'The specs release the server implements' }
+        kinds:
+          type: array
+          description: 'Configured kinds, in an order they can be built in: a project before what belongs to it'
+          items:
+            type: object
+            required: [kind, entity_schema, mutations]
+            properties:
+              kind: { type: string, description: 'As x-meadowboard-mutation.config.kind' }
+              entity_schema: { type: object, description: 'JSON Schema of the entity as GET /v1/config returns it, with references inlined' }
+              mutations:
+                type: array
+                description: 'Creates first, then updates, member changes and deletes'
+                items:
+                  type: object
+                  required: [name, version, op, reversible, risk, scopes, reasons, args_schema]
+                  properties:
+                    name: { $ref: '#/components/schemas/MutationName' }
+                    version: { type: integer, description: 'The newest version the server accepts' }
+                    op: { type: string, enum: [create, update, delete, member] }
+                    reversible: { type: boolean }
+                    risk: { type: string, enum: [low, high] }
+                    scopes: { type: array, items: { $ref: '#/components/schemas/OAuthScope' } }
+                    reasons: { type: array, items: { type: string }, description: 'The mutation''s own rejection reason keys' }
+                    args_schema: { type: object, description: 'JSON Schema of the args, with references inlined' }
     WorkspaceConfig:
       type: object
       description: The workspace configuration the caller may see. See specs/config.md.
