@@ -5819,8 +5819,9 @@ components:
     WorkspaceConfig:
       type: object
       description: The workspace configuration the caller may see. See specs/config.md.
-      required: [projects, teams, views, apps]
+      required: [config_version, projects, teams, views, apps]
       properties:
+        config_version: { type: integer, format: int64, minimum: 0, description: 'How many configuration changes the workspace has had. Goes up by one with every applied mutation whose x-meadowboard-mutation.config is not null and that changed something. See specs/config.md, Version.' }
         projects:
           type: array
           description: 'Every project the caller can see, archived ones included, ordered by key'

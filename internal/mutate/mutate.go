@@ -296,6 +296,12 @@ func (e *Executor) Submit(ctx context.Context, c Caller, req Request) (Result, e
 		if err := handler(ctx, m); err != nil {
 			return err
 		}
+		if m.Spec.Config != nil && !propose && m.lastSeq != 0 {
+			// It changed the configuration (specs/config.md, Version).
+			if _, err := tx.BumpConfigVersion(ctx, m.Now); err != nil {
+				return err
+			}
+		}
 		seq := m.lastSeq
 		if seq == 0 {
 			var err error

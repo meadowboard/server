@@ -10,12 +10,17 @@ A workspace's configuration is everything that shapes how it works, as opposed t
 
 | Field | Holds |
 |---|---|
+| `config_version` | How many configuration changes the workspace has had (see [Version](#version)). |
 | `projects` | Every project the caller can see, archived ones included, ordered by key. Each has its `statuses` (by position), `labels`, `cycles`, `releases` and `member_actor_ids`, the same as `getProject` plus the explicit members. |
 | `teams` | Every team, ordered by key, with its members. |
 | `views` | Shared views the caller can see, oldest first. Personal views are left out: they belong to one person, not to the workspace's setup. |
 | `apps` | Installed apps, ordered by manifest id: id, manifest id, name, version, granted scopes and custom fields as in `App`. Secrets and webhook details are left out. |
 
 The document is not paged: a workspace has few of each. Visibility follows `specs/permissions.md`: a private project the caller can't see, and its workflow, is missing, exactly as in `listProjects`.
+
+## Version
+
+`config_version` starts at 0 and goes up by one, in the same transaction, with every applied configuration mutation (one whose `x-meadowboard-mutation.config` is not null) that changed something. Rejected mutations, proposals and changes that change nothing leave it alone, as do item changes and personal settings. A client that prepared a change against one version can tell that the configuration changed since.
 
 ## Schema
 

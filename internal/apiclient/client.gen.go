@@ -11173,6 +11173,9 @@ type WorkspaceConfig struct {
 		Version       string             `json:"version"`
 	} `json:"apps"`
 
+	// ConfigVersion How many configuration changes the workspace has had. Goes up by one with every applied mutation whose x-meadowboard-mutation.config is not null and that changed something. See specs/config.md, Version.
+	ConfigVersion int64 `json:"config_version"`
+
 	// Projects Every project the caller can see, archived ones included, ordered by key
 	Projects []struct {
 		Cycles []Cycle `json:"cycles"`
