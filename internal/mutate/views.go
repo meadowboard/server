@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/meadowboard/server/internal/domain"
@@ -93,7 +94,7 @@ func (s viewSettings) apply(w *store.View, pointer string) error {
 			continue
 		}
 		var v *string
-		if err := json.Unmarshal(g.raw, &v); err != nil || (v != nil && !slices.Contains(viewGroupFields, *v)) {
+		if err := json.Unmarshal(g.raw, &v); err != nil || (v != nil && !slices.Contains(viewGroupFields, *v) && !isCustomFieldName(*v)) {
 			return InvalidArg(pointer + g.name)
 		}
 		*g.dst = deref(v)
@@ -113,13 +114,20 @@ func (s viewSettings) apply(w *store.View, pointer string) error {
 			return InvalidArg(pointer + "/properties")
 		}
 		for i, p := range s.Properties {
-			if !slices.Contains(viewProperties, p) || slices.Contains(s.Properties[:i], p) {
+			if (!slices.Contains(viewProperties, p) && !isCustomFieldName(p)) || slices.Contains(s.Properties[:i], p) {
 				return InvalidArg(pointer + "/properties")
 			}
 		}
 		w.Properties = slices.Clone(s.Properties)
 	}
 	return nil
+}
+
+// isCustomFieldName reports whether name is field:<key>, a custom field
+// defined in the workspace (specs/fields.md).
+func isCustomFieldName(name string) bool {
+	key, ok := strings.CutPrefix(name, filter.CustomPrefix)
+	return ok && domain.ValidFieldKey(key)
 }
 
 func viewSubject(w store.View) store.Subject {

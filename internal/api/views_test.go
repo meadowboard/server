@@ -148,6 +148,9 @@ func TestViews_Rejections(t *testing.T) {
 		{"same group twice", map[string]any{"group_by": "status", "sub_group_by": "status"}, 400, "mutation.args_invalid"},
 		{"unknown layout", map[string]any{"layout": "gantt"}, 400, "mutation.args_invalid"},
 		{"repeated property", map[string]any{"properties": []string{"key", "key"}}, 400, "mutation.args_invalid"},
+		{"a custom field key with capitals", map[string]any{"group_by": "field:Severity"}, 400, "mutation.args_invalid"},
+		{"a custom field property without a key", map[string]any{"properties": []string{"key", "field:"}}, 400, "mutation.args_invalid"},
+		{"a custom field property twice", map[string]any{"properties": []string{"field:severity", "field:severity"}}, 400, "mutation.args_invalid"},
 		{"unknown team", map[string]any{"scope": map[string]any{"kind": "team", "id": "0193a5e0-0000-7000-8000-00000000ffff"}}, 422, "team.not_found"},
 		{"unknown project", map[string]any{"scope": map[string]any{"kind": "project", "id": "0193a5e0-0000-7000-8000-00000000ffff"}}, 422, "project.not_found"},
 		{"workspace with an id", map[string]any{"scope": map[string]any{"kind": "workspace", "id": newProject}}, 400, "mutation.args_invalid"},
@@ -184,4 +187,21 @@ func TestViews_DeletedWithTheirTeam(t *testing.T) {
 func jsonEqual(raw json.RawMessage, want string) bool {
 	var a, b any
 	return json.Unmarshal(raw, &a) == nil && json.Unmarshal([]byte(want), &b) == nil && reflect.DeepEqual(a, b)
+}
+
+// Views group by and show custom fields by key.
+func TestViews_CustomFields(t *testing.T) {
+	env := newItemsEnv(t)
+	decodeResult(t, env.send(t, "createView", map[string]any{"view_id": viewMine, "name": "By severity", "scope": map[string]any{"kind": "project", "id": newProject},
+		"layout": "board", "group_by": "field:severity", "sub_group_by": "assignee", "properties": []string{"key", "field:severity", "field:customer"}}))
+	decodeResult(t, env.send(t, "updateView", map[string]any{"view_id": viewMine, "fields": map[string]any{"sub_group_by": "field:owner"}}))
+	var got struct {
+		GroupBy    string   `json:"group_by"`
+		SubGroupBy string   `json:"sub_group_by"`
+		Properties []string `json:"properties"`
+	}
+	rec := env.get("/v1/views/"+viewMine, "Bearer "+env.token)
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil || got.GroupBy != "field:severity" || got.SubGroupBy != "field:owner" || len(got.Properties) != 3 {
+		t.Fatalf("view = %d %s", rec.Code, rec.Body)
+	}
 }

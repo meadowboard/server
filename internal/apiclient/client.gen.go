@@ -6180,42 +6180,42 @@ func (e ViewScopeKind) Valid() bool {
 	}
 }
 
-// Defines values for ViewGroupField.
+// Defines values for ViewGroupField0.
 const (
-	ViewGroupFieldAssignee       ViewGroupField = "assignee"
-	ViewGroupFieldCycle          ViewGroupField = "cycle"
-	ViewGroupFieldLabel          ViewGroupField = "label"
-	ViewGroupFieldParent         ViewGroupField = "parent"
-	ViewGroupFieldPriority       ViewGroupField = "priority"
-	ViewGroupFieldProject        ViewGroupField = "project"
-	ViewGroupFieldRelease        ViewGroupField = "release"
-	ViewGroupFieldStatus         ViewGroupField = "status"
-	ViewGroupFieldStatusCategory ViewGroupField = "status_category"
-	ViewGroupFieldTeam           ViewGroupField = "team"
+	ViewGroupField0Assignee       ViewGroupField0 = "assignee"
+	ViewGroupField0Cycle          ViewGroupField0 = "cycle"
+	ViewGroupField0Label          ViewGroupField0 = "label"
+	ViewGroupField0Parent         ViewGroupField0 = "parent"
+	ViewGroupField0Priority       ViewGroupField0 = "priority"
+	ViewGroupField0Project        ViewGroupField0 = "project"
+	ViewGroupField0Release        ViewGroupField0 = "release"
+	ViewGroupField0Status         ViewGroupField0 = "status"
+	ViewGroupField0StatusCategory ViewGroupField0 = "status_category"
+	ViewGroupField0Team           ViewGroupField0 = "team"
 )
 
-// Valid indicates whether the value is a known member of the ViewGroupField enum.
-func (e ViewGroupField) Valid() bool {
+// Valid indicates whether the value is a known member of the ViewGroupField0 enum.
+func (e ViewGroupField0) Valid() bool {
 	switch e {
-	case ViewGroupFieldAssignee:
+	case ViewGroupField0Assignee:
 		return true
-	case ViewGroupFieldCycle:
+	case ViewGroupField0Cycle:
 		return true
-	case ViewGroupFieldLabel:
+	case ViewGroupField0Label:
 		return true
-	case ViewGroupFieldParent:
+	case ViewGroupField0Parent:
 		return true
-	case ViewGroupFieldPriority:
+	case ViewGroupField0Priority:
 		return true
-	case ViewGroupFieldProject:
+	case ViewGroupField0Project:
 		return true
-	case ViewGroupFieldRelease:
+	case ViewGroupField0Release:
 		return true
-	case ViewGroupFieldStatus:
+	case ViewGroupField0Status:
 		return true
-	case ViewGroupFieldStatusCategory:
+	case ViewGroupField0StatusCategory:
 		return true
-	case ViewGroupFieldTeam:
+	case ViewGroupField0Team:
 		return true
 	default:
 		return false
@@ -6246,54 +6246,54 @@ func (e ViewLayout) Valid() bool {
 	}
 }
 
-// Defines values for ViewProperty.
+// Defines values for ViewProperty0.
 const (
-	ViewPropertyAssignee  ViewProperty = "assignee"
-	ViewPropertyCreatedAt ViewProperty = "created_at"
-	ViewPropertyCycle     ViewProperty = "cycle"
-	ViewPropertyDueOn     ViewProperty = "due_on"
-	ViewPropertyEstimate  ViewProperty = "estimate"
-	ViewPropertyKey       ViewProperty = "key"
-	ViewPropertyLabels    ViewProperty = "labels"
-	ViewPropertyParent    ViewProperty = "parent"
-	ViewPropertyPriority  ViewProperty = "priority"
-	ViewPropertyProject   ViewProperty = "project"
-	ViewPropertyRelease   ViewProperty = "release"
-	ViewPropertyStartOn   ViewProperty = "start_on"
-	ViewPropertyStatus    ViewProperty = "status"
-	ViewPropertyUpdatedAt ViewProperty = "updated_at"
+	ViewProperty0Assignee  ViewProperty0 = "assignee"
+	ViewProperty0CreatedAt ViewProperty0 = "created_at"
+	ViewProperty0Cycle     ViewProperty0 = "cycle"
+	ViewProperty0DueOn     ViewProperty0 = "due_on"
+	ViewProperty0Estimate  ViewProperty0 = "estimate"
+	ViewProperty0Key       ViewProperty0 = "key"
+	ViewProperty0Labels    ViewProperty0 = "labels"
+	ViewProperty0Parent    ViewProperty0 = "parent"
+	ViewProperty0Priority  ViewProperty0 = "priority"
+	ViewProperty0Project   ViewProperty0 = "project"
+	ViewProperty0Release   ViewProperty0 = "release"
+	ViewProperty0StartOn   ViewProperty0 = "start_on"
+	ViewProperty0Status    ViewProperty0 = "status"
+	ViewProperty0UpdatedAt ViewProperty0 = "updated_at"
 )
 
-// Valid indicates whether the value is a known member of the ViewProperty enum.
-func (e ViewProperty) Valid() bool {
+// Valid indicates whether the value is a known member of the ViewProperty0 enum.
+func (e ViewProperty0) Valid() bool {
 	switch e {
-	case ViewPropertyAssignee:
+	case ViewProperty0Assignee:
 		return true
-	case ViewPropertyCreatedAt:
+	case ViewProperty0CreatedAt:
 		return true
-	case ViewPropertyCycle:
+	case ViewProperty0Cycle:
 		return true
-	case ViewPropertyDueOn:
+	case ViewProperty0DueOn:
 		return true
-	case ViewPropertyEstimate:
+	case ViewProperty0Estimate:
 		return true
-	case ViewPropertyKey:
+	case ViewProperty0Key:
 		return true
-	case ViewPropertyLabels:
+	case ViewProperty0Labels:
 		return true
-	case ViewPropertyParent:
+	case ViewProperty0Parent:
 		return true
-	case ViewPropertyPriority:
+	case ViewProperty0Priority:
 		return true
-	case ViewPropertyProject:
+	case ViewProperty0Project:
 		return true
-	case ViewPropertyRelease:
+	case ViewProperty0Release:
 		return true
-	case ViewPropertyStartOn:
+	case ViewProperty0StartOn:
 		return true
-	case ViewPropertyStatus:
+	case ViewProperty0Status:
 		return true
-	case ViewPropertyUpdatedAt:
+	case ViewProperty0UpdatedAt:
 		return true
 	default:
 		return false
@@ -12303,14 +12303,30 @@ type ViewCreatedPayload struct {
 // ViewDeletedPayload Payload of `view.deleted`.
 type ViewDeletedPayload = map[string]any
 
-// ViewGroupField A field items can be grouped by. Items with several labels appear in the group of each label.
-type ViewGroupField string
+// ViewGroupField A field items can be grouped by. Items with several labels appear in the group of each label. field:<key> groups by a custom field defined in the workspace; see specs/views.md, Custom fields.
+type ViewGroupField struct {
+	union json.RawMessage
+}
+
+// ViewGroupField0 defines model for ViewGroupField.0.
+type ViewGroupField0 string
+
+// ViewGroupField1 defines model for ViewGroupField.1.
+type ViewGroupField1 = string
 
 // ViewLayout How a view shows its items. Default: list.
 type ViewLayout string
 
-// ViewProperty defines model for ViewProperty.
-type ViewProperty string
+// ViewProperty An item property a view shows. field:<key> shows the value of a custom field defined in the workspace.
+type ViewProperty struct {
+	union json.RawMessage
+}
+
+// ViewProperty0 defines model for ViewProperty.0.
+type ViewProperty0 string
+
+// ViewProperty1 defines model for ViewProperty.1.
+type ViewProperty1 = string
 
 // ViewScope Where a view lives: the whole workspace, a team or a project. A team or project scope also limits the items to that team or project.
 type ViewScope struct {
@@ -17061,6 +17077,164 @@ func (t SyncServerMessage) MarshalJSON() ([]byte, error) {
 }
 
 func (t *SyncServerMessage) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsViewGroupField0 returns the union data inside the ViewGroupField as a ViewGroupField0
+func (t ViewGroupField) AsViewGroupField0() (ViewGroupField0, error) {
+	var body ViewGroupField0
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromViewGroupField0 overwrites any union data inside the ViewGroupField as the provided ViewGroupField0
+func (t *ViewGroupField) FromViewGroupField0(v ViewGroupField0) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeViewGroupField0 performs a merge with any union data inside the ViewGroupField, using the provided ViewGroupField0
+func (t *ViewGroupField) MergeViewGroupField0(v ViewGroupField0) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsViewGroupField1 returns the union data inside the ViewGroupField as a ViewGroupField1
+func (t ViewGroupField) AsViewGroupField1() (ViewGroupField1, error) {
+	var body ViewGroupField1
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromViewGroupField1 overwrites any union data inside the ViewGroupField as the provided ViewGroupField1
+func (t *ViewGroupField) FromViewGroupField1(v ViewGroupField1) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeViewGroupField1 performs a merge with any union data inside the ViewGroupField, using the provided ViewGroupField1
+func (t *ViewGroupField) MergeViewGroupField1(v ViewGroupField1) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// UnmarshalText sets the union from the text of a path, query, header or cookie
+// parameter, which carries no JSON type.
+// The text is taken as a string.
+func (t *ViewGroupField) UnmarshalText(text []byte) error {
+	b, err := runtime.JSONMarshal(string(text))
+	if err != nil {
+		return err
+	}
+	t.union = b
+	return nil
+}
+
+// Bind implements runtime.Binder, which binds exploded query parameters; see UnmarshalText.
+func (t *ViewGroupField) Bind(src string) error {
+	return t.UnmarshalText([]byte(src))
+}
+
+func (t ViewGroupField) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ViewGroupField) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsViewProperty0 returns the union data inside the ViewProperty as a ViewProperty0
+func (t ViewProperty) AsViewProperty0() (ViewProperty0, error) {
+	var body ViewProperty0
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromViewProperty0 overwrites any union data inside the ViewProperty as the provided ViewProperty0
+func (t *ViewProperty) FromViewProperty0(v ViewProperty0) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeViewProperty0 performs a merge with any union data inside the ViewProperty, using the provided ViewProperty0
+func (t *ViewProperty) MergeViewProperty0(v ViewProperty0) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsViewProperty1 returns the union data inside the ViewProperty as a ViewProperty1
+func (t ViewProperty) AsViewProperty1() (ViewProperty1, error) {
+	var body ViewProperty1
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromViewProperty1 overwrites any union data inside the ViewProperty as the provided ViewProperty1
+func (t *ViewProperty) FromViewProperty1(v ViewProperty1) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeViewProperty1 performs a merge with any union data inside the ViewProperty, using the provided ViewProperty1
+func (t *ViewProperty) MergeViewProperty1(v ViewProperty1) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// UnmarshalText sets the union from the text of a path, query, header or cookie
+// parameter, which carries no JSON type.
+// The text is taken as a string.
+func (t *ViewProperty) UnmarshalText(text []byte) error {
+	b, err := runtime.JSONMarshal(string(text))
+	if err != nil {
+		return err
+	}
+	t.union = b
+	return nil
+}
+
+// Bind implements runtime.Binder, which binds exploded query parameters; see UnmarshalText.
+func (t *ViewProperty) Bind(src string) error {
+	return t.UnmarshalText([]byte(src))
+}
+
+func (t ViewProperty) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ViewProperty) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }

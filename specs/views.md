@@ -16,7 +16,15 @@ A view is a saved way of looking at items: a filter, a grouping, an order, the p
 | `filter` | An item filter ([`filters.md`](filters.md)). Relative values such as `@me` and `@today` are stored as they are and resolved each time the view is shown. |
 | `group_by`, `sub_group_by` | A field to group by (columns on a board, sections in a list), and a second one (swimlanes on a board). `sub_group_by` needs `group_by` and differs from it. Items with several labels appear under each label. |
 | `order_by` | An order ([`filters.md`](filters.md#order)) within each group. |
-| `properties` | The item properties the view shows, in order. |
+| `properties` | The item properties the view shows, in order, at most 20. |
+
+## Custom fields
+
+`group_by`, `sub_group_by` and `properties` also take `field:<key>`, a custom field defined in the workspace ([`fields.md`](fields.md)), checked only for the form of the key, since a view can outlive a field or apply to projects with different fields. The field that applies to an item is the one with the key among the workspace-wide fields and those of the item's project.
+
+- Grouping by a `select` field gives one group per option, in option order, then one for items without a value. A `multi_select` field groups like labels: an item appears under each of its options. An `actor` field gives one group per actor, as `assignee` does.
+- Grouping by a field of another type, by an archived field or by a key no field has shows the items as if `group_by` were not set (or `sub_group_by`, when that is the one).
+- As a property, the field shows its value; an archived field or a key no field has shows nothing.
 
 ## Which items a view shows
 

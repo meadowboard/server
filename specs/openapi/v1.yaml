@@ -6440,12 +6440,15 @@ components:
       enum: [list, board, table, timeline]
       description: 'How a view shows its items. Default: list.'
     ViewGroupField:
-      type: string
-      enum: [status, status_category, priority, assignee, label, cycle, release, project, team, parent]
-      description: A field items can be grouped by. Items with several labels appear in the group of each label.
+      description: A field items can be grouped by. Items with several labels appear in the group of each label. field:<key> groups by a custom field defined in the workspace; see specs/views.md, Custom fields.
+      anyOf:
+      - { type: string, enum: [status, status_category, priority, assignee, label, cycle, release, project, team, parent] }
+      - { type: string, pattern: '^field:[a-z][a-z0-9_]{0,31}$' }
     ViewProperty:
-      type: string
-      enum: [key, status, priority, assignee, labels, cycle, release, start_on, due_on, estimate, project, parent, created_at, updated_at]
+      description: An item property a view shows. field:<key> shows the value of a custom field defined in the workspace.
+      anyOf:
+      - { type: string, enum: [key, status, priority, assignee, labels, cycle, release, start_on, due_on, estimate, project, parent, created_at, updated_at] }
+      - { type: string, pattern: '^field:[a-z][a-z0-9_]{0,31}$' }
     ViewScope:
       type: object
       description: 'Where a view lives: the whole workspace, a team or a project. A team or project scope also limits the items to that team or project.'

@@ -41,7 +41,7 @@ Values live in `Item.custom_fields` under the reserved namespace `workspace`, by
 | `multi_select` | A non-empty array of distinct option ids. |
 | `actor` | The id of an existing actor. |
 
-An archived field's values can't change. When an item moves to another project, its values stay: one whose field doesn't apply in the new project is kept but not shown, and can only be cleared. Filters select items by these values with `field:<key>` conditions ([`filters.md`](filters.md#custom-fields)). Grouping by them is specified separately.
+An archived field's values can't change. When an item moves to another project, its values stay: one whose field doesn't apply in the new project is kept but not shown, and can only be cleared. Filters select items by these values with `field:<key>` conditions ([`filters.md`](filters.md#custom-fields)). Views group by them and show them as properties with `field:<key>` ([`views.md`](views.md#custom-fields)).
 
 A select option that any item uses can't be removed (`field.option_in_use`); rename it instead, which keeps its id.
 
