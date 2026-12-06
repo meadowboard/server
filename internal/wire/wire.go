@@ -531,3 +531,33 @@ func FromField(f store.Field) Field {
 	return Field{ID: f.ID, ProjectID: f.ProjectID, Key: f.Key, Name: f.Name, Type: f.Type, Options: options,
 		Position: f.Position, ArchivedAt: archived, Version: f.Version}
 }
+
+// Automation is an automation as the API returns it
+// (specs/automations.md).
+type Automation struct {
+	ID             string                   `json:"id"`
+	ProjectID      *string                  `json:"project_id"`
+	Name           string                   `json:"name"`
+	Enabled        bool                     `json:"enabled"`
+	Trigger        store.AutomationTrigger  `json:"trigger"`
+	Actions        json.RawMessage          `json:"actions"`
+	RunAsActorID   string                   `json:"run_as_actor_id"`
+	DisabledReason *string                  `json:"disabled_reason"`
+	LastFailure    *store.AutomationFailure `json:"last_failure"`
+	Version        int64                    `json:"version"`
+	CreatedAt      time.Time                `json:"created_at"`
+	UpdatedAt      time.Time                `json:"updated_at"`
+}
+
+// FromAutomation converts a store automation.
+func FromAutomation(a store.Automation) Automation {
+	failure := a.LastFailure
+	if failure != nil {
+		f := *failure
+		f.At = f.At.UTC()
+		failure = &f
+	}
+	return Automation{ID: a.ID, ProjectID: a.ProjectID, Name: a.Name, Enabled: a.Enabled, Trigger: a.Trigger, Actions: a.Actions,
+		RunAsActorID: a.RunAsActorID, DisabledReason: a.DisabledReason, LastFailure: failure, Version: a.Version,
+		CreatedAt: a.CreatedAt.UTC(), UpdatedAt: a.UpdatedAt.UTC()}
+}

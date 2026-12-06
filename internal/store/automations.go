@@ -1,0 +1,155 @@
+package store
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+)
+
+// AutomationTrigger is what starts an automation (specs/automations.md).
+type AutomationTrigger struct {
+	Event   string          `json:"event"`
+	Changed *string         `json:"changed,omitempty"`
+	Filter  json.RawMessage `json:"filter,omitempty"` // nil matches every item
+}
+
+// AutomationFailure is the last failed run of an automation.
+type AutomationFailure struct {
+	At        time.Time `json:"at"`
+	ReasonKey string    `json:"reason_key"`
+	Action    *int      `json:"action"`
+}
+
+// Automation is a rule that runs item mutations when items change.
+type Automation struct {
+	ID                  string
+	ProjectID           *string // nil for every project
+	Name                string
+	Enabled             bool
+	Trigger             AutomationTrigger
+	Actions             json.RawMessage // [{name, version, args}]
+	RunAsActorID        string
+	DisabledReason      *string
+	ConsecutiveFailures int
+	LastFailure         *AutomationFailure
+	Version             int64
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
+}
+
+const automationColumns = `a.id::text, a.project_id::text, a.name, a.enabled, a.trigger_event, a.trigger_changed, a.trigger_filter,
+	a.actions, a.run_as_actor_id::text, a.disabled_reason, a.consecutive_failures, a.last_failure_at, a.last_failure_reason,
+	a.last_failure_action, a.version, a.created_at, a.updated_at`
+
+func scanAutomation(r pgx.Row) (Automation, error) {
+	var a Automation
+	var filter, actions []byte
+	var failedAt *time.Time
+	var failReason *string
+	var failAction *int
+	if err := r.Scan(&a.ID, &a.ProjectID, &a.Name, &a.Enabled, &a.Trigger.Event, &a.Trigger.Changed, &filter, &actions,
+		&a.RunAsActorID, &a.DisabledReason, &a.ConsecutiveFailures, &failedAt, &failReason, &failAction, &a.Version,
+		&a.CreatedAt, &a.UpdatedAt); err != nil {
+		return Automation{}, err
+	}
+	if filter != nil {
+		a.Trigger.Filter = filter
+	}
+	a.Actions = actions
+	if failedAt != nil && failReason != nil {
+		a.LastFailure = &AutomationFailure{At: *failedAt, ReasonKey: *failReason, Action: failAction}
+	}
+	return a, nil
+}
+
+// ListAutomations returns the workspace-wide automations and those of the
+// projects the viewer can see, disabled ones included, workspace-wide
+// first, then by project and id.
+func (db *DB) ListAutomations(ctx context.Context, v Viewer) ([]Automation, error) {
+	q := newVisibility(v)
+	rows, err := db.pool.Query(ctx, `SELECT `+automationColumns+` FROM automations a LEFT JOIN projects p ON p.id = a.project_id
+		WHERE a.project_id IS NULL OR `+q.project("p")+`
+		ORDER BY a.project_id NULLS FIRST, a.id`, q.args...)
+	if err != nil {
+		return nil, fmt.Errorf("store: list automations: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (Automation, error) { return scanAutomation(r) })
+	if err != nil {
+		return nil, fmt.Errorf("store: list automations: %w", err)
+	}
+	return out, nil
+}
+
+// LockAutomation locks an automation the viewer can see, or returns
+// ErrNotFound.
+func (tx *Tx) LockAutomation(ctx context.Context, v Viewer, id string) (Automation, error) {
+	q := newVisibility(v)
+	a, err := scanAutomation(tx.tx.QueryRow(ctx, `SELECT `+automationColumns+` FROM automations a LEFT JOIN projects p ON p.id = a.project_id
+		WHERE a.id = `+q.arg(id)+` AND (a.project_id IS NULL OR `+q.project("p")+`) FOR UPDATE OF a`, q.args...))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Automation{}, ErrNotFound
+	}
+	if err != nil {
+		return Automation{}, fmt.Errorf("store: lock automation: %w", err)
+	}
+	return a, nil
+}
+
+// CountAutomations returns how many automations a scope has, disabled
+// ones included.
+func (tx *Tx) CountAutomations(ctx context.Context, projectID *string) (int, error) {
+	var n int
+	err := tx.tx.QueryRow(ctx, `SELECT count(*) FROM automations WHERE project_id IS NOT DISTINCT FROM $1::uuid`, projectID).Scan(&n)
+	if err != nil {
+		return 0, fmt.Errorf("store: count automations: %w", err)
+	}
+	return n, nil
+}
+
+// InsertAutomation adds an automation and returns it as stored.
+func (tx *Tx) InsertAutomation(ctx context.Context, a Automation, at time.Time) (Automation, error) {
+	a, err := scanAutomation(tx.tx.QueryRow(ctx, `INSERT INTO automations AS a (id, project_id, name, enabled, trigger_event, trigger_changed,
+			trigger_filter, actions, run_as_actor_id, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $10)
+		RETURNING `+automationColumns, a.ID, a.ProjectID, a.Name, a.Enabled, a.Trigger.Event, a.Trigger.Changed,
+		nullJSON(a.Trigger.Filter), []byte(a.Actions), a.RunAsActorID, at))
+	if err != nil {
+		return Automation{}, fmt.Errorf("store: insert automation: %w", err)
+	}
+	return a, nil
+}
+
+// UpdateAutomation stores an automation's name, enabled, trigger, actions,
+// run_as_actor_id and disabled_reason, resets its failure count when it
+// is enabled, and returns it as stored.
+func (tx *Tx) UpdateAutomation(ctx context.Context, a Automation, at time.Time) (Automation, error) {
+	a, err := scanAutomation(tx.tx.QueryRow(ctx, `UPDATE automations AS a SET name = $2, enabled = $3, trigger_event = $4, trigger_changed = $5,
+			trigger_filter = $6, actions = $7, run_as_actor_id = $8, disabled_reason = $9,
+			consecutive_failures = CASE WHEN $3 AND NOT a.enabled THEN 0 ELSE a.consecutive_failures END,
+			version = a.version + 1, updated_at = $10
+		WHERE a.id = $1 RETURNING `+automationColumns, a.ID, a.Name, a.Enabled, a.Trigger.Event, a.Trigger.Changed,
+		nullJSON(a.Trigger.Filter), []byte(a.Actions), a.RunAsActorID, a.DisabledReason, at))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Automation{}, ErrNotFound
+	}
+	if err != nil {
+		return Automation{}, fmt.Errorf("store: update automation: %w", err)
+	}
+	return a, nil
+}
+
+// DeleteAutomation deletes an automation.
+func (tx *Tx) DeleteAutomation(ctx context.Context, id string) error {
+	tag, err := tx.tx.Exec(ctx, `DELETE FROM automations WHERE id = $1`, id)
+	if err != nil {
+		return fmt.Errorf("store: delete automation: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
