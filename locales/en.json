@@ -154,5 +154,9 @@
   "oauth.request_not_found": "This request expired or was already answered. Go back to the app and connect it again.",
   "oauth.scopes_invalid": "Choose at least one of the permissions the app asked for.",
   "oauth.agent_invalid": "Choose one of your own active agents.",
-  "oauth.connection_not_found": "This connection doesn't exist or was already removed."
+  "oauth.connection_not_found": "This connection doesn't exist or was already removed.",
+  "field.key_taken": "Another field already uses that key.",
+  "field.limit_reached": "There are already 100 fields here, archived ones included, which is the most allowed. Reuse an existing field instead.",
+  "field.not_found": "This field doesn't exist or you can't see it.",
+  "field.option_in_use": "Some items use this option. Rename it instead of removing it."
 }

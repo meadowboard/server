@@ -1508,6 +1508,10 @@ components:
       - rejectProposal
       - createChangeSet
       - updateWorkspaceSettings
+      - createField
+      - updateField
+      - archiveField
+      - unarchiveField
       - updateChangeSet
       - discardChangeSet
       - applyChangeSet
@@ -2779,6 +2783,76 @@ components:
               - monday
               - sunday
               - saturday
+    CreateFieldArgs:
+      type: object
+      description: Define a custom field for the workspace or one project. See specs/mutations/createField.md.
+      additionalProperties: false
+      required: [field_id, key, name, type]
+      properties:
+        field_id: { type: string, format: uuid, description: 'Id of the new field, a client-generated UUIDv7.' }
+        project_id: { type: [string, 'null'], format: uuid, description: 'The project the field belongs to. Absent or null for a workspace-wide field.' }
+        key:
+          type: string
+          pattern: '^[a-z][a-z0-9_]{0,31}$'
+          description: 'Stable key of the field in items'' custom_fields.workspace and in filters (field:<key>). It never changes.'
+        name: { type: string, minLength: 1, maxLength: 50 }
+        type:
+          type: string
+          enum: [text, number, date, checkbox, url, select, multi_select, actor]
+          description: It never changes.
+        options:
+          description: 'The choices, in order. Required, with at least one, for select and multi_select; not allowed for other types.'
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, name, color]
+            properties:
+              id: { type: string, format: uuid, description: 'Client-generated UUIDv7; keep it when renaming an option' }
+              name: { type: string, minLength: 1, maxLength: 50 }
+              color: { type: string, enum: [gray, red, orange, yellow, green, teal, blue, purple, pink] }
+    UpdateFieldArgs:
+      type: object
+      description: Rename a field, change its options or move it. See specs/mutations/updateField.md.
+      additionalProperties: false
+      required: [field_id, fields]
+      properties:
+        field_id: { type: string, format: uuid }
+        fields:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          description: Only the fields to change.
+          properties:
+            name: { type: string, minLength: 1, maxLength: 50 }
+            options:
+              description: 'The complete new list of choices, for select and multi_select fields. An option keeps its id when renamed or recoloured.'
+              type: array
+              maxItems: 100
+              items:
+                type: object
+                additionalProperties: false
+                required: [id, name, color]
+                properties:
+                  id: { type: string, format: uuid, description: 'Client-generated UUIDv7; keep it when renaming an option' }
+                  name: { type: string, minLength: 1, maxLength: 50 }
+                  color: { type: string, enum: [gray, red, orange, yellow, green, teal, blue, purple, pink] }
+            position: { type: integer, minimum: 0, maximum: 10000, description: 'Fields are ordered by position, then id.' }
+    ArchiveFieldArgs:
+      type: object
+      description: Archive a field. See specs/mutations/archiveField.md.
+      additionalProperties: false
+      required: [field_id]
+      properties:
+        field_id: { type: string, format: uuid }
+    UnarchiveFieldArgs:
+      type: object
+      description: Bring back an archived field. See specs/mutations/unarchiveField.md.
+      additionalProperties: false
+      required: [field_id]
+      properties:
+        field_id: { type: string, format: uuid }
     CreateChangeSetArgs:
       type: object
       description: Draft configuration changes for an owner or admin to review and apply. See specs/mutations/createChangeSet.md.
@@ -5123,6 +5197,149 @@ components:
         - human
         - agent
         - app
+    CreateFieldMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - createField
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/CreateFieldArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - field.created
+        risk: high
+        commutative: false
+        config: { kind: field, op: create, reversible: true }
+        reasons:
+          project.not_found: 404
+          project.archived: 400
+          field.key_taken: 422
+          field.limit_reached: 422
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    UpdateFieldMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - updateField
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/UpdateFieldArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - field.updated
+        risk: high
+        commutative: false
+        config: { kind: field, op: update, reversible: true }
+        reasons:
+          field.not_found: 404
+          project.archived: 400
+          field.option_in_use: 422
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    ArchiveFieldMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - archiveField
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/ArchiveFieldArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - field.archived
+        risk: high
+        commutative: true
+        config: { kind: field, op: update, reversible: true }
+        reasons:
+          field.not_found: 404
+          project.archived: 400
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    UnarchiveFieldMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - unarchiveField
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/UnarchiveFieldArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - field.unarchived
+        risk: high
+        commutative: true
+        config: { kind: field, op: update, reversible: true }
+        reasons:
+          field.not_found: 404
+          project.archived: 400
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
     CreateChangeSetMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -5966,6 +6183,10 @@ components:
       - $ref: '#/components/schemas/RejectProposalMutation'
       - $ref: '#/components/schemas/CreateChangeSetMutation'
       - $ref: '#/components/schemas/UpdateWorkspaceSettingsMutation'
+      - $ref: '#/components/schemas/CreateFieldMutation'
+      - $ref: '#/components/schemas/UpdateFieldMutation'
+      - $ref: '#/components/schemas/ArchiveFieldMutation'
+      - $ref: '#/components/schemas/UnarchiveFieldMutation'
       - $ref: '#/components/schemas/UpdateChangeSetMutation'
       - $ref: '#/components/schemas/DiscardChangeSetMutation'
       - $ref: '#/components/schemas/ApplyChangeSetMutation'
@@ -6039,6 +6260,10 @@ components:
           rejectProposal: '#/components/schemas/RejectProposalMutation'
           createChangeSet: '#/components/schemas/CreateChangeSetMutation'
           updateWorkspaceSettings: '#/components/schemas/UpdateWorkspaceSettingsMutation'
+          createField: '#/components/schemas/CreateFieldMutation'
+          updateField: '#/components/schemas/UpdateFieldMutation'
+          archiveField: '#/components/schemas/ArchiveFieldMutation'
+          unarchiveField: '#/components/schemas/UnarchiveFieldMutation'
           updateChangeSet: '#/components/schemas/UpdateChangeSetMutation'
           discardChangeSet: '#/components/schemas/DiscardChangeSetMutation'
           applyChangeSet: '#/components/schemas/ApplyChangeSetMutation'
@@ -6294,10 +6519,35 @@ components:
         week_starts_on: { type: string, enum: [monday, sunday, saturday], description: 'Default monday.' }
         version: { type: integer, format: int64, minimum: 1 }
         updated_at: { type: string, format: date-time }
+    Field:
+      type: object
+      description: A custom field defined in the workspace. Values are in Item.custom_fields.workspace under the key. See specs/fields.md.
+      required: [id, project_id, key, name, type, options, position, archived_at, version]
+      properties:
+        id: { type: string, format: uuid }
+        project_id: { type: [string, 'null'], format: uuid, description: 'null for a workspace-wide field' }
+        key: { type: string, pattern: '^[a-z][a-z0-9_]{0,31}$' }
+        name: { type: string }
+        type: { type: string, enum: [text, number, date, checkbox, url, select, multi_select, actor] }
+        options:
+          description: 'The choices of a select or multi_select field, in order; empty for other types.'
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, name, color]
+            properties:
+              id: { type: string, format: uuid, description: 'Client-generated UUIDv7; keep it when renaming an option' }
+              name: { type: string, minLength: 1, maxLength: 50 }
+              color: { type: string, enum: [gray, red, orange, yellow, green, teal, blue, purple, pink] }
+        position: { type: integer, minimum: 0 }
+        archived_at: { type: [string, 'null'], format: date-time }
+        version: { type: integer, format: int64, minimum: 1 }
     WorkspaceConfig:
       type: object
       description: The workspace configuration the caller may see. See specs/config.md.
-      required: [config_version, settings, projects, teams, views, apps]
+      required: [config_version, settings, projects, teams, views, fields, apps]
       properties:
         settings: { $ref: '#/components/schemas/WorkspaceSettings' }
         config_version: { type: integer, format: int64, minimum: 0, description: 'How many configuration changes the workspace has had. Goes up by one with every applied mutation whose x-meadowboard-mutation.config is not null and that changed something. See specs/config.md, Version.' }
@@ -6316,6 +6566,7 @@ components:
               member_actor_ids: { type: array, items: { type: string, format: uuid }, description: 'Explicit project members, sorted by id; see specs/permissions.md' }
         teams: { type: array, items: { $ref: '#/components/schemas/Team' }, description: 'Ordered by key' }
         views: { type: array, items: { $ref: '#/components/schemas/View' }, description: 'Shared views the caller can see, oldest first. Personal views are left out.' }
+        fields: { type: array, items: { $ref: '#/components/schemas/Field' }, description: 'Workspace-wide fields, then the fields of the projects in projects, each ordered by position and id; archived ones included' }
         apps:
           type: array
           description: 'Installed apps, ordered by manifest id'
@@ -6764,6 +7015,10 @@ components:
       - export.created
       - export.ready
       - settings.updated
+      - field.created
+      - field.updated
+      - field.archived
+      - field.unarchived
       - change_set.created
       - change_set.updated
       - change_set.discarded
@@ -8296,6 +8551,33 @@ components:
               to: { type: string }
           description: The changed settings, `{from, to}` each.
       description: Payload of `settings.updated`. The subject is the workspace (kind `settings`, id the workspace id).
+    FieldCreatedPayload:
+      type: object
+      required: [field]
+      additionalProperties: false
+      properties:
+        field: { $ref: '#/components/schemas/Field' }
+      description: Payload of `field.created`. The subject's project is the field's project, or none for a workspace-wide field.
+    FieldUpdatedPayload:
+      type: object
+      required: [changes, version]
+      additionalProperties: false
+      properties:
+        changes:
+          type: object
+          additionalProperties:
+            type: object
+            required: [from, to]
+          description: 'The changed properties (name, options, position), `{from, to}` each.'
+        version: { type: integer, format: int64, minimum: 1 }
+      description: Payload of `field.updated`.
+    FieldArchivedPayload:
+      type: object
+      required: [version]
+      additionalProperties: false
+      properties:
+        version: { type: integer, format: int64, minimum: 1 }
+      description: Payload of `field.archived` and `field.unarchived`.
     ExportReadyPayload:
       type: object
       required:
@@ -8499,6 +8781,7 @@ components:
           - export
           - import
           - settings
+          - field
           - change_set
           - model_provider
           - notification
@@ -8643,6 +8926,10 @@ components:
         export.created: '#/components/schemas/ExportCreatedPayload'
         export.ready: '#/components/schemas/ExportReadyPayload'
         settings.updated: '#/components/schemas/SettingsUpdatedPayload'
+        field.created: '#/components/schemas/FieldCreatedPayload'
+        field.updated: '#/components/schemas/FieldUpdatedPayload'
+        field.archived: '#/components/schemas/FieldArchivedPayload'
+        field.unarchived: '#/components/schemas/FieldArchivedPayload'
         change_set.created: '#/components/schemas/ChangeSetCreatedPayload'
         change_set.updated: '#/components/schemas/ChangeSetUpdatedPayload'
         change_set.discarded: '#/components/schemas/ChangeSetDiscardedPayload'

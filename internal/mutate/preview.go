@@ -41,7 +41,7 @@ type Preview struct {
 }
 
 // configKinds are the subject kinds of configuration events.
-var configKinds = []string{"project", "status", "label", "cycle", "release", "team", "view"}
+var configKinds = []string{"project", "status", "label", "cycle", "release", "team", "view", "field", "settings"}
 
 // errPreviewed ends the preview transaction so that it rolls back.
 var errPreviewed = errors.New("mutate: change set previewed")
