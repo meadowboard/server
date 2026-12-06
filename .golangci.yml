@@ -24,6 +24,18 @@ linters:
           deny:
             - pkg: github.com/meadowboard/server/internal
               desc: internal/mcp may only use internal/apiclient (the public API client)
+        # The setup assistant reaches the system only through the MCP
+        # handler it is given, and the outside world only through the
+        # model provider client.
+        assistant-mcp-only:
+          list-mode: lax
+          files:
+            - "**/internal/assistant/**"
+          allow:
+            - github.com/meadowboard/server/internal/models
+          deny:
+            - pkg: github.com/meadowboard/server/internal
+              desc: internal/assistant may only use internal/models; it reaches the system through the MCP handler
         # Domain logic stays pure: no database, network or randomness.
         domain-pure:
           files:
