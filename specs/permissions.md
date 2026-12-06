@@ -104,6 +104,7 @@ The pull feed, the sync stream and webhooks need no particular scope. They leave
 | change_set | `config:propose` or `projects:write`; only the author, owners and admins (specs/change-sets.md) |
 | settings | `projects:read` or `items:read`, and a signed-in viewer |
 | field | as project for a project's field; as settings for a workspace-wide field |
+| automation | as field |
 
 The visibility rules below apply on top of the scopes.
 

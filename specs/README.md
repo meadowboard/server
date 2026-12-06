@@ -23,6 +23,7 @@ Each release attaches `specs-vX.Y.Z.tar.gz`, which holds this directory and `loc
 | [`config.md`](config.md) | The whole workspace configuration in one document, its schema and its version. |
 | [`change-sets.md`](change-sets.md) | Configuration changes drafted together, reviewed and applied by an owner or admin. |
 | [`fields.md`](fields.md) | Custom fields defined for the workspace or a project. |
+| [`automations.md`](automations.md) | Rules that run item mutations when items change. |
 | [`playbooks.md`](playbooks.md) | Setup playbooks that turn a few answers into a change set. |
 | [`assistant.md`](assistant.md) | The built-in setup assistant that drafts a change set from a conversation. |
 | [`teams.md`](teams.md) | Teams: grouping projects and people inside a workspace, and what team membership lets you see. |

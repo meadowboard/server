@@ -129,7 +129,7 @@ func TestMCP_InitializeAndListTools(t *testing.T) {
 	}
 	// Human-only mutations and mutations the token has no scope for are
 	// not listed.
-	for _, hidden := range []string{"create_agent", "approve_proposal", "reject_proposal", "create_project"} {
+	for _, hidden := range []string{"create_agent", "approve_proposal", "reject_proposal", "create_project", "create_automation", "update_automation", "delete_automation"} {
 		if slices.Contains(names, hidden) {
 			t.Errorf("tools/list shows %s", hidden)
 		}

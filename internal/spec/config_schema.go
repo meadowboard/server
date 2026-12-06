@@ -16,7 +16,7 @@ import (
 // kindOrder lists configured kinds in the order they can be built: a
 // project before what belongs to it, statuses and labels before views that
 // use them. Kinds not listed follow in alphabetical order.
-var kindOrder = []string{"project", "team", "status", "label", "cycle", "release", "field", "view", "settings"}
+var kindOrder = []string{"project", "team", "status", "label", "cycle", "release", "field", "view", "automation", "settings"}
 
 // entitySchemas names the schema of kinds whose schema is not named after
 // the kind.
