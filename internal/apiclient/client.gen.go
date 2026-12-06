@@ -390,6 +390,36 @@ func (e AgentUpdatedPayloadChangesAutonomyLevelTo) Valid() bool {
 	}
 }
 
+// Defines values for AppCustomFieldsType.
+const (
+	AppCustomFieldsTypeBoolean AppCustomFieldsType = "boolean"
+	AppCustomFieldsTypeDate    AppCustomFieldsType = "date"
+	AppCustomFieldsTypeEnum    AppCustomFieldsType = "enum"
+	AppCustomFieldsTypeNumber  AppCustomFieldsType = "number"
+	AppCustomFieldsTypeString  AppCustomFieldsType = "string"
+	AppCustomFieldsTypeUrl     AppCustomFieldsType = "url"
+)
+
+// Valid indicates whether the value is a known member of the AppCustomFieldsType enum.
+func (e AppCustomFieldsType) Valid() bool {
+	switch e {
+	case AppCustomFieldsTypeBoolean:
+		return true
+	case AppCustomFieldsTypeDate:
+		return true
+	case AppCustomFieldsTypeEnum:
+		return true
+	case AppCustomFieldsTypeNumber:
+		return true
+	case AppCustomFieldsTypeString:
+		return true
+	case AppCustomFieldsTypeUrl:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AppBridgeConnectMb.
 const (
 	AppBridgeConnectMbAppBridge AppBridgeConnectMb = "app-bridge"
@@ -6204,6 +6234,19 @@ type App struct {
 		AddedScopes []OAuthScope `json:"added_scopes"`
 		Version     string       `json:"version"`
 	}] `json:"available_update"`
+
+	// CustomFields The custom fields the installed manifest declares, in manifest order, so clients can show and edit their values on items (Item.custom_fields, setCustomFieldValue). Empty when there are none. label_key values resolve through the app's own catalogue.
+	CustomFields []struct {
+		Key      string `json:"key"`
+		LabelKey string `json:"label_key"`
+
+		// Options Present exactly when type is enum
+		Options *[]struct {
+			LabelKey string `json:"label_key"`
+			Value    string `json:"value"`
+		} `json:"options,omitempty"`
+		Type AppCustomFieldsType `json:"type"`
+	} `json:"custom_fields"`
 	GrantedScopes []OAuthScope `json:"granted_scopes"`
 
 	// Id The app actor id
@@ -6222,6 +6265,9 @@ type App struct {
 		Url     string `json:"url"`
 	}] `json:"webhook,omitempty"`
 }
+
+// AppCustomFieldsType defines model for App.CustomFields.Type.
+type AppCustomFieldsType string
 
 // AppBridgeAttachmentPick The result of an attachment_source picker, passed to dialog.close.
 type AppBridgeAttachmentPick struct {

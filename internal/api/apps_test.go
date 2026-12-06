@@ -409,3 +409,36 @@ func TestApps_PreviewTheManifest(t *testing.T) {
 		t.Fatalf("agent token = %d %s", rec.Code, rec.Body)
 	}
 }
+
+func TestApps_ListTheirCustomFields(t *testing.T) {
+	env := newAppsEnv(t)
+	env.manifests[filesManifestURL] = manifestJSON("com.example.files", "https://files.example.com",
+		`"custom_fields":[{"key":"storage_path","type":"string","label_key":"fields.path"},
+		{"key":"sync","type":"enum","label_key":"fields.sync","options":[{"value":"on","label_key":"fields.sync.on"},{"value":"off","label_key":"fields.sync.off"}]}]`)
+	files := env.install(t, filesManifestURL, "items:read")
+	notes := env.install(t, notesManifestURL, "items:read")
+
+	rec := env.get("/v1/apps/"+files.AppID, "Bearer "+env.agent)
+	var got appJSON
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil || rec.Code != http.StatusOK {
+		t.Fatalf("get = %d %s", rec.Code, rec.Body)
+	}
+	want := []appCustomFieldJSON{
+		{Key: "storage_path", Type: "string", LabelKey: "fields.path"},
+		{Key: "sync", Type: "enum", LabelKey: "fields.sync", Options: []appCustomFieldOptionJSON{
+			{Value: "on", LabelKey: "fields.sync.on"}, {Value: "off", LabelKey: "fields.sync.off"}}},
+	}
+	gotJSON, _ := json.Marshal(got.CustomFields)
+	wantJSON, _ := json.Marshal(want)
+	if string(gotJSON) != string(wantJSON) {
+		t.Fatalf("custom fields = %s, want %s", gotJSON, wantJSON)
+	}
+	if strings.Contains(rec.Body.String(), `"storage_path","type":"string","label_key":"fields.path","options"`) {
+		t.Fatalf("a field that is not an enum has options: %s", rec.Body)
+	}
+
+	// An app without custom fields lists none, never null.
+	if rec := env.get("/v1/apps/"+notes.AppID, "Bearer "+env.agent); !strings.Contains(rec.Body.String(), `"custom_fields":[]`) {
+		t.Fatalf("no custom fields = %d %s", rec.Code, rec.Body)
+	}
+}

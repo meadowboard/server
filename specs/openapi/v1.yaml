@@ -7891,7 +7891,7 @@ components:
         client_secret: { type: string, pattern: '^mbcs_', description: 'Shown once. Only its hash is stored.' }
     App:
       type: object
-      required: [id, manifest_id, version, granted_scopes, installed_at, manifest_url, available_update, manifest_problem]
+      required: [id, manifest_id, version, granted_scopes, installed_at, manifest_url, available_update, manifest_problem, custom_fields]
       properties:
         id: { type: string, format: uuid, description: 'The app actor id' }
         manifest_id: { type: string, description: 'Reverse-DNS id from the manifest' }
@@ -7908,6 +7908,17 @@ components:
             version: { type: string }
             added_scopes: { type: array, items: { $ref: '#/components/schemas/OAuthScope' } }
         manifest_problem: { type: [string, 'null'], description: 'reason_key of the last failed manifest fetch (app.manifest_unreachable or app.manifest_invalid), or of a newer manifest that was not applied (app.tool_prefix_changed or app.tool_prefix_taken); null once the installed manifest is current.' }
+        custom_fields:
+          type: array
+          description: 'The custom fields the installed manifest declares, in manifest order, so clients can show and edit their values on items (Item.custom_fields, setCustomFieldValue). Empty when there are none. label_key values resolve through the app''s own catalogue.'
+          items:
+            type: object
+            required: [key, type, label_key]
+            properties:
+              key: { type: string }
+              type: { type: string, enum: [string, number, boolean, date, url, enum] }
+              label_key: { type: string }
+              options: { type: array, description: 'Present exactly when type is enum', items: { type: object, required: [value, label_key], properties: { value: { type: string }, label_key: { type: string } } } }
     Snapshot:
       type: object
       description: |

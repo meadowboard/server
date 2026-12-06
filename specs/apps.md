@@ -37,6 +37,7 @@ The server fetches every installed app's manifest from its `manifest_url` once a
 - A new `version` that asks for no scope the app doesn't have yet is applied right away: the server records `app.updated` with the version change, and slots, custom fields and tools follow the new manifest.
 - A new `version` that asks for more scopes is not applied. `App.available_update` shows the version and the extra scopes until an admin applies it with `POST /v1/apps/{appId}/update` and `granted_scopes`, which records `app.updated` and `app.scopes_changed`.
 - A scope the new manifest no longer asks for is removed from `granted_scopes` (`app.scopes_changed`).
+- `App.custom_fields` lists the fields of the applied manifest, so clients can offer them on items. Values of fields the manifest no longer declares stay on `Item.custom_fields` and can only be cleared; values of uninstalled apps stay there read-only.
 - A manifest that can't be fetched or doesn't validate leaves the installed version in place, and `App.manifest_problem` holds the `reason_key` until a later fetch succeeds.
 - A new manifest that changes `mcp_tool_prefix`, or adds one that another installed app already uses, is not applied either: `App.manifest_problem` holds `app.tool_prefix_changed` or `app.tool_prefix_taken`, because agents and their configurations refer to tools by name.
 
