@@ -24,7 +24,10 @@ When `MB_METRICS_ADDR` is set, the server serves `GET /metrics` on that address 
 | `meadowboard_sync_connections` | gauge | | Open sync stream connections. Served once the sync stream is. |
 | `meadowboard_outbox_pending` | gauge | `target_kind` (`webhook`) | Outbox rows not delivered yet, across all workspaces. Served once webhook delivery is. |
 | `meadowboard_webhook_deliveries_total` | counter | `result` (`delivered`, `failed`, `dropped`) | Webhook delivery attempts. `dropped` is a delivery given up after its last retry. Served once webhook delivery is. |
-| `meadowboard_rate_limited_total` | counter | `limit` (`requests`, `mutations`) | Requests answered with `429`. |
+| `meadowboard_rate_limited_total` | counter | `limit` (`requests`, `mutations`, `assistant`) | Requests answered with `429`. |
+| `meadowboard_assistant_requests_total` | counter | `outcome` (`ok`, `provider_failed`, `timeout`, `cancelled`, `error`) | Setup assistant requests that reached the model. |
+| `meadowboard_assistant_tool_calls` | histogram | | Tool calls per setup assistant request that reached the model. Buckets: 0, 1, 2, 5, 10, 20. |
+| `meadowboard_assistant_provider_seconds` | histogram | | Duration of each chat model call the setup assistant makes. Buckets: 0.5, 1, 2.5, 5, 10, 20, 30, 60. |
 
 Go runtime and process metrics (`go_*`, `process_*`) are served as well. New metrics may be added; a metric is renamed or removed only with the rules for breaking changes in `specs/api-conventions.md`.
 
@@ -57,6 +60,7 @@ The server reads its settings from environment variables.
 | `MB_TRUSTED_PROXIES` | (none) | Comma-separated CIDR ranges of reverse proxies whose `X-Forwarded-For` header is trusted for the client IP address. Without it the TCP peer address is used. |
 | `MB_RATE_LIMIT_REQUESTS` | `1200` | Requests per minute per actor (`specs/api-conventions.md`). `0` disables the limit. |
 | `MB_RATE_LIMIT_MUTATIONS` | `300` | Mutations per minute per actor. `0` disables the limit. |
+| `MB_RATE_LIMIT_ASSISTANT` | `10` | Setup assistant requests per minute per person (`specs/assistant.md`). `0` disables the limit; one request per person in flight is still the rule. |
 | `MB_SYNC_REPLAY_DAYS` | `30` | How many days of events the sync feed replays before a client must load a new snapshot (`specs/events.md`). At least 1. |
 | `MB_TRUSTED_PROXIES` | (none) | Comma-separated IP addresses and CIDR ranges of reverse proxies in front of the server, for example `10.0.0.0/8,fd00::/8`. See [Client addresses](#client-addresses). |
 | `MB_METRICS_ADDR` | (none) | Address of a separate listener that serves `GET /metrics`, for example `127.0.0.1:9090`. Unset means no metrics listener. See [Metrics](#metrics). |

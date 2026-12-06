@@ -18,6 +18,7 @@ import (
 type RateLimits struct {
 	Requests  int
 	Mutations int
+	Assistant int // setup assistant requests per person
 }
 
 // maxBuckets bounds the memory a limit uses; full buckets are dropped
@@ -89,11 +90,54 @@ type rateLimiter struct {
 	// registrations limits OAuth client registrations per client IP
 	// address (specs/auth.md).
 	registrations *limit
+	assistant     *limit
+
+	// running holds the people with a setup assistant request in flight
+	// (specs/assistant.md, Limits).
+	runningMu sync.Mutex
+	running   map[string]bool
 }
 
 func newRateLimiter(clock domain.Clock, rl RateLimits) *rateLimiter {
 	return &rateLimiter{clock: clock, requests: newLimit("requests", rl.Requests), mutations: newLimit("mutations", rl.Mutations),
-		registrations: newLimit("registrations", registrationsPerMinute)}
+		registrations: newLimit("registrations", registrationsPerMinute), assistant: newLimit("assistant", rl.Assistant),
+		running: map[string]bool{}}
+}
+
+// forRequest returns the limits an authenticated request counts against
+// (specs/api-conventions.md, Rate limits).
+func (rl *rateLimiter) forRequest(r *http.Request, p Principal) []*limit {
+	limits := []*limit{rl.requests}
+	if r.Method == http.MethodPost && r.URL.Path == "/v1/mutations" {
+		limits = append(limits, rl.mutations)
+	}
+	if r.Method == http.MethodPost && r.URL.Path == "/v1/assistant/setup" && p.Actor.Kind == "human" {
+		limits = append(limits, rl.assistant)
+	}
+	return limits
+}
+
+// assistantRetryAfter is the Retry-After of a request refused because the
+// same person has one in flight.
+const assistantRetryAfter = 5
+
+// startOne marks key as running and returns a function that ends it, or
+// answers 429 and returns nil when key is already running.
+func (rl *rateLimiter) startOne(w http.ResponseWriter, r *http.Request, msgs Messages, l *limit, key string) func() {
+	rl.runningMu.Lock()
+	defer rl.runningMu.Unlock()
+	if rl.running[key] {
+		w.Header().Set("Retry-After", strconv.Itoa(assistantRetryAfter))
+		rl.metrics.limited(l.name)
+		writeProblem(w, r, msgs, http.StatusTooManyRequests, "problem.rate_limited")
+		return nil
+	}
+	rl.running[key] = true
+	return func() {
+		rl.runningMu.Lock()
+		defer rl.runningMu.Unlock()
+		delete(rl.running, key)
+	}
 }
 
 // allow takes a token from each limit for key, sets the RateLimit headers

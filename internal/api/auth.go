@@ -96,11 +96,7 @@ func (a *API) authenticate(next http.Handler) http.Handler {
 		// permissions, so no cache may keep it.
 		w.Header().Set("Cache-Control", "no-store")
 		ws, _ := WorkspaceFrom(r.Context())
-		limits := []*limit{a.limits.requests}
-		if r.Method == http.MethodPost && r.URL.Path == "/v1/mutations" {
-			limits = append(limits, a.limits.mutations)
-		}
-		if !a.limits.allow(w, r, a.opts.Messages, ws.ID+"/"+p.Actor.ID, limits...) {
+		if !a.limits.allow(w, r, a.opts.Messages, ws.ID+"/"+p.Actor.ID, a.limits.forRequest(r, p)...) {
 			return
 		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), principalKey{}, p)))

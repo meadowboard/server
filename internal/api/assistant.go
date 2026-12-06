@@ -105,6 +105,11 @@ func (a *API) assistSetup(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	ws, _ := WorkspaceFrom(r.Context())
+	done := a.limits.startOne(w, r, a.opts.Messages, a.limits.assistant, ws.ID+"/"+p.Actor.ID)
+	if done == nil {
+		return
+	}
+	defer done()
 	provider, ok, err := a.chatProvider(r.Context(), ws)
 	if err != nil {
 		a.internalError(w, r, "assistant: chat provider", err)
@@ -154,9 +159,13 @@ func (a *API) assistSetup(w http.ResponseWriter, r *http.Request) {
 	for _, m := range q.Messages {
 		in.Messages = append(in.Messages, assistant.Message{Role: m.Role, Content: m.Content})
 	}
+	started, providerCalls := time.Now(), 0
 	res, err := assistant.Run(ctx, assistant.Deps{
 		MCP: a.mcp,
 		Chat: func(ctx context.Context, req models.ChatRequest) (models.ChatResponse, error) {
+			providerCalls++
+			at := time.Now()
+			defer func() { a.opts.Metrics.assistantProviderCall(time.Since(at).Seconds()) }()
 			return chatter.Chat(ctx, provider, req)
 		},
 		Token: tok.Token,
@@ -165,6 +174,22 @@ func (a *API) assistSetup(w http.ResponseWriter, r *http.Request) {
 	}, in)
 	var pe *assistant.ProviderError
 	var te *assistant.TimeoutError
+	outcome := "ok"
+	switch {
+	case errors.As(err, &pe):
+		outcome = "provider_failed"
+	case errors.As(err, &te) && r.Context().Err() != nil:
+		outcome = "cancelled"
+	case errors.As(err, &te):
+		outcome = "timeout"
+	case err != nil:
+		outcome = "error"
+	}
+	// One line per request, without message text, tool arguments or
+	// provider bodies (specs/assistant.md, Audit).
+	a.opts.Metrics.assistant(outcome, res.ToolCalls)
+	a.opts.Log.InfoContext(r.Context(), "assistant: request", "request_id", RequestIDFrom(r.Context()), "outcome", outcome,
+		"tool_calls", res.ToolCalls, "provider_calls", providerCalls, "duration_ms", time.Since(started).Milliseconds())
 	switch {
 	case errors.As(err, &pe):
 		a.opts.Log.WarnContext(r.Context(), "assistant: the chat model failed", "detail", pe.Err.Detail())

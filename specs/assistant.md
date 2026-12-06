@@ -81,6 +81,10 @@ The model is given these MCP tools and no others, and a call to any other name i
 
 When the tool calls or provider calls run out, the assistant makes one last provider call without tools so the model can summarise, and the answer is `200` with `truncated: true`.
 
+Each request spends the workspace's money at its provider, so a person may send at most 10 requests a minute (the `assistant` rate limit in `specs/api-conventions.md`) and have one in flight at a time. A second request while one is running gets `429` with `problem.rate_limited` and `Retry-After: 5`, so two turns never update the same draft at once. The assistant's own calls to the API count against its agent's `requests` and `mutations` limits.
+
+The server logs one line per request that reaches the model, with the request id, outcome, number of tool and provider calls, and duration, but no message text, tool arguments or provider answers.
+
 ## Errors
 
 | Status | `reason_key` | When |
@@ -90,6 +94,7 @@ When the tool calls or provider calls run out, the assistant makes one last prov
 | 403 | `assistant.agent_disabled` | The caller's setup-assistant agent is disabled. |
 | 409 | `assistant.chat_unavailable` | No `chat` provider, or its stored key can't be decrypted. |
 | 413 | `problem.too_large` | The body is over 256 KiB. |
+| 429 | `problem.rate_limited` | Over the `assistant` rate limit, or the person has a request in flight. |
 | 502 | `assistant.provider_failed` | The provider didn't answer, answered an error, or answered something that isn't a message. `detail` is `HTTP <status>`, `HTTP <status>, unexpected answer` or `no answer`; the provider's answer is never passed on. |
 | 504 | `assistant.timeout` | The request took more than 120 seconds. |
 
