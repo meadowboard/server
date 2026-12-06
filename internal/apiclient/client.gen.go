@@ -1218,6 +1218,24 @@ func (e AssignMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for AssistantMessageRole.
+const (
+	Assistant AssistantMessageRole = "assistant"
+	User      AssistantMessageRole = "user"
+)
+
+// Valid indicates whether the value is a known member of the AssistantMessageRole enum.
+func (e AssistantMessageRole) Valid() bool {
+	switch e {
+	case Assistant:
+		return true
+	case User:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ChangeMemberRoleArgsRole.
 const (
 	ChangeMemberRoleArgsRoleAdmin  ChangeMemberRoleArgsRole = "admin"
@@ -7744,6 +7762,41 @@ type AssignMutationName string
 // AssignMutationVersion defines model for AssignMutation.Version.
 type AssignMutationVersion int
 
+// AssistantMessage defines model for AssistantMessage.
+type AssistantMessage struct {
+	// Content Plain text. The assistant's text may contain Markdown and is user content, never HTML.
+	Content string               `json:"content"`
+	Role    AssistantMessageRole `json:"role"`
+}
+
+// AssistantMessageRole defines model for AssistantMessage.Role.
+type AssistantMessageRole string
+
+// AssistantSetupRequest defines model for AssistantSetupRequest.
+type AssistantSetupRequest struct {
+	// ChangeSetId The change set an earlier answer returned, so the assistant updates that draft instead of starting a new one.
+	ChangeSetId *openapi_types.UUID `json:"change_set_id,omitempty"`
+
+	// Locale BCP 47 language tag the assistant talks and names things in.
+	Locale string `json:"locale"`
+
+	// Messages The conversation so far, oldest first. The first and the last message are from the user.
+	Messages []AssistantMessage `json:"messages"`
+}
+
+// AssistantSetupResponse defines model for AssistantSetupResponse.
+type AssistantSetupResponse struct {
+	// ChangeSetId The change set this turn last created or updated. Absent when it saved none.
+	ChangeSetId *openapi_types.UUID `json:"change_set_id,omitempty"`
+	Message     AssistantMessage    `json:"message"`
+
+	// ToolCalls How many tools the assistant used in this turn.
+	ToolCalls int `json:"tool_calls"`
+
+	// Truncated True when the assistant ran out of its tool budget before it finished.
+	Truncated bool `json:"truncated"`
+}
+
 // Attachment defines model for Attachment.
 type Attachment struct {
 	CreatedAt        time.Time                             `json:"created_at"`
@@ -13182,6 +13235,9 @@ type UpdateAppJSONRequestBody UpdateAppJSONBody
 // RotateWebhookSecretJSONRequestBody defines body for RotateWebhookSecret for application/json ContentType.
 type RotateWebhookSecretJSONRequestBody RotateWebhookSecretJSONBody
 
+// AssistSetupJSONRequestBody defines body for AssistSetup for application/json ContentType.
+type AssistSetupJSONRequestBody = AssistantSetupRequest
+
 // RequestEmailCodeJSONRequestBody defines body for RequestEmailCode for application/json ContentType.
 type RequestEmailCodeJSONRequestBody RequestEmailCodeJSONBody
 
@@ -17661,6 +17717,32 @@ type ClientInterface interface {
 	// Corresponds with POST /apps/{appId}/webhook/secret (the `RotateWebhookSecret` operationId).
 	RotateWebhookSecret(ctx context.Context, appId AppId, body RotateWebhookSecretJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// AssistSetupWithBody Talk to the built-in setup assistant
+	//
+	// One turn of a conversation with the setup assistant, which drafts a
+	// configuration change set from what the person says. Owners and
+	// admins only, with a session. Stateless: the client sends the whole
+	// conversation each turn and gets the assistant's next message. The
+	// assistant never applies anything. See specs/assistant.md.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /assistant/setup (the `AssistSetup` operationId).
+	AssistSetupWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// AssistSetup Talk to the built-in setup assistant
+	//
+	// One turn of a conversation with the setup assistant, which drafts a
+	// configuration change set from what the person says. Owners and
+	// admins only, with a session. Stateless: the client sends the whole
+	// conversation each turn and gets the assistant's next message. The
+	// assistant never applies anything. See specs/assistant.md.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /assistant/setup (the `AssistSetup` operationId).
+	AssistSetup(ctx context.Context, body AssistSetupJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// RequestEmailCodeWithBody Email a sign-in code
 	//
 	// Always answers 202, whether or not the address belongs to anyone. See specs/auth.md.
@@ -18740,6 +18822,52 @@ func (c *Client) RotateWebhookSecretWithBody(ctx context.Context, appId AppId, c
 // Corresponds with POST /apps/{appId}/webhook/secret (the `RotateWebhookSecret` operationId).
 func (c *Client) RotateWebhookSecret(ctx context.Context, appId AppId, body RotateWebhookSecretJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewRotateWebhookSecretRequest(c.Server, appId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// AssistSetupWithBody Talk to the built-in setup assistant
+//
+// One turn of a conversation with the setup assistant, which drafts a
+// configuration change set from what the person says. Owners and
+// admins only, with a session. Stateless: the client sends the whole
+// conversation each turn and gets the assistant's next message. The
+// assistant never applies anything. See specs/assistant.md.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /assistant/setup (the `AssistSetup` operationId).
+func (c *Client) AssistSetupWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAssistSetupRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// AssistSetup Talk to the built-in setup assistant
+//
+// One turn of a conversation with the setup assistant, which drafts a
+// configuration change set from what the person says. Owners and
+// admins only, with a session. Stateless: the client sends the whole
+// conversation each turn and gets the assistant's next message. The
+// assistant never applies anything. See specs/assistant.md.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /assistant/setup (the `AssistSetup` operationId).
+func (c *Client) AssistSetup(ctx context.Context, body AssistSetupJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAssistSetupRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -21014,6 +21142,46 @@ func NewRotateWebhookSecretRequestWithBody(server string, appId AppId, contentTy
 	}
 
 	operationPath := "/apps/" + pathParam0 + "/webhook/secret"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewAssistSetupRequest calls the generic AssistSetup builder with application/json body
+func NewAssistSetupRequest(server string, body AssistSetupJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewAssistSetupRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewAssistSetupRequestWithBody constructs an http.Request for the AssistSetup method, with any body, and a specified content type
+func NewAssistSetupRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/assistant/setup"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -24616,6 +24784,32 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /apps/{appId}/webhook/secret (the `RotateWebhookSecret` operationId).
 	RotateWebhookSecretWithResponse(ctx context.Context, appId AppId, body RotateWebhookSecretJSONRequestBody, reqEditors ...RequestEditorFn) (*RotateWebhookSecretResponse, error)
 
+	// AssistSetupWithBodyWithResponse Talk to the built-in setup assistant
+	//
+	// One turn of a conversation with the setup assistant, which drafts a
+	// configuration change set from what the person says. Owners and
+	// admins only, with a session. Stateless: the client sends the whole
+	// conversation each turn and gets the assistant's next message. The
+	// assistant never applies anything. See specs/assistant.md.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /assistant/setup (the `AssistSetup` operationId).
+	AssistSetupWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AssistSetupResponse, error)
+
+	// AssistSetupWithResponse Talk to the built-in setup assistant
+	//
+	// One turn of a conversation with the setup assistant, which drafts a
+	// configuration change set from what the person says. Owners and
+	// admins only, with a session. Stateless: the client sends the whole
+	// conversation each turn and gets the assistant's next message. The
+	// assistant never applies anything. See specs/assistant.md.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /assistant/setup (the `AssistSetup` operationId).
+	AssistSetupWithResponse(ctx context.Context, body AssistSetupJSONRequestBody, reqEditors ...RequestEditorFn) (*AssistSetupResponse, error)
+
 	// RequestEmailCodeWithBodyWithResponse Email a sign-in code
 	//
 	// Always answers 202, whether or not the address belongs to anyone. See specs/auth.md.
@@ -26177,6 +26371,89 @@ func (r RotateWebhookSecretResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r RotateWebhookSecretResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type AssistSetupResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *AssistantSetupResponse
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON409 the response for an HTTP 409 `application/problem+json` response
+	ApplicationproblemJSON409 *Problem
+	// ApplicationproblemJSON413 the response for an HTTP 413 `application/problem+json` response
+	ApplicationproblemJSON413 *Problem
+	// ApplicationproblemJSON502 the response for an HTTP 502 `application/problem+json` response
+	ApplicationproblemJSON502 *Problem
+	// ApplicationproblemJSON504 the response for an HTTP 504 `application/problem+json` response
+	ApplicationproblemJSON504 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r AssistSetupResponse) GetJSON200() *AssistantSetupResponse {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r AssistSetupResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r AssistSetupResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON409 returns the response for an HTTP 409 `application/problem+json` response
+func (r AssistSetupResponse) GetApplicationproblemJSON409() *Problem {
+	return r.ApplicationproblemJSON409
+}
+
+// GetApplicationproblemJSON413 returns the response for an HTTP 413 `application/problem+json` response
+func (r AssistSetupResponse) GetApplicationproblemJSON413() *Problem {
+	return r.ApplicationproblemJSON413
+}
+
+// GetApplicationproblemJSON502 returns the response for an HTTP 502 `application/problem+json` response
+func (r AssistSetupResponse) GetApplicationproblemJSON502() *Problem {
+	return r.ApplicationproblemJSON502
+}
+
+// GetApplicationproblemJSON504 returns the response for an HTTP 504 `application/problem+json` response
+func (r AssistSetupResponse) GetApplicationproblemJSON504() *Problem {
+	return r.ApplicationproblemJSON504
+}
+
+// GetBody returns the raw response body bytes
+func (r AssistSetupResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r AssistSetupResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r AssistSetupResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r AssistSetupResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -30539,6 +30816,44 @@ func (c *ClientWithResponses) RotateWebhookSecretWithResponse(ctx context.Contex
 	return ParseRotateWebhookSecretResponse(rsp)
 }
 
+// AssistSetupWithBodyWithResponse Talk to the built-in setup assistant
+//
+// One turn of a conversation with the setup assistant, which drafts a
+// configuration change set from what the person says. Owners and
+// admins only, with a session. Stateless: the client sends the whole
+// conversation each turn and gets the assistant's next message. The
+// assistant never applies anything. See specs/assistant.md.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /assistant/setup (the `AssistSetup` operationId).
+func (c *ClientWithResponses) AssistSetupWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AssistSetupResponse, error) {
+	rsp, err := c.AssistSetupWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAssistSetupResponse(rsp)
+}
+
+// AssistSetupWithResponse Talk to the built-in setup assistant
+//
+// One turn of a conversation with the setup assistant, which drafts a
+// configuration change set from what the person says. Owners and
+// admins only, with a session. Stateless: the client sends the whole
+// conversation each turn and gets the assistant's next message. The
+// assistant never applies anything. See specs/assistant.md.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /assistant/setup (the `AssistSetup` operationId).
+func (c *ClientWithResponses) AssistSetupWithResponse(ctx context.Context, body AssistSetupJSONRequestBody, reqEditors ...RequestEditorFn) (*AssistSetupResponse, error) {
+	rsp, err := c.AssistSetup(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAssistSetupResponse(rsp)
+}
+
 // RequestEmailCodeWithBodyWithResponse Email a sign-in code
 //
 // Always answers 202, whether or not the address belongs to anyone. See specs/auth.md.
@@ -32430,6 +32745,74 @@ func ParseRotateWebhookSecretResponse(rsp *http.Response) (*RotateWebhookSecretR
 			return nil, err
 		}
 		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseAssistSetupResponse parses an HTTP response from a AssistSetupWithResponse call
+func ParseAssistSetupResponse(rsp *http.Response) (*AssistSetupResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &AssistSetupResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AssistantSetupResponse
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 413:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON413 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 502:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON502 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 504:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON504 = &dest
 
 	}
 

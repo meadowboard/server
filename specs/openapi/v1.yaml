@@ -86,6 +86,28 @@ paths:
         '200': { description: Playbooks, content: { application/json: { schema: { type: object, required: [playbooks], properties: { playbooks: { type: array, items: { $ref: '#/components/schemas/PlaybookSummary' } } } } } } }
         '401': { $ref: '#/components/responses/Problem' }
         '403': { $ref: '#/components/responses/Problem' }
+  /assistant/setup:
+    post:
+      operationId: assistSetup
+      summary: Talk to the built-in setup assistant
+      description: |
+        One turn of a conversation with the setup assistant, which drafts a
+        configuration change set from what the person says. Owners and
+        admins only, with a session. Stateless: the client sends the whole
+        conversation each turn and gets the assistant's next message. The
+        assistant never applies anything. See specs/assistant.md.
+      tags: [config]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/AssistantSetupRequest' } } }
+      responses:
+        '200': { description: The assistant's answer, content: { application/json: { schema: { $ref: '#/components/schemas/AssistantSetupResponse' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '409': { $ref: '#/components/responses/Problem' }
+        '413': { $ref: '#/components/responses/Problem' }
+        '502': { $ref: '#/components/responses/Problem' }
+        '504': { $ref: '#/components/responses/Problem' }
   /playbooks/{playbookId}/render:
     post:
       operationId: renderPlaybook
@@ -2989,6 +3011,30 @@ components:
           type: string
           format: uuid
           description: The change set.
+    AssistantMessage:
+      type: object
+      additionalProperties: false
+      required: [role, content]
+      properties:
+        role: { type: string, enum: [user, assistant] }
+        content: { type: string, minLength: 1, maxLength: 8000, description: 'Plain text. The assistant''s text may contain Markdown and is user content, never HTML.' }
+    AssistantSetupRequest:
+      type: object
+      additionalProperties: false
+      required: [messages, locale]
+      properties:
+        messages: { type: array, minItems: 1, maxItems: 40, items: { $ref: '#/components/schemas/AssistantMessage' }, description: 'The conversation so far, oldest first. The first and the last message are from the user.' }
+        locale: { type: string, minLength: 2, maxLength: 35, pattern: '^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*$', description: BCP 47 language tag the assistant talks and names things in. }
+        change_set_id: { type: string, format: uuid, description: 'The change set an earlier answer returned, so the assistant updates that draft instead of starting a new one.' }
+    AssistantSetupResponse:
+      type: object
+      additionalProperties: false
+      required: [message, tool_calls, truncated]
+      properties:
+        message: { $ref: '#/components/schemas/AssistantMessage' }
+        change_set_id: { type: string, format: uuid, description: 'The change set this turn last created or updated. Absent when it saved none.' }
+        tool_calls: { type: integer, minimum: 0, maximum: 20, description: How many tools the assistant used in this turn. }
+        truncated: { type: boolean, description: True when the assistant ran out of its tool budget before it finished. }
     ChangeSetPreview:
       type: object
       description: What applying a change set would do now. See specs/change-sets.md, Preview.
