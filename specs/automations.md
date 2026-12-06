@@ -140,10 +140,30 @@ When an event triggers automations, the server queues one run per automation in 
 | The agent may see the triggering event | the run is skipped |
 | The event changed the field `changed` names, and the item matches the filter now | the run is skipped |
 
-**Actions** run in order, with `"@item"` and `"@actor"` replaced and no `base`, so the last change wins. An action that is applied, or changes nothing, goes on to the next one. An action refused with `item.not_found` (the item was deleted or the agent can no longer see it) ends the run as skipped. Any other refusal fails the run at that action, with its `reason_key`, and later actions don't run; `conflict` and `proposed` fail it with `automation.action_not_applied`. Actions already applied stay applied. An internal error is retried after 5 seconds, 30 seconds, 2 minutes and 10 minutes, each moved by up to 20%, and then given up.
+**Actions** run in order, with `"@item"` and `"@actor"` replaced and no `base`, so the last change wins. An action that is applied, or changes nothing, goes on to the next one. An action refused with `item.not_found` (the item was deleted or the agent can no longer see it) ends the run as skipped. Any other refusal fails the run at that action, with its `reason_key`, and later actions don't run; `conflict` and `proposed` fail it with `automation.action_not_applied`. Actions already applied stay applied. An internal error is retried after 5 seconds, 30 seconds, 2 minutes and 10 minutes, each moved by up to 20%; if the fifth attempt fails too, the run fails with `automation.gave_up`. A refusal is never retried.
 
 Skipped and dropped runs leave no trace: no event, no log line, nothing on the automation. Skipping is how a confidential or embargoed item stays out of reach: the agent has no `confidential:read`, so it never sees one, and a run on one is skipped before any action is built.
 
 **Idempotency.** A run is delivered at least once: a server that stops after applying an action and before finishing the run runs it again. Each action's `client_mutation_id`, and the `comment_id` of an `addComment`, are derived from the triggering event, the automation and the action's index, so a second attempt resends the same ids and the server answers each with its stored result. Every action therefore takes effect at most once. Because pending runs are dropped when the automation changes, a retried run always has the same actions and the same agent.
 
 **Order.** Runs are taken in event order and, for one event, in the order the automations were created, and each sees what the earlier ones did, because filters read the item as it is. Retries and several server processes make no promise about order.
+
+## Failures
+
+A failed run records, in the transaction that finishes it:
+
+1. `last_failure` on the automation, and one more consecutive failure.
+2. An `automation.failed` event about the automation, with `reason_key`, `action` (the index of the failed action, or `null`) and `trigger_seq` (the `seq` of the triggering event). Its actor is the person's Automations agent (the person, if they have none) on the person's behalf, it carries the automation's `automation_id` and no `mutation`, and it is delivered like the automation's other events. It holds no item id, comment or args: someone who may see the triggering event can read it from the feed, and anyone else learns only a number.
+3. At ten consecutive failures, the automation is switched off: `enabled` becomes `false` and `disabled_reason` `failing`, its `version` and the workspace's `config_version` go up, and the server records `automation.updated` with those changes, by the same actor and without a `mutation`.
+
+A run that completes resets the count of consecutive failures; skipped and dropped runs leave it alone. An owner or admin switches a failing automation back on with `updateAutomation` (`enabled: true`), which clears `disabled_reason` and the count.
+
+| `reason_key` | Meaning |
+|---|---|
+| `automation.run_as_not_allowed` | The person it runs for is no longer an active owner or admin. |
+| `automation.agent_disabled` | That person's Automations agent is disabled. |
+| `automation.gave_up` | An internal error persisted through five attempts. |
+| `automation.action_not_applied` | An action was not applied directly. |
+| any rejection of the action's mutation | For example `status.not_in_project` after the status was deleted. |
+
+These keys have messages in the locale catalogues, so clients show `last_failure.reason_key` like any rejection.

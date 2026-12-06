@@ -139,6 +139,7 @@ Consumers skip event types they do not know: new types are added in minor specs 
 | `automation.created` | automation | `AutomationCreatedPayload` | Delivered as `field.*`: a project's automation follows the project, a workspace-wide one reaches every signed-in viewer with `projects:read` or `items:read`. See `specs/automations.md`. |
 | `automation.updated` | automation | `AutomationUpdatedPayload` |  |
 | `automation.deleted` | automation | `AutomationDeletedPayload` |  |
+| `automation.failed` | automation | `AutomationFailedPayload` | Written by the server when a run fails, without a `mutation`. Delivered like the automation's other events. See `specs/automations.md`, Failures. |
 | `settings.updated` | settings | `SettingsUpdatedPayload` | The subject id is the workspace id. Visible to every signed-in viewer with `projects:read` or `items:read`. See `specs/config.md`, Settings. |
 | `change_set.created` | change_set | `ChangeSetCreatedPayload` | Visible to the author, owners and admins only, with `config:propose` or `projects:write`. See `specs/change-sets.md`. |
 | `change_set.updated` | change_set | `ChangeSetUpdatedPayload` | The whole change set after the change. Visible like `change_set.created`. |

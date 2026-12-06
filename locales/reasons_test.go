@@ -24,6 +24,15 @@ var commonReasons = []string{
 	"project.archived",
 }
 
+// runReasons are the reasons an automation run fails with, which clients
+// show from last_failure (specs/automations.md, Failures).
+var runReasons = []string{
+	"automation.run_as_not_allowed",
+	"automation.agent_disabled",
+	"automation.gave_up",
+	"automation.action_not_applied",
+}
+
 var notFoundKinds = []string{"item", "project", "status", "label", "cycle", "comment", "attachment", "proposal"}
 
 // TestCatalog_HasEveryMutationReason checks that every reason_key a mutation
@@ -36,6 +45,7 @@ func TestCatalog_HasEveryMutationReason(t *testing.T) {
 	}
 	keys := mutationReasons(t)
 	keys = append(keys, commonReasons...)
+	keys = append(keys, runReasons...)
 	for _, kind := range notFoundKinds {
 		keys = append(keys, kind+".not_found")
 	}

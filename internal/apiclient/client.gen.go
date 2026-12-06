@@ -2582,6 +2582,7 @@ const (
 	EventTypeAttachmentRemoved              EventType = "attachment.removed"
 	EventTypeAutomationCreated              EventType = "automation.created"
 	EventTypeAutomationDeleted              EventType = "automation.deleted"
+	EventTypeAutomationFailed               EventType = "automation.failed"
 	EventTypeAutomationUpdated              EventType = "automation.updated"
 	EventTypeChangeSetApplied               EventType = "change_set.applied"
 	EventTypeChangeSetCreated               EventType = "change_set.created"
@@ -2694,6 +2695,8 @@ func (e EventType) Valid() bool {
 	case EventTypeAutomationCreated:
 		return true
 	case EventTypeAutomationDeleted:
+		return true
+	case EventTypeAutomationFailed:
 		return true
 	case EventTypeAutomationUpdated:
 		return true
@@ -8078,6 +8081,18 @@ type AutomationCreatedPayload struct {
 
 // AutomationDeletedPayload Payload of `automation.deleted`.
 type AutomationDeletedPayload = map[string]any
+
+// AutomationFailedPayload Payload of `automation.failed`. The actor is the Automations agent of the person the automation runs for, on that person's behalf, and the event carries the automation's `automation_id`.
+type AutomationFailedPayload struct {
+	// Action The index of the action that failed, or null when none was reached.
+	Action nullable.Nullable[int] `json:"action"`
+
+	// ReasonKey Why the run failed, a message key (specs/automations.md, Failures).
+	ReasonKey string `json:"reason_key"`
+
+	// TriggerSeq The seq of the event that triggered the run. It names no item; a reader who may see that event can read it from the feed.
+	TriggerSeq int64 `json:"trigger_seq"`
+}
 
 // AutomationTrigger What starts an automation. See specs/automations.md, Trigger.
 type AutomationTrigger struct {

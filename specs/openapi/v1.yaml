@@ -7432,6 +7432,7 @@ components:
       - automation.created
       - automation.updated
       - automation.deleted
+      - automation.failed
       - change_set.created
       - change_set.updated
       - change_set.discarded
@@ -9016,6 +9017,24 @@ components:
       description: Payload of `automation.deleted`.
       additionalProperties: false
       properties: {}
+    AutomationFailedPayload:
+      type: object
+      required: [reason_key, action, trigger_seq]
+      additionalProperties: false
+      properties:
+        reason_key:
+          type: string
+          description: Why the run failed, a message key (specs/automations.md, Failures).
+        action:
+          type: [integer, 'null']
+          minimum: 0
+          description: The index of the action that failed, or null when none was reached.
+        trigger_seq:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The seq of the event that triggered the run. It names no item; a reader who may see that event can read it from the feed.
+      description: Payload of `automation.failed`. The actor is the Automations agent of the person the automation runs for, on that person's behalf, and the event carries the automation's `automation_id`.
     ExportReadyPayload:
       type: object
       required:
@@ -9376,6 +9395,7 @@ components:
         automation.created: '#/components/schemas/AutomationCreatedPayload'
         automation.updated: '#/components/schemas/AutomationUpdatedPayload'
         automation.deleted: '#/components/schemas/AutomationDeletedPayload'
+        automation.failed: '#/components/schemas/AutomationFailedPayload'
         change_set.created: '#/components/schemas/ChangeSetCreatedPayload'
         change_set.updated: '#/components/schemas/ChangeSetUpdatedPayload'
         change_set.discarded: '#/components/schemas/ChangeSetDiscardedPayload'

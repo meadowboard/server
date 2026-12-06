@@ -24,6 +24,8 @@ When `MB_METRICS_ADDR` is set, the server serves `GET /metrics` on that address 
 | `meadowboard_sync_connections` | gauge | | Open sync stream connections. Served once the sync stream is. |
 | `meadowboard_outbox_pending` | gauge | `target_kind` (`webhook`, `automation`) | Outbox rows not delivered yet, across all workspaces. Served once webhook delivery is. |
 | `meadowboard_webhook_deliveries_total` | counter | `result` (`delivered`, `failed`, `dropped`) | Webhook delivery attempts. `dropped` is a delivery given up after its last retry. Served once webhook delivery is. |
+| `meadowboard_automation_runs_total` | counter | `result` (`ran`, `skipped`, `failed`, `retried`, `dropped`) | Automation runs (`specs/automations.md`). `dropped` is a run whose automation was deleted, disabled or changed first; `retried` is an attempt that hit an internal error and will be tried again. |
+| `meadowboard_automation_run_seconds` | histogram | | Time from claiming an automation run to finishing it. Buckets: 0.01, 0.05, 0.1, 0.5, 1, 5, 30. |
 | `meadowboard_rate_limited_total` | counter | `limit` (`requests`, `mutations`, `assistant`) | Requests answered with `429`. |
 | `meadowboard_assistant_requests_total` | counter | `outcome` (`ok`, `provider_failed`, `timeout`, `cancelled`, `error`) | Setup assistant requests that reached the model. |
 | `meadowboard_assistant_tool_calls` | histogram | | Tool calls per setup assistant request that reached the model. Buckets: 0, 1, 2, 5, 10, 20. |
@@ -34,6 +36,8 @@ Go runtime and process metrics (`go_*`, `process_*`) are served as well. New met
 ## Logs
 
 The server writes one JSON object per line to standard error, with at least `time` (RFC 3339), `level` and `msg`. Requests are logged at `info` with `method`, `route`, `status`, `duration_ms` and `request_id`; `request_id` is a UUIDv7 the server assigns to each request. It is returned in the `Meadowboard-Request-Id` header of every response and as `instance` (`urn:uuid:<request_id>`) in problem documents, so a user's error report can be matched to the log line. The server ignores a request id sent by the client. Logs never contain access tokens, client or webhook secrets, cookies, request or response bodies, or email addresses. They may contain actor ids and workspace slugs, because operators need them to investigate.
+
+Automation runs log at `warn` when a run fails or is retried (with `automation`, `event_seq`, `attempt` and, for a failure, `reason_key` and `action`), at `info` when the server switches an automation off, and at `error` when a workspace's round fails. Skipped runs are not logged, and run logs never contain action args, comment text, item titles or filters.
 
 ## Configuration
 
