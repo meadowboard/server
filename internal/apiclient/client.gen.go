@@ -9053,7 +9053,7 @@ type OidcProviderInput struct {
 	// ClientSecret A string sets it and null removes it. Left out, a stored secret is kept while the issuer is unchanged.
 	ClientSecret nullable.Nullable[string] `json:"client_secret,omitempty"`
 
-	// Issuer https, unless the operator allows http with MB_OIDC_ALLOW_HTTP
+	// Issuer https at a public address, unless the operator sets MB_OIDC_ALLOW_HTTP
 	Issuer string `json:"issuer"`
 	Name   string `json:"name"`
 }
@@ -11131,6 +11131,9 @@ type ListActorsParams struct {
 
 	// Project Only members of this project (the caller must see the project)
 	Project *openapi_types.UUID `form:"project,omitempty" json:"project,omitempty"`
+
+	// Item Only actors given explicit access to this item with grantItemAccess. Needs the confidential:read scope, and the caller must see the item.
+	Item *openapi_types.UUID `form:"item,omitempty" json:"item,omitempty"`
 
 	// IncludeDisabled Also list disabled actors
 	IncludeDisabled *bool `form:"include_disabled,omitempty" json:"include_disabled,omitempty"`
@@ -15226,7 +15229,9 @@ type ClientInterface interface {
 	// assignee or a member to add. Which actors a caller sees is defined in
 	// specs/permissions.md (Actors). Needs the members:read scope, or
 	// items:read when the request gives `id`, so that a sync client can
-	// resolve the actors its items, comments and events refer to.
+	// resolve the actors its items, comments and events refer to. With
+	// `item` it lists who was given access to a confidential or embargoed
+	// item, so that access can be reviewed and revoked.
 	//
 	// Corresponds with GET /actors (the `ListActors` operationId).
 	ListActors(ctx context.Context, params *ListActorsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -16055,7 +16060,9 @@ type ClientInterface interface {
 // assignee or a member to add. Which actors a caller sees is defined in
 // specs/permissions.md (Actors). Needs the members:read scope, or
 // items:read when the request gives `id`, so that a sync client can
-// resolve the actors its items, comments and events refer to.
+// resolve the actors its items, comments and events refer to. With
+// `item` it lists who was given access to a confidential or embargoed
+// item, so that access can be reviewed and revoked.
 //
 // Corresponds with GET /actors (the `ListActors` operationId).
 func (c *Client) ListActors(ctx context.Context, params *ListActorsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -17912,6 +17919,18 @@ func NewListActorsRequest(server string, params *ListActorsParams) (*http.Reques
 		if params.Project != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "project", *params.Project, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Item != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "item", *params.Item, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -21639,7 +21658,9 @@ type ClientWithResponsesInterface interface {
 	// assignee or a member to add. Which actors a caller sees is defined in
 	// specs/permissions.md (Actors). Needs the members:read scope, or
 	// items:read when the request gives `id`, so that a sync client can
-	// resolve the actors its items, comments and events refer to.
+	// resolve the actors its items, comments and events refer to. With
+	// `item` it lists who was given access to a confidential or embargoed
+	// item, so that access can be reviewed and revoked.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -26946,7 +26967,9 @@ func (r GetViewResponse) ContentType() string {
 // assignee or a member to add. Which actors a caller sees is defined in
 // specs/permissions.md (Actors). Needs the members:read scope, or
 // items:read when the request gives `id`, so that a sync client can
-// resolve the actors its items, comments and events refer to.
+// resolve the actors its items, comments and events refer to. With
+// `item` it lists who was given access to a confidential or embargoed
+// item, so that access can be reviewed and revoked.
 //
 // Returns a wrapper object for the known response body format(s).
 //

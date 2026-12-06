@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"regexp"
 	"strings"
@@ -14,9 +15,14 @@ type ActorFilter struct {
 	Kind            string   // human, agent or app; empty for every kind
 	Words           []string // folded like foldSQL; each must start a word of the display name
 	ProjectID       string   // only members of this project, which the viewer must see
+	ItemID          string   // only actors with explicit access to this item, which the viewer must see
 	IncludeDisabled bool
 	IDs             []string // only these actors, disabled ones included
 }
+
+// ErrItemNotFound is returned by ListActors when the filter's item does not
+// exist or the viewer cannot see it.
+var ErrItemNotFound = errors.New("store: item not found")
 
 // ActorCursor is the position after which ListActors continues.
 type ActorCursor struct {
@@ -69,6 +75,17 @@ func (db *DB) ListActors(ctx context.Context, v Viewer, f ActorFilter, after *Ac
 			return nil, ErrNotFound
 		}
 	}
+	if f.ItemID != "" {
+		q := newVisibility(v, f.ItemID)
+		var ok bool
+		err := db.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM items i JOIN projects p ON p.id = i.project_id WHERE i.id = $1 AND `+q.item("i", "p")+`)`, q.args...).Scan(&ok)
+		if err != nil {
+			return nil, fmt.Errorf("store: list actors: %w", err)
+		}
+		if !ok {
+			return nil, ErrItemNotFound
+		}
+	}
 	q := newVisibility(v)
 	where := []string{q.actor("a")}
 	if f.Kind != "" {
@@ -81,6 +98,9 @@ func (db *DB) ListActors(ctx context.Context, v Viewer, f ActorFilter, after *Ac
 	}
 	if f.ProjectID != "" {
 		where = append(where, "EXISTS (SELECT 1 FROM project_members pm WHERE pm.actor_id = a.id AND pm.project_id = "+q.arg(f.ProjectID)+"::uuid)")
+	}
+	if f.ItemID != "" {
+		where = append(where, "EXISTS (SELECT 1 FROM item_access ia WHERE ia.actor_id = a.id AND ia.item_id = "+q.arg(f.ItemID)+"::uuid)")
 	}
 	name := foldSQL("a.display_name")
 	for _, w := range f.Words {
