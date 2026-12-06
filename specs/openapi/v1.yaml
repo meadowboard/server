@@ -39,6 +39,22 @@ paths:
         - $ref: '#/components/parameters/cursor'
         - $ref: '#/components/parameters/limit'
       responses: { '200': { $ref: '#/components/responses/ProjectList' }, '400': { $ref: '#/components/responses/Problem' }, '403': { $ref: '#/components/responses/Problem' } }
+  /config:
+    get:
+      operationId: getConfig
+      x-meadowboard-scopes: [projects:read]
+      x-meadowboard-mcp-tool: get_config
+      summary: Read the workspace configuration
+      description: |
+        Everything that shapes how the workspace works, in one document, as
+        far as the caller may see it: projects with their workflow and
+        members, teams, shared views and installed apps. Not paged. See
+        specs/config.md.
+      tags: [config]
+      responses:
+        '200': { description: The workspace configuration, content: { application/json: { schema: { $ref: '#/components/schemas/WorkspaceConfig' } } } }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
   /views:
     get:
       operationId: listViews
@@ -5754,6 +5770,39 @@ components:
         version: { type: integer }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+    WorkspaceConfig:
+      type: object
+      description: The workspace configuration the caller may see. See specs/config.md.
+      required: [projects, teams, views, apps]
+      properties:
+        projects:
+          type: array
+          description: 'Every project the caller can see, archived ones included, ordered by key'
+          items:
+            type: object
+            required: [project, statuses, labels, cycles, releases, member_actor_ids]
+            properties:
+              project: { $ref: '#/components/schemas/Project' }
+              statuses: { type: array, items: { $ref: '#/components/schemas/Status' }, description: 'Ordered by position' }
+              labels: { type: array, items: { $ref: '#/components/schemas/Label' } }
+              cycles: { type: array, items: { $ref: '#/components/schemas/Cycle' } }
+              releases: { type: array, items: { $ref: '#/components/schemas/Release' } }
+              member_actor_ids: { type: array, items: { type: string, format: uuid }, description: 'Explicit project members, sorted by id; see specs/permissions.md' }
+        teams: { type: array, items: { $ref: '#/components/schemas/Team' }, description: 'Ordered by key' }
+        views: { type: array, items: { $ref: '#/components/schemas/View' }, description: 'Shared views the caller can see, oldest first. Personal views are left out.' }
+        apps:
+          type: array
+          description: 'Installed apps, ordered by manifest id'
+          items:
+            type: object
+            required: [id, manifest_id, name, version, granted_scopes, custom_fields]
+            properties:
+              id: { type: string, format: uuid }
+              manifest_id: { type: string }
+              name: { type: string }
+              version: { type: string }
+              granted_scopes: { type: array, items: { $ref: '#/components/schemas/OAuthScope' } }
+              custom_fields: { type: array, items: { type: object }, description: 'As App.custom_fields' }
     Team:
       type: object
       description: A group of people and agents with the projects they work on. See specs/teams.md.

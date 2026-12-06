@@ -11078,6 +11078,40 @@ type WebhookSecret struct {
 	Secret string `json:"secret"`
 }
 
+// WorkspaceConfig The workspace configuration the caller may see. See specs/config.md.
+type WorkspaceConfig struct {
+	// Apps Installed apps, ordered by manifest id
+	Apps []struct {
+		// CustomFields As App.custom_fields
+		CustomFields  []map[string]any   `json:"custom_fields"`
+		GrantedScopes []OAuthScope       `json:"granted_scopes"`
+		Id            openapi_types.UUID `json:"id"`
+		ManifestId    string             `json:"manifest_id"`
+		Name          string             `json:"name"`
+		Version       string             `json:"version"`
+	} `json:"apps"`
+
+	// Projects Every project the caller can see, archived ones included, ordered by key
+	Projects []struct {
+		Cycles []Cycle `json:"cycles"`
+		Labels []Label `json:"labels"`
+
+		// MemberActorIds Explicit project members, sorted by id; see specs/permissions.md
+		MemberActorIds []openapi_types.UUID `json:"member_actor_ids"`
+		Project        Project              `json:"project"`
+		Releases       []Release            `json:"releases"`
+
+		// Statuses Ordered by position
+		Statuses []Status `json:"statuses"`
+	} `json:"projects"`
+
+	// Teams Ordered by key
+	Teams []Team `json:"teams"`
+
+	// Views Shared views the caller can see, oldest first. Personal views are left out.
+	Views []View `json:"views"`
+}
+
 // AppId defines model for appId.
 type AppId = openapi_types.UUID
 
@@ -15528,6 +15562,16 @@ type ClientInterface interface {
 	// Corresponds with POST /auth/sign-out (the `SignOut` operationId).
 	SignOut(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetConfig Read the workspace configuration
+	//
+	// Everything that shapes how the workspace works, in one document, as
+	// far as the caller may see it: projects with their workflow and
+	// members, teams, shared views and installed apps. Not paged. See
+	// specs/config.md.
+	//
+	// Corresponds with GET /config (the `GetConfig` operationId).
+	GetConfig(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// CreateExportWithBody Start an export of what the caller can see
 	//
 	// See specs/export.md.
@@ -16639,6 +16683,26 @@ func (c *Client) VerifyPasskeySignIn(ctx context.Context, body VerifyPasskeySign
 // Corresponds with POST /auth/sign-out (the `SignOut` operationId).
 func (c *Client) SignOut(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSignOutRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetConfig Read the workspace configuration
+//
+// Everything that shapes how the workspace works, in one document, as
+// far as the caller may see it: projects with their workflow and
+// members, teams, shared views and installed apps. Not paged. See
+// specs/config.md.
+//
+// Corresponds with GET /config (the `GetConfig` operationId).
+func (c *Client) GetConfig(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetConfigRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -18932,6 +18996,33 @@ func NewSignOutRequest(server string) (*http.Request, error) {
 	}
 
 	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetConfigRequest constructs an http.Request for the GetConfig method
+func NewGetConfigRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/config"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -21983,6 +22074,18 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /auth/sign-out (the `SignOut` operationId).
 	SignOutWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SignOutResponse, error)
 
+	// GetConfigWithResponse Read the workspace configuration
+	//
+	// Everything that shapes how the workspace works, in one document, as
+	// far as the caller may see it: projects with their workflow and
+	// members, teams, shared views and installed apps. Not paged. See
+	// specs/config.md.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /config (the `GetConfig` operationId).
+	GetConfigWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetConfigResponse, error)
+
 	// CreateExportWithBodyWithResponse Start an export of what the caller can see
 	//
 	// See specs/export.md.
@@ -23759,6 +23862,61 @@ func (r SignOutResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r SignOutResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetConfigResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WorkspaceConfig
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetConfigResponse) GetJSON200() *WorkspaceConfig {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r GetConfigResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r GetConfigResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r GetConfigResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetConfigResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetConfigResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetConfigResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -27466,6 +27624,24 @@ func (c *ClientWithResponses) SignOutWithResponse(ctx context.Context, reqEditor
 	return ParseSignOutResponse(rsp)
 }
 
+// GetConfigWithResponse Read the workspace configuration
+//
+// Everything that shapes how the workspace works, in one document, as
+// far as the caller may see it: projects with their workflow and
+// members, teams, shared views and installed apps. Not paged. See
+// specs/config.md.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /config (the `GetConfig` operationId).
+func (c *ClientWithResponses) GetConfigWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetConfigResponse, error) {
+	rsp, err := c.GetConfig(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetConfigResponse(rsp)
+}
+
 // CreateExportWithBodyWithResponse Start an export of what the caller can see
 //
 // See specs/export.md.
@@ -29354,6 +29530,46 @@ func ParseSignOutResponse(rsp *http.Response) (*SignOutResponse, error) {
 			return nil, err
 		}
 		response.ApplicationproblemJSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetConfigResponse parses an HTTP response from a GetConfigWithResponse call
+func ParseGetConfigResponse(rsp *http.Response) (*GetConfigResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetConfigResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WorkspaceConfig
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
 
 	}
 
