@@ -2085,6 +2085,16 @@ components:
             - releases
             - estimates
           description: Optional parts of the project that clients show. They never limit what the API accepts. See specs/data-model.md.
+        status_ids:
+          type: object
+          additionalProperties: false
+          description: 'Ids for the default statuses, client-generated UUIDv7s by category, so that later mutations can refer to them before the server confirms the project. The server chooses the ids of categories left out.'
+          properties:
+            backlog: { type: string, format: uuid }
+            todo: { type: string, format: uuid }
+            in_progress: { type: string, format: uuid }
+            done: { type: string, format: uuid }
+            cancelled: { type: string, format: uuid }
     UpdateProjectArgs:
       type: object
       description: Rename a project or change its visibility, description, lead, features or team. See specs/mutations/updateProject.md.

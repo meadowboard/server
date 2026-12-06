@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"strings"
 
 	"github.com/meadowboard/server/internal/domain"
 	"github.com/meadowboard/server/internal/store"
@@ -100,6 +101,9 @@ type createProjectArgs struct {
 	LeadActorID   *string  `json:"lead_actor_id"`
 	Features      []string `json:"features"`
 	TeamID        *string  `json:"team_id"`
+	// StatusIDs are the ids of the default statuses, by category; the
+	// server chooses those left out.
+	StatusIDs map[string]string `json:"status_ids"`
 }
 
 type projectCreatedPayload struct {
@@ -144,6 +148,24 @@ func createProject(ctx context.Context, m *Mutation) error {
 		return m.Reject("project.key_taken")
 	}
 
+	var seen []string
+	for _, c := range domain.StatusCategories {
+		id, ok := a.StatusIDs[c]
+		if !ok {
+			continue
+		}
+		id = strings.ToLower(id)
+		if id == strings.ToLower(a.ProjectID) || slices.Contains(seen, id) {
+			return InvalidArg("/status_ids/" + c)
+		}
+		if taken, err := m.Tx.EntityIDTaken(ctx, "statuses", id); err != nil {
+			return err
+		} else if taken {
+			return &Rejection{HTTPStatus: http.StatusBadRequest, ReasonKey: "mutation.id_conflict", Detail: "/status_ids/" + c}
+		}
+		seen = append(seen, id)
+	}
+
 	lead := deref(a.LeadActorID)
 	if lead != "" {
 		// The project doesn't exist yet: a lead who isn't the caller must be
@@ -176,7 +198,11 @@ func createProject(ctx context.Context, m *Mutation) error {
 	payload := projectCreatedPayload{Project: wire.FromProject(p)}
 	for _, d := range domain.DefaultStatuses() {
 		key := d.NameKey
-		s := store.Status{ID: m.NewID(), ProjectID: p.ID, NameKey: &key, Category: d.Category, Position: d.Position, Version: 1}
+		id, ok := a.StatusIDs[d.Category]
+		if id = strings.ToLower(id); !ok {
+			id = m.NewID()
+		}
+		s := store.Status{ID: id, ProjectID: p.ID, NameKey: &key, Category: d.Category, Position: d.Position, Version: 1}
 		if err := m.Tx.InsertStatus(ctx, s, m.Now); err != nil {
 			return err
 		}
