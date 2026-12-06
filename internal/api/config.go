@@ -33,10 +33,11 @@ type configAppJSON struct {
 
 // workspaceConfigJSON is the WorkspaceConfig schema.
 type workspaceConfigJSON struct {
-	Projects []configProjectJSON `json:"projects"`
-	Teams    []wire.Team         `json:"teams"`
-	Views    []wire.View         `json:"views"`
-	Apps     []configAppJSON     `json:"apps"`
+	ConfigVersion int64               `json:"config_version"`
+	Projects      []configProjectJSON `json:"projects"`
+	Teams         []wire.Team         `json:"teams"`
+	Views         []wire.View         `json:"views"`
+	Apps          []configAppJSON     `json:"apps"`
 }
 
 // configPage is how many rows each list read takes at a time.
@@ -52,6 +53,14 @@ func (a *API) getConfig(w http.ResponseWriter, r *http.Request) {
 	ws, _ := WorkspaceFrom(ctx)
 	v := p.Viewer(a.opts.Clock.Now())
 	out := workspaceConfigJSON{Projects: []configProjectJSON{}, Teams: []wire.Team{}, Views: []wire.View{}, Apps: []configAppJSON{}}
+	// Read first: a change made while the rest is read shows up in the
+	// document with an older version, never the other way round.
+	version, err := ws.DB.ConfigVersion(ctx)
+	if err != nil {
+		a.internalError(w, r, "config: version", err)
+		return
+	}
+	out.ConfigVersion = version
 
 	for after := ""; ; {
 		projects, err := ws.DB.ListProjects(ctx, v, after, true, "", configPage)
