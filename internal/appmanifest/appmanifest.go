@@ -42,6 +42,7 @@ type Manifest struct {
 	ID            string   `json:"id"`
 	Version       string   `json:"version"`
 	BaseURL       string   `json:"base_url"`
+	Locales       []string `json:"locales"`
 	Scopes        []string `json:"scopes"`
 	Events        []string `json:"events"`
 	MCPToolPrefix string   `json:"mcp_tool_prefix"`

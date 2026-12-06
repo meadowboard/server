@@ -33,6 +33,8 @@ type AppRecord struct {
 	PreviousSecretRef       *string
 	PreviousSecretExpiresAt *time.Time
 	Webhook                 *WebhookSubscription
+	// Catalogues holds the app's message catalogues by locale, then key.
+	Catalogues map[string]map[string]string
 }
 
 // WebhookSubscription is an app's webhook subscription.
@@ -46,7 +48,7 @@ type WebhookSubscription struct {
 const appColumns = `a.actor_id::text, a.app_key, a.manifest, a.manifest_url, a.granted_scopes, coalesce(a.installed_at, a.created_at),
 	a.uninstalled_at IS NOT NULL, a.available_version, a.available_scopes, a.manifest_problem,
 	a.signing_secret_ref, a.previous_signing_secret_ref, a.previous_signing_secret_expires_at,
-	w.url, w.event_types, w.enabled, w.disabled_reason`
+	w.url, w.event_types, w.enabled, w.disabled_reason, a.catalogues`
 
 const appFrom = ` FROM apps a LEFT JOIN webhook_subscriptions w ON w.app_actor_id = a.actor_id `
 
@@ -57,12 +59,18 @@ func scanApp(r pgx.Row) (AppRecord, error) {
 	var events []string
 	var enabled *bool
 	var reason *string
+	var catalogues []byte
 	err := r.Scan(&a.ActorID, &a.AppKey, &manifest, &a.ManifestURL, &a.GrantedScopes, &a.InstalledAt,
 		&a.Uninstalled, &a.AvailableVersion, &a.AvailableScopes, &a.ManifestProblem,
 		&a.SigningSecretRef, &a.PreviousSecretRef, &a.PreviousSecretExpiresAt,
-		&url, &events, &enabled, &reason)
+		&url, &events, &enabled, &reason, &catalogues)
 	if err != nil {
 		return AppRecord{}, err
+	}
+	if len(catalogues) > 0 {
+		if err := json.Unmarshal(catalogues, &a.Catalogues); err != nil {
+			return AppRecord{}, err
+		}
 	}
 	a.Manifest = manifest
 	if url != nil {
@@ -142,14 +150,15 @@ func (tx *Tx) SaveAppInstallation(ctx context.Context, a AppRecord, installedBy 
 		return fmt.Errorf("store: save app: manifest_version missing")
 	}
 	_, err := tx.tx.Exec(ctx, `INSERT INTO apps (actor_id, app_key, manifest, manifest_version, installed_by, granted_scopes, created_at, updated_at,
-			manifest_url, installed_at, signing_secret_ref)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8, $7, $9)
+			manifest_url, installed_at, signing_secret_ref, catalogues)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8, $7, $9, $10)
 		ON CONFLICT (actor_id) DO UPDATE SET manifest = excluded.manifest, manifest_version = excluded.manifest_version,
 			installed_by = excluded.installed_by, granted_scopes = excluded.granted_scopes, updated_at = excluded.updated_at,
 			version = apps.version + 1, manifest_url = excluded.manifest_url, installed_at = excluded.installed_at, uninstalled_at = NULL,
 			available_version = NULL, available_scopes = NULL, manifest_problem = NULL, signing_secret_ref = excluded.signing_secret_ref,
-			previous_signing_secret_ref = NULL, previous_signing_secret_expires_at = NULL`,
-		a.ActorID, a.AppKey, []byte(a.Manifest), manifestVersion, installedBy, scopes, at, a.ManifestURL, a.SigningSecretRef)
+			previous_signing_secret_ref = NULL, previous_signing_secret_expires_at = NULL, catalogues = excluded.catalogues`,
+		a.ActorID, a.AppKey, []byte(a.Manifest), manifestVersion, installedBy, scopes, at, a.ManifestURL, a.SigningSecretRef,
+		cataloguesJSON(a.Catalogues))
 	if err != nil {
 		return fmt.Errorf("store: save app: %w", err)
 	}
@@ -323,6 +332,29 @@ func (tx *Tx) SetManifestProblem(ctx context.Context, appID string, problem *str
 		return fmt.Errorf("store: set manifest problem: %w", err)
 	}
 	return nil
+}
+
+// MergeAppCatalogues stores newly fetched message catalogues of an app,
+// replacing those of the same locales and keeping the others.
+func (tx *Tx) MergeAppCatalogues(ctx context.Context, appID string, catalogues map[string]map[string]string, at time.Time) error {
+	if len(catalogues) == 0 {
+		return nil
+	}
+	if _, err := tx.tx.Exec(ctx, `UPDATE apps SET catalogues = coalesce(catalogues, '{}'::jsonb) || $2::jsonb, updated_at = $3 WHERE actor_id = $1`,
+		appID, cataloguesJSON(catalogues), at); err != nil {
+		return fmt.Errorf("store: merge app catalogues: %w", err)
+	}
+	return nil
+}
+
+// cataloguesJSON encodes catalogues for the catalogues column; nil stays
+// null.
+func cataloguesJSON(catalogues map[string]map[string]string) []byte {
+	if catalogues == nil {
+		return nil
+	}
+	b, _ := json.Marshal(catalogues)
+	return b
 }
 
 // SetAvailableUpdate records a newer manifest version that needs more
