@@ -7164,7 +7164,8 @@ components:
           type: string
           enum:
           - setup_assistant
-          description: Present only for an agent the server creates and runs itself, such as a person's setup assistant (specs/assistant.md). A built-in agent can't be changed with updateAgent or get client credentials, but can be disabled and enabled.
+          - automations
+          description: Present only for an agent the server creates and runs itself, such as a person's setup assistant (specs/assistant.md) or Automations agent (specs/automations.md). A built-in agent can't be changed with updateAgent or get client credentials, but can be disabled and enabled.
     ChangeSet:
       type: object
       description: Configuration changes drafted together and applied together. See specs/change-sets.md.

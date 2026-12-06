@@ -229,3 +229,21 @@ func (db *DB) BuiltinAgent(ctx context.Context, ownerID, kind string) (AgentList
 	}
 	return a, nil
 }
+
+// LockBuiltinAgent locks the person's actor row, so that two
+// transactions can't both create their built-in agent of a kind, and
+// returns that agent's actor id, or ErrNotFound when they have none.
+func (tx *Tx) LockBuiltinAgent(ctx context.Context, ownerID, kind string) (string, error) {
+	if _, err := tx.tx.Exec(ctx, `SELECT 1 FROM actors WHERE id = $1 FOR UPDATE`, ownerID); err != nil {
+		return "", fmt.Errorf("store: lock builtin agent: %w", err)
+	}
+	var id string
+	err := tx.tx.QueryRow(ctx, `SELECT actor_id::text FROM agents WHERE owner_actor_id = $1 AND builtin = $2`, ownerID, kind).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", ErrNotFound
+	}
+	if err != nil {
+		return "", fmt.Errorf("store: lock builtin agent: %w", err)
+	}
+	return id, nil
+}
