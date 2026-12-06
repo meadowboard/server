@@ -1376,10 +1376,13 @@ components:
       additionalProperties: false
       required: [field, op]
       properties:
-        field: { type: string, enum: [project, team, status, status_category, priority, assignee, created_by, label, cycle, release, parent, start_on, due_on, estimate, created_at, updated_at, confidential] }
+        field:
+          anyOf:
+          - { type: string, enum: [project, team, status, status_category, priority, assignee, created_by, label, cycle, release, parent, start_on, due_on, estimate, created_at, updated_at, confidential] }
+          - { type: string, pattern: '^field:[a-z][a-z0-9_]{0,31}$', description: 'A custom field defined in the workspace, by key (specs/fields.md)' }
         op: { type: string, enum: [in, not_in, has_any, has_all, has_none, before, on_or_before, after, on_or_after, eq, lt, lte, gt, gte, is_set, is_not_set] }
         value:
-          description: 'A list for in, not_in and the label operators; a date, instant, integer or boolean for comparisons; absent for is_set and is_not_set. Relative values: "@me", "@today+N", "@now-Nd".'
+          description: 'A list for in, not_in and the label operators; a date, instant, number, string or boolean for comparisons; absent for is_set and is_not_set. Relative values: "@me", "@today+N", "@now-Nd".'
     Item:
       type: object
       required: [id, project_id, number, title, body_md, status_id, priority, assignee_actor_id, cycle_id, release_id, parent_item_id, start_on, due_on, estimate, label_ids, custom_fields, rank, confidential, embargo_until, version, created_by_actor_id, created_at, updated_at]
@@ -1399,7 +1402,7 @@ components:
         due_on: { type: [string, 'null'], format: date, description: 'The day the item is due; never before start_on. Null when it has no due date.' }
         estimate: { type: [integer, 'null'], minimum: 0, maximum: 1000, description: 'Estimated size in the project''s own units (such as points); null when not estimated.' }
         label_ids: { type: array, items: { type: string, format: uuid } }
-        custom_fields: { type: object, additionalProperties: { type: object, additionalProperties: { $ref: '#/components/schemas/CustomFieldValue' } }, description: 'Values of app-defined custom fields, by the app''s manifest id (App.manifest_id), then field key. Empty when there are none. Set with setCustomFieldValue.' }
+        custom_fields: { type: object, additionalProperties: { type: object, additionalProperties: { $ref: '#/components/schemas/CustomFieldValue' } }, description: 'Values of custom fields by namespace, then field key: an app''s manifest id (App.manifest_id) for the app''s fields, and workspace for fields defined in the workspace (specs/fields.md). Empty when there are none. Set with setCustomFieldValue.' }
         rank: { type: string, description: 'Position within the project, compared as a byte string. Computed by the server; see moveItem.' }
         confidential: { type: boolean }
         embargo_until: { type: [string, 'null'], format: date-time }

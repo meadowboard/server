@@ -1,5 +1,5 @@
 {
-  "description": "The items every vector in this directory is evaluated against. Ids are shortened in the comments of the vectors as I1\u2013I7, P1\u2013P3 and so on.",
+  "description": "The items every vector in this directory is evaluated against. Ids are shortened in the comments of the vectors as I1\u2013I7, P1\u2013P3 and so on. Items may have custom_fields, as in Item: the values of fields defined in the workspace are under workspace.",
   "today": "2026-12-04",
   "now": "2026-12-04T12:00:00Z",
   "me": "0193a5e0-0000-7000-8000-0000000f003d",
@@ -113,7 +113,21 @@
       "estimate": 3,
       "created_at": "2026-11-01T10:00:00Z",
       "updated_at": "2026-12-03T10:00:00Z",
-      "confidential": false
+      "confidential": false,
+      "custom_fields": {
+        "workspace": {
+          "severity": "0193a5e0-0000-7000-8000-0000000f0101",
+          "areas": [
+            "0193a5e0-0000-7000-8000-0000000f0101",
+            "0193a5e0-0000-7000-8000-0000000f0102"
+          ],
+          "points": 5,
+          "deadline": "2026-12-10",
+          "owner": "0193a5e0-0000-7000-8000-0000000f003d",
+          "done": true,
+          "note": "Login fails"
+        }
+      }
     },
     {
       "id": "0193a5e0-0000-7000-8000-0000000f0066",
@@ -136,7 +150,19 @@
       "estimate": 5,
       "created_at": "2026-11-20T10:00:00Z",
       "updated_at": "2026-12-04T09:00:00Z",
-      "confidential": false
+      "confidential": false,
+      "custom_fields": {
+        "workspace": {
+          "severity": "0193a5e0-0000-7000-8000-0000000f0102",
+          "areas": [
+            "0193a5e0-0000-7000-8000-0000000f0102"
+          ],
+          "points": 2.5,
+          "deadline": "2026-12-01",
+          "owner": "0193a5e0-0000-7000-8000-0000000f003e",
+          "done": false
+        }
+      }
     },
     {
       "id": "0193a5e0-0000-7000-8000-0000000f0067",
@@ -178,7 +204,13 @@
       "estimate": 0,
       "created_at": "2026-12-01T10:00:00Z",
       "updated_at": "2026-12-01T10:00:00Z",
-      "confidential": false
+      "confidential": false,
+      "custom_fields": {
+        "workspace": {
+          "severity": "0193a5e0-0000-7000-8000-0000000f0101",
+          "points": 0
+        }
+      }
     },
     {
       "id": "0193a5e0-0000-7000-8000-0000000f0069",
@@ -200,7 +232,14 @@
       "estimate": 8,
       "created_at": "2026-10-01T10:00:00Z",
       "updated_at": "2026-11-01T10:00:00Z",
-      "confidential": false
+      "confidential": false,
+      "custom_fields": {
+        "workspace": {
+          "owner": "0193a5e0-0000-7000-8000-0000000f003d",
+          "points": "5",
+          "deadline": "soon"
+        }
+      }
     },
     {
       "id": "0193a5e0-0000-7000-8000-0000000f006a",
@@ -240,7 +279,12 @@
       "estimate": null,
       "created_at": "2026-09-01T10:00:00Z",
       "updated_at": "2026-09-01T10:00:00Z",
-      "confidential": false
+      "confidential": false,
+      "custom_fields": {
+        "workspace": {
+          "severity": "0193a5e0-0000-7000-8000-0000000f0101"
+        }
+      }
     }
   ]
 }

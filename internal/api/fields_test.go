@@ -190,6 +190,17 @@ func TestFieldValues(t *testing.T) {
 		}
 		assertProblem(t, rec, tt.status, tt.reason)
 	}
+	// Filters select items by the values.
+	if titles, _ := queryTitles(t, env.query(t, env.token, "", map[string]any{"filter": map[string]any{"all": []any{
+		map[string]any{"field": "field:areas", "op": "has_all", "value": []any{optionLow, optionHigh}},
+		map[string]any{"field": "field:owner", "op": "in", "value": []any{"@me"}},
+	}}})); len(titles) != 1 || titles[0] != "Crash" {
+		t.Fatalf("query by custom fields = %v", titles)
+	}
+	if titles, _ := queryTitles(t, env.query(t, env.token, "", map[string]any{"filter": map[string]any{"field": "field:severity", "op": "in", "value": []any{optionLow}}})); len(titles) != 0 {
+		t.Fatalf("query by another option = %v", titles)
+	}
+
 	// Clearing a value of an undefined field is allowed.
 	decodeResult(t, env.send(t, "setCustomFieldValue", set("budget", nil)))
 

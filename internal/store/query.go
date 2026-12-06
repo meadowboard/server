@@ -127,6 +127,9 @@ func compile(q *visibility, n filter.Node) string {
 }
 
 func condition(q *visibility, n filter.Node) string {
+	if n.Key != "" {
+		return customCondition(q, n)
+	}
 	if col, ok := idColumns[n.Field]; ok {
 		in := "(" + col + " = ANY(" + q.arg(nonNilIDs(n.IDs)) + "::uuid[])"
 		if n.Null {
@@ -192,4 +195,49 @@ func nonNilIDs(ids []string) []string {
 		return []string{}
 	}
 	return ids
+}
+
+// customCondition compiles a field:<key> condition over the item's value
+// in the workspace namespace (specs/filters.md, Custom fields). Each
+// operator matches only values of the JSON type it compares.
+func customCondition(q *visibility, n filter.Node) string {
+	key := n.Key
+	value := func(pred string) string {
+		return "EXISTS (SELECT 1 FROM custom_field_values cf WHERE cf.item_id = i.id AND cf.namespace = 'workspace' AND cf.key = " + q.arg(key) + " AND " + pred + ")"
+	}
+	elements := "jsonb_array_elements_text(CASE WHEN jsonb_typeof(cf.value) = 'array' THEN cf.value ELSE '[]'::jsonb END) e"
+	text := "(cf.value #>> '{}')"
+	switch n.Op {
+	case "is_set":
+		return value("true")
+	case "is_not_set":
+		return "(NOT " + value("true") + ")"
+	case "in", "not_in":
+		in := value("jsonb_typeof(cf.value) = 'string' AND lower(" + text + ") = ANY(" + q.arg(nonNilIDs(n.IDs)) + "::text[])")
+		if n.Null {
+			in = "(" + in + " OR NOT " + value("true") + ")"
+		}
+		if n.Op == "not_in" {
+			return "(NOT " + in + ")"
+		}
+		return in
+	case "has_any", "has_none":
+		ids := q.arg(nonNilIDs(n.IDs)) + "::text[]"
+		hasAny := "EXISTS (SELECT 1 FROM custom_field_values cf, " + elements + " WHERE cf.item_id = i.id AND cf.namespace = 'workspace' AND cf.key = " + q.arg(key) + " AND lower(e) = ANY(" + ids + "))"
+		if n.Op == "has_none" {
+			return "(NOT " + hasAny + ")"
+		}
+		return hasAny
+	case "has_all":
+		ids := q.arg(nonNilIDs(n.IDs)) + "::text[]"
+		return "((SELECT count(DISTINCT lower(e)) FROM custom_field_values cf, " + elements + " WHERE cf.item_id = i.id AND cf.namespace = 'workspace' AND cf.key = " + q.arg(key) + " AND lower(e) = ANY(" + ids + ")) = cardinality(" + ids + "))"
+	case "eq":
+		return value("cf.value = " + q.arg(string(n.Scalar)) + "::jsonb")
+	case "lt", "lte", "gt", "gte":
+		// CASE, because AND doesn't keep the cast from running first.
+		return value("CASE WHEN jsonb_typeof(cf.value) = 'number' THEN (cf.value)::numeric END " + comparisons[n.Op] + " " + q.arg(n.Num) + "::numeric")
+	}
+	// before, on_or_before, after, on_or_after: dates are YYYY-MM-DD
+	// strings, which compare as text.
+	return value("jsonb_typeof(cf.value) = 'string' AND " + text + " ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' AND " + text + ` COLLATE "C" ` + comparisons[n.Op] + " " + q.arg(n.Date.Format(time.DateOnly)) + ` COLLATE "C"`)
 }

@@ -47,12 +47,30 @@ Every field of an item has a value, which may be null. `in` matches when the ite
 | `estimate` | an integer, or null | `eq`, `lt`, `lte`, `gt`, `gte`, `is_set`, `is_not_set` | an integer 0–1000 |
 | `created_at`, `updated_at` | an instant | `before`, `after` | an instant |
 | `confidential` | true or false | `eq` | `true`, `false` |
+| `field:<key>` | the value of a custom field, or not set | see [Custom fields](#custom-fields) | |
 
 - `has_any` matches when the item has at least one of the labels, `has_all` when it has every one, and `has_none` when it has none of them.
 - A comparison (`before`, `after`, `lt` and so on) never matches an item where the field is not set. Use `is_not_set` for those.
 - `before` and `after` are strict; `on_or_before` and `on_or_after` include the day itself.
 - Ids that don't exist, or that the caller can't see, are allowed. They simply match nothing, so a view keeps working after a label is deleted.
 - Lists hold 1–100 values, without repeats.
+
+## Custom fields
+
+`field:<key>` names a custom field defined in the workspace (`fields.md`), by its key: `{"field": "field:severity", "op": "in", "value": ["0193…"]}`. The item's value is what `Item.custom_fields.workspace.<key>` holds, or not set when it holds nothing. The key needn't name an existing field: a filter on an unknown key treats every item as not set.
+
+The operators don't depend on the field's type, so every evaluator can apply a filter without the field definitions. Each operator compares values of one JSON type and never matches a value of another type:
+
+| Operators | Value in the filter | Matches |
+|---|---|---|
+| `is_set`, `is_not_set` | none | any value / no value |
+| `in`, `not_in` | ids (option ids, actor ids), `"@me"`, `null` | a string value equal to one of the ids, compared without case (`select`, `actor`). As for other fields, `null` stands for "not set" and `not_in` also matches items without a value. |
+| `has_any`, `has_all`, `has_none` | ids | a list value (`multi_select`), compared without case, as for labels. `has_none` also matches items without a list. |
+| `eq` | a string, number or boolean | a value equal to it, of the same JSON type. Numbers compare by value, so `5` equals `5.0`. |
+| `lt`, `lte`, `gt`, `gte` | a number | a number value. |
+| `before`, `on_or_before`, `after`, `on_or_after` | a date, or a relative date | a string value of the form `YYYY-MM-DD`. |
+
+So `in` never matches a list, `has_any` never matches a single value, and `gt` skips values that are not numbers. The other rules above (list sizes, no repeats, relative values, limits) apply as they are.
 
 ## Relative values
 

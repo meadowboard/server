@@ -40,6 +40,13 @@ type Node struct {
 	Instant time.Time // created_at, updated_at
 	Int     int       // estimate
 	Bool    bool      // confidential
+
+	// Key is the custom field key of a field:<key> condition. Its
+	// comparisons use Num (lt, lte, gt, gte), Date (before and the like)
+	// or Scalar, the JSON value of eq.
+	Key    string
+	Num    float64
+	Scalar json.RawMessage
 }
 
 // Kind tells the kinds of node apart.
@@ -92,6 +99,17 @@ var fields = map[string]field{
 	"updated_at":      {ops: []string{"before", "after"}, kind: "instant"},
 	"confidential":    {ops: []string{"eq"}, kind: "bool"},
 }
+
+// customField is a field:<key> condition. Its operators don't depend on
+// the field's type: each matches values of the JSON type it compares
+// (specs/filters.md, Custom fields).
+var customField = field{ops: []string{"in", "not_in", "has_any", "has_all", "has_none", "eq", "lt", "lte", "gt", "gte",
+	"before", "on_or_before", "after", "on_or_after", "is_set", "is_not_set"}, kind: "custom", nullable: true, me: true}
+
+// CustomPrefix starts the name of a custom field in a filter.
+const CustomPrefix = "field:"
+
+var customKeyRE = regexp.MustCompile(`^[a-z][a-z0-9_]{0,31}$`)
 
 var categories = []string{"backlog", "todo", "in_progress", "done", "cancelled"}
 
@@ -171,6 +189,10 @@ func (p *parser) condition(obj map[string]json.RawMessage) (Node, bool) {
 		return Node{}, false
 	}
 	f, ok := fields[name]
+	key, custom := strings.CutPrefix(name, CustomPrefix)
+	if custom {
+		f, ok = customField, customKeyRE.MatchString(key)
+	}
 	if !ok || !slices.Contains(f.ops, op) {
 		return Node{}, false
 	}
@@ -183,11 +205,17 @@ func (p *parser) condition(obj map[string]json.RawMessage) (Node, bool) {
 		return Node{}, false
 	}
 	n := Node{Kind: Condition, Field: name, Op: op}
+	if custom {
+		n.Key = key
+	}
 	if op == "is_set" || op == "is_not_set" {
 		return n, !hasValue
 	}
 	if !hasValue {
 		return Node{}, false
+	}
+	if custom {
+		return p.custom(n, f, raw)
 	}
 	switch f.kind {
 	case "id", "category", "priority":
@@ -221,6 +249,42 @@ func (p *parser) condition(obj map[string]json.RawMessage) (Node, bool) {
 		return n, true
 	}
 	return Node{}, false
+}
+
+// custom parses the value of a field:<key> condition.
+func (p *parser) custom(n Node, f field, raw json.RawMessage) (Node, bool) {
+	switch n.Op {
+	case "in", "not_in":
+		return p.list(n, f, raw)
+	case "has_any", "has_all", "has_none":
+		f.nullable, f.me = false, false
+		return p.list(n, f, raw)
+	case "eq":
+		var v any
+		if json.Unmarshal(raw, &v) != nil {
+			return Node{}, false
+		}
+		switch v.(type) {
+		case string, float64, bool:
+			n.Scalar, _ = json.Marshal(v)
+			return n, true
+		}
+		return Node{}, false
+	case "lt", "lte", "gt", "gte":
+		var v float64
+		if json.Unmarshal(raw, &v) != nil {
+			return Node{}, false
+		}
+		n.Num = v
+		return n, true
+	}
+	var s string // before, on_or_before, after, on_or_after
+	if json.Unmarshal(raw, &s) != nil {
+		return Node{}, false
+	}
+	d, ok := p.date(s)
+	n.Date = d
+	return n, ok
 }
 
 func (p *parser) list(n Node, f field, raw json.RawMessage) (Node, bool) {

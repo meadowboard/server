@@ -1,0 +1,419 @@
+{
+  "description": "Conditions on custom fields defined in the workspace (field:<key>).",
+  "cases": [
+    {
+      "name": "is set",
+      "filter": {
+        "field": "field:severity",
+        "op": "is_set"
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0065",
+        "0193a5e0-0000-7000-8000-0000000f0066",
+        "0193a5e0-0000-7000-8000-0000000f0068"
+      ]
+    },
+    {
+      "name": "is not set",
+      "filter": {
+        "field": "field:severity",
+        "op": "is_not_set"
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0067",
+        "0193a5e0-0000-7000-8000-0000000f0069",
+        "0193a5e0-0000-7000-8000-0000000f006a"
+      ]
+    },
+    {
+      "name": "in an option",
+      "filter": {
+        "field": "field:severity",
+        "op": "in",
+        "value": [
+          "0193a5e0-0000-7000-8000-0000000f0101"
+        ]
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0065",
+        "0193a5e0-0000-7000-8000-0000000f0068"
+      ]
+    },
+    {
+      "name": "in an option, ids compared without case",
+      "filter": {
+        "field": "field:severity",
+        "op": "in",
+        "value": [
+          "0193A5E0-0000-7000-8000-0000000F0101"
+        ]
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0065",
+        "0193a5e0-0000-7000-8000-0000000f0068"
+      ]
+    },
+    {
+      "name": "in an option or not set",
+      "filter": {
+        "field": "field:severity",
+        "op": "in",
+        "value": [
+          "0193a5e0-0000-7000-8000-0000000f0101",
+          null
+        ]
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0065",
+        "0193a5e0-0000-7000-8000-0000000f0067",
+        "0193a5e0-0000-7000-8000-0000000f0068",
+        "0193a5e0-0000-7000-8000-0000000f0069",
+        "0193a5e0-0000-7000-8000-0000000f006a"
+      ]
+    },
+    {
+      "name": "not in an option also matches items without a value",
+      "filter": {
+        "field": "field:severity",
+        "op": "not_in",
+        "value": [
+          "0193a5e0-0000-7000-8000-0000000f0101"
+        ]
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0066",
+        "0193a5e0-0000-7000-8000-0000000f0067",
+        "0193a5e0-0000-7000-8000-0000000f0069",
+        "0193a5e0-0000-7000-8000-0000000f006a"
+      ]
+    },
+    {
+      "name": "in @me",
+      "filter": {
+        "field": "field:owner",
+        "op": "in",
+        "value": [
+          "@me"
+        ]
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0065",
+        "0193a5e0-0000-7000-8000-0000000f0069"
+      ]
+    },
+    {
+      "name": "in never matches a list value",
+      "filter": {
+        "field": "field:areas",
+        "op": "in",
+        "value": [
+          "0193a5e0-0000-7000-8000-0000000f0102"
+        ]
+      },
+      "expect": []
+    },
+    {
+      "name": "has any",
+      "filter": {
+        "field": "field:areas",
+        "op": "has_any",
+        "value": [
+          "0193a5e0-0000-7000-8000-0000000f0101"
+        ]
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0065"
+      ]
+    },
+    {
+      "name": "has all",
+      "filter": {
+        "field": "field:areas",
+        "op": "has_all",
+        "value": [
+          "0193a5e0-0000-7000-8000-0000000f0101",
+          "0193a5e0-0000-7000-8000-0000000f0102"
+        ]
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0065"
+      ]
+    },
+    {
+      "name": "has none also matches items without a value",
+      "filter": {
+        "field": "field:areas",
+        "op": "has_none",
+        "value": [
+          "0193a5e0-0000-7000-8000-0000000f0101"
+        ]
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0066",
+        "0193a5e0-0000-7000-8000-0000000f0067",
+        "0193a5e0-0000-7000-8000-0000000f0068",
+        "0193a5e0-0000-7000-8000-0000000f0069",
+        "0193a5e0-0000-7000-8000-0000000f006a"
+      ]
+    },
+    {
+      "name": "has any never matches a single value",
+      "filter": {
+        "field": "field:severity",
+        "op": "has_any",
+        "value": [
+          "0193a5e0-0000-7000-8000-0000000f0101"
+        ]
+      },
+      "expect": []
+    },
+    {
+      "name": "eq a number",
+      "filter": {
+        "field": "field:points",
+        "op": "eq",
+        "value": 5
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0065"
+      ]
+    },
+    {
+      "name": "eq a number written with a fraction",
+      "filter": {
+        "field": "field:points",
+        "op": "eq",
+        "value": 5.0
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0065"
+      ]
+    },
+    {
+      "name": "eq doesn't convert between types",
+      "filter": {
+        "field": "field:points",
+        "op": "eq",
+        "value": "5"
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0069"
+      ]
+    },
+    {
+      "name": "eq a boolean",
+      "filter": {
+        "field": "field:done",
+        "op": "eq",
+        "value": false
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0066"
+      ]
+    },
+    {
+      "name": "eq text",
+      "filter": {
+        "field": "field:note",
+        "op": "eq",
+        "value": "Login fails"
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0065"
+      ]
+    },
+    {
+      "name": "greater than skips values that aren't numbers",
+      "filter": {
+        "field": "field:points",
+        "op": "gt",
+        "value": 1
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0065",
+        "0193a5e0-0000-7000-8000-0000000f0066"
+      ]
+    },
+    {
+      "name": "at most",
+      "filter": {
+        "field": "field:points",
+        "op": "lte",
+        "value": 2.5
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0066",
+        "0193a5e0-0000-7000-8000-0000000f0068"
+      ]
+    },
+    {
+      "name": "before a relative date",
+      "filter": {
+        "field": "field:deadline",
+        "op": "before",
+        "value": "@today"
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0066"
+      ]
+    },
+    {
+      "name": "on or after skips values that aren't dates",
+      "filter": {
+        "field": "field:deadline",
+        "op": "on_or_after",
+        "value": "2026-12-10"
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0065"
+      ]
+    },
+    {
+      "name": "an undefined key matches nothing",
+      "filter": {
+        "field": "field:budget",
+        "op": "is_set"
+      },
+      "expect": []
+    },
+    {
+      "name": "archived projects on request",
+      "filter": {
+        "field": "field:severity",
+        "op": "in",
+        "value": [
+          "0193a5e0-0000-7000-8000-0000000f0101"
+        ]
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0065",
+        "0193a5e0-0000-7000-8000-0000000f0068",
+        "0193a5e0-0000-7000-8000-0000000f006b"
+      ],
+      "include_archived": true
+    },
+    {
+      "name": "combined with other fields",
+      "filter": {
+        "all": [
+          {
+            "field": "field:severity",
+            "op": "is_set"
+          },
+          {
+            "field": "assignee",
+            "op": "in",
+            "value": [
+              "@me"
+            ]
+          }
+        ]
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0065"
+      ]
+    },
+    {
+      "name": "a key with capitals",
+      "filter": {
+        "field": "field:Severity",
+        "op": "is_set"
+      },
+      "invalid": ""
+    },
+    {
+      "name": "an empty key",
+      "filter": {
+        "field": "field:",
+        "op": "is_set"
+      },
+      "invalid": ""
+    },
+    {
+      "name": "has any with a value that isn't an id",
+      "filter": {
+        "field": "field:areas",
+        "op": "has_any",
+        "value": [
+          "high"
+        ]
+      },
+      "invalid": ""
+    },
+    {
+      "name": "has any with null",
+      "filter": {
+        "field": "field:areas",
+        "op": "has_any",
+        "value": [
+          null
+        ]
+      },
+      "invalid": ""
+    },
+    {
+      "name": "eq with a list",
+      "filter": {
+        "field": "field:areas",
+        "op": "eq",
+        "value": [
+          "0193a5e0-0000-7000-8000-0000000f0101"
+        ]
+      },
+      "invalid": ""
+    },
+    {
+      "name": "eq with null",
+      "filter": {
+        "field": "field:areas",
+        "op": "eq",
+        "value": null
+      },
+      "invalid": ""
+    },
+    {
+      "name": "less than with text",
+      "filter": {
+        "field": "field:points",
+        "op": "lt",
+        "value": "5"
+      },
+      "invalid": ""
+    },
+    {
+      "name": "before with a number",
+      "filter": {
+        "field": "field:deadline",
+        "op": "before",
+        "value": 5
+      },
+      "invalid": ""
+    },
+    {
+      "name": "an operator custom fields don't take",
+      "filter": {
+        "field": "field:note",
+        "op": "contains",
+        "value": "x"
+      },
+      "invalid": ""
+    },
+    {
+      "name": "inside a group",
+      "filter": {
+        "any": [
+          {
+            "field": "field:severity",
+            "op": "is_set"
+          },
+          {
+            "field": "field:severity",
+            "op": "in",
+            "value": []
+          }
+        ]
+      },
+      "invalid": "/any/1"
+    }
+  ]
+}

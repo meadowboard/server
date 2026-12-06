@@ -3189,63 +3189,63 @@ func (e InviteMemberMutationVersion) Valid() bool {
 	}
 }
 
-// Defines values for ItemFilterConditionField.
+// Defines values for ItemFilterConditionField0.
 const (
-	ItemFilterConditionFieldAssignee       ItemFilterConditionField = "assignee"
-	ItemFilterConditionFieldConfidential   ItemFilterConditionField = "confidential"
-	ItemFilterConditionFieldCreatedAt      ItemFilterConditionField = "created_at"
-	ItemFilterConditionFieldCreatedBy      ItemFilterConditionField = "created_by"
-	ItemFilterConditionFieldCycle          ItemFilterConditionField = "cycle"
-	ItemFilterConditionFieldDueOn          ItemFilterConditionField = "due_on"
-	ItemFilterConditionFieldEstimate       ItemFilterConditionField = "estimate"
-	ItemFilterConditionFieldLabel          ItemFilterConditionField = "label"
-	ItemFilterConditionFieldParent         ItemFilterConditionField = "parent"
-	ItemFilterConditionFieldPriority       ItemFilterConditionField = "priority"
-	ItemFilterConditionFieldProject        ItemFilterConditionField = "project"
-	ItemFilterConditionFieldRelease        ItemFilterConditionField = "release"
-	ItemFilterConditionFieldStartOn        ItemFilterConditionField = "start_on"
-	ItemFilterConditionFieldStatus         ItemFilterConditionField = "status"
-	ItemFilterConditionFieldStatusCategory ItemFilterConditionField = "status_category"
-	ItemFilterConditionFieldTeam           ItemFilterConditionField = "team"
-	ItemFilterConditionFieldUpdatedAt      ItemFilterConditionField = "updated_at"
+	ItemFilterConditionField0Assignee       ItemFilterConditionField0 = "assignee"
+	ItemFilterConditionField0Confidential   ItemFilterConditionField0 = "confidential"
+	ItemFilterConditionField0CreatedAt      ItemFilterConditionField0 = "created_at"
+	ItemFilterConditionField0CreatedBy      ItemFilterConditionField0 = "created_by"
+	ItemFilterConditionField0Cycle          ItemFilterConditionField0 = "cycle"
+	ItemFilterConditionField0DueOn          ItemFilterConditionField0 = "due_on"
+	ItemFilterConditionField0Estimate       ItemFilterConditionField0 = "estimate"
+	ItemFilterConditionField0Label          ItemFilterConditionField0 = "label"
+	ItemFilterConditionField0Parent         ItemFilterConditionField0 = "parent"
+	ItemFilterConditionField0Priority       ItemFilterConditionField0 = "priority"
+	ItemFilterConditionField0Project        ItemFilterConditionField0 = "project"
+	ItemFilterConditionField0Release        ItemFilterConditionField0 = "release"
+	ItemFilterConditionField0StartOn        ItemFilterConditionField0 = "start_on"
+	ItemFilterConditionField0Status         ItemFilterConditionField0 = "status"
+	ItemFilterConditionField0StatusCategory ItemFilterConditionField0 = "status_category"
+	ItemFilterConditionField0Team           ItemFilterConditionField0 = "team"
+	ItemFilterConditionField0UpdatedAt      ItemFilterConditionField0 = "updated_at"
 )
 
-// Valid indicates whether the value is a known member of the ItemFilterConditionField enum.
-func (e ItemFilterConditionField) Valid() bool {
+// Valid indicates whether the value is a known member of the ItemFilterConditionField0 enum.
+func (e ItemFilterConditionField0) Valid() bool {
 	switch e {
-	case ItemFilterConditionFieldAssignee:
+	case ItemFilterConditionField0Assignee:
 		return true
-	case ItemFilterConditionFieldConfidential:
+	case ItemFilterConditionField0Confidential:
 		return true
-	case ItemFilterConditionFieldCreatedAt:
+	case ItemFilterConditionField0CreatedAt:
 		return true
-	case ItemFilterConditionFieldCreatedBy:
+	case ItemFilterConditionField0CreatedBy:
 		return true
-	case ItemFilterConditionFieldCycle:
+	case ItemFilterConditionField0Cycle:
 		return true
-	case ItemFilterConditionFieldDueOn:
+	case ItemFilterConditionField0DueOn:
 		return true
-	case ItemFilterConditionFieldEstimate:
+	case ItemFilterConditionField0Estimate:
 		return true
-	case ItemFilterConditionFieldLabel:
+	case ItemFilterConditionField0Label:
 		return true
-	case ItemFilterConditionFieldParent:
+	case ItemFilterConditionField0Parent:
 		return true
-	case ItemFilterConditionFieldPriority:
+	case ItemFilterConditionField0Priority:
 		return true
-	case ItemFilterConditionFieldProject:
+	case ItemFilterConditionField0Project:
 		return true
-	case ItemFilterConditionFieldRelease:
+	case ItemFilterConditionField0Release:
 		return true
-	case ItemFilterConditionFieldStartOn:
+	case ItemFilterConditionField0StartOn:
 		return true
-	case ItemFilterConditionFieldStatus:
+	case ItemFilterConditionField0Status:
 		return true
-	case ItemFilterConditionFieldStatusCategory:
+	case ItemFilterConditionField0StatusCategory:
 		return true
-	case ItemFilterConditionFieldTeam:
+	case ItemFilterConditionField0Team:
 		return true
-	case ItemFilterConditionFieldUpdatedAt:
+	case ItemFilterConditionField0UpdatedAt:
 		return true
 	default:
 		return false
@@ -9479,7 +9479,7 @@ type Item struct {
 	CreatedAt        time.Time                             `json:"created_at"`
 	CreatedByActorId openapi_types.UUID                    `json:"created_by_actor_id"`
 
-	// CustomFields Values of app-defined custom fields, by the app's manifest id (App.manifest_id), then field key. Empty when there are none. Set with setCustomFieldValue.
+	// CustomFields Values of custom fields by namespace, then field key: an app's manifest id (App.manifest_id) for the app's fields, and workspace for fields defined in the workspace (specs/fields.md). Empty when there are none. Set with setCustomFieldValue.
 	CustomFields map[string]map[string]*CustomFieldValue `json:"custom_fields"`
 	CycleId      nullable.Nullable[openapi_types.UUID]   `json:"cycle_id"`
 
@@ -9585,15 +9585,23 @@ type ItemFilter2 struct {
 
 // ItemFilterCondition One condition of an item filter. See specs/filters.md for which operators and values each field takes.
 type ItemFilterCondition struct {
-	Field ItemFilterConditionField `json:"field"`
-	Op    ItemFilterConditionOp    `json:"op"`
+	Field ItemFilterCondition_Field `json:"field"`
+	Op    ItemFilterConditionOp     `json:"op"`
 
-	// Value A list for in, not_in and the label operators; a date, instant, integer or boolean for comparisons; absent for is_set and is_not_set. Relative values: "@me", "@today+N", "@now-Nd".
+	// Value A list for in, not_in and the label operators; a date, instant, number, string or boolean for comparisons; absent for is_set and is_not_set. Relative values: "@me", "@today+N", "@now-Nd".
 	Value any `json:"value,omitempty"`
 }
 
-// ItemFilterConditionField defines model for ItemFilterCondition.Field.
-type ItemFilterConditionField string
+// ItemFilterConditionField0 defines model for ItemFilterCondition.Field.0.
+type ItemFilterConditionField0 string
+
+// ItemFilterConditionField1 A custom field defined in the workspace, by key (specs/fields.md)
+type ItemFilterConditionField1 = string
+
+// ItemFilterCondition_Field defines model for ItemFilterCondition.Field.
+type ItemFilterCondition_Field struct {
+	union json.RawMessage
+}
 
 // ItemFilterConditionOp defines model for ItemFilterCondition.Op.
 type ItemFilterConditionOp string
@@ -14001,6 +14009,85 @@ func (t ItemFilter) MarshalJSON() ([]byte, error) {
 }
 
 func (t *ItemFilter) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsItemFilterConditionField0 returns the union data inside the ItemFilterCondition_Field as a ItemFilterConditionField0
+func (t ItemFilterCondition_Field) AsItemFilterConditionField0() (ItemFilterConditionField0, error) {
+	var body ItemFilterConditionField0
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromItemFilterConditionField0 overwrites any union data inside the ItemFilterCondition_Field as the provided ItemFilterConditionField0
+func (t *ItemFilterCondition_Field) FromItemFilterConditionField0(v ItemFilterConditionField0) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeItemFilterConditionField0 performs a merge with any union data inside the ItemFilterCondition_Field, using the provided ItemFilterConditionField0
+func (t *ItemFilterCondition_Field) MergeItemFilterConditionField0(v ItemFilterConditionField0) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsItemFilterConditionField1 returns the union data inside the ItemFilterCondition_Field as a ItemFilterConditionField1
+func (t ItemFilterCondition_Field) AsItemFilterConditionField1() (ItemFilterConditionField1, error) {
+	var body ItemFilterConditionField1
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromItemFilterConditionField1 overwrites any union data inside the ItemFilterCondition_Field as the provided ItemFilterConditionField1
+func (t *ItemFilterCondition_Field) FromItemFilterConditionField1(v ItemFilterConditionField1) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeItemFilterConditionField1 performs a merge with any union data inside the ItemFilterCondition_Field, using the provided ItemFilterConditionField1
+func (t *ItemFilterCondition_Field) MergeItemFilterConditionField1(v ItemFilterConditionField1) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// UnmarshalText sets the union from the text of a path, query, header or cookie
+// parameter, which carries no JSON type.
+// The text is taken as a string.
+func (t *ItemFilterCondition_Field) UnmarshalText(text []byte) error {
+	b, err := runtime.JSONMarshal(string(text))
+	if err != nil {
+		return err
+	}
+	t.union = b
+	return nil
+}
+
+// Bind implements runtime.Binder, which binds exploded query parameters; see UnmarshalText.
+func (t *ItemFilterCondition_Field) Bind(src string) error {
+	return t.UnmarshalText([]byte(src))
+}
+
+func (t ItemFilterCondition_Field) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *ItemFilterCondition_Field) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
