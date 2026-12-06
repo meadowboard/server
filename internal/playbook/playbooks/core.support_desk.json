@@ -1,0 +1,245 @@
+{
+  "playbook_version": 1,
+  "id": "core.support_desk",
+  "version": "1.0.0",
+  "name_key": "playbook.support_desk.name",
+  "description_key": "playbook.support_desk.description",
+  "questions": [
+    {
+      "id": "project_name",
+      "type": "text",
+      "label_key": "playbook.support_desk.q.project_name",
+      "required": true
+    },
+    {
+      "id": "project_key",
+      "type": "text",
+      "label_key": "playbook.support_desk.q.project_key",
+      "help_key": "playbook.support_desk.q.project_key.help",
+      "required": true,
+      "pattern": "^[A-Z][A-Z0-9]{1,9}$"
+    },
+    {
+      "id": "channels",
+      "type": "text_list",
+      "label_key": "playbook.support_desk.q.channels",
+      "help_key": "playbook.support_desk.q.channels.help",
+      "required": false
+    },
+    {
+      "id": "track_customer",
+      "type": "boolean",
+      "label_key": "playbook.support_desk.q.track_customer",
+      "required": true,
+      "default": true
+    }
+  ],
+  "recommended_apps": [],
+  "steps": [
+    {
+      "mutation": "createProject",
+      "version": 1,
+      "args": {
+        "project_id": {
+          "$new": "project"
+        },
+        "key": {
+          "$answer": "project_key"
+        },
+        "name": {
+          "$answer": "project_name"
+        },
+        "features": [],
+        "status_ids": {
+          "todo": {
+            "$new": "status_todo"
+          },
+          "in_progress": {
+            "$new": "status_in_progress"
+          }
+        }
+      }
+    },
+    {
+      "mutation": "createStatus",
+      "version": 1,
+      "args": {
+        "status_id": {
+          "$new": "status_waiting_on_us"
+        },
+        "project_id": {
+          "$new": "project"
+        },
+        "name": {
+          "$t": "playbook.support_desk.status_waiting_on_us"
+        },
+        "category": "todo",
+        "after_status_id": {
+          "$new": "status_todo"
+        }
+      }
+    },
+    {
+      "mutation": "createStatus",
+      "version": 1,
+      "args": {
+        "status_id": {
+          "$new": "status_waiting_on_customer"
+        },
+        "project_id": {
+          "$new": "project"
+        },
+        "name": {
+          "$t": "playbook.support_desk.status_waiting_on_customer"
+        },
+        "category": "in_progress",
+        "after_status_id": {
+          "$new": "status_in_progress"
+        }
+      }
+    },
+    {
+      "for_each": "channels",
+      "mutation": "createLabel",
+      "version": 1,
+      "args": {
+        "label_id": {
+          "$new": "label_channel"
+        },
+        "project_id": {
+          "$new": "project"
+        },
+        "name": {
+          "$answer": "item"
+        },
+        "color": "teal"
+      }
+    },
+    {
+      "when": {
+        "answer": "track_customer",
+        "equals": true
+      },
+      "mutation": "createField",
+      "version": 1,
+      "args": {
+        "field_id": {
+          "$new": "field_customer"
+        },
+        "project_id": {
+          "$new": "project"
+        },
+        "key": "customer",
+        "name": {
+          "$t": "playbook.support_desk.field_customer"
+        },
+        "type": "text"
+      }
+    },
+    {
+      "mutation": "createView",
+      "version": 1,
+      "args": {
+        "view_id": {
+          "$new": "view_unassigned"
+        },
+        "name": {
+          "$t": "playbook.support_desk.view_unassigned"
+        },
+        "scope": {
+          "kind": "project",
+          "id": {
+            "$new": "project"
+          }
+        },
+        "shared": true,
+        "layout": "list",
+        "filter": {
+          "all": [
+            {
+              "field": "assignee",
+              "op": "in",
+              "value": [
+                null
+              ]
+            },
+            {
+              "field": "status_category",
+              "op": "not_in",
+              "value": [
+                "done",
+                "cancelled"
+              ]
+            }
+          ]
+        },
+        "order_by": {
+          "field": "created_at",
+          "direction": "asc"
+        }
+      }
+    },
+    {
+      "mutation": "createView",
+      "version": 1,
+      "args": {
+        "view_id": {
+          "$new": "view_waiting"
+        },
+        "name": {
+          "$t": "playbook.support_desk.view_waiting"
+        },
+        "scope": {
+          "kind": "project",
+          "id": {
+            "$new": "project"
+          }
+        },
+        "shared": true,
+        "layout": "list",
+        "filter": {
+          "field": "status",
+          "op": "in",
+          "value": [
+            {
+              "$new": "status_waiting_on_customer"
+            }
+          ]
+        },
+        "order_by": {
+          "field": "updated_at",
+          "direction": "asc"
+        }
+      }
+    },
+    {
+      "mutation": "createView",
+      "version": 1,
+      "args": {
+        "view_id": {
+          "$new": "view_board"
+        },
+        "name": {
+          "$t": "playbook.support_desk.view_board"
+        },
+        "scope": {
+          "kind": "project",
+          "id": {
+            "$new": "project"
+          }
+        },
+        "shared": true,
+        "layout": "board",
+        "group_by": "status",
+        "filter": {
+          "field": "status_category",
+          "op": "in",
+          "value": [
+            "todo",
+            "in_progress"
+          ]
+        }
+      }
+    }
+  ]
+}
