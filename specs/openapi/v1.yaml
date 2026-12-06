@@ -2858,6 +2858,12 @@ components:
           additionalProperties: false
           minProperties: 1
           properties:
+            name:
+              type:
+              - string
+              - 'null'
+              maxLength: 200
+              description: What people call the workspace, 1 to 100 characters on one line once trimmed; null clears it.
             default_locale:
               type: string
               minLength: 2
@@ -6789,8 +6795,9 @@ components:
     WorkspaceSettings:
       type: object
       description: Workspace-wide settings. See specs/config.md, Settings.
-      required: [default_locale, timezone, week_starts_on, version, updated_at]
+      required: [name, default_locale, timezone, week_starts_on, version, updated_at]
       properties:
+        name: { type: [string, 'null'], description: 'What people call the workspace; null until it is named. Clients show the host name meanwhile.' }
         default_locale: { type: string, description: 'BCP 47 language tag the workspace uses where no person''s language applies, for example names a setup playbook creates. Default en.' }
         timezone: { type: string, description: 'IANA time zone the workspace plans in, for example Europe/Prague. Default UTC.' }
         week_starts_on: { type: string, enum: [monday, sunday, saturday], description: 'Default monday.' }
@@ -8989,9 +8996,9 @@ components:
             type: object
             required: [from, to]
             properties:
-              from: { type: string }
-              to: { type: string }
-          description: The changed settings, `{from, to}` each.
+              from: { type: [string, 'null'] }
+              to: { type: [string, 'null'] }
+          description: The changed settings, `{from, to}` each. Only name can be null.
       description: Payload of `settings.updated`. The subject is the workspace (kind `settings`, id the workspace id).
     FieldCreatedPayload:
       type: object

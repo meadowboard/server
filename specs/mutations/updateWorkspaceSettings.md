@@ -8,6 +8,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
+| `fields.name` | string or null | no | What people call the workspace: 1 to 100 characters on one line after NFC normalisation and trimming. `null` clears it. Names need not be unique. |
 | `fields.default_locale` | string | no | A BCP 47 tag of a language with an optional script and region, such as `en`, `cs` or `pt-BR`. |
 | `fields.timezone` | string | no | An IANA time zone, such as `Europe/Prague` or `UTC`. |
 | `fields.week_starts_on` | string | no | `monday`, `sunday` or `saturday`. |
@@ -20,7 +21,7 @@ Scopes: `projects:write`. Only workspace owners and admins, or agents and apps a
 
 ## Validation
 
-Only the [common reasons](README.md#rejections). An unknown time zone or a malformed language tag is `mutation.args_invalid` with `detail` pointing at the field.
+Only the [common reasons](README.md#rejections). A name that is empty, too long or more than one line, an unknown time zone or a malformed language tag is `mutation.args_invalid` with `detail` pointing at the field.
 
 ## Effects
 

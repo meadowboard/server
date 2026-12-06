@@ -11781,10 +11781,10 @@ type SetStatusMutationVersion int
 
 // SettingsUpdatedPayload Payload of `settings.updated`. The subject is the workspace (kind `settings`, id the workspace id).
 type SettingsUpdatedPayload struct {
-	// Changes The changed settings, `{from, to}` each.
+	// Changes The changed settings, `{from, to}` each. Only name can be null.
 	Changes map[string]struct {
-		From string `json:"from"`
-		To   string `json:"to"`
+		From nullable.Nullable[string] `json:"from"`
+		To   nullable.Nullable[string] `json:"to"`
 	} `json:"changes"`
 
 	// Settings Workspace-wide settings. See specs/config.md, Settings.
@@ -12876,6 +12876,9 @@ type UpdateWorkspaceSettingsArgs struct {
 		// DefaultLocale A BCP 47 language tag such as en, cs or pt-BR.
 		DefaultLocale *string `json:"default_locale,omitempty"`
 
+		// Name What people call the workspace, 1 to 100 characters on one line once trimmed; null clears it.
+		Name nullable.Nullable[string] `json:"name,omitempty"`
+
 		// Timezone An IANA time zone such as Europe/Prague.
 		Timezone     *string                                        `json:"timezone,omitempty"`
 		WeekStartsOn *UpdateWorkspaceSettingsArgsFieldsWeekStartsOn `json:"week_starts_on,omitempty"`
@@ -13148,6 +13151,9 @@ type WorkspaceConfig struct {
 type WorkspaceSettings struct {
 	// DefaultLocale BCP 47 language tag the workspace uses where no person's language applies, for example names a setup playbook creates. Default en.
 	DefaultLocale string `json:"default_locale"`
+
+	// Name What people call the workspace; null until it is named. Clients show the host name meanwhile.
+	Name nullable.Nullable[string] `json:"name"`
 
 	// Timezone IANA time zone the workspace plans in, for example Europe/Prague. Default UTC.
 	Timezone  string    `json:"timezone"`
