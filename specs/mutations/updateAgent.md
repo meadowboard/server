@@ -32,6 +32,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 | `agent.not_found` | The agent does not exist. |
 | `agent.not_allowed` | The caller is neither the agent's owner nor an admin. |
 | `agent.owner_not_human` | The new owner is not an active human member. |
+| `agent.builtin` | The agent is built in, such as a person's setup assistant. Only `disableAgent` and `enableAgent` apply to it. |
 | `agent.grant_not_allowed` | A member tried to set autonomy `auto`, grant `confidential:read`, hand the agent to another owner, or add a scope to an agent that has autonomy `auto` or `confidential:read`. |
 
 ## Effects

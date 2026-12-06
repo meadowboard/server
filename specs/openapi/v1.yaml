@@ -672,6 +672,7 @@ paths:
         valid until they expire unless revoke_tokens is true. Allowed for the
         agent's owner and admins, with a session. The credentials are used at
         the token endpoint (specs/auth.md). Emits agent.client_secret_created.
+        A built-in agent never gets credentials: agent.builtin (403).
       tags: [agents]
       parameters: [ { name: agentId, in: path, required: true, schema: { type: string, format: uuid } } ]
       requestBody:
@@ -5690,6 +5691,7 @@ components:
           agent.not_allowed: 403
           agent.owner_not_human: 422
           agent.grant_not_allowed: 403
+          agent.builtin: 403
         proposable: false
         actors:
         - human
@@ -6964,6 +6966,11 @@ components:
           type:
           - string
           - 'null'
+        builtin:
+          type: string
+          enum:
+          - setup_assistant
+          description: Present only for an agent the server creates and runs itself, such as a person's setup assistant (specs/assistant.md). A built-in agent can't be changed with updateAgent or get client credentials, but can be disabled and enabled.
     ChangeSet:
       type: object
       description: Configuration changes drafted together and applied together. See specs/change-sets.md.

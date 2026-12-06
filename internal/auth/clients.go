@@ -132,6 +132,9 @@ var ErrAgentNotFound = errors.New("auth: agent not found")
 // ErrNotAllowed means the caller may not manage the agent's credentials.
 var ErrNotAllowed = errors.New("auth: not allowed")
 
+// ErrBuiltinAgent means the agent is built in and never gets credentials.
+var ErrBuiltinAgent = errors.New("auth: built-in agent")
+
 // Manager is a human signed in with a session who manages an agent.
 type Manager struct {
 	ActorID string
@@ -176,6 +179,9 @@ func RotateAgentClient(ctx context.Context, db *store.DB, clock domain.Clock, id
 		}
 		if agent.OwnerActorID != by.ActorID && by.Role != "owner" && by.Role != "admin" {
 			return ErrNotAllowed
+		}
+		if agent.Builtin != nil {
+			return ErrBuiltinAgent
 		}
 		revoked, err := tx.ReplaceOAuthClient(ctx, store.OAuthClient{ID: creds.ClientID, ActorID: agentID, SecretHash: HashSecret(secret)}, now)
 		if err != nil {

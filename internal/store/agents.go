@@ -23,10 +23,10 @@ type AgentRecord struct {
 func (tx *Tx) LockAgent(ctx context.Context, actorID string) (AgentRecord, error) {
 	var a AgentRecord
 	err := tx.tx.QueryRow(ctx, `SELECT g.actor_id::text, g.owner_actor_id::text, g.description, g.autonomy_level, g.granted_scopes,
-			g.model_hint, a.display_name, a.status
+			g.builtin, g.model_hint, a.display_name, a.status
 		FROM agents g JOIN actors a ON a.id = g.actor_id
 		WHERE g.actor_id = $1 FOR UPDATE OF g, a`, actorID).
-		Scan(&a.ActorID, &a.OwnerActorID, &a.Description, &a.AutonomyLevel, &a.GrantedScopes, &a.ModelHint, &a.DisplayName, &a.Status)
+		Scan(&a.ActorID, &a.OwnerActorID, &a.Description, &a.AutonomyLevel, &a.GrantedScopes, &a.Builtin, &a.ModelHint, &a.DisplayName, &a.Status)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return AgentRecord{}, ErrNotFound
 	}
@@ -124,7 +124,7 @@ func (tx *Tx) SupersedeOpenProposals(ctx context.Context, proposerID string, at 
 }
 
 const agentRecordColumns = `g.actor_id::text, g.owner_actor_id::text, g.description, g.autonomy_level, g.granted_scopes,
-	g.model_hint, a.display_name, a.status, g.created_at,
+	g.builtin, g.model_hint, a.display_name, a.status, g.created_at,
 	(SELECT c.id::text FROM oauth_clients c WHERE c.actor_id = g.actor_id AND c.revoked_at IS NULL ORDER BY c.created_at DESC LIMIT 1)`
 
 // AgentListing is an agent as the agents endpoints return it.
@@ -137,7 +137,7 @@ type AgentListing struct {
 func scanAgentListing(r pgx.Row) (AgentListing, error) {
 	var a AgentListing
 	err := r.Scan(&a.ActorID, &a.OwnerActorID, &a.Description, &a.AutonomyLevel, &a.GrantedScopes,
-		&a.ModelHint, &a.DisplayName, &a.Status, &a.CreatedAt, &a.ClientID)
+		&a.Builtin, &a.ModelHint, &a.DisplayName, &a.Status, &a.CreatedAt, &a.ClientID)
 	return a, err
 }
 

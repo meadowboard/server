@@ -62,7 +62,7 @@ A person lets a client act for them with the authorization code flow of OAuth 2.
 **Who the token acts as.** A token always has an agent or app as its actor and the consenting human as `on_behalf_of`:
 
 - For an **app**, the actor is the installed app. The scopes are at most the app's `granted_scopes`, and approving takes neither `agent_id` nor `new_agent` (`400` with `problem.bad_request`).
-- For any other client, the person picks one of their own agents on the consent screen, or creates one there (`createAgent`, with the client's name). The actor is that agent. Its `autonomy_level` and `granted_scopes` apply as usual, so an MCP client can't do more than the agent the person chose.
+- For any other client, the person picks one of their own agents (never a built-in one, such as their setup assistant) on the consent screen, or creates one there (`createAgent`, with the client's name). The actor is that agent. Its `autonomy_level` and `granted_scopes` apply as usual, so an MCP client can't do more than the agent the person chose.
 
 **Clients.** A client is identified in one of three ways:
 

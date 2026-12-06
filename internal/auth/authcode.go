@@ -183,7 +183,7 @@ func (g Grants) effectiveScopes(ctx context.Context, grant store.OAuthGrant) ([]
 		if err != nil {
 			return nil, err
 		}
-		if agent.OwnerActorID != person.ID {
+		if agent.OwnerActorID != person.ID || agent.Builtin != nil {
 			return nil, ErrInvalidGrant
 		}
 		granted = agent.GrantedScopes
