@@ -43,7 +43,8 @@ Every change emits `model_provider.updated` or `model_provider.removed`. Their p
 
 - `base_url` must be `https`. Plain `http` is accepted only when the server operator allows it with `MB_MODEL_PROVIDER_ALLOW_HTTP=true`, for local models on a trusted network.
 - The operator can limit the hosts that providers may use with `MB_MODEL_PROVIDER_ALLOWED_HOSTS`, a comma-separated list. When it is set, other hosts are rejected with `model_provider.host_not_allowed`. Hosted deployments set it to keep providers off private networks.
-- Requests time out after 30 seconds, never follow redirects (so a key only goes to the configured host), and failures are retried with backoff for background jobs only.
+- Requests time out after 30 seconds, except chat completions with tools, which time out after 60 seconds. They never follow redirects (so a key only goes to the configured host), answers over 4 MiB are not read, and failures are retried with backoff for background jobs only.
+- Chat completions with tools use the provider's own tool format: `tools` with `function` entries and `tool_calls` for `openai_compatible`, `tools` with `input_schema` and `tool_use` and `tool_result` blocks for `anthropic`. A failed or unusable answer (no message, an empty one, or one cut off by the token limit inside a tool call) has the same `detail` strings as the test request.
 - The test request on `PUT` is an embedding of the text "Meadowboard connection test" (checking that the answer has a vector, of `dimensions` length when set) or a completion of it with `max_tokens: 1`. `detail` of `model_provider.unreachable` is `HTTP <status>`, `HTTP <status>, unexpected answer` or `no answer`; the provider's own answer is never passed on, since it might echo the key.
 - Item text goes to the provider only for workspaces that configured one. Each workspace's settings say which provider receives its data.
 
