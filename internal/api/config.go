@@ -1,0 +1,158 @@
+package api
+
+import (
+	"net/http"
+	"slices"
+
+	"github.com/meadowboard/server/internal/store"
+	"github.com/meadowboard/server/internal/wire"
+)
+
+// configProjectJSON is a project with its workflow and members in
+// WorkspaceConfig.
+type configProjectJSON struct {
+	Project        wire.Project   `json:"project"`
+	Statuses       []wire.Status  `json:"statuses"`
+	Labels         []wire.Label   `json:"labels"`
+	Cycles         []wire.Cycle   `json:"cycles"`
+	Releases       []wire.Release `json:"releases"`
+	MemberActorIDs []string       `json:"member_actor_ids"`
+}
+
+// configAppJSON is an installed app in WorkspaceConfig, without secrets.
+type configAppJSON struct {
+	ID            string               `json:"id"`
+	ManifestID    string               `json:"manifest_id"`
+	Name          string               `json:"name"`
+	Version       string               `json:"version"`
+	GrantedScopes []string             `json:"granted_scopes"`
+	CustomFields  []appCustomFieldJSON `json:"custom_fields"`
+}
+
+// workspaceConfigJSON is the WorkspaceConfig schema.
+type workspaceConfigJSON struct {
+	Projects []configProjectJSON `json:"projects"`
+	Teams    []wire.Team         `json:"teams"`
+	Views    []wire.View         `json:"views"`
+	Apps     []configAppJSON     `json:"apps"`
+}
+
+// configPage is how many rows each list read takes at a time.
+const configPage = 200
+
+// getConfig is GET /v1/config (specs/config.md).
+func (a *API) getConfig(w http.ResponseWriter, r *http.Request) {
+	p, ok := a.requireScope(w, r, "projects:read")
+	if !ok {
+		return
+	}
+	ctx := r.Context()
+	ws, _ := WorkspaceFrom(ctx)
+	v := p.Viewer(a.opts.Clock.Now())
+	out := workspaceConfigJSON{Projects: []configProjectJSON{}, Teams: []wire.Team{}, Views: []wire.View{}, Apps: []configAppJSON{}}
+
+	for after := ""; ; {
+		projects, err := ws.DB.ListProjects(ctx, v, after, true, "", configPage)
+		if err != nil {
+			a.internalError(w, r, "config: list projects", err)
+			return
+		}
+		for _, pr := range projects {
+			wf, err := ws.DB.GetProjectWorkflow(ctx, v, pr.ID)
+			if err != nil {
+				a.internalError(w, r, "config: project workflow", err)
+				return
+			}
+			members, err := a.configMembers(r, ws.DB, v, pr.ID)
+			if err != nil {
+				a.internalError(w, r, "config: project members", err)
+				return
+			}
+			cp := configProjectJSON{Project: wire.FromProject(pr), Statuses: []wire.Status{}, Labels: []wire.Label{},
+				Cycles: []wire.Cycle{}, Releases: []wire.Release{}, MemberActorIDs: members}
+			for _, s := range wf.Statuses {
+				cp.Statuses = append(cp.Statuses, wire.FromStatus(s))
+			}
+			for _, l := range wf.Labels {
+				cp.Labels = append(cp.Labels, wire.FromLabel(l))
+			}
+			for _, c := range wf.Cycles {
+				cp.Cycles = append(cp.Cycles, wire.FromCycle(c))
+			}
+			for _, rel := range wf.Releases {
+				cp.Releases = append(cp.Releases, wire.FromRelease(rel))
+			}
+			out.Projects = append(out.Projects, cp)
+		}
+		if len(projects) < configPage {
+			break
+		}
+		after = projects[len(projects)-1].Key
+	}
+
+	for after := ""; ; {
+		teams, err := ws.DB.ListTeams(ctx, v, after, configPage)
+		if err != nil {
+			a.internalError(w, r, "config: list teams", err)
+			return
+		}
+		for _, t := range teams {
+			out.Teams = append(out.Teams, wire.FromTeam(t))
+		}
+		if len(teams) < configPage {
+			break
+		}
+		after = teams[len(teams)-1].Key
+	}
+
+	for after := ""; ; {
+		views, err := ws.DB.ListViews(ctx, v, store.ViewFilter{}, after, configPage)
+		if err != nil {
+			a.internalError(w, r, "config: list views", err)
+			return
+		}
+		for _, view := range views {
+			if view.Shared {
+				out.Views = append(out.Views, wire.FromView(view))
+			}
+		}
+		if len(views) < configPage {
+			break
+		}
+		after = views[len(views)-1].ID
+	}
+
+	apps, err := ws.DB.ListInstalledApps(ctx)
+	if err != nil {
+		a.internalError(w, r, "config: list apps", err)
+		return
+	}
+	for _, rec := range apps {
+		app := fromAppRecord(rec, r.Header.Get("Accept-Language"))
+		out.Apps = append(out.Apps, configAppJSON{ID: app.ID, ManifestID: app.ManifestID, Name: app.Name, Version: app.Version,
+			GrantedScopes: app.GrantedScopes, CustomFields: app.CustomFields})
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// configMembers returns the ids of a project's explicit members.
+func (a *API) configMembers(r *http.Request, db *store.DB, v store.Viewer, projectID string) ([]string, error) {
+	ids := []string{}
+	var after *store.ActorCursor
+	for {
+		actors, err := db.ListActors(r.Context(), v, store.ActorFilter{ProjectID: projectID, IncludeDisabled: true}, after, configPage)
+		if err != nil {
+			return nil, err
+		}
+		for _, actor := range actors {
+			ids = append(ids, actor.ID)
+		}
+		if len(actors) < configPage {
+			break
+		}
+		last := actors[len(actors)-1]
+		after = &store.ActorCursor{DisplayName: last.DisplayName, ID: last.ID}
+	}
+	slices.Sort(ids)
+	return ids, nil
+}
