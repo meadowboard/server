@@ -26,3 +26,12 @@ func (tx *Tx) BumpConfigVersion(ctx context.Context, at time.Time) (int64, error
 	}
 	return v, nil
 }
+
+// ConfigVersion is DB.ConfigVersion inside a transaction.
+func (tx *Tx) ConfigVersion(ctx context.Context) (int64, error) {
+	var v int64
+	if err := tx.tx.QueryRow(ctx, `SELECT config_version FROM workspace_settings`).Scan(&v); err != nil {
+		return 0, fmt.Errorf("store: config version: %w", err)
+	}
+	return v, nil
+}

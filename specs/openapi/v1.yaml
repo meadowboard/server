@@ -289,6 +289,8 @@ paths:
     get: { operationId: listChangeSets, x-meadowboard-scopes: ['config:propose', 'projects:write'], x-meadowboard-mcp-tool: list_change_sets, summary: 'List configuration change sets, newest first', description: 'Owners and admins see every change set; others see the ones they wrote, through any agent acting for them. Ordered by created_at, newest first, then by id, descending. See specs/change-sets.md.', tags: [config], parameters: [ { name: status, in: query, schema: { type: string, enum: [open, applied, discarded] } }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/ChangeSetList' }, '400': { $ref: '#/components/responses/Problem' }, '403': { $ref: '#/components/responses/Problem' } } }
   /change-sets/{changeSetId}:
     get: { operationId: getChangeSet, x-meadowboard-scopes: ['config:propose', 'projects:write'], x-meadowboard-mcp-tool: get_change_set, summary: 'Get a configuration change set with its steps', description: 'Visible to owners, admins and its author; any other caller gets change_set.not_found. See specs/change-sets.md.', tags: [config], parameters: [ { name: changeSetId, in: path, required: true, schema: { type: string, format: uuid } } ], responses: { '200': { description: A change set, content: { application/json: { schema: { type: object, required: [change_set], properties: { change_set: { $ref: '#/components/schemas/ChangeSet' } } } } } }, '403': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } } }
+  /change-sets/{changeSetId}/preview:
+    post: { operationId: previewChangeSet, x-meadowboard-scopes: ['config:propose', 'projects:write'], x-meadowboard-mcp-tool: preview_change_set, summary: 'Preview what applying a change set would do now', description: 'Runs every step exactly as applying would, as the author with the caller''s role, in a transaction that is rolled back, so nothing changes. A rejected step is skipped and the preview goes on. Only open change sets the caller can see; others are change_set.not_found or change_set.not_open. See specs/change-sets.md, Preview.', tags: [config], parameters: [ { name: changeSetId, in: path, required: true, schema: { type: string, format: uuid } } ], responses: { '200': { description: The preview, content: { application/json: { schema: { $ref: '#/components/schemas/ChangeSetPreview' } } } }, '403': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' }, '422': { $ref: '#/components/responses/Problem' } } }
   /proposals:
     get: { operationId: listProposals, x-meadowboard-scopes: [items:read], x-meadowboard-mcp-tool: list_proposals, summary: 'List proposals, newest first', description: 'Ordered by created_at, newest first, then by id, descending.', tags: [supervision], parameters: [ { name: status, in: query, schema: { type: string, enum: [open, approved, rejected, conflict, superseded] } }, { name: item, in: query, description: 'Item id', schema: { type: string, format: uuid } }, { name: proposer, in: query, description: 'Actor id of the proposer, for example an agent listing its own proposals', schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/ProposalList' }, '400': { $ref: '#/components/responses/Problem' }, '403': { $ref: '#/components/responses/Problem' } } }
   /proposals/{proposalId}:
@@ -2818,6 +2820,84 @@ components:
           type: string
           format: uuid
           description: The change set.
+    ChangeSetPreview:
+      type: object
+      description: What applying a change set would do now. See specs/change-sets.md, Preview.
+      required:
+      - change_set_id
+      - config_version
+      - ok
+      - steps
+      properties:
+        change_set_id:
+          type: string
+          format: uuid
+        config_version:
+          type: integer
+          minimum: 0
+          description: The configuration version the preview ran against. Applying with a different version is a conflict.
+        ok:
+          type: boolean
+          description: Whether every step would succeed.
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChangeSetStepPreview'
+    ChangeSetStepPreview:
+      type: object
+      required:
+      - index
+      - name
+      - status
+      - reason_key
+      - detail
+      - irreversible
+      - items_affected
+      - effects
+      properties:
+        index:
+          type: integer
+          minimum: 0
+        name:
+          type: string
+        status:
+          type: string
+          enum:
+          - ok
+          - rejected
+        reason_key:
+          type:
+          - string
+          - 'null'
+          description: Why the step would be rejected; null when it would succeed.
+        detail:
+          type:
+          - string
+          - 'null'
+          description: The JSON pointer into the step's args a rejection is about, if any.
+        irreversible:
+          type: boolean
+          description: The step's mutation is not reversible (`config.reversible` is false), so reverting the change set cannot undo everything it does.
+        items_affected:
+          type: integer
+          minimum: 0
+          description: How many items the step would change, for example by moving them off a deleted status.
+        effects:
+          type: array
+          description: The configuration events the step would record, in order, with the payloads they would carry. Item events are counted in items_affected instead.
+          items:
+            type: object
+            required:
+            - type
+            - subject
+            - payload
+            properties:
+              type:
+                type: string
+              subject:
+                $ref: '#/components/schemas/EventSubject'
+              payload:
+                type: object
     ChangeSetStep:
       type: object
       required:

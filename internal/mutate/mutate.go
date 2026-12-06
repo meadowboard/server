@@ -109,6 +109,9 @@ type Mutation struct {
 	ref *store.MutationRef
 	// proposalID is set when the mutation was turned into a proposal.
 	proposalID string
+	// onEvent, when set, sees every event the mutation appends, for
+	// previewing a change set.
+	onEvent func(eventType string, subject store.Subject, payload json.RawMessage)
 }
 
 // Reject rejects the mutation with one of its own reasons, answered with
@@ -213,6 +216,9 @@ func (m *Mutation) emitTo(ctx context.Context, eventType string, subject store.S
 		return nil
 	}
 	m.lastSeq = seq
+	if m.onEvent != nil {
+		m.onEvent(eventType, subject, raw)
+	}
 	if strings.HasPrefix(eventType, "notification.") {
 		return nil
 	}
