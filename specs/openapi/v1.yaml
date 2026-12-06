@@ -1587,6 +1587,9 @@ components:
       - updateField
       - archiveField
       - unarchiveField
+      - createAutomation
+      - updateAutomation
+      - deleteAutomation
       - updateChangeSet
       - discardChangeSet
       - applyChangeSet
@@ -2927,6 +2930,41 @@ components:
                   name: { type: string, minLength: 1, maxLength: 50 }
                   color: { type: string, enum: [gray, red, orange, yellow, green, teal, blue, purple, pink] }
             position: { type: integer, minimum: 0, maximum: 10000, description: 'Fields are ordered by position, then id.' }
+    CreateAutomationArgs:
+      type: object
+      description: Create an automation for the workspace or one project. See specs/mutations/createAutomation.md.
+      additionalProperties: false
+      required: [automation_id, name, trigger, actions]
+      properties:
+        automation_id: { type: string, format: uuid, description: 'Id of the new automation, a client-generated UUIDv7.' }
+        project_id: { type: [string, 'null'], format: uuid, description: 'The project it applies to. Absent or null for every project.' }
+        name: { type: string, minLength: 1, maxLength: 100 }
+        enabled: { type: boolean, description: 'Default true.' }
+        trigger: { $ref: '#/components/schemas/AutomationTrigger' }
+        actions: { type: array, minItems: 1, maxItems: 5, items: { $ref: '#/components/schemas/AutomationAction' } }
+    UpdateAutomationArgs:
+      type: object
+      description: Change an automation, or take it over. See specs/mutations/updateAutomation.md.
+      additionalProperties: false
+      required: [automation_id, fields]
+      properties:
+        automation_id: { type: string, format: uuid }
+        fields:
+          type: object
+          additionalProperties: false
+          description: 'Only the fields to change; trigger and actions are replaced whole. Empty to take the automation over without changing it.'
+          properties:
+            name: { type: string, minLength: 1, maxLength: 100 }
+            enabled: { type: boolean }
+            trigger: { $ref: '#/components/schemas/AutomationTrigger' }
+            actions: { type: array, minItems: 1, maxItems: 5, items: { $ref: '#/components/schemas/AutomationAction' } }
+    DeleteAutomationArgs:
+      type: object
+      description: Delete an automation. See specs/mutations/deleteAutomation.md.
+      additionalProperties: false
+      required: [automation_id]
+      properties:
+        automation_id: { type: string, format: uuid }
     ArchiveFieldArgs:
       type: object
       description: Archive a field. See specs/mutations/archiveField.md.
@@ -5417,6 +5455,110 @@ components:
         - human
         - agent
         - app
+    CreateAutomationMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - createAutomation
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/CreateAutomationArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - automation.created
+        - actor.created
+        risk: high
+        commutative: false
+        config: { kind: automation, op: create, reversible: true }
+        reasons:
+          project.not_found: 404
+          project.archived: 400
+          filter.invalid: 400
+          automation.action_invalid: 422
+          automation.limit_reached: 422
+        proposable: false
+        actors:
+        - human
+    UpdateAutomationMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - updateAutomation
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/UpdateAutomationArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - automation.updated
+        - actor.created
+        risk: high
+        commutative: false
+        config: { kind: automation, op: update, reversible: true }
+        reasons:
+          automation.not_found: 404
+          filter.invalid: 400
+          automation.action_invalid: 422
+        proposable: false
+        actors:
+        - human
+    DeleteAutomationMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - deleteAutomation
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/DeleteAutomationArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - automation.deleted
+        risk: high
+        commutative: true
+        config: { kind: automation, op: delete, reversible: true }
+        reasons:
+          automation.not_found: 404
+        proposable: false
+        actors:
+        - human
     UnarchiveFieldMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -6300,6 +6442,9 @@ components:
       - $ref: '#/components/schemas/UpdateFieldMutation'
       - $ref: '#/components/schemas/ArchiveFieldMutation'
       - $ref: '#/components/schemas/UnarchiveFieldMutation'
+      - $ref: '#/components/schemas/CreateAutomationMutation'
+      - $ref: '#/components/schemas/UpdateAutomationMutation'
+      - $ref: '#/components/schemas/DeleteAutomationMutation'
       - $ref: '#/components/schemas/UpdateChangeSetMutation'
       - $ref: '#/components/schemas/DiscardChangeSetMutation'
       - $ref: '#/components/schemas/ApplyChangeSetMutation'
@@ -6377,6 +6522,9 @@ components:
           updateField: '#/components/schemas/UpdateFieldMutation'
           archiveField: '#/components/schemas/ArchiveFieldMutation'
           unarchiveField: '#/components/schemas/UnarchiveFieldMutation'
+          createAutomation: '#/components/schemas/CreateAutomationMutation'
+          updateAutomation: '#/components/schemas/UpdateAutomationMutation'
+          deleteAutomation: '#/components/schemas/DeleteAutomationMutation'
           updateChangeSet: '#/components/schemas/UpdateChangeSetMutation'
           discardChangeSet: '#/components/schemas/DiscardChangeSetMutation'
           applyChangeSet: '#/components/schemas/ApplyChangeSetMutation'
@@ -6660,6 +6808,50 @@ components:
         position: { type: integer, minimum: 0 }
         archived_at: { type: [string, 'null'], format: date-time }
         version: { type: integer, format: int64, minimum: 1 }
+    AutomationTrigger:
+      type: object
+      description: What starts an automation. See specs/automations.md, Trigger.
+      additionalProperties: false
+      required: [event]
+      properties:
+        event: { type: string, enum: [item.created, item.updated, comment.created] }
+        changed:
+          type: string
+          pattern: '^(status|assignee|priority|label|cycle|release|parent|start_on|due_on|estimate|project|field:[a-z][a-z0-9_]{0,31})$'
+          description: 'Only with item.updated: the run goes on only when the event changed this field.'
+        filter: { $ref: '#/components/schemas/ItemFilter' }
+    AutomationAction:
+      type: object
+      description: 'One action: a mutation with literal args, where item_id is always "@item" and "@actor" may stand for the triggering actor. See specs/automations.md, Actions.'
+      additionalProperties: false
+      required: [name, version, args]
+      properties:
+        name: { type: string, enum: [setStatus, assign, addLabel, removeLabel, setCustomFieldValue, updateItemFields, addComment] }
+        version: { type: integer, minimum: 1 }
+        args: { type: object, description: 'The named mutation''s args, with the placeholders of specs/automations.md. addComment takes no comment_id.' }
+    Automation:
+      type: object
+      description: A rule that runs item mutations when items change. See specs/automations.md.
+      required: [id, project_id, name, enabled, trigger, actions, run_as_actor_id, disabled_reason, last_failure, version, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        project_id: { type: [string, 'null'], format: uuid, description: 'null for a workspace-wide automation' }
+        name: { type: string, minLength: 1, maxLength: 100 }
+        enabled: { type: boolean }
+        trigger: { $ref: '#/components/schemas/AutomationTrigger' }
+        actions: { type: array, minItems: 1, maxItems: 5, items: { $ref: '#/components/schemas/AutomationAction' } }
+        run_as_actor_id: { type: string, format: uuid, description: 'The owner or admin the automation runs for: whoever last applied a change to it' }
+        disabled_reason: { type: [string, 'null'], enum: [failing, null], description: 'failing when the server switched it off; null while enabled' }
+        last_failure:
+          type: [object, 'null']
+          required: [at, reason_key, action]
+          properties:
+            at: { type: string, format: date-time }
+            reason_key: { type: string }
+            action: { type: [integer, 'null'], minimum: 0, description: 'Index of the action that failed, or null when none was reached' }
+        version: { type: integer, format: int64, minimum: 1 }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
     Playbook:
       type: object
       description: A setup playbook as the server embeds it. Text is given as message keys. See specs/playbooks.md.
@@ -6758,7 +6950,7 @@ components:
     WorkspaceConfig:
       type: object
       description: The workspace configuration the caller may see. See specs/config.md.
-      required: [config_version, settings, projects, teams, views, fields, apps]
+      required: [config_version, settings, projects, teams, views, fields, automations, apps]
       properties:
         settings: { $ref: '#/components/schemas/WorkspaceSettings' }
         config_version: { type: integer, format: int64, minimum: 0, description: 'How many configuration changes the workspace has had. Goes up by one with every applied mutation whose x-meadowboard-mutation.config is not null and that changed something. See specs/config.md, Version.' }
@@ -6778,6 +6970,7 @@ components:
         teams: { type: array, items: { $ref: '#/components/schemas/Team' }, description: 'Ordered by key' }
         views: { type: array, items: { $ref: '#/components/schemas/View' }, description: 'Shared views the caller can see, oldest first. Personal views are left out.' }
         fields: { type: array, items: { $ref: '#/components/schemas/Field' }, description: 'Workspace-wide fields, then the fields of the projects in projects, each ordered by position and id; archived ones included' }
+        automations: { type: array, items: { $ref: '#/components/schemas/Automation' }, description: 'Workspace-wide automations, then those of the projects in projects, each ordered by id (creation order); disabled ones included' }
         apps:
           type: array
           description: 'Installed apps, ordered by manifest id'
@@ -7235,6 +7428,9 @@ components:
       - field.updated
       - field.archived
       - field.unarchived
+      - automation.created
+      - automation.updated
+      - automation.deleted
       - change_set.created
       - change_set.updated
       - change_set.discarded
@@ -8794,6 +8990,31 @@ components:
       properties:
         version: { type: integer, format: int64, minimum: 1 }
       description: Payload of `field.archived` and `field.unarchived`.
+    AutomationCreatedPayload:
+      type: object
+      required: [automation]
+      additionalProperties: false
+      properties:
+        automation: { $ref: '#/components/schemas/Automation' }
+      description: Payload of `automation.created`. The subject's project is the automation's project, or none for a workspace-wide automation.
+    AutomationUpdatedPayload:
+      type: object
+      required: [changes, version]
+      additionalProperties: false
+      properties:
+        changes:
+          type: object
+          additionalProperties:
+            type: object
+            required: [from, to]
+          description: 'The changed properties (name, enabled, trigger, actions, run_as_actor_id, disabled_reason), `{from, to}` each.'
+        version: { type: integer, format: int64, minimum: 1 }
+      description: Payload of `automation.updated`.
+    AutomationDeletedPayload:
+      type: object
+      description: Payload of `automation.deleted`.
+      additionalProperties: false
+      properties: {}
     ExportReadyPayload:
       type: object
       required:
@@ -8998,6 +9219,7 @@ components:
           - import
           - settings
           - field
+          - automation
           - change_set
           - model_provider
           - notification
@@ -9146,6 +9368,9 @@ components:
         field.updated: '#/components/schemas/FieldUpdatedPayload'
         field.archived: '#/components/schemas/FieldArchivedPayload'
         field.unarchived: '#/components/schemas/FieldArchivedPayload'
+        automation.created: '#/components/schemas/AutomationCreatedPayload'
+        automation.updated: '#/components/schemas/AutomationUpdatedPayload'
+        automation.deleted: '#/components/schemas/AutomationDeletedPayload'
         change_set.created: '#/components/schemas/ChangeSetCreatedPayload'
         change_set.updated: '#/components/schemas/ChangeSetUpdatedPayload'
         change_set.discarded: '#/components/schemas/ChangeSetDiscardedPayload'

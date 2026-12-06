@@ -78,7 +78,7 @@ A filter is evaluated at a moment, given as two inputs: `today`, a date in the c
 
 | Value | Means |
 |---|---|
-| `"@me"` | the actor evaluating the filter: the person, or the agent or app making the request. |
+| `"@me"` | the actor evaluating the filter: the person, or the agent or app making the request. In an automation's trigger it is the actor of the triggering event (`specs/automations.md`). |
 | `"@today"`, `"@today+N"`, `"@today-N"` | `today`, or N days after or before it (N is 1–3650). Date fields only. |
 | `"@now-Nd"`, `"@now-Nh"` | N days (1–3650) or hours (1–87600) before `now`. Instant fields only. |
 

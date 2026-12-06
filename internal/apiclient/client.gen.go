@@ -1067,16 +1067,16 @@ func (e AppUiSlotSize) Valid() bool {
 
 // Defines values for AppWebhookDisabledPayloadReason.
 const (
-	Failing AppWebhookDisabledPayloadReason = "failing"
-	Gone    AppWebhookDisabledPayloadReason = "gone"
+	AppWebhookDisabledPayloadReasonFailing AppWebhookDisabledPayloadReason = "failing"
+	AppWebhookDisabledPayloadReasonGone    AppWebhookDisabledPayloadReason = "gone"
 )
 
 // Valid indicates whether the value is a known member of the AppWebhookDisabledPayloadReason enum.
 func (e AppWebhookDisabledPayloadReason) Valid() bool {
 	switch e {
-	case Failing:
+	case AppWebhookDisabledPayloadReasonFailing:
 		return true
-	case Gone:
+	case AppWebhookDisabledPayloadReasonGone:
 		return true
 	default:
 		return false
@@ -1245,6 +1245,78 @@ func (e AssistantMessageRole) Valid() bool {
 	case Assistant:
 		return true
 	case User:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AutomationDisabledReason.
+const (
+	AutomationDisabledReasonFailing     AutomationDisabledReason = "failing"
+	AutomationDisabledReasonLessThannil AutomationDisabledReason = "<nil>"
+)
+
+// Valid indicates whether the value is a known member of the AutomationDisabledReason enum.
+func (e AutomationDisabledReason) Valid() bool {
+	switch e {
+	case AutomationDisabledReasonFailing:
+		return true
+	case AutomationDisabledReasonLessThannil:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AutomationActionName.
+const (
+	AutomationActionNameAddComment          AutomationActionName = "addComment"
+	AutomationActionNameAddLabel            AutomationActionName = "addLabel"
+	AutomationActionNameAssign              AutomationActionName = "assign"
+	AutomationActionNameRemoveLabel         AutomationActionName = "removeLabel"
+	AutomationActionNameSetCustomFieldValue AutomationActionName = "setCustomFieldValue"
+	AutomationActionNameSetStatus           AutomationActionName = "setStatus"
+	AutomationActionNameUpdateItemFields    AutomationActionName = "updateItemFields"
+)
+
+// Valid indicates whether the value is a known member of the AutomationActionName enum.
+func (e AutomationActionName) Valid() bool {
+	switch e {
+	case AutomationActionNameAddComment:
+		return true
+	case AutomationActionNameAddLabel:
+		return true
+	case AutomationActionNameAssign:
+		return true
+	case AutomationActionNameRemoveLabel:
+		return true
+	case AutomationActionNameSetCustomFieldValue:
+		return true
+	case AutomationActionNameSetStatus:
+		return true
+	case AutomationActionNameUpdateItemFields:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AutomationTriggerEvent.
+const (
+	AutomationTriggerEventCommentCreated AutomationTriggerEvent = "comment.created"
+	AutomationTriggerEventItemCreated    AutomationTriggerEvent = "item.created"
+	AutomationTriggerEventItemUpdated    AutomationTriggerEvent = "item.updated"
+)
+
+// Valid indicates whether the value is a known member of the AutomationTriggerEvent enum.
+func (e AutomationTriggerEvent) Valid() bool {
+	switch e {
+	case AutomationTriggerEventCommentCreated:
+		return true
+	case AutomationTriggerEventItemCreated:
+		return true
+	case AutomationTriggerEventItemUpdated:
 		return true
 	default:
 		return false
@@ -1431,6 +1503,36 @@ const (
 func (e CreateAgentMutationVersion) Valid() bool {
 	switch e {
 	case CreateAgentMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateAutomationMutationName.
+const (
+	CreateAutomationMutationNameCreateAutomation CreateAutomationMutationName = "createAutomation"
+)
+
+// Valid indicates whether the value is a known member of the CreateAutomationMutationName enum.
+func (e CreateAutomationMutationName) Valid() bool {
+	switch e {
+	case CreateAutomationMutationNameCreateAutomation:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateAutomationMutationVersion.
+const (
+	CreateAutomationMutationVersionN1 CreateAutomationMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the CreateAutomationMutationVersion enum.
+func (e CreateAutomationMutationVersion) Valid() bool {
+	switch e {
+	case CreateAutomationMutationVersionN1:
 		return true
 	default:
 		return false
@@ -1989,6 +2091,36 @@ func (e CreateViewMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for DeleteAutomationMutationName.
+const (
+	DeleteAutomationMutationNameDeleteAutomation DeleteAutomationMutationName = "deleteAutomation"
+)
+
+// Valid indicates whether the value is a known member of the DeleteAutomationMutationName enum.
+func (e DeleteAutomationMutationName) Valid() bool {
+	switch e {
+	case DeleteAutomationMutationNameDeleteAutomation:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeleteAutomationMutationVersion.
+const (
+	DeleteAutomationMutationVersionN1 DeleteAutomationMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the DeleteAutomationMutationVersion enum.
+func (e DeleteAutomationMutationVersion) Valid() bool {
+	switch e {
+	case DeleteAutomationMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DeleteCommentMutationName.
 const (
 	DeleteCommentMutationNameDeleteComment DeleteCommentMutationName = "deleteComment"
@@ -2354,6 +2486,7 @@ const (
 	EventSubjectKindActor         EventSubjectKind = "actor"
 	EventSubjectKindApp           EventSubjectKind = "app"
 	EventSubjectKindAttachment    EventSubjectKind = "attachment"
+	EventSubjectKindAutomation    EventSubjectKind = "automation"
 	EventSubjectKindChangeSet     EventSubjectKind = "change_set"
 	EventSubjectKindComment       EventSubjectKind = "comment"
 	EventSubjectKindCycle         EventSubjectKind = "cycle"
@@ -2382,6 +2515,8 @@ func (e EventSubjectKind) Valid() bool {
 	case EventSubjectKindApp:
 		return true
 	case EventSubjectKindAttachment:
+		return true
+	case EventSubjectKindAutomation:
 		return true
 	case EventSubjectKindChangeSet:
 		return true
@@ -2426,271 +2561,280 @@ func (e EventSubjectKind) Valid() bool {
 
 // Defines values for EventType.
 const (
-	AccessGranted                  EventType = "access.granted"
-	AccessRevoked                  EventType = "access.revoked"
-	ActorCreated                   EventType = "actor.created"
-	ActorDisabled                  EventType = "actor.disabled"
-	ActorEnabled                   EventType = "actor.enabled"
-	AgentClientSecretCreated       EventType = "agent.client_secret_created"
-	AgentUpdated                   EventType = "agent.updated"
-	AppInstalled                   EventType = "app.installed"
-	AppScopesChanged               EventType = "app.scopes_changed"
-	AppUninstalled                 EventType = "app.uninstalled"
-	AppUpdated                     EventType = "app.updated"
-	AppWebhookDisabled             EventType = "app.webhook_disabled"
-	AppWebhookEnabled              EventType = "app.webhook_enabled"
-	AppWebhookSecretRotated        EventType = "app.webhook_secret_rotated"
-	AttachmentAdded                EventType = "attachment.added"
-	AttachmentRemoved              EventType = "attachment.removed"
-	ChangeSetApplied               EventType = "change_set.applied"
-	ChangeSetCreated               EventType = "change_set.created"
-	ChangeSetDiscarded             EventType = "change_set.discarded"
-	ChangeSetUpdated               EventType = "change_set.updated"
-	CommentCreated                 EventType = "comment.created"
-	CommentDeleted                 EventType = "comment.deleted"
-	CommentEdited                  EventType = "comment.edited"
-	CycleCreated                   EventType = "cycle.created"
-	CycleDeleted                   EventType = "cycle.deleted"
-	CycleUpdated                   EventType = "cycle.updated"
-	ExportCreated                  EventType = "export.created"
-	ExportReady                    EventType = "export.ready"
-	FavoritesChanged               EventType = "favorites.changed"
-	FieldArchived                  EventType = "field.archived"
-	FieldCreated                   EventType = "field.created"
-	FieldUnarchived                EventType = "field.unarchived"
-	FieldUpdated                   EventType = "field.updated"
-	ImportCompleted                EventType = "import.completed"
-	InvitationAccepted             EventType = "invitation.accepted"
-	InvitationCreated              EventType = "invitation.created"
-	InvitationRevoked              EventType = "invitation.revoked"
-	ItemAccessGranted              EventType = "item.access_granted"
-	ItemAccessRevoked              EventType = "item.access_revoked"
-	ItemConfidentialityChanged     EventType = "item.confidentiality_changed"
-	ItemCreated                    EventType = "item.created"
-	ItemDeleted                    EventType = "item.deleted"
-	ItemEmbargoEnded               EventType = "item.embargo_ended"
-	ItemLinkAdded                  EventType = "item.link_added"
-	ItemLinkRemoved                EventType = "item.link_removed"
-	ItemUpdated                    EventType = "item.updated"
-	ItemWatchChanged               EventType = "item.watch_changed"
-	LabelCreated                   EventType = "label.created"
-	LabelDeleted                   EventType = "label.deleted"
-	LabelUpdated                   EventType = "label.updated"
-	MemberAdded                    EventType = "member.added"
-	MemberRemoved                  EventType = "member.removed"
-	MemberRoleChanged              EventType = "member.role_changed"
-	ModelProviderRemoved           EventType = "model_provider.removed"
-	ModelProviderUpdated           EventType = "model_provider.updated"
-	NotificationCreated            EventType = "notification.created"
-	NotificationPreferencesChanged EventType = "notification.preferences_changed"
-	NotificationRead               EventType = "notification.read"
-	PreferencesChanged             EventType = "preferences.changed"
-	ProjectArchived                EventType = "project.archived"
-	ProjectCreated                 EventType = "project.created"
-	ProjectMemberAdded             EventType = "project.member_added"
-	ProjectMemberRemoved           EventType = "project.member_removed"
-	ProjectUnarchived              EventType = "project.unarchived"
-	ProjectUpdated                 EventType = "project.updated"
-	ProposalApproved               EventType = "proposal.approved"
-	ProposalConflict               EventType = "proposal.conflict"
-	ProposalCreated                EventType = "proposal.created"
-	ProposalRejected               EventType = "proposal.rejected"
-	ProposalSuperseded             EventType = "proposal.superseded"
-	ReleaseCreated                 EventType = "release.created"
-	ReleaseDeleted                 EventType = "release.deleted"
-	ReleaseUpdated                 EventType = "release.updated"
-	SettingsUpdated                EventType = "settings.updated"
-	StatusCreated                  EventType = "status.created"
-	StatusDeleted                  EventType = "status.deleted"
-	StatusUpdated                  EventType = "status.updated"
-	TeamCreated                    EventType = "team.created"
-	TeamDeleted                    EventType = "team.deleted"
-	TeamMemberAdded                EventType = "team.member_added"
-	TeamMemberRemoved              EventType = "team.member_removed"
-	TeamUpdated                    EventType = "team.updated"
-	TokenIssued                    EventType = "token.issued"
-	TokenRevoked                   EventType = "token.revoked"
-	ViewCreated                    EventType = "view.created"
-	ViewDeleted                    EventType = "view.deleted"
-	ViewUpdated                    EventType = "view.updated"
+	EventTypeAccessGranted                  EventType = "access.granted"
+	EventTypeAccessRevoked                  EventType = "access.revoked"
+	EventTypeActorCreated                   EventType = "actor.created"
+	EventTypeActorDisabled                  EventType = "actor.disabled"
+	EventTypeActorEnabled                   EventType = "actor.enabled"
+	EventTypeAgentClientSecretCreated       EventType = "agent.client_secret_created"
+	EventTypeAgentUpdated                   EventType = "agent.updated"
+	EventTypeAppInstalled                   EventType = "app.installed"
+	EventTypeAppScopesChanged               EventType = "app.scopes_changed"
+	EventTypeAppUninstalled                 EventType = "app.uninstalled"
+	EventTypeAppUpdated                     EventType = "app.updated"
+	EventTypeAppWebhookDisabled             EventType = "app.webhook_disabled"
+	EventTypeAppWebhookEnabled              EventType = "app.webhook_enabled"
+	EventTypeAppWebhookSecretRotated        EventType = "app.webhook_secret_rotated"
+	EventTypeAttachmentAdded                EventType = "attachment.added"
+	EventTypeAttachmentRemoved              EventType = "attachment.removed"
+	EventTypeAutomationCreated              EventType = "automation.created"
+	EventTypeAutomationDeleted              EventType = "automation.deleted"
+	EventTypeAutomationUpdated              EventType = "automation.updated"
+	EventTypeChangeSetApplied               EventType = "change_set.applied"
+	EventTypeChangeSetCreated               EventType = "change_set.created"
+	EventTypeChangeSetDiscarded             EventType = "change_set.discarded"
+	EventTypeChangeSetUpdated               EventType = "change_set.updated"
+	EventTypeCommentCreated                 EventType = "comment.created"
+	EventTypeCommentDeleted                 EventType = "comment.deleted"
+	EventTypeCommentEdited                  EventType = "comment.edited"
+	EventTypeCycleCreated                   EventType = "cycle.created"
+	EventTypeCycleDeleted                   EventType = "cycle.deleted"
+	EventTypeCycleUpdated                   EventType = "cycle.updated"
+	EventTypeExportCreated                  EventType = "export.created"
+	EventTypeExportReady                    EventType = "export.ready"
+	EventTypeFavoritesChanged               EventType = "favorites.changed"
+	EventTypeFieldArchived                  EventType = "field.archived"
+	EventTypeFieldCreated                   EventType = "field.created"
+	EventTypeFieldUnarchived                EventType = "field.unarchived"
+	EventTypeFieldUpdated                   EventType = "field.updated"
+	EventTypeImportCompleted                EventType = "import.completed"
+	EventTypeInvitationAccepted             EventType = "invitation.accepted"
+	EventTypeInvitationCreated              EventType = "invitation.created"
+	EventTypeInvitationRevoked              EventType = "invitation.revoked"
+	EventTypeItemAccessGranted              EventType = "item.access_granted"
+	EventTypeItemAccessRevoked              EventType = "item.access_revoked"
+	EventTypeItemConfidentialityChanged     EventType = "item.confidentiality_changed"
+	EventTypeItemCreated                    EventType = "item.created"
+	EventTypeItemDeleted                    EventType = "item.deleted"
+	EventTypeItemEmbargoEnded               EventType = "item.embargo_ended"
+	EventTypeItemLinkAdded                  EventType = "item.link_added"
+	EventTypeItemLinkRemoved                EventType = "item.link_removed"
+	EventTypeItemUpdated                    EventType = "item.updated"
+	EventTypeItemWatchChanged               EventType = "item.watch_changed"
+	EventTypeLabelCreated                   EventType = "label.created"
+	EventTypeLabelDeleted                   EventType = "label.deleted"
+	EventTypeLabelUpdated                   EventType = "label.updated"
+	EventTypeMemberAdded                    EventType = "member.added"
+	EventTypeMemberRemoved                  EventType = "member.removed"
+	EventTypeMemberRoleChanged              EventType = "member.role_changed"
+	EventTypeModelProviderRemoved           EventType = "model_provider.removed"
+	EventTypeModelProviderUpdated           EventType = "model_provider.updated"
+	EventTypeNotificationCreated            EventType = "notification.created"
+	EventTypeNotificationPreferencesChanged EventType = "notification.preferences_changed"
+	EventTypeNotificationRead               EventType = "notification.read"
+	EventTypePreferencesChanged             EventType = "preferences.changed"
+	EventTypeProjectArchived                EventType = "project.archived"
+	EventTypeProjectCreated                 EventType = "project.created"
+	EventTypeProjectMemberAdded             EventType = "project.member_added"
+	EventTypeProjectMemberRemoved           EventType = "project.member_removed"
+	EventTypeProjectUnarchived              EventType = "project.unarchived"
+	EventTypeProjectUpdated                 EventType = "project.updated"
+	EventTypeProposalApproved               EventType = "proposal.approved"
+	EventTypeProposalConflict               EventType = "proposal.conflict"
+	EventTypeProposalCreated                EventType = "proposal.created"
+	EventTypeProposalRejected               EventType = "proposal.rejected"
+	EventTypeProposalSuperseded             EventType = "proposal.superseded"
+	EventTypeReleaseCreated                 EventType = "release.created"
+	EventTypeReleaseDeleted                 EventType = "release.deleted"
+	EventTypeReleaseUpdated                 EventType = "release.updated"
+	EventTypeSettingsUpdated                EventType = "settings.updated"
+	EventTypeStatusCreated                  EventType = "status.created"
+	EventTypeStatusDeleted                  EventType = "status.deleted"
+	EventTypeStatusUpdated                  EventType = "status.updated"
+	EventTypeTeamCreated                    EventType = "team.created"
+	EventTypeTeamDeleted                    EventType = "team.deleted"
+	EventTypeTeamMemberAdded                EventType = "team.member_added"
+	EventTypeTeamMemberRemoved              EventType = "team.member_removed"
+	EventTypeTeamUpdated                    EventType = "team.updated"
+	EventTypeTokenIssued                    EventType = "token.issued"
+	EventTypeTokenRevoked                   EventType = "token.revoked"
+	EventTypeViewCreated                    EventType = "view.created"
+	EventTypeViewDeleted                    EventType = "view.deleted"
+	EventTypeViewUpdated                    EventType = "view.updated"
 )
 
 // Valid indicates whether the value is a known member of the EventType enum.
 func (e EventType) Valid() bool {
 	switch e {
-	case AccessGranted:
+	case EventTypeAccessGranted:
 		return true
-	case AccessRevoked:
+	case EventTypeAccessRevoked:
 		return true
-	case ActorCreated:
+	case EventTypeActorCreated:
 		return true
-	case ActorDisabled:
+	case EventTypeActorDisabled:
 		return true
-	case ActorEnabled:
+	case EventTypeActorEnabled:
 		return true
-	case AgentClientSecretCreated:
+	case EventTypeAgentClientSecretCreated:
 		return true
-	case AgentUpdated:
+	case EventTypeAgentUpdated:
 		return true
-	case AppInstalled:
+	case EventTypeAppInstalled:
 		return true
-	case AppScopesChanged:
+	case EventTypeAppScopesChanged:
 		return true
-	case AppUninstalled:
+	case EventTypeAppUninstalled:
 		return true
-	case AppUpdated:
+	case EventTypeAppUpdated:
 		return true
-	case AppWebhookDisabled:
+	case EventTypeAppWebhookDisabled:
 		return true
-	case AppWebhookEnabled:
+	case EventTypeAppWebhookEnabled:
 		return true
-	case AppWebhookSecretRotated:
+	case EventTypeAppWebhookSecretRotated:
 		return true
-	case AttachmentAdded:
+	case EventTypeAttachmentAdded:
 		return true
-	case AttachmentRemoved:
+	case EventTypeAttachmentRemoved:
 		return true
-	case ChangeSetApplied:
+	case EventTypeAutomationCreated:
 		return true
-	case ChangeSetCreated:
+	case EventTypeAutomationDeleted:
 		return true
-	case ChangeSetDiscarded:
+	case EventTypeAutomationUpdated:
 		return true
-	case ChangeSetUpdated:
+	case EventTypeChangeSetApplied:
 		return true
-	case CommentCreated:
+	case EventTypeChangeSetCreated:
 		return true
-	case CommentDeleted:
+	case EventTypeChangeSetDiscarded:
 		return true
-	case CommentEdited:
+	case EventTypeChangeSetUpdated:
 		return true
-	case CycleCreated:
+	case EventTypeCommentCreated:
 		return true
-	case CycleDeleted:
+	case EventTypeCommentDeleted:
 		return true
-	case CycleUpdated:
+	case EventTypeCommentEdited:
 		return true
-	case ExportCreated:
+	case EventTypeCycleCreated:
 		return true
-	case ExportReady:
+	case EventTypeCycleDeleted:
 		return true
-	case FavoritesChanged:
+	case EventTypeCycleUpdated:
 		return true
-	case FieldArchived:
+	case EventTypeExportCreated:
 		return true
-	case FieldCreated:
+	case EventTypeExportReady:
 		return true
-	case FieldUnarchived:
+	case EventTypeFavoritesChanged:
 		return true
-	case FieldUpdated:
+	case EventTypeFieldArchived:
 		return true
-	case ImportCompleted:
+	case EventTypeFieldCreated:
 		return true
-	case InvitationAccepted:
+	case EventTypeFieldUnarchived:
 		return true
-	case InvitationCreated:
+	case EventTypeFieldUpdated:
 		return true
-	case InvitationRevoked:
+	case EventTypeImportCompleted:
 		return true
-	case ItemAccessGranted:
+	case EventTypeInvitationAccepted:
 		return true
-	case ItemAccessRevoked:
+	case EventTypeInvitationCreated:
 		return true
-	case ItemConfidentialityChanged:
+	case EventTypeInvitationRevoked:
 		return true
-	case ItemCreated:
+	case EventTypeItemAccessGranted:
 		return true
-	case ItemDeleted:
+	case EventTypeItemAccessRevoked:
 		return true
-	case ItemEmbargoEnded:
+	case EventTypeItemConfidentialityChanged:
 		return true
-	case ItemLinkAdded:
+	case EventTypeItemCreated:
 		return true
-	case ItemLinkRemoved:
+	case EventTypeItemDeleted:
 		return true
-	case ItemUpdated:
+	case EventTypeItemEmbargoEnded:
 		return true
-	case ItemWatchChanged:
+	case EventTypeItemLinkAdded:
 		return true
-	case LabelCreated:
+	case EventTypeItemLinkRemoved:
 		return true
-	case LabelDeleted:
+	case EventTypeItemUpdated:
 		return true
-	case LabelUpdated:
+	case EventTypeItemWatchChanged:
 		return true
-	case MemberAdded:
+	case EventTypeLabelCreated:
 		return true
-	case MemberRemoved:
+	case EventTypeLabelDeleted:
 		return true
-	case MemberRoleChanged:
+	case EventTypeLabelUpdated:
 		return true
-	case ModelProviderRemoved:
+	case EventTypeMemberAdded:
 		return true
-	case ModelProviderUpdated:
+	case EventTypeMemberRemoved:
 		return true
-	case NotificationCreated:
+	case EventTypeMemberRoleChanged:
 		return true
-	case NotificationPreferencesChanged:
+	case EventTypeModelProviderRemoved:
 		return true
-	case NotificationRead:
+	case EventTypeModelProviderUpdated:
 		return true
-	case PreferencesChanged:
+	case EventTypeNotificationCreated:
 		return true
-	case ProjectArchived:
+	case EventTypeNotificationPreferencesChanged:
 		return true
-	case ProjectCreated:
+	case EventTypeNotificationRead:
 		return true
-	case ProjectMemberAdded:
+	case EventTypePreferencesChanged:
 		return true
-	case ProjectMemberRemoved:
+	case EventTypeProjectArchived:
 		return true
-	case ProjectUnarchived:
+	case EventTypeProjectCreated:
 		return true
-	case ProjectUpdated:
+	case EventTypeProjectMemberAdded:
 		return true
-	case ProposalApproved:
+	case EventTypeProjectMemberRemoved:
 		return true
-	case ProposalConflict:
+	case EventTypeProjectUnarchived:
 		return true
-	case ProposalCreated:
+	case EventTypeProjectUpdated:
 		return true
-	case ProposalRejected:
+	case EventTypeProposalApproved:
 		return true
-	case ProposalSuperseded:
+	case EventTypeProposalConflict:
 		return true
-	case ReleaseCreated:
+	case EventTypeProposalCreated:
 		return true
-	case ReleaseDeleted:
+	case EventTypeProposalRejected:
 		return true
-	case ReleaseUpdated:
+	case EventTypeProposalSuperseded:
 		return true
-	case SettingsUpdated:
+	case EventTypeReleaseCreated:
 		return true
-	case StatusCreated:
+	case EventTypeReleaseDeleted:
 		return true
-	case StatusDeleted:
+	case EventTypeReleaseUpdated:
 		return true
-	case StatusUpdated:
+	case EventTypeSettingsUpdated:
 		return true
-	case TeamCreated:
+	case EventTypeStatusCreated:
 		return true
-	case TeamDeleted:
+	case EventTypeStatusDeleted:
 		return true
-	case TeamMemberAdded:
+	case EventTypeStatusUpdated:
 		return true
-	case TeamMemberRemoved:
+	case EventTypeTeamCreated:
 		return true
-	case TeamUpdated:
+	case EventTypeTeamDeleted:
 		return true
-	case TokenIssued:
+	case EventTypeTeamMemberAdded:
 		return true
-	case TokenRevoked:
+	case EventTypeTeamMemberRemoved:
 		return true
-	case ViewCreated:
+	case EventTypeTeamUpdated:
 		return true
-	case ViewDeleted:
+	case EventTypeTokenIssued:
 		return true
-	case ViewUpdated:
+	case EventTypeTokenRevoked:
+		return true
+	case EventTypeViewCreated:
+		return true
+	case EventTypeViewDeleted:
+		return true
+	case EventTypeViewUpdated:
 		return true
 	default:
 		return false
@@ -3953,6 +4097,7 @@ const (
 	MutationNameAssign                     MutationName = "assign"
 	MutationNameChangeMemberRole           MutationName = "changeMemberRole"
 	MutationNameCreateAgent                MutationName = "createAgent"
+	MutationNameCreateAutomation           MutationName = "createAutomation"
 	MutationNameCreateChangeSet            MutationName = "createChangeSet"
 	MutationNameCreateCycle                MutationName = "createCycle"
 	MutationNameCreateField                MutationName = "createField"
@@ -3964,6 +4109,7 @@ const (
 	MutationNameCreateStatus               MutationName = "createStatus"
 	MutationNameCreateTeam                 MutationName = "createTeam"
 	MutationNameCreateView                 MutationName = "createView"
+	MutationNameDeleteAutomation           MutationName = "deleteAutomation"
 	MutationNameDeleteComment              MutationName = "deleteComment"
 	MutationNameDeleteCycle                MutationName = "deleteCycle"
 	MutationNameDeleteItem                 MutationName = "deleteItem"
@@ -4003,6 +4149,7 @@ const (
 	MutationNameUnlinkItems                MutationName = "unlinkItems"
 	MutationNameUnwatchItem                MutationName = "unwatchItem"
 	MutationNameUpdateAgent                MutationName = "updateAgent"
+	MutationNameUpdateAutomation           MutationName = "updateAutomation"
 	MutationNameUpdateChangeSet            MutationName = "updateChangeSet"
 	MutationNameUpdateCycle                MutationName = "updateCycle"
 	MutationNameUpdateField                MutationName = "updateField"
@@ -4044,6 +4191,8 @@ func (e MutationName) Valid() bool {
 		return true
 	case MutationNameCreateAgent:
 		return true
+	case MutationNameCreateAutomation:
+		return true
 	case MutationNameCreateChangeSet:
 		return true
 	case MutationNameCreateCycle:
@@ -4065,6 +4214,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameCreateTeam:
 		return true
 	case MutationNameCreateView:
+		return true
+	case MutationNameDeleteAutomation:
 		return true
 	case MutationNameDeleteComment:
 		return true
@@ -4143,6 +4294,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameUnwatchItem:
 		return true
 	case MutationNameUpdateAgent:
+		return true
+	case MutationNameUpdateAutomation:
 		return true
 	case MutationNameUpdateChangeSet:
 		return true
@@ -5694,6 +5847,36 @@ const (
 func (e UpdateAgentMutationVersion) Valid() bool {
 	switch e {
 	case UpdateAgentMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateAutomationMutationName.
+const (
+	UpdateAutomationMutationNameUpdateAutomation UpdateAutomationMutationName = "updateAutomation"
+)
+
+// Valid indicates whether the value is a known member of the UpdateAutomationMutationName enum.
+func (e UpdateAutomationMutationName) Valid() bool {
+	switch e {
+	case UpdateAutomationMutationNameUpdateAutomation:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateAutomationMutationVersion.
+const (
+	UpdateAutomationMutationVersionN1 UpdateAutomationMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the UpdateAutomationMutationVersion enum.
+func (e UpdateAutomationMutationVersion) Valid() bool {
+	switch e {
+	case UpdateAutomationMutationVersionN1:
 		return true
 	default:
 		return false
@@ -7841,6 +8024,81 @@ type AttachmentRemovedPayload struct {
 	ItemId openapi_types.UUID `json:"item_id"`
 }
 
+// Automation A rule that runs item mutations when items change. See specs/automations.md.
+type Automation struct {
+	Actions   []AutomationAction `json:"actions"`
+	CreatedAt time.Time          `json:"created_at"`
+
+	// DisabledReason failing when the server switched it off; null while enabled
+	DisabledReason nullable.Nullable[AutomationDisabledReason] `json:"disabled_reason"`
+	Enabled        bool                                        `json:"enabled"`
+	Id             openapi_types.UUID                          `json:"id"`
+	LastFailure    nullable.Nullable[struct {
+		// Action Index of the action that failed, or null when none was reached
+		Action    nullable.Nullable[int] `json:"action"`
+		At        time.Time              `json:"at"`
+		ReasonKey string                 `json:"reason_key"`
+	}] `json:"last_failure"`
+	Name string `json:"name"`
+
+	// ProjectId null for a workspace-wide automation
+	ProjectId nullable.Nullable[openapi_types.UUID] `json:"project_id"`
+
+	// RunAsActorId The owner or admin the automation runs for: whoever last applied a change to it
+	RunAsActorId openapi_types.UUID `json:"run_as_actor_id"`
+
+	// Trigger What starts an automation. See specs/automations.md, Trigger.
+	Trigger   AutomationTrigger `json:"trigger"`
+	UpdatedAt time.Time         `json:"updated_at"`
+	Version   int64             `json:"version"`
+}
+
+// AutomationDisabledReason failing when the server switched it off; null while enabled
+type AutomationDisabledReason string
+
+// AutomationAction One action: a mutation with literal args, where item_id is always "@item" and "@actor" may stand for the triggering actor. See specs/automations.md, Actions.
+type AutomationAction struct {
+	// Args The named mutation's args, with the placeholders of specs/automations.md. addComment takes no comment_id.
+	Args    map[string]any       `json:"args"`
+	Name    AutomationActionName `json:"name"`
+	Version int                  `json:"version"`
+}
+
+// AutomationActionName defines model for AutomationAction.Name.
+type AutomationActionName string
+
+// AutomationCreatedPayload Payload of `automation.created`. The subject's project is the automation's project, or none for a workspace-wide automation.
+type AutomationCreatedPayload struct {
+	// Automation A rule that runs item mutations when items change. See specs/automations.md.
+	Automation Automation `json:"automation"`
+}
+
+// AutomationDeletedPayload Payload of `automation.deleted`.
+type AutomationDeletedPayload = map[string]any
+
+// AutomationTrigger What starts an automation. See specs/automations.md, Trigger.
+type AutomationTrigger struct {
+	// Changed Only with item.updated: the run goes on only when the event changed this field.
+	Changed *string                `json:"changed,omitempty"`
+	Event   AutomationTriggerEvent `json:"event"`
+
+	// Filter An item filter: a group (all, any, not) or a condition. The fields,
+	// operators, values and limits are defined in specs/filters.md; this
+	// schema gives the shape only. Default when omitted: {"all": []},
+	// which matches every item.
+	Filter *ItemFilter `json:"filter,omitempty"`
+}
+
+// AutomationTriggerEvent defines model for AutomationTrigger.Event.
+type AutomationTriggerEvent string
+
+// AutomationUpdatedPayload Payload of `automation.updated`.
+type AutomationUpdatedPayload struct {
+	// Changes The changed properties (name, enabled, trigger, actions, run_as_actor_id, disabled_reason), `{from, to}` each.
+	Changes map[string]map[string]any `json:"changes"`
+	Version int64                     `json:"version"`
+}
+
 // ChangeMemberRoleArgs Change a member's workspace role. See specs/mutations/changeMemberRole.md.
 type ChangeMemberRoleArgs struct {
 	// ActorId The human actor.
@@ -8112,6 +8370,53 @@ type CreateAgentMutationName string
 
 // CreateAgentMutationVersion defines model for CreateAgentMutation.Version.
 type CreateAgentMutationVersion int
+
+// CreateAutomationArgs Create an automation for the workspace or one project. See specs/mutations/createAutomation.md.
+type CreateAutomationArgs struct {
+	Actions []AutomationAction `json:"actions"`
+
+	// AutomationId Id of the new automation, a client-generated UUIDv7.
+	AutomationId openapi_types.UUID `json:"automation_id"`
+
+	// Enabled Default true.
+	Enabled *bool  `json:"enabled,omitempty"`
+	Name    string `json:"name"`
+
+	// ProjectId The project it applies to. Absent or null for every project.
+	ProjectId nullable.Nullable[openapi_types.UUID] `json:"project_id,omitempty"`
+
+	// Trigger What starts an automation. See specs/automations.md, Trigger.
+	Trigger AutomationTrigger `json:"trigger"`
+}
+
+// CreateAutomationMutation defines model for CreateAutomationMutation.
+type CreateAutomationMutation struct {
+	// Args Create an automation for the workspace or one project. See specs/mutations/createAutomation.md.
+	Args CreateAutomationArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                      `json:"issued_at,omitempty"`
+	Name     CreateAutomationMutationName    `json:"name"`
+	Version  CreateAutomationMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// CreateAutomationMutationName defines model for CreateAutomationMutation.Name.
+type CreateAutomationMutationName string
+
+// CreateAutomationMutationVersion defines model for CreateAutomationMutation.Version.
+type CreateAutomationMutationVersion int
 
 // CreateChangeSetArgs Draft configuration changes for an owner or admin to review and apply. See specs/mutations/createChangeSet.md.
 type CreateChangeSetArgs struct {
@@ -8736,6 +9041,40 @@ type CycleUpdatedPayload struct {
 	// Version The cycle version after this change.
 	Version int `json:"version"`
 }
+
+// DeleteAutomationArgs Delete an automation. See specs/mutations/deleteAutomation.md.
+type DeleteAutomationArgs struct {
+	AutomationId openapi_types.UUID `json:"automation_id"`
+}
+
+// DeleteAutomationMutation defines model for DeleteAutomationMutation.
+type DeleteAutomationMutation struct {
+	// Args Delete an automation. See specs/mutations/deleteAutomation.md.
+	Args DeleteAutomationArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                      `json:"issued_at,omitempty"`
+	Name     DeleteAutomationMutationName    `json:"name"`
+	Version  DeleteAutomationMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// DeleteAutomationMutationName defines model for DeleteAutomationMutation.Name.
+type DeleteAutomationMutationName string
+
+// DeleteAutomationMutationVersion defines model for DeleteAutomationMutation.Version.
+type DeleteAutomationMutationVersion int
 
 // DeleteCommentArgs Delete a comment. See specs/mutations/deleteComment.md.
 type DeleteCommentArgs struct {
@@ -11937,6 +12276,50 @@ type UpdateAgentMutationName string
 // UpdateAgentMutationVersion defines model for UpdateAgentMutation.Version.
 type UpdateAgentMutationVersion int
 
+// UpdateAutomationArgs Change an automation, or take it over. See specs/mutations/updateAutomation.md.
+type UpdateAutomationArgs struct {
+	AutomationId openapi_types.UUID `json:"automation_id"`
+
+	// Fields Only the fields to change; trigger and actions are replaced whole. Empty to take the automation over without changing it.
+	Fields struct {
+		Actions *[]AutomationAction `json:"actions,omitempty"`
+		Enabled *bool               `json:"enabled,omitempty"`
+		Name    *string             `json:"name,omitempty"`
+
+		// Trigger What starts an automation. See specs/automations.md, Trigger.
+		Trigger *AutomationTrigger `json:"trigger,omitempty"`
+	} `json:"fields"`
+}
+
+// UpdateAutomationMutation defines model for UpdateAutomationMutation.
+type UpdateAutomationMutation struct {
+	// Args Change an automation, or take it over. See specs/mutations/updateAutomation.md.
+	Args UpdateAutomationArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                      `json:"issued_at,omitempty"`
+	Name     UpdateAutomationMutationName    `json:"name"`
+	Version  UpdateAutomationMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// UpdateAutomationMutationName defines model for UpdateAutomationMutation.Name.
+type UpdateAutomationMutationName string
+
+// UpdateAutomationMutationVersion defines model for UpdateAutomationMutation.Version.
+type UpdateAutomationMutationVersion int
+
 // UpdateChangeSetArgs Replace the title, rationale or steps of an open change set. See specs/mutations/updateChangeSet.md.
 type UpdateChangeSetArgs struct {
 	// ChangeSetId The change set.
@@ -12686,6 +13069,9 @@ type WorkspaceConfig struct {
 		Name          string             `json:"name"`
 		Version       string             `json:"version"`
 	} `json:"apps"`
+
+	// Automations Workspace-wide automations, then those of the projects in projects, each ordered by id (creation order); disabled ones included
+	Automations []Automation `json:"automations"`
 
 	// ConfigVersion How many configuration changes the workspace has had. Goes up by one with every applied mutation whose x-meadowboard-mutation.config is not null and that changed something. See specs/config.md, Version.
 	ConfigVersion int64 `json:"config_version"`
@@ -16259,6 +16645,108 @@ func (t *Mutation) MergeUnarchiveFieldMutation(v UnarchiveFieldMutation) error {
 	return err
 }
 
+// AsCreateAutomationMutation returns the union data inside the Mutation as a CreateAutomationMutation
+func (t Mutation) AsCreateAutomationMutation() (CreateAutomationMutation, error) {
+	var body CreateAutomationMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCreateAutomationMutation overwrites any union data inside the Mutation as the provided CreateAutomationMutation
+func (t *Mutation) FromCreateAutomationMutation(v CreateAutomationMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"createAutomation"}`))
+	t.union = b
+	return err
+}
+
+// MergeCreateAutomationMutation performs a merge with any union data inside the Mutation, using the provided CreateAutomationMutation
+func (t *Mutation) MergeCreateAutomationMutation(v CreateAutomationMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"createAutomation"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsUpdateAutomationMutation returns the union data inside the Mutation as a UpdateAutomationMutation
+func (t Mutation) AsUpdateAutomationMutation() (UpdateAutomationMutation, error) {
+	var body UpdateAutomationMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromUpdateAutomationMutation overwrites any union data inside the Mutation as the provided UpdateAutomationMutation
+func (t *Mutation) FromUpdateAutomationMutation(v UpdateAutomationMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"updateAutomation"}`))
+	t.union = b
+	return err
+}
+
+// MergeUpdateAutomationMutation performs a merge with any union data inside the Mutation, using the provided UpdateAutomationMutation
+func (t *Mutation) MergeUpdateAutomationMutation(v UpdateAutomationMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"updateAutomation"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsDeleteAutomationMutation returns the union data inside the Mutation as a DeleteAutomationMutation
+func (t Mutation) AsDeleteAutomationMutation() (DeleteAutomationMutation, error) {
+	var body DeleteAutomationMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromDeleteAutomationMutation overwrites any union data inside the Mutation as the provided DeleteAutomationMutation
+func (t *Mutation) FromDeleteAutomationMutation(v DeleteAutomationMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"deleteAutomation"}`))
+	t.union = b
+	return err
+}
+
+// MergeDeleteAutomationMutation performs a merge with any union data inside the Mutation, using the provided DeleteAutomationMutation
+func (t *Mutation) MergeDeleteAutomationMutation(v DeleteAutomationMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"deleteAutomation"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsUpdateChangeSetMutation returns the union data inside the Mutation as a UpdateChangeSetMutation
 func (t Mutation) AsUpdateChangeSetMutation() (UpdateChangeSetMutation, error) {
 	var body UpdateChangeSetMutation
@@ -16909,6 +17397,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsChangeMemberRoleMutation()
 	case "createAgent":
 		return t.AsCreateAgentMutation()
+	case "createAutomation":
+		return t.AsCreateAutomationMutation()
 	case "createChangeSet":
 		return t.AsCreateChangeSetMutation()
 	case "createCycle":
@@ -16931,6 +17421,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsCreateTeamMutation()
 	case "createView":
 		return t.AsCreateViewMutation()
+	case "deleteAutomation":
+		return t.AsDeleteAutomationMutation()
 	case "deleteComment":
 		return t.AsDeleteCommentMutation()
 	case "deleteCycle":
@@ -17009,6 +17501,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsUnwatchItemMutation()
 	case "updateAgent":
 		return t.AsUpdateAgentMutation()
+	case "updateAutomation":
+		return t.AsUpdateAutomationMutation()
 	case "updateChangeSet":
 		return t.AsUpdateChangeSetMutation()
 	case "updateCycle":
