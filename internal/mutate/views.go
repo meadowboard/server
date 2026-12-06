@@ -185,7 +185,9 @@ func createView(ctx context.Context, m *Mutation) error {
 			return err
 		}
 	case "project":
-		if _, err := m.DB.GetProject(ctx, m.Caller.Viewer, id); errors.Is(err, store.ErrNotFound) {
+		// In the transaction, so a change set can create a view in a project
+		// an earlier step created.
+		if _, err := m.Tx.LockProject(ctx, m.Caller.Viewer, id); errors.Is(err, store.ErrNotFound) {
 			return m.Reject("project.not_found")
 		} else if err != nil {
 			return err

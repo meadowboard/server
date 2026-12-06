@@ -464,3 +464,22 @@ func TestChangeSets_Revert(t *testing.T) {
 		t.Fatalf("after revert: %+v", after)
 	}
 }
+
+// A change set can create a view in a project an earlier step created.
+func TestChangeSets_ViewInANewProject(t *testing.T) {
+	env := newItemsEnv(t)
+	env.api.opts.Directory.(fakeDirectory)["role:"+testHumanAccount] = store.WorkspaceBySlug{Status: "admin"}
+	project := map[string]any{"$new": "project"}
+	decodeResult(t, env.send(t, "createChangeSet", map[string]any{"change_set_id": changeSetA, "title": "Docs", "steps": []any{
+		map[string]any{"name": "createProject", "version": 1, "args": map[string]any{"project_id": project, "key": "DOC", "name": "Docs"}},
+		map[string]any{"name": "createView", "version": 1, "args": map[string]any{"view_id": map[string]any{"$new": "view"}, "name": "Board",
+			"scope": map[string]any{"kind": "project", "id": project}, "shared": true, "layout": "board"}},
+	}}))
+	if p, rec := env.preview(t, env.token, changeSetA); !p.OK {
+		t.Fatalf("preview = %s", rec.Body)
+	}
+	decodeResult(t, env.send(t, "applyChangeSet", map[string]any{"change_set_id": changeSetA, "expected_config_version": env.config(t, env.token).ConfigVersion}))
+	if views := env.config(t, env.token).Views; len(views) != 1 || views[0].Name != "Board" {
+		t.Fatalf("views = %+v", views)
+	}
+}
