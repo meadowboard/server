@@ -51,6 +51,7 @@ func (tx *Tx) LockConfigVersion(ctx context.Context) (int64, error) {
 
 // Settings are the workspace-wide settings (specs/config.md, Settings).
 type Settings struct {
+	Name          *string // nil until the workspace is named
 	DefaultLocale string
 	Timezone      string
 	WeekStartsOn  string // monday, sunday or saturday
@@ -58,11 +59,11 @@ type Settings struct {
 	UpdatedAt     time.Time
 }
 
-const settingsColumns = `default_locale, timezone, week_starts_on, version, updated_at`
+const settingsColumns = `name, default_locale, timezone, week_starts_on, version, updated_at`
 
 func scanSettings(row pgx.Row) (Settings, error) {
 	var s Settings
-	err := row.Scan(&s.DefaultLocale, &s.Timezone, &s.WeekStartsOn, &s.Version, &s.UpdatedAt)
+	err := row.Scan(&s.Name, &s.DefaultLocale, &s.Timezone, &s.WeekStartsOn, &s.Version, &s.UpdatedAt)
 	return s, err
 }
 
@@ -89,8 +90,8 @@ func (tx *Tx) LockSettings(ctx context.Context) (Settings, error) {
 // version.
 func (tx *Tx) UpdateSettings(ctx context.Context, s Settings, at time.Time) (int64, error) {
 	var v int64
-	err := tx.tx.QueryRow(ctx, `UPDATE workspace_settings SET default_locale = $1, timezone = $2, week_starts_on = $3,
-			version = version + 1, updated_at = $4 RETURNING version`, s.DefaultLocale, s.Timezone, s.WeekStartsOn, at).Scan(&v)
+	err := tx.tx.QueryRow(ctx, `UPDATE workspace_settings SET name = $1, default_locale = $2, timezone = $3, week_starts_on = $4,
+			version = version + 1, updated_at = $5 RETURNING version`, s.Name, s.DefaultLocale, s.Timezone, s.WeekStartsOn, at).Scan(&v)
 	if err != nil {
 		return 0, fmt.Errorf("store: update settings: %w", err)
 	}

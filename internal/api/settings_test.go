@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/meadowboard/server/internal/store"
@@ -66,6 +67,58 @@ func TestWorkspaceSettings(t *testing.T) {
 	decodeResult(t, env.send(t, "applyChangeSet", map[string]any{"change_set_id": changeSetB, "expected_config_version": env.config(t, env.token).ConfigVersion}))
 	if s := env.config(t, env.token).Settings; s.Timezone != "Europe/Prague" {
 		t.Fatalf("after revert, timezone = %s", s.Timezone)
+	}
+}
+
+func TestWorkspaceSettings_Name(t *testing.T) {
+	env := newItemsEnv(t)
+	if s := env.config(t, env.token).Settings; s.Name != nil {
+		t.Fatalf("a new workspace is named %q", *s.Name)
+	}
+	assertProblem(t, env.send(t, "updateWorkspaceSettings", map[string]any{"fields": map[string]any{"name": "Acme"}}), http.StatusForbidden, "permission.denied")
+	env.api.opts.Directory.(fakeDirectory)["role:"+testHumanAccount] = store.WorkspaceBySlug{Status: "admin"}
+
+	for _, bad := range []any{"", "   ", "Two\nlines", "Tab\there", strings.Repeat("x", 101), 5} {
+		rec := env.send(t, "updateWorkspaceSettings", map[string]any{"fields": map[string]any{"name": bad}})
+		assertProblem(t, rec, http.StatusBadRequest, "mutation.args_invalid")
+		if p := problemOf(t, rec); p.Detail != "/fields/name" {
+			t.Errorf("%q: detail %q", bad, p.Detail)
+		}
+	}
+
+	version := env.config(t, env.token).ConfigVersion
+	decodeResult(t, env.send(t, "updateWorkspaceSettings", map[string]any{"fields": map[string]any{"name": "  Acme Support "}}))
+	cfg := env.config(t, env.token)
+	if s := cfg.Settings; s.Name == nil || *s.Name != "Acme Support" || cfg.ConfigVersion != version+1 {
+		t.Fatalf("after naming = %+v, config version %d", s, cfg.ConfigVersion)
+	}
+	var named struct {
+		Changes map[string]struct{ From, To any } `json:"changes"`
+	}
+	if err := json.Unmarshal(env.lastEvent(t, "settings.updated").Payload, &named); err != nil || named.Changes["name"].From != nil || named.Changes["name"].To != "Acme Support" {
+		t.Fatalf("changes = %+v (%v)", named.Changes, err)
+	}
+	// The same name again changes nothing.
+	decodeResult(t, env.send(t, "updateWorkspaceSettings", map[string]any{"fields": map[string]any{"name": "Acme Support"}}))
+	if v := env.config(t, env.token).ConfigVersion; v != version+1 {
+		t.Fatalf("a no-op bumped the config version to %d", v)
+	}
+
+	// Renaming in a change set reverts to the previous name; clearing reverts to it too.
+	decodeResult(t, env.send(t, "createChangeSet", map[string]any{"change_set_id": changeSetA, "title": "Rename",
+		"steps": []any{map[string]any{"name": "updateWorkspaceSettings", "version": 1, "args": map[string]any{"fields": map[string]any{"name": "Acme"}}}}}))
+	decodeResult(t, env.send(t, "applyChangeSet", map[string]any{"change_set_id": changeSetA, "expected_config_version": env.config(t, env.token).ConfigVersion}))
+	if s := env.config(t, env.token).Settings; s.Name == nil || *s.Name != "Acme" {
+		t.Fatalf("after apply = %+v", s)
+	}
+	decodeResult(t, env.send(t, "revertChangeSet", map[string]any{"change_set_id": changeSetA, "revert_change_set_id": changeSetB, "title": "Back"}))
+	decodeResult(t, env.send(t, "applyChangeSet", map[string]any{"change_set_id": changeSetB, "expected_config_version": env.config(t, env.token).ConfigVersion}))
+	if s := env.config(t, env.token).Settings; s.Name == nil || *s.Name != "Acme Support" {
+		t.Fatalf("after revert = %+v", s)
+	}
+	decodeResult(t, env.send(t, "updateWorkspaceSettings", map[string]any{"fields": map[string]any{"name": nil}}))
+	if s := env.config(t, env.token).Settings; s.Name != nil {
+		t.Fatalf("after clearing = %q", *s.Name)
 	}
 }
 

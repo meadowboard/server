@@ -27,6 +27,7 @@ Every workspace has one set of settings (`WorkspaceSettings`), changed by owners
 
 | Setting | Default | Meaning |
 |---|---|---|
+| `name` | none (`null`) | What people call the workspace. Clients show the host name while it is not set. |
 | `default_locale` | `en` | The language the workspace uses where no person's own language applies, for example the names a setup playbook creates. |
 | `timezone` | `UTC` | The IANA time zone the workspace plans in. |
 | `week_starts_on` | `monday` | The first day of the week for calendars, cycles and charts: `monday`, `sunday` or `saturday`. |
