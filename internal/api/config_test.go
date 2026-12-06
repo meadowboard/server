@@ -69,3 +69,21 @@ func TestConfig_ReadsWhatTheCallerMaySee(t *testing.T) {
 	// It needs projects:read.
 	assertProblem(t, env.get("/v1/config", "Bearer "+env.issue(t, testHumanID, "", "items:read")), http.StatusForbidden, "permission.scope_missing")
 }
+
+func TestConfigSchema_ServedToReaders(t *testing.T) {
+	env := newItemsEnv(t)
+	rec := env.get("/v1/config/schema", "Bearer "+env.token)
+	var doc struct {
+		Kinds []struct {
+			Kind      string
+			Mutations []struct{ Name string }
+		}
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &doc); err != nil || rec.Code != http.StatusOK || len(doc.Kinds) == 0 {
+		t.Fatalf("schema = %d %.200s", rec.Code, rec.Body)
+	}
+	if doc.Kinds[0].Kind != "project" || doc.Kinds[0].Mutations[0].Name != "createProject" {
+		t.Fatalf("first kind = %+v", doc.Kinds[0])
+	}
+	assertProblem(t, env.get("/v1/config/schema", "Bearer "+env.issue(t, testHumanID, "", "items:read")), http.StatusForbidden, "permission.scope_missing")
+}

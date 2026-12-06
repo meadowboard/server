@@ -17,6 +17,12 @@ A workspace's configuration is everything that shapes how it works, as opposed t
 
 The document is not paged: a workspace has few of each. Visibility follows `specs/permissions.md`: a private project the caller can't see, and its workflow, is missing, exactly as in `listProjects`.
 
+## Schema
+
+`GET /v1/config/schema` (`getConfigSchema`, MCP tool `get_config_schema`, scope `projects:read`) describes how the configuration can be changed, so an agent needs nothing but this document and the configuration itself. It is generated from `specs/openapi/v1.yaml` and is the same for every workspace on a server version.
+
+For each configured kind, in an order the kinds can be built in (`project`, `team`, `status`, `label`, `cycle`, `release`, `view`), it gives the entity's JSON Schema and every configuration mutation of that kind: its name, newest version, `op`, whether it is `reversible`, its risk, scopes, own rejection reasons and its args as a self-contained JSON Schema. References are inlined and `x-` extensions left out.
+
 ## Changing it
 
 Configuration changes are the mutations whose `x-meadowboard-mutation.config` is not null (`specs/mutations/README.md`, Configuration). Every kind of entity in this document can be created, changed and, where the catalogue allows, removed by those mutations.

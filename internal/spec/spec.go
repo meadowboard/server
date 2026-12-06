@@ -37,8 +37,9 @@ type Mutation struct {
 	Reasons map[string]int
 	// Config is set for mutations that change workspace configuration
 	// rather than items (specs/mutations/README.md, Configuration).
-	Config *Config
-	args   *jsonschema.Schema
+	Config  *Config
+	args    *jsonschema.Schema
+	argsRef string // #/components/schemas/<Name>Args
 }
 
 // Config says which configuration a mutation changes and how.
@@ -275,6 +276,7 @@ func load() (*Catalog, error) {
 		if m.Name == "" || len(m.Versions) == 0 || argsRef == "" || (m.Risk != "low" && m.Risk != "high") {
 			return nil, fmt.Errorf("spec: %s: incomplete mutation declaration", key)
 		}
+		m.argsRef = argsRef
 		if m.args, err = c.Compile(docURL + argsRef); err != nil {
 			return nil, fmt.Errorf("spec: compile %s: %w", argsRef, err)
 		}
