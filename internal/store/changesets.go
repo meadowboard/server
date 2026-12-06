@@ -83,6 +83,33 @@ func (tx *Tx) InsertChangeSet(ctx context.Context, c ChangeSet) error {
 	return nil
 }
 
+// ChangeSetParties returns who wrote a change set and the person it was
+// drafted for (the author when a person drafted it), or ErrNotFound.
+func (tx *Tx) ChangeSetParties(ctx context.Context, id string) (author, onBehalfOf string, err error) {
+	err = tx.tx.QueryRow(ctx, `SELECT author_actor_id::text, on_behalf_of_actor_id::text FROM change_sets WHERE id = $1`, id).Scan(&author, &onBehalfOf)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", "", ErrNotFound
+	}
+	if err != nil {
+		return "", "", fmt.Errorf("store: change set parties: %w", err)
+	}
+	return author, onBehalfOf, nil
+}
+
+// ChangeSetTitle returns a change set's title, whoever may see it, or
+// ErrNotFound.
+func (db *DB) ChangeSetTitle(ctx context.Context, id string) (string, error) {
+	var title string
+	err := db.pool.QueryRow(ctx, `SELECT title FROM change_sets WHERE id = $1`, id).Scan(&title)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", ErrNotFound
+	}
+	if err != nil {
+		return "", fmt.Errorf("store: change set title: %w", err)
+	}
+	return title, nil
+}
+
 // GetChangeSet returns a change set the viewer can see, or ErrNotFound.
 func (db *DB) GetChangeSet(ctx context.Context, v Viewer, id string) (ChangeSet, error) {
 	q := newVisibility(v, id)

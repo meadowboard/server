@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/meadowboard/server/internal/push"
@@ -170,6 +171,13 @@ func (d *PushDeliverer) send(ctx context.Context, workspaceID string, db *store.
 			ID     string  `json:"id"`
 			Reason string  `json:"reason"`
 			ItemID *string `json:"item_id"`
+			Event  struct {
+				Type    string `json:"type"`
+				Subject struct {
+					Kind string `json:"kind"`
+					ID   string `json:"id"`
+				} `json:"subject"`
+			} `json:"event"`
 		} `json:"notification"`
 	}
 	if err := json.Unmarshal(p.Notification, &created); err != nil {
@@ -190,6 +198,25 @@ func (d *PushDeliverer) send(ctx context.Context, workspaceID string, db *store.
 			payload.Body = d.Messages.Message(member.Locale, "push.reason."+n.Reason)
 		}
 	}
+	changeSetID := ""
+	if s := n.Event.Subject; s.Kind == "change_set" {
+		changeSetID = s.ID
+		title, err := db.ChangeSetTitle(ctx, s.ID)
+		switch {
+		case errors.Is(err, store.ErrNotFound):
+		case err != nil:
+			return store.PushRetry, err
+		default:
+			key := "push.reason." + n.Reason
+			if n.Reason == "change_set_decided" {
+				key += "." + strings.TrimPrefix(n.Event.Type, "change_set.")
+			}
+			payload.Reason = n.Reason
+			payload.ChangeSet = &pushChangeSet{ID: s.ID, Title: title}
+			payload.Title = title
+			payload.Body = d.Messages.Message(member.Locale, key)
+		}
+	}
 	body, err := json.Marshal(payload)
 	if err != nil {
 		return store.PushDropped, err
@@ -198,6 +225,8 @@ func (d *PushDeliverer) send(ctx context.Context, workspaceID string, db *store.
 		Payload: body, TTL: pushTTL, Urgency: urgency(n.Reason)}
 	if n.ItemID != nil {
 		msg.Topic = push.TopicFor(*n.ItemID)
+	} else if changeSetID != "" {
+		msg.Topic = push.TopicFor(changeSetID)
 	}
 	res, err := d.Sender.Send(ctx, msg)
 	switch res {
@@ -212,6 +241,11 @@ func (d *PushDeliverer) send(ctx context.Context, workspaceID string, db *store.
 	}
 }
 
+type pushChangeSet struct {
+	ID    string `json:"id"`
+	Title string `json:"title"`
+}
+
 type pushItem struct {
 	ID    string `json:"id"`
 	Ref   string `json:"ref"`
@@ -222,17 +256,18 @@ type pushItem struct {
 // delivery). For a confidential or embargoed item it holds only the ids
 // and the generic title.
 type pushPayload struct {
-	NotificationID string    `json:"notification_id"`
-	WorkspaceID    string    `json:"workspace_id"`
-	Reason         string    `json:"reason,omitempty"`
-	Item           *pushItem `json:"item,omitempty"`
-	Title          string    `json:"title"`
-	Body           string    `json:"body,omitempty"`
+	NotificationID string         `json:"notification_id"`
+	WorkspaceID    string         `json:"workspace_id"`
+	Reason         string         `json:"reason,omitempty"`
+	Item           *pushItem      `json:"item,omitempty"`
+	ChangeSet      *pushChangeSet `json:"change_set,omitempty"`
+	Title          string         `json:"title"`
+	Body           string         `json:"body,omitempty"`
 }
 
 func urgency(reason string) string {
 	switch reason {
-	case "mentioned", "assigned", "review_requested":
+	case "mentioned", "assigned", "review_requested", "change_set_waiting":
 		return "high"
 	default:
 		return "normal"

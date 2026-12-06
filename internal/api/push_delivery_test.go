@@ -58,6 +58,10 @@ type pushPayloadJSON struct {
 		Ref   string `json:"ref"`
 		Title string `json:"title"`
 	} `json:"item"`
+	ChangeSet *struct {
+		ID    string `json:"id"`
+		Title string `json:"title"`
+	} `json:"change_set"`
 	Title string `json:"title"`
 	Body  string `json:"body"`
 }
@@ -145,6 +149,37 @@ func TestPushDelivery_SendsWhatPreferencesAllow(t *testing.T) {
 	decodeResult(t, env.as(t, env.reviewer, "setNotificationPreferences", map[string]any{"push": map[string]any{"status_changed": true}}))
 	decodeResult(t, env.send(t, "setStatus", map[string]any{"item_id": item1, "status_id": env.statuses["todo"]}))
 	if got := env.deliver(t); len(got) != 1 || got[0].Reason != "status_changed" || env.sender.sent[0].Urgency != "normal" {
+		t.Fatalf("pushed = %+v", got)
+	}
+}
+
+func TestPushDelivery_ChangeSets(t *testing.T) {
+	env := newPushDeliveryEnv(t)
+	dir := env.api.opts.Directory.(fakeDirectory)
+	dir["role:"+reviewerAccount] = store.WorkspaceBySlug{Status: "admin"}
+	dir["role:"+testHumanAccount] = store.WorkspaceBySlug{Status: "member"}
+	ada := env.issue(t, testHumanID, "", "config:propose")
+	steps := []any{map[string]any{"name": "updateWorkspaceSettings", "version": 1, "args": map[string]any{"fields": map[string]any{"timezone": "Europe/Prague"}}}}
+	decodeResult(t, env.as(t, ada, "createChangeSet", map[string]any{"change_set_id": changeSetA, "title": "Plan in Prague", "steps": steps}))
+
+	got := env.deliver(t)
+	if len(got) != 1 || got[0].Reason != "change_set_waiting" || got[0].Item != nil || got[0].ChangeSet == nil ||
+		got[0].ChangeSet.ID != changeSetA || got[0].ChangeSet.Title != "Plan in Prague" || got[0].Title != "Plan in Prague" ||
+		got[0].Body != "en:push.reason.change_set_waiting" {
+		t.Fatalf("pushed = %+v", got)
+	}
+	if m := env.sender.sent[0]; m.Urgency != "high" || m.Topic != push.TopicFor(changeSetA) {
+		t.Fatalf("message = %+v", m)
+	}
+
+	// Grace's own draft, made for her by her agent and discarded by another admin, tells her how it ended.
+	dir["role:"+testHumanAccount] = store.WorkspaceBySlug{Status: "admin"}
+	graceAgent := env.issue(t, testAgentID, reviewerID, "config:propose")
+	decodeResult(t, env.as(t, graceAgent, "createChangeSet", map[string]any{"change_set_id": changeSetB, "title": "Plan in Berlin", "steps": steps}))
+	decodeResult(t, env.as(t, env.issue(t, testHumanID, "", "config:propose", "projects:write"), "discardChangeSet", map[string]any{"change_set_id": changeSetB}))
+	got = env.deliver(t)
+	if len(got) != 1 || got[0].Reason != "change_set_decided" || got[0].Body != "en:push.reason.change_set_decided.discarded" ||
+		got[0].ChangeSet == nil || got[0].ChangeSet.ID != changeSetB || env.sender.sent[0].Urgency != "normal" {
 		t.Fatalf("pushed = %+v", got)
 	}
 }

@@ -20,6 +20,8 @@ const (
 	reasonProposalDecided = "proposal_decided"
 	reasonCommented       = "commented"
 	reasonStatusChanged   = "status_changed"
+	reasonChangeSetWait   = "change_set_waiting"
+	reasonChangeSetDone   = "change_set_decided"
 )
 
 type recipient struct {
@@ -177,6 +179,27 @@ func notificationRecipients(ctx context.Context, m *Mutation, eventType string, 
 		}
 		add(reasonMentioned, domain.NewMentions(p.Changes.BodyMD.From, p.Changes.BodyMD.To)...)
 		return out, itemID, nil
+	case "change_set.created":
+		// Only someone who can't apply it is waiting for a reviewer.
+		if role := m.Caller.Viewer.Role; role == "owner" || role == "admin" || m.exec.Admins == nil {
+			return nil, "", nil
+		}
+		ids, err := m.exec.Admins(ctx)
+		if err != nil {
+			return nil, "", err
+		}
+		add(reasonChangeSetWait, ids...)
+		return out, "", nil
+	case "change_set.applied", "change_set.discarded":
+		_, principal, err := m.Tx.ChangeSetParties(ctx, subject.ID)
+		if errors.Is(err, store.ErrNotFound) {
+			return nil, "", nil
+		}
+		if err != nil {
+			return nil, "", err
+		}
+		add(reasonChangeSetDone, principal)
+		return out, "", nil
 	case "proposal.created", "proposal.approved", "proposal.rejected", "proposal.conflict":
 		_, principal, itemID, err := m.Tx.ProposalParties(ctx, subject.ID)
 		if errors.Is(err, store.ErrNotFound) {

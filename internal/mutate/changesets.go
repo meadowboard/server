@@ -225,7 +225,9 @@ func discardChangeSet(ctx context.Context, m *Mutation) error {
 	if _, err := m.Tx.UpdateChangeSet(ctx, c, m.Now); err != nil {
 		return err
 	}
-	return m.Emit(ctx, "change_set.discarded", store.Subject{Kind: "change_set", ID: c.ID}, struct{}{})
+	return m.Emit(ctx, "change_set.discarded", store.Subject{Kind: "change_set", ID: c.ID}, struct {
+		Title string `json:"title"`
+	}{c.Title})
 }
 
 // nullableJSON returns nil for an absent or null JSON value, otherwise the
@@ -315,7 +317,8 @@ func applyChangeSet(ctx context.Context, m *Mutation) error {
 	return m.Emit(ctx, "change_set.applied", store.Subject{Kind: "change_set", ID: c.ID}, struct {
 		AppliedBy     string `json:"applied_by_actor_id"`
 		ConfigVersion int64  `json:"config_version"`
-	}{m.Caller.Actor.ID, version})
+		Title         string `json:"title"`
+	}{m.Caller.Actor.ID, version, c.Title})
 }
 
 type revertChangeSetArgs struct {

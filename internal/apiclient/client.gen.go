@@ -4358,18 +4358,24 @@ func (e MutationResultStatus) Valid() bool {
 
 // Defines values for NotificationReason.
 const (
-	Assigned        NotificationReason = "assigned"
-	Commented       NotificationReason = "commented"
-	Mentioned       NotificationReason = "mentioned"
-	ProposalDecided NotificationReason = "proposal_decided"
-	ReviewRequested NotificationReason = "review_requested"
-	StatusChanged   NotificationReason = "status_changed"
+	Assigned         NotificationReason = "assigned"
+	ChangeSetDecided NotificationReason = "change_set_decided"
+	ChangeSetWaiting NotificationReason = "change_set_waiting"
+	Commented        NotificationReason = "commented"
+	Mentioned        NotificationReason = "mentioned"
+	ProposalDecided  NotificationReason = "proposal_decided"
+	ReviewRequested  NotificationReason = "review_requested"
+	StatusChanged    NotificationReason = "status_changed"
 )
 
 // Valid indicates whether the value is a known member of the NotificationReason enum.
 func (e NotificationReason) Valid() bool {
 	switch e {
 	case Assigned:
+		return true
+	case ChangeSetDecided:
+		return true
+	case ChangeSetWaiting:
 		return true
 	case Commented:
 		return true
@@ -8204,6 +8210,9 @@ type ChangeSetAppliedPayload struct {
 
 	// ConfigVersion The configuration version after the change set.
 	ConfigVersion int `json:"config_version"`
+
+	// Title The change set's title when it was applied. Absent from events recorded before it was added.
+	Title *string `json:"title,omitempty"`
 }
 
 // ChangeSetCreatedPayload Payload of `change_set.created`. Visible to the author, owners and admins only.
@@ -8213,7 +8222,10 @@ type ChangeSetCreatedPayload struct {
 }
 
 // ChangeSetDiscardedPayload Payload of `change_set.discarded`. Visible to the author, owners and admins only.
-type ChangeSetDiscardedPayload = map[string]any
+type ChangeSetDiscardedPayload struct {
+	// Title The change set's title when it was discarded. Absent from events recorded before it was added.
+	Title *string `json:"title,omitempty"`
+}
 
 // ChangeSetPreview What applying a change set would do now. See specs/change-sets.md, Preview.
 type ChangeSetPreview struct {
@@ -10650,12 +10662,14 @@ type NotificationCreatedPayload struct {
 // NotificationPreferences Whether each kind of notification is also pushed to the person's devices. In-app notifications can't be turned off.
 type NotificationPreferences struct {
 	Push struct {
-		Assigned        bool `json:"assigned"`
-		Commented       bool `json:"commented"`
-		Mentioned       bool `json:"mentioned"`
-		ProposalDecided bool `json:"proposal_decided"`
-		ReviewRequested bool `json:"review_requested"`
-		StatusChanged   bool `json:"status_changed"`
+		Assigned         bool `json:"assigned"`
+		ChangeSetDecided bool `json:"change_set_decided"`
+		ChangeSetWaiting bool `json:"change_set_waiting"`
+		Commented        bool `json:"commented"`
+		Mentioned        bool `json:"mentioned"`
+		ProposalDecided  bool `json:"proposal_decided"`
+		ReviewRequested  bool `json:"review_requested"`
+		StatusChanged    bool `json:"status_changed"`
 	} `json:"push"`
 }
 
@@ -11657,12 +11671,14 @@ type SetFavoritesMutationVersion int
 type SetNotificationPreferencesArgs struct {
 	// Push Per reason, whether to push. Reasons not given keep their current setting.
 	Push struct {
-		Assigned        *bool `json:"assigned,omitempty"`
-		Commented       *bool `json:"commented,omitempty"`
-		Mentioned       *bool `json:"mentioned,omitempty"`
-		ProposalDecided *bool `json:"proposal_decided,omitempty"`
-		ReviewRequested *bool `json:"review_requested,omitempty"`
-		StatusChanged   *bool `json:"status_changed,omitempty"`
+		Assigned         *bool `json:"assigned,omitempty"`
+		ChangeSetDecided *bool `json:"change_set_decided,omitempty"`
+		ChangeSetWaiting *bool `json:"change_set_waiting,omitempty"`
+		Commented        *bool `json:"commented,omitempty"`
+		Mentioned        *bool `json:"mentioned,omitempty"`
+		ProposalDecided  *bool `json:"proposal_decided,omitempty"`
+		ReviewRequested  *bool `json:"review_requested,omitempty"`
+		StatusChanged    *bool `json:"status_changed,omitempty"`
 	} `json:"push"`
 }
 

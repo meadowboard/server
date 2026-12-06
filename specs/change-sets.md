@@ -70,6 +70,6 @@ Undoing restores configuration, not item data a destructive step changed: `delet
 - Drafting needs the `config:propose` scope, or `projects:write`, which also allows it. Sessions have both; tokens get them explicitly. Guests cannot draft. Drafting is never held back by an agent's autonomy level, because it changes nothing.
 - Owners and admins see every change set. Anyone else sees only the ones they wrote, whether directly or through an agent acting for them. A change set the caller cannot see is `change_set.not_found`.
 - Reading needs `config:propose` or `projects:write`: `GET /v1/change-sets` (`listChangeSets`, MCP tool `list_change_sets`), newest first and optionally filtered by `status`, and `GET /v1/change-sets/{id}` (`getChangeSet`, MCP tool `get_change_set`).
-- `change_set.*` events reach the same people, and only tokens with `config:propose` or `projects:write`.
+- `change_set.*` events reach the same people, and only tokens with `config:propose` or `projects:write`. Owners and admins are notified when someone who can't apply drafts a change set, and the person it was drafted for when it is applied or discarded (`specs/notifications.md`).
 
 Change sets are not part of the sync snapshot: they are read online.

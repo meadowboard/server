@@ -3549,6 +3549,10 @@ components:
               type: boolean
             status_changed:
               type: boolean
+            change_set_waiting:
+              type: boolean
+            change_set_decided:
+              type: boolean
     CreateItemMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -7375,6 +7379,8 @@ components:
           - proposal_decided
           - commented
           - status_changed
+          - change_set_waiting
+          - change_set_decided
         event:
           $ref: '#/components/schemas/Event'
         item_id:
@@ -8964,7 +8970,8 @@ components:
     ChangeSetDiscardedPayload:
       type: object
       additionalProperties: false
-      properties: {}
+      properties:
+        title: { type: string, description: 'The change set''s title when it was discarded. Absent from events recorded before it was added.' }
       description: Payload of `change_set.discarded`. Visible to the author, owners and admins only.
     ChangeSetAppliedPayload:
       type: object
@@ -8980,6 +8987,7 @@ components:
           type: integer
           minimum: 1
           description: The configuration version after the change set.
+        title: { type: string, description: 'The change set''s title when it was applied. Absent from events recorded before it was added.' }
       description: Payload of `change_set.applied`. Follows the events of every step. Visible to the author, owners and admins only.
     SettingsUpdatedPayload:
       type: object
@@ -9195,7 +9203,7 @@ components:
       properties:
         push:
           type: object
-          required: [mentioned, assigned, review_requested, proposal_decided, commented, status_changed]
+          required: [mentioned, assigned, review_requested, proposal_decided, commented, status_changed, change_set_waiting, change_set_decided]
           additionalProperties: false
           properties:
             mentioned: { type: boolean }
@@ -9204,6 +9212,8 @@ components:
             proposal_decided: { type: boolean }
             commented: { type: boolean }
             status_changed: { type: boolean }
+            change_set_waiting: { type: boolean }
+            change_set_decided: { type: boolean }
     NotificationPreferencesChangedPayload:
       type: object
       required:
