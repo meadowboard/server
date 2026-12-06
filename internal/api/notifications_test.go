@@ -242,3 +242,81 @@ func TestNotifications_OnlyForPeople(t *testing.T) {
 	}
 	assertProblem(t, env.as(t, env.agent, "markNotificationsRead", map[string]any{"up_to": env.clock.Now().Format(time.RFC3339)}), 403, "permission.denied")
 }
+
+func TestNotifications_ChangeSetsWaitingAndDecided(t *testing.T) {
+	env := newWatchEnv(t)
+	env.api.opts.Directory.(fakeDirectory)["role:"+reviewerAccount] = store.WorkspaceBySlug{Status: "admin"}
+	env.api.opts.Directory.(fakeDirectory)["role:"+testHumanAccount] = store.WorkspaceBySlug{Status: "member"}
+	// Change set events reach only tokens that may read change sets.
+	ada := env.issue(t, testHumanID, "", "items:read", "config:propose")
+	grace := env.issue(t, reviewerID, "", "items:read", "config:propose")
+	adaDrafts := env.issue(t, testHumanID, "", "config:propose")
+	graceApplies := env.issue(t, reviewerID, "", "config:propose", "projects:write")
+	step := func(tz string) []any {
+		return []any{map[string]any{"name": "updateWorkspaceSettings", "version": 1, "args": map[string]any{"fields": map[string]any{"timezone": tz}}}}
+	}
+	draft := func(token, id string) {
+		t.Helper()
+		decodeResult(t, env.as(t, token, "createChangeSet", map[string]any{"change_set_id": id, "title": "Plan in Prague", "steps": step("Europe/Prague")}))
+	}
+	csID := func(n int) string { return fmt.Sprintf("0193a5e0-0000-7000-8000-00000000c6%02d", n) }
+
+	// A member's draft waits for the admins; the member hears nothing yet.
+	draft(adaDrafts, csID(1))
+	if got := env.inbox(t, grace, ""); !slices.Equal(got, []string{"change_set_waiting change_set.created"}) {
+		t.Fatalf("Grace's inbox = %v", got)
+	}
+	if got := env.inbox(t, ada, ""); len(got) != 0 {
+		t.Fatalf("Ada's inbox = %v", got)
+	}
+	var list notificationList
+	env.getJSON(t, "/v1/notifications", grace, &list)
+	if n := list.Notifications[0]; n.ItemID != nil || n.Event.Subject.Kind != "change_set" || n.Event.Subject.ID != csID(1) {
+		t.Fatalf("notification = %+v", n)
+	}
+
+	// Applying it tells Ada, with the title in the event; Grace hears nothing of her own act.
+	version, err := env.db.ConfigVersion(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res := decodeResult(t, env.as(t, graceApplies, "applyChangeSet", map[string]any{"change_set_id": csID(1), "expected_config_version": version})); res.Status != "applied" {
+		t.Fatalf("apply = %+v", res)
+	}
+	if got := env.inbox(t, ada, ""); !slices.Equal(got, []string{"change_set_decided change_set.applied"}) {
+		t.Fatalf("Ada's inbox = %v", got)
+	}
+	if ev := env.lastEvent(t, "change_set.applied"); !strings.Contains(string(ev.Payload), `"title": "Plan in Prague"`) {
+		t.Fatalf("applied payload = %s", ev.Payload)
+	}
+	if got := env.inbox(t, grace, ""); len(got) != 1 {
+		t.Fatalf("Grace's inbox = %v", got)
+	}
+
+	// Discarding her own draft is not news to Ada; an admin discarding it is.
+	draft(adaDrafts, csID(2))
+	decodeResult(t, env.as(t, adaDrafts, "discardChangeSet", map[string]any{"change_set_id": csID(2)}))
+	draft(adaDrafts, csID(3))
+	decodeResult(t, env.as(t, graceApplies, "discardChangeSet", map[string]any{"change_set_id": csID(3)}))
+	if got := env.inbox(t, ada, ""); !slices.Equal(got, []string{"change_set_decided change_set.discarded", "change_set_decided change_set.applied"}) {
+		t.Fatalf("Ada's inbox = %v", got)
+	}
+
+	// Edits notify no one, and an admin's own drafts wait for no one.
+	before := len(env.inbox(t, grace, ""))
+	draft(adaDrafts, csID(4))
+	decodeResult(t, env.as(t, adaDrafts, "updateChangeSet", map[string]any{"change_set_id": csID(4), "fields": map[string]any{"title": "Plan in Berlin"}}))
+	draft(graceApplies, csID(5))
+	if got := env.inbox(t, grace, ""); len(got) != before+1 || got[0] != "change_set_waiting change_set.created" {
+		t.Fatalf("Grace's inbox = %v", got)
+	}
+
+	// The new reasons are pushed by default.
+	var prefs struct {
+		Push map[string]bool `json:"push"`
+	}
+	env.getJSON(t, "/v1/notifications/preferences", grace, &prefs)
+	if !prefs.Push["change_set_waiting"] || !prefs.Push["change_set_decided"] {
+		t.Fatalf("preferences = %v", prefs.Push)
+	}
+}

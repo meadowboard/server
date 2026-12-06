@@ -21,7 +21,8 @@ func (e *proposalsEnv) pushPreferences(t *testing.T, token string) map[string]bo
 
 func TestNotificationPreferences_DefaultsChangesAndEvent(t *testing.T) {
 	env := newWatchEnv(t)
-	defaults := map[string]bool{"mentioned": true, "assigned": true, "review_requested": true, "proposal_decided": false, "commented": false, "status_changed": false}
+	defaults := map[string]bool{"mentioned": true, "assigned": true, "review_requested": true, "proposal_decided": false, "commented": false, "status_changed": false,
+		"change_set_waiting": true, "change_set_decided": true}
 	if got := env.pushPreferences(t, env.reviewer); !maps.Equal(got, defaults) {
 		t.Fatalf("defaults = %v", got)
 	}
