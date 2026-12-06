@@ -39,9 +39,8 @@ type workspaceConfigJSON struct {
 	Teams         []wire.Team         `json:"teams"`
 	Views         []wire.View         `json:"views"`
 	Fields        []wire.Field        `json:"fields"`
-	// No automations are stored yet, so the list is always empty.
-	Automations []struct{}      `json:"automations"`
-	Apps        []configAppJSON `json:"apps"`
+	Automations   []wire.Automation   `json:"automations"`
+	Apps          []configAppJSON     `json:"apps"`
 }
 
 // configPage is how many rows each list read takes at a time.
@@ -56,7 +55,7 @@ func (a *API) getConfig(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	ws, _ := WorkspaceFrom(ctx)
 	v := p.Viewer(a.opts.Clock.Now())
-	out := workspaceConfigJSON{Projects: []configProjectJSON{}, Teams: []wire.Team{}, Views: []wire.View{}, Fields: []wire.Field{}, Automations: []struct{}{}, Apps: []configAppJSON{}}
+	out := workspaceConfigJSON{Projects: []configProjectJSON{}, Teams: []wire.Team{}, Views: []wire.View{}, Fields: []wire.Field{}, Automations: []wire.Automation{}, Apps: []configAppJSON{}}
 	// Read first: a change made while the rest is read shows up in the
 	// document with an older version, never the other way round.
 	version, err := ws.DB.ConfigVersion(ctx)
@@ -150,6 +149,15 @@ func (a *API) getConfig(w http.ResponseWriter, r *http.Request) {
 	}
 	for _, f := range fields {
 		out.Fields = append(out.Fields, wire.FromField(f))
+	}
+
+	automations, err := ws.DB.ListAutomations(ctx, v)
+	if err != nil {
+		a.internalError(w, r, "config: list automations", err)
+		return
+	}
+	for _, au := range automations {
+		out.Automations = append(out.Automations, wire.FromAutomation(au))
 	}
 
 	apps, err := ws.DB.ListInstalledApps(ctx)

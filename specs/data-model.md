@@ -1,6 +1,6 @@
 # Data model (draft)
 
-Status: draft for maintainer review. All IDs are UUIDv7. All timestamps are UTC `timestamptz`. Every table carries `created_at`, except `custom_field_values` and `outbox`. The tables of entities that clients sync or that mutations change (`actors`, `agents`, `apps`, `teams`, `views`, `projects`, `statuses`, `labels`, `fields`, `cycles`, `releases`, `items`, `comments`, `proposals`) also carry `updated_at` and `version` (an integer, incremented on every change, used for optimistic concurrency and three-way merge). Credential and delivery tables (`account_credentials`, `sessions`, `oauth_clients`, `tokens`, `outbox`) change only through their own timestamps (`last_used_at`, `revoked_at`, `delivered_at`) and have no `version`. `custom_field_values` has `updated_at` but no `version`; a change to one is detected through the item's events (see `setCustomFieldValue`).
+Status: draft for maintainer review. All IDs are UUIDv7. All timestamps are UTC `timestamptz`. Every table carries `created_at`, except `custom_field_values` and `outbox`. The tables of entities that clients sync or that mutations change (`actors`, `agents`, `apps`, `teams`, `views`, `projects`, `statuses`, `labels`, `fields`, `automations`, `cycles`, `releases`, `items`, `comments`, `proposals`) also carry `updated_at` and `version` (an integer, incremented on every change, used for optimistic concurrency and three-way merge). Credential and delivery tables (`account_credentials`, `sessions`, `oauth_clients`, `tokens`, `outbox`) change only through their own timestamps (`last_used_at`, `revoked_at`, `delivered_at`) and have no `version`. `custom_field_values` has `updated_at` but no `version`; a change to one is detected through the item's events (see `setCustomFieldValue`).
 
 ## Control-plane database (one per deployment)
 
@@ -61,6 +61,7 @@ The control-plane and workspace schemas are applied by forward-only migrations i
 | `notification_preferences` | Whether each notification reason is also pushed to a person's devices; a missing row means the default | actor_id, reason, push |
 | `push_subscriptions` | Devices registered for push notifications (see specs/notifications.md, Push delivery) | id, actor_id, channel (`web_push`), endpoint (unique), p256dh, auth_secret, device_label, last_used_at |
 | `fields` | Custom fields defined in the workspace (`specs/fields.md`) | id, project_id (null for workspace-wide), key, name, type, options (JSONB), position, archived_at, version, updated_at. Archived, never deleted |
+| `automations` | Rules that run item mutations when items change (`specs/automations.md`) | id, project_id (null for every project), name, enabled, trigger_event, trigger_changed, trigger_filter (JSONB), actions (JSONB), run_as_actor_id, disabled_reason, consecutive_failures, last_failure_at, last_failure_reason, last_failure_action, version, updated_at. Deleted, not archived; events keep their id |
 | `custom_field_values` | Custom field values | item_id, namespace (the app's manifest `id`, or `workspace` for fields defined in the workspace), key, value (JSONB) |
 
 ### Supervision
