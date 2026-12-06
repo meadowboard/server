@@ -4,7 +4,7 @@ Status: draft for maintainer review. Every evaluator of item filters (the server
 
 ## Format
 
-[`fixture.json`](fixture.json) holds the data every vector is evaluated against: teams, projects (one archived), statuses with their categories, labels, cycles, releases, actors and seven items. It also gives the moment: `today`, `now`, and `me`, the actor evaluating the filters. The evaluator sees every item, as an owner would; visibility is tested elsewhere.
+[`fixture.json`](fixture.json) holds the data every vector is evaluated against: teams, projects (one archived), statuses with their categories, labels, cycles, releases, actors and seven items, some with custom field values (`custom_fields`, as in `Item`). It also gives the moment: `today`, `now`, and `me`, the actor evaluating the filters. The evaluator sees every item, as an owner would; visibility is tested elsewhere.
 
 Every other `*.json` file holds `cases`. Each case has a `name`, a `filter`, and one of:
 

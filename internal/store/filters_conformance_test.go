@@ -63,6 +63,7 @@ type fixtureItem struct {
 	CreatedAt    time.Time `json:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at"`
 	Confidential bool
+	CustomFields map[string]map[string]json.RawMessage `json:"custom_fields"`
 }
 
 type filterCase struct {
@@ -134,6 +135,11 @@ func loadFilterFixture(t *testing.T, db *DB) filterFixture {
 			it.StartOn, it.DueOn, it.Estimate, it.Rank, it.Confidential, it.CreatedBy, it.CreatedAt, it.UpdatedAt)
 		for _, l := range it.LabelIDs {
 			exec(`INSERT INTO item_labels (item_id, label_id, created_at) VALUES ($1, $2, $3)`, it.ID, l, testTime)
+		}
+		for namespace, values := range it.CustomFields {
+			for key, v := range values {
+				exec(`INSERT INTO custom_field_values (item_id, namespace, key, value, updated_at) VALUES ($1, $2, $3, $4, $5)`, it.ID, namespace, key, []byte(v), testTime)
+			}
 		}
 	}
 	return f
