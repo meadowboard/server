@@ -57,6 +57,7 @@ The model is given these MCP tools and no others, and a call to any other name i
 
 `get_config`, `get_config_schema`, `list_members`, `list_apps`, `list_playbooks`, `render_playbook`, `create_change_set`, `update_change_set`, `preview_change_set`, `get_change_set`.
 
+- The assistant chooses the id of a change set the model creates (a UUIDv7), so `create_change_set` is offered without `change_set_id` and its result tells the model the id.
 - App tools are never offered, so the assistant causes no calls to third parties and reads no app output.
 - Without `items:read`, no item title, body or comment can reach the model provider. Email addresses are removed from `list_members` results before they are sent.
 - What the provider receives: the conversation, the workspace configuration (names of projects, teams, statuses, labels, fields and views), member names and roles, installed app names and playbook text.
