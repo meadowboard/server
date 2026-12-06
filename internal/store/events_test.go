@@ -339,3 +339,28 @@ func assertJSONEqual(t *testing.T, got, want json.RawMessage) {
 		t.Fatalf("payload = %s, want %s", gb, wb)
 	}
 }
+
+func TestAppendEvent_RecordsTheAutomation(t *testing.T) {
+	ctx := context.Background()
+	db := migratedWorkspace(t)
+	const automation = "0193f000-0000-7000-8000-00000000a7a1"
+	err := db.InTx(ctx, func(tx *Tx) error {
+		e := testEvent(1)
+		e.AutomationID = automation
+		if _, err := tx.AppendEvent(ctx, e); err != nil {
+			return err
+		}
+		_, err := tx.AppendEvent(ctx, testEvent(2))
+		return err
+	})
+	if err != nil {
+		t.Fatalf("InTx: %v", err)
+	}
+	events, err := db.EventsAfter(ctx, 0, 10)
+	if err != nil || len(events) != 2 {
+		t.Fatalf("EventsAfter = %d events, %v", len(events), err)
+	}
+	if events[0].AutomationID != automation || events[1].AutomationID != "" {
+		t.Fatalf("automation ids = %q, %q; want %q and none", events[0].AutomationID, events[1].AutomationID, automation)
+	}
+}

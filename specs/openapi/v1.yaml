@@ -9290,6 +9290,10 @@ components:
           type: string
           format: uuid
           description: Present when the event was written by an import, or, with `imported`, brought in by one (specs/export.md).
+        automation_id:
+          type: string
+          format: uuid
+          description: Present when an automation's run caused the event (specs/automations.md).
         imported:
           type: boolean
           description: 'Present and true on an event from an imported document, which item timelines show as history after the item''s own events. Its seq, workspace_id and mutation are those of the workspace it came from; it is never in the event feed (specs/export.md).'

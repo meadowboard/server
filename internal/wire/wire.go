@@ -386,6 +386,7 @@ type Event struct {
 	Subject       EventSubject    `json:"subject"`
 	Mutation      *EventMutation  `json:"mutation,omitempty"`
 	ImportID      string          `json:"import_id,omitempty"`
+	AutomationID  string          `json:"automation_id,omitempty"`
 	Imported      bool            `json:"imported,omitempty"`
 	Payload       json.RawMessage `json:"payload"`
 }
@@ -393,7 +394,7 @@ type Event struct {
 // FromEvent converts a stored event of a workspace.
 func FromEvent(workspaceID string, e store.Event) Event {
 	out := Event{Seq: e.Seq, ID: e.ID, Type: e.Type, SchemaVersion: e.SchemaVersion, WorkspaceID: workspaceID, OccurredAt: e.OccurredAt.UTC(),
-		Actor: ActorRef{ID: e.ActorID, Kind: e.ActorKind}, Subject: EventSubject{Kind: e.Subject.Kind, ID: e.Subject.ID, ProjectID: e.Subject.ProjectID, ItemID: e.SubjectItemID}, ImportID: e.ImportID, Payload: e.Payload}
+		Actor: ActorRef{ID: e.ActorID, Kind: e.ActorKind}, Subject: EventSubject{Kind: e.Subject.Kind, ID: e.Subject.ID, ProjectID: e.Subject.ProjectID, ItemID: e.SubjectItemID}, ImportID: e.ImportID, AutomationID: e.AutomationID, Payload: e.Payload}
 	if e.OnBehalfOfID != "" && e.OnBehalfOfID != e.ActorID {
 		out.OnBehalfOf = &ActorRef{ID: e.OnBehalfOfID, Kind: e.OnBehalfKind}
 	}

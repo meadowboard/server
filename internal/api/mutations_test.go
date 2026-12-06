@@ -13,6 +13,7 @@ import (
 	"github.com/meadowboard/server/internal/mutate"
 	"github.com/meadowboard/server/internal/spec"
 	"github.com/meadowboard/server/internal/store"
+	"github.com/meadowboard/server/internal/wire"
 )
 
 func (e *testEnv) mutate(t *testing.T, token string, body any) *httptest.ResponseRecorder {
@@ -323,5 +324,53 @@ func TestCreateProject_ChosenStatusIDs(t *testing.T) {
 	assertProblem(t, rec, http.StatusBadRequest, "mutation.id_conflict")
 	if p := problemOf(t, rec); p.Detail != "/status_ids/backlog" {
 		t.Fatalf("detail = %q", p.Detail)
+	}
+}
+
+// A mutation an automation's run submits records the automation on every
+// event it writes, and the event's wire form carries it (specs/events.md).
+func TestSubmit_RecordsTheAutomationOnItsEvents(t *testing.T) {
+	env := newProposalsEnv(t)
+	env.setRole(testHumanAccount, "owner")
+	catalog, err := spec.Mutations()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ada, _ := env.db.GetActor(t.Context(), testHumanID)
+	ex := env.api.executor(Workspace{DB: env.db}, catalog)
+	const automation = "0193f000-0000-7000-8000-00000000a7a1"
+	caller := mutate.Caller{Actor: ada, Viewer: store.Viewer{ActorID: testHumanID, PrincipalID: testHumanID, Role: "owner", AllScopes: true, Now: env.clock.Now()}, AutomationID: automation}
+	res, err := ex.Submit(t.Context(), caller, mutate.Request{ClientMutationID: mutationID(901), Name: "createProject", Version: 1,
+		Args: json.RawMessage(`{"project_id":"0193f000-0000-7000-8000-00000000a7b1","key":"AUT","name":"Automated"}`)})
+	if err != nil || res.Status != "applied" {
+		t.Fatalf("Submit = %+v, %v", res, err)
+	}
+	events, err := env.db.EventsAfter(t.Context(), 0, 1000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var found int
+	for _, e := range events {
+		if e.Mutation != nil && e.Mutation.ClientMutationID == mutationID(901) {
+			found++
+			if e.AutomationID != automation {
+				t.Fatalf("%s automation_id = %q, want %q", e.Type, e.AutomationID, automation)
+			}
+			raw, _ := json.Marshal(wire.FromEvent(testWorkspaceID, e))
+			if !strings.Contains(string(raw), `"automation_id":"`+automation+`"`) {
+				t.Fatalf("wire event = %s, want automation_id", raw)
+			}
+		} else if e.AutomationID != "" {
+			t.Fatalf("%s from another mutation has automation_id %q", e.Type, e.AutomationID)
+		}
+	}
+	if found == 0 {
+		t.Fatal("the mutation wrote no events")
+	}
+
+	// A request's own events carry none.
+	wantApplied(t, env.asSession(t, testHumanID, "owner", "createLabel", map[string]any{"label_id": "0193f000-0000-7000-8000-00000000a7c1", "project_id": "0193f000-0000-7000-8000-00000000a7b1", "name": "bug", "color": "red"}))
+	if got := env.lastEvent(t, "label.created").AutomationID; got != "" {
+		t.Fatalf("a request's event has automation_id %q", got)
 	}
 }
