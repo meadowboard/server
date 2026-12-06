@@ -3053,6 +3053,7 @@ components:
         - item.created
         risk: low
         commutative: false
+        config: null
         reasons:
           project.not_found: 404
           project.archived: 400
@@ -3096,6 +3097,7 @@ components:
         - item.updated
         risk: high
         commutative: false
+        config: null
         reasons:
           item.not_found: 404
           cycle.not_in_project: 422
@@ -3134,6 +3136,7 @@ components:
         - item.updated
         risk: high
         commutative: false
+        config: null
         reasons:
           item.not_found: 404
           status.not_in_project: 422
@@ -3168,6 +3171,7 @@ components:
         - item.updated
         risk: high
         commutative: false
+        config: null
         reasons:
           item.not_found: 404
           assignee.not_member: 422
@@ -3203,6 +3207,7 @@ components:
         - item.updated
         risk: low
         commutative: true
+        config: null
         reasons:
           item.not_found: 404
           label.not_in_project: 422
@@ -3238,6 +3243,7 @@ components:
         - item.updated
         risk: low
         commutative: true
+        config: null
         reasons:
           item.not_found: 404
           label.not_in_project: 422
@@ -3272,6 +3278,7 @@ components:
         - item.updated
         risk: low
         commutative: false
+        config: null
         reasons:
           item.not_found: 404
           custom_field.not_found: 404
@@ -3309,6 +3316,7 @@ components:
         - item.link_added
         risk: low
         commutative: true
+        config: null
         reasons:
           item.not_found: 404
           link.self: 422
@@ -3343,6 +3351,7 @@ components:
         - item.link_removed
         risk: low
         commutative: true
+        config: null
         reasons:
           item.not_found: 404
         proposable: true
@@ -3376,6 +3385,7 @@ components:
         - item.updated
         risk: high
         commutative: false
+        config: null
         reasons:
           item.not_found: 404
           project.not_found: 404
@@ -3414,6 +3424,7 @@ components:
         - item.updated
         risk: high
         commutative: false
+        config: null
         reasons:
           item.not_found: 404
         proposable: true
@@ -3447,6 +3458,7 @@ components:
         - comment.created
         risk: low
         commutative: true
+        config: null
         reasons:
           item.not_found: 404
         proposable: true
@@ -3480,6 +3492,7 @@ components:
         - comment.edited
         risk: low
         commutative: false
+        config: null
         reasons:
           comment.not_found: 404
           comment.not_author: 403
@@ -3514,6 +3527,7 @@ components:
         - comment.deleted
         risk: low
         commutative: true
+        config: null
         reasons:
           comment.not_found: 404
           comment.not_allowed: 403
@@ -3548,6 +3562,7 @@ components:
         - attachment.added
         risk: low
         commutative: true
+        config: null
         reasons:
           item.not_found: 404
         proposable: true
@@ -3581,6 +3596,7 @@ components:
         - attachment.removed
         risk: low
         commutative: true
+        config: null
         reasons:
           attachment.not_found: 404
         proposable: true
@@ -3616,6 +3632,7 @@ components:
         - item.updated
         risk: high
         commutative: false
+        config: null
         reasons:
           item.not_found: 404
           item.confidential_not_allowed: 403
@@ -3651,6 +3668,7 @@ components:
         - item.access_granted
         risk: high
         commutative: true
+        config: null
         reasons:
           item.not_found: 404
           actor.not_found: 404
@@ -3687,6 +3705,7 @@ components:
         - item.access_revoked
         risk: high
         commutative: true
+        config: null
         reasons:
           item.not_found: 404
           item.confidential_not_allowed: 403
@@ -3721,6 +3740,7 @@ components:
         - project.created
         risk: high
         commutative: false
+        config: { kind: project, op: create, reversible: true }
         reasons:
           project.key_taken: 422
           project.lead_invalid: 422
@@ -3757,6 +3777,7 @@ components:
         - project.member_added
         risk: high
         commutative: false
+        config: { kind: project, op: update, reversible: true }
         reasons:
           project.not_found: 404
           project.lead_invalid: 422
@@ -3792,6 +3813,7 @@ components:
         - project.archived
         risk: high
         commutative: true
+        config: { kind: project, op: update, reversible: true }
         reasons:
           project.not_found: 404
         proposable: false
@@ -3825,6 +3847,7 @@ components:
         - project.unarchived
         risk: high
         commutative: true
+        config: { kind: project, op: update, reversible: true }
         reasons:
           project.not_found: 404
         proposable: false
@@ -3858,6 +3881,7 @@ components:
         - project.member_added
         risk: high
         commutative: true
+        config: { kind: project, op: member, reversible: true }
         reasons:
           project.not_found: 404
           actor.not_found: 404
@@ -3892,6 +3916,7 @@ components:
         - project.member_removed
         risk: high
         commutative: true
+        config: { kind: project, op: member, reversible: true }
         reasons:
           project.not_found: 404
           project.last_member: 422
@@ -3927,6 +3952,7 @@ components:
         - status.updated
         risk: high
         commutative: false
+        config: { kind: status, op: create, reversible: true }
         reasons:
           project.not_found: 404
           project.archived: 400
@@ -3963,6 +3989,7 @@ components:
         - status.updated
         risk: high
         commutative: false
+        config: { kind: status, op: update, reversible: true }
         reasons:
           status.not_found: 404
           status.name_taken: 422
@@ -4000,6 +4027,7 @@ components:
         - item.updated
         risk: high
         commutative: false
+        config: { kind: status, op: delete, reversible: false }
         reasons:
           status.not_found: 404
           status.last_in_category: 422
@@ -4035,6 +4063,7 @@ components:
         - label.created
         risk: high
         commutative: false
+        config: { kind: label, op: create, reversible: true }
         reasons:
           project.not_found: 404
           project.archived: 400
@@ -4070,6 +4099,7 @@ components:
         - label.updated
         risk: high
         commutative: false
+        config: { kind: label, op: update, reversible: true }
         reasons:
           label.not_found: 404
           label.name_taken: 422
@@ -4104,6 +4134,7 @@ components:
         - label.deleted
         risk: high
         commutative: true
+        config: { kind: label, op: delete, reversible: false }
         reasons:
           label.not_found: 404
         proposable: false
@@ -4137,6 +4168,7 @@ components:
         - cycle.created
         risk: high
         commutative: false
+        config: { kind: cycle, op: create, reversible: true }
         reasons:
           project.not_found: 404
           project.archived: 400
@@ -4172,6 +4204,7 @@ components:
         - cycle.updated
         risk: high
         commutative: false
+        config: { kind: cycle, op: update, reversible: true }
         reasons:
           cycle.not_found: 404
           cycle.dates_invalid: 422
@@ -4206,6 +4239,7 @@ components:
         - cycle.deleted
         risk: high
         commutative: true
+        config: { kind: cycle, op: delete, reversible: false }
         reasons:
           cycle.not_found: 404
         proposable: false
@@ -4239,6 +4273,7 @@ components:
         - release.created
         risk: high
         commutative: false
+        config: { kind: release, op: create, reversible: true }
         reasons:
           project.not_found: 404
           project.archived: 400
@@ -4275,6 +4310,7 @@ components:
         - release.updated
         risk: high
         commutative: false
+        config: { kind: release, op: update, reversible: true }
         reasons:
           release.not_found: 404
           release.name_taken: 422
@@ -4311,6 +4347,7 @@ components:
         - item.updated
         risk: high
         commutative: false
+        config: { kind: release, op: update, reversible: false }
         reasons:
           release.not_found: 404
           release.target_invalid: 422
@@ -4345,6 +4382,7 @@ components:
         - release.updated
         risk: high
         commutative: false
+        config: { kind: release, op: update, reversible: true }
         reasons:
           release.not_found: 404
         proposable: false
@@ -4378,6 +4416,7 @@ components:
         - release.deleted
         risk: high
         commutative: true
+        config: { kind: release, op: delete, reversible: false }
         reasons:
           release.not_found: 404
         proposable: false
@@ -4411,6 +4450,7 @@ components:
         - team.created
         risk: high
         commutative: false
+        config: { kind: team, op: create, reversible: true }
         reasons:
           team.key_taken: 422
         proposable: false
@@ -4444,6 +4484,7 @@ components:
         - team.updated
         risk: high
         commutative: false
+        config: { kind: team, op: update, reversible: true }
         reasons:
           team.not_found: 404
         proposable: false
@@ -4478,6 +4519,7 @@ components:
         - team.deleted
         risk: high
         commutative: true
+        config: { kind: team, op: delete, reversible: false }
         reasons:
           team.not_found: 404
           team.has_projects: 422
@@ -4512,6 +4554,7 @@ components:
         - team.member_added
         risk: high
         commutative: true
+        config: { kind: team, op: member, reversible: true }
         reasons:
           team.not_found: 404
           actor.not_found: 404
@@ -4546,6 +4589,7 @@ components:
         - team.member_removed
         risk: high
         commutative: true
+        config: { kind: team, op: member, reversible: true }
         reasons:
           team.not_found: 404
         proposable: false
@@ -4579,6 +4623,7 @@ components:
         - view.created
         risk: low
         commutative: false
+        config: { kind: view, op: create, reversible: true }
         reasons:
           team.not_found: 422
           project.not_found: 422
@@ -4614,6 +4659,7 @@ components:
         - view.updated
         risk: low
         commutative: false
+        config: { kind: view, op: update, reversible: true }
         reasons:
           view.not_found: 404
           filter.invalid: 400
@@ -4648,6 +4694,7 @@ components:
         - view.deleted
         risk: low
         commutative: true
+        config: { kind: view, op: delete, reversible: true }
         reasons:
           view.not_found: 404
         proposable: false
@@ -4682,6 +4729,7 @@ components:
         - proposal.superseded
         risk: low
         commutative: false
+        config: null
         reasons:
           mutation.unknown: 400
           mutation.args_invalid: 400
@@ -4719,6 +4767,7 @@ components:
         - proposal.conflict
         risk: high
         commutative: false
+        config: null
         reasons:
           proposal.not_found: 404
           proposal.not_open: 422
@@ -4754,6 +4803,7 @@ components:
         - proposal.rejected
         risk: high
         commutative: false
+        config: null
         reasons:
           proposal.not_found: 404
           proposal.not_open: 422
@@ -4786,6 +4836,7 @@ components:
         - actor.created
         risk: high
         commutative: false
+        config: null
         reasons:
           agent.owner_not_human: 422
           agent.grant_not_allowed: 403
@@ -4818,6 +4869,7 @@ components:
         - token.revoked
         risk: high
         commutative: false
+        config: null
         reasons:
           agent.not_found: 404
           agent.not_allowed: 403
@@ -4853,6 +4905,7 @@ components:
         - proposal.superseded
         risk: high
         commutative: true
+        config: null
         reasons:
           agent.not_found: 404
           agent.not_allowed: 403
@@ -4884,6 +4937,7 @@ components:
         - actor.enabled
         risk: high
         commutative: true
+        config: null
         reasons:
           agent.not_found: 404
           agent.not_allowed: 403
@@ -4915,6 +4969,7 @@ components:
         - invitation.created
         risk: high
         commutative: false
+        config: null
         reasons:
           member.already_member: 422
           invitation.already_pending: 422
@@ -4946,6 +5001,7 @@ components:
         - invitation.revoked
         risk: high
         commutative: true
+        config: null
         reasons:
           invitation.not_found: 404
           invitation.already_accepted: 422
@@ -4977,6 +5033,7 @@ components:
         - member.role_changed
         risk: high
         commutative: false
+        config: null
         reasons:
           actor.not_found: 404
           member.last_owner: 422
@@ -5009,6 +5066,7 @@ components:
         - actor.disabled
         risk: high
         commutative: true
+        config: null
         reasons:
           actor.not_found: 404
           member.last_owner: 422
@@ -5041,6 +5099,7 @@ components:
         - item.watch_changed
         risk: high
         commutative: true
+        config: null
         reasons:
           item.not_found: 404
         proposable: false
@@ -5072,6 +5131,7 @@ components:
         - item.watch_changed
         risk: high
         commutative: true
+        config: null
         reasons:
           item.not_found: 404
         proposable: false
@@ -5102,6 +5162,7 @@ components:
         - notification.read
         risk: high
         commutative: true
+        config: null
         reasons: {}
         proposable: false
         actors:
@@ -5131,6 +5192,7 @@ components:
         - notification.preferences_changed
         risk: high
         commutative: false
+        config: null
         reasons: {}
         proposable: false
         actors:
@@ -5160,6 +5222,7 @@ components:
         - favorites.changed
         risk: low
         commutative: false
+        config: null
         reasons:
           favorite.not_found: 422
         proposable: false
@@ -5190,6 +5253,7 @@ components:
         - preferences.changed
         risk: low
         commutative: true
+        config: null
         reasons: {}
         proposable: false
         actors:

@@ -35,7 +35,17 @@ type Mutation struct {
 	// Reasons maps the mutation's own rejection reasons to the HTTP status
 	// they are answered with.
 	Reasons map[string]int
-	args    *jsonschema.Schema
+	// Config is set for mutations that change workspace configuration
+	// rather than items (specs/mutations/README.md, Configuration).
+	Config *Config
+	args   *jsonschema.Schema
+}
+
+// Config says which configuration a mutation changes and how.
+type Config struct {
+	Kind       string `json:"kind"`       // the configured entity: project, status, label, …
+	Op         string `json:"op"`         // create, update, delete or member
+	Reversible bool   `json:"reversible"` // whether an inverse restores everything it changed
 }
 
 // AllowsActor reports whether an actor of the given kind may submit it.
@@ -154,13 +164,14 @@ var loadOnce = sync.OnceValues(load)
 func Mutations() (*Catalog, error) { return loadOnce() }
 
 type mutationExt struct {
-	Scopes      []string       `json:"scopes"`
-	Events      []string       `json:"events"`
-	Risk        string         `json:"risk"`
-	Commutative bool           `json:"commutative"`
-	Proposable  *bool          `json:"proposable"`
-	Actors      []string       `json:"actors"`
-	Reasons     map[string]int `json:"reasons"`
+	Scopes      []string        `json:"scopes"`
+	Events      []string        `json:"events"`
+	Risk        string          `json:"risk"`
+	Commutative bool            `json:"commutative"`
+	Proposable  *bool           `json:"proposable"`
+	Actors      []string        `json:"actors"`
+	Reasons     map[string]int  `json:"reasons"`
+	Config      json.RawMessage `json:"config"` // null for item-level mutations; missing is an error
 }
 
 type mutationSchema struct {
@@ -238,8 +249,17 @@ func load() (*Catalog, error) {
 		if ms.Ext.Proposable == nil || len(ms.Ext.Actors) == 0 {
 			return nil, fmt.Errorf("spec: %s: x-meadowboard-mutation needs proposable and actors", key)
 		}
+		if len(ms.Ext.Config) == 0 {
+			return nil, fmt.Errorf("spec: %s: x-meadowboard-mutation needs config", key)
+		}
 		m := &Mutation{Scopes: ms.Ext.Scopes, Events: ms.Ext.Events, Risk: ms.Ext.Risk, Commutative: ms.Ext.Commutative,
 			Proposable: *ms.Ext.Proposable, Actors: ms.Ext.Actors, Reasons: ms.Ext.Reasons}
+		if err := json.Unmarshal(ms.Ext.Config, &m.Config); err != nil {
+			return nil, fmt.Errorf("spec: %s: config: %w", key, err)
+		}
+		if c := m.Config; c != nil && (c.Kind == "" || !slices.Contains([]string{"create", "update", "delete", "member"}, c.Op)) {
+			return nil, fmt.Errorf("spec: %s: config needs a kind and an op of create, update, delete or member", key)
+		}
 		var argsRef string
 		for _, part := range ms.AllOf {
 			if n := part.Properties.Name.Enum; len(n) == 1 {

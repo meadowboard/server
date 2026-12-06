@@ -71,3 +71,49 @@ func TestValidateArgs(t *testing.T) {
 		})
 	}
 }
+
+func TestMutations_MarkConfiguration(t *testing.T) {
+	cat, err := Mutations()
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests := []struct {
+		name string
+		want *Config
+	}{
+		{"createStatus", &Config{Kind: "status", Op: "create", Reversible: true}},
+		{"deleteStatus", &Config{Kind: "status", Op: "delete", Reversible: false}},
+		{"addProjectMember", &Config{Kind: "project", Op: "member", Reversible: true}},
+		{"updateView", &Config{Kind: "view", Op: "update", Reversible: true}},
+		{"setStatus", nil},
+		{"createItem", nil},
+		{"inviteMember", nil},
+		{"setPreferences", nil},
+	}
+	for _, tt := range tests {
+		m, _ := cat.Lookup(tt.name)
+		if (m.Config == nil) != (tt.want == nil) || (m.Config != nil && *m.Config != *tt.want) {
+			t.Errorf("%s config = %+v, want %+v", tt.name, m.Config, tt.want)
+		}
+	}
+	// Every configured kind can be created, so a change set can build it
+	// from nothing, and only configuration scopes change configuration.
+	creates := map[string]bool{}
+	for _, name := range cat.Names() {
+		m, _ := cat.Lookup(name)
+		if m.Config == nil {
+			continue
+		}
+		if m.Config.Op == "create" {
+			creates[m.Config.Kind] = true
+		}
+		if !slices.Contains(m.Scopes, "projects:write") {
+			t.Errorf("%s changes configuration without projects:write: %v", name, m.Scopes)
+		}
+	}
+	for _, name := range cat.Names() {
+		if m, _ := cat.Lookup(name); m.Config != nil && !creates[m.Config.Kind] {
+			t.Errorf("%s configures %s, which no mutation creates", name, m.Config.Kind)
+		}
+	}
+}
