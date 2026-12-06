@@ -8265,6 +8265,9 @@ type ChangeSetStepPreview struct {
 	// ReasonKey Why the step would be rejected; null when it would succeed.
 	ReasonKey nullable.Nullable[string]  `json:"reason_key"`
 	Status    ChangeSetStepPreviewStatus `json:"status"`
+
+	// Title The rejection in words, in the language Accept-Language asks for, as a problem's title is; null when the step would succeed.
+	Title nullable.Nullable[string] `json:"title"`
 }
 
 // ChangeSetStepPreviewStatus defines model for ChangeSetStepPreview.Status.

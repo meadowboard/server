@@ -3112,6 +3112,7 @@ components:
       - name
       - status
       - reason_key
+      - title
       - detail
       - irreversible
       - items_affected
@@ -3132,6 +3133,11 @@ components:
           - string
           - 'null'
           description: Why the step would be rejected; null when it would succeed.
+        title:
+          type:
+          - string
+          - 'null'
+          description: The rejection in words, in the language Accept-Language asks for, as a problem's title is; null when the step would succeed.
         detail:
           type:
           - string
