@@ -128,4 +128,22 @@ When an event triggers automations, the server queues one run per automation in 
 
 **Edits drop pending runs.** Every applied `updateAutomation` that changes the automation, and every `deleteAutomation`, drops the automation's runs that have not finished, in the same transaction. So a run never resumes with a changed definition, or for another person after a take-over. Triggers from the last seconds before an edit are lost; there is no backfill.
 
-Runs are taken in event order and, for one event, in the order the automations were created. How a run acts is described when the server starts running them.
+**Who acts.** A run submits each action as an ordinary mutation, through the same checks as `POST /v1/mutations`, with the person's Automations agent as actor, the person as `on_behalf_of`, the person's current workspace role and the agent's scopes. No access token is issued. Every event the actions record carries the automation's `automation_id`.
+
+**Before a run**, in this order:
+
+| Check | Otherwise |
+|---|---|
+| The automation still exists and is enabled | the run is dropped |
+| The person it runs for is an active member and an owner or admin of the workspace | the run fails with `automation.run_as_not_allowed` |
+| The person's Automations agent is active | the run fails with `automation.agent_disabled` |
+| The agent may see the triggering event | the run is skipped |
+| The event changed the field `changed` names, and the item matches the filter now | the run is skipped |
+
+**Actions** run in order, with `"@item"` and `"@actor"` replaced and no `base`, so the last change wins. An action that is applied, or changes nothing, goes on to the next one. An action refused with `item.not_found` (the item was deleted or the agent can no longer see it) ends the run as skipped. Any other refusal fails the run at that action, with its `reason_key`, and later actions don't run; `conflict` and `proposed` fail it with `automation.action_not_applied`. Actions already applied stay applied. An internal error is retried after 5 seconds, 30 seconds, 2 minutes and 10 minutes, each moved by up to 20%, and then given up.
+
+Skipped and dropped runs leave no trace: no event, no log line, nothing on the automation. Skipping is how a confidential or embargoed item stays out of reach: the agent has no `confidential:read`, so it never sees one, and a run on one is skipped before any action is built.
+
+**Idempotency.** A run is delivered at least once: a server that stops after applying an action and before finishing the run runs it again. Each action's `client_mutation_id`, and the `comment_id` of an `addComment`, are derived from the triggering event, the automation and the action's index, so a second attempt resends the same ids and the server answers each with its stored result. Every action therefore takes effect at most once. Because pending runs are dropped when the automation changes, a retried run always has the same actions and the same agent.
+
+**Order.** Runs are taken in event order and, for one event, in the order the automations were created, and each sees what the earlier ones did, because filters read the item as it is. Retries and several server processes make no promise about order.

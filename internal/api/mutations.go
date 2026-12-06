@@ -65,6 +65,17 @@ func (a *API) submitMutation(w http.ResponseWriter, r *http.Request) {
 }
 
 // executor returns the mutation executor for a workspace.
+// Executor returns the mutation executor of a workspace, the one that
+// POST /v1/mutations and the sync socket use, for server-side callers
+// such as the automation runner.
+func (a *API) Executor(workspaceID string, db *store.DB) (mutate.Executor, error) {
+	catalog, err := spec.Mutations()
+	if err != nil {
+		return mutate.Executor{}, err
+	}
+	return a.executor(Workspace{ID: workspaceID, DB: db}, catalog), nil
+}
+
 func (a *API) executor(ws Workspace, catalog *spec.Catalog) mutate.Executor {
 	return mutate.Executor{DB: ws.DB, Clock: a.opts.Clock, IDs: a.opts.IDs, Catalog: catalog, Handlers: mutate.Handlers(),
 		RoleOf: func(ctx context.Context, actor store.Actor) (string, error) {

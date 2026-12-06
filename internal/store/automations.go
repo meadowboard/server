@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/meadowboard/server/internal/domain/filter"
 )
 
 // AutomationTrigger is what starts an automation (specs/automations.md).
@@ -248,4 +250,35 @@ func (tx *Tx) FieldInScope(ctx context.Context, projectID *string, key string) (
 		return Field{}, fmt.Errorf("store: field in scope: %w", err)
 	}
 	return f, nil
+}
+
+// GetAutomation returns an automation for the server's automation runner,
+// whatever anyone may see, or ErrNotFound.
+func (db *DB) GetAutomation(ctx context.Context, id string) (Automation, error) {
+	a, err := scanAutomation(db.pool.QueryRow(ctx, `SELECT `+automationColumns+` FROM automations a WHERE a.id = $1`, id))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Automation{}, ErrNotFound
+	}
+	if err != nil {
+		return Automation{}, fmt.Errorf("store: get automation: %w", err)
+	}
+	return a, nil
+}
+
+// ItemMatchesFilter reports whether the viewer can see an item that
+// matches a parsed filter, in a project that is not archived and, when
+// projectID is set, in that project (specs/automations.md, Trigger).
+func (db *DB) ItemMatchesFilter(ctx context.Context, v Viewer, itemID string, projectID *string, f filter.Node) (bool, error) {
+	q := newVisibility(v)
+	where := []string{"i.id = " + q.arg(itemID) + "::uuid", q.item("i", "p"), "p.archived_at IS NULL", compile(q, f)}
+	if projectID != nil {
+		where = append(where, "i.project_id = "+q.arg(*projectID)+"::uuid")
+	}
+	var ok bool
+	err := db.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM items i JOIN projects p ON p.id = i.project_id WHERE `+
+		strings.Join(where, " AND ")+`)`, q.args...).Scan(&ok)
+	if err != nil {
+		return false, fmt.Errorf("store: item matches filter: %w", err)
+	}
+	return ok, nil
 }
