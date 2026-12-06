@@ -124,3 +124,28 @@ var Scopes = []string{
 	"attachments:write", "comments:read", "comments:write", "confidential:read", "config:propose", "items:propose",
 	"items:read", "items:write", "members:read", "projects:read", "projects:write",
 }
+
+// RevokeAccessToken revokes an access token the server issued for itself,
+// such as a setup assistant's, and records token.revoked in the same
+// transaction. Revoking a revoked or unknown token does nothing.
+func RevokeAccessToken(ctx context.Context, db *store.DB, clock domain.Clock, ids domain.IDGenerator, token string) error {
+	now := clock.Now()
+	return db.InTx(ctx, func(tx *store.Tx) error {
+		tokens, err := tx.RevokeToken(ctx, HashSecret(token), now)
+		if err != nil {
+			return err
+		}
+		for _, t := range tokens {
+			raw, err := json.Marshal(tokenRevokedPayload{TokenID: t.ID})
+			if err != nil {
+				return err
+			}
+			if _, err := tx.AppendEvent(ctx, store.NewEvent{ID: ids.NewID().String(), Type: "token.revoked", SchemaVersion: 1,
+				ActorID: t.ActorID, OnBehalfOfID: t.OnBehalfOfID, Subject: store.Subject{Kind: "actor", ID: t.ActorID},
+				Payload: raw, Visibility: store.VisibilityAdmins, OccurredAt: now}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}

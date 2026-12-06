@@ -43,6 +43,10 @@ type Base struct {
 type Caller struct {
 	Actor  store.Actor
 	Viewer store.Viewer
+	// BuiltinAgent is set only by the server itself, when it creates a
+	// person's built-in agent: createAgent marks the agent with this kind
+	// (specs/assistant.md, Identity). Requests never set it.
+	BuiltinAgent string
 }
 
 // Has reports whether the caller was granted scope.

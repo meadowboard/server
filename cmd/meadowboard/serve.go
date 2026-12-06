@@ -152,6 +152,7 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 		return err
 	}
 	mux.Handle("/mcp", mcpServer)
+	publicAPI.SetMCP(mcpServer)
 
 	route := func(r *http.Request) string {
 		_, pattern := mux.Handler(r)
