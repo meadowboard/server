@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
 	"testing"
+	"time"
 )
 
 const (
@@ -171,4 +173,101 @@ func TestLockBuiltinAgent(t *testing.T) {
 	if err == nil {
 		t.Fatal("an unknown kind was stored")
 	}
+}
+
+func TestAutomationRuns_QueuedWithTheEvent(t *testing.T) {
+	db := automationsDB(t)
+	ctx := context.Background()
+	const extra = "0193a5e0-0000-7000-8000-0000000e0a04" // created after autoPublic
+	err := db.InTx(ctx, func(tx *Tx) error {
+		_, err := tx.InsertAutomation(ctx, Automation{ID: extra, Name: "Everywhere too", Enabled: true, RunAsActorID: permAdmin,
+			Trigger: AutomationTrigger{Event: "item.updated"}, Actions: json.RawMessage(`[]`)}, testTime)
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	item := Subject{Kind: "item", ID: "0193a5e0-0000-7000-8000-0000000e0b01", ProjectID: permPublic}
+	private := Subject{Kind: "item", ID: "0193a5e0-0000-7000-8000-0000000e0b02", ProjectID: permPrivate}
+	comment := Subject{Kind: "comment", ID: "0193a5e0-0000-7000-8000-0000000e0b03", ProjectID: permPublic}
+	for i, tc := range []struct {
+		name  string
+		event func(*NewEvent)
+		want  []string
+	}{
+		{"an item change in the project", func(e *NewEvent) {}, []string{autoPublic, extra}},
+		{"an item change in another project", func(e *NewEvent) { e.Subject = private }, []string{extra}},
+		{"a comment", func(e *NewEvent) { e.Type, e.Subject = "comment.created", comment }, []string{autoWorkspace}},
+		{"a disabled automation's event", func(e *NewEvent) { e.Type, e.Subject = "item.created", private }, nil},
+		{"another event type", func(e *NewEvent) { e.Type = "item.deleted" }, nil},
+		{"a configuration mutation's event", func(e *NewEvent) { e.MayTrigger = false }, nil},
+		{"an automation's event", func(e *NewEvent) { e.AutomationID = autoPublic }, nil},
+		{"an import's event", func(e *NewEvent) { e.ImportID = "0193a5e0-0000-7000-8000-0000000e0b04" }, nil},
+	} {
+		e := NewEvent{ID: fmt.Sprintf("0193a5e0-0000-7000-8000-%012x", 0xe0c0+i), Type: "item.updated", SchemaVersion: 1,
+			ActorID: permAdmin, OnBehalfOfID: permAdmin, Subject: item, Payload: json.RawMessage(`{}`), OccurredAt: testTime, MayTrigger: true}
+		tc.event(&e)
+		var seq int64
+		if err := db.InTx(ctx, func(tx *Tx) error { var err error; seq, err = tx.AppendEvent(ctx, e); return err }); err != nil {
+			t.Fatal(err)
+		}
+		if got := outboxTargets(t, db, seq); !slices.Equal(got, prefixed(tc.want)) {
+			t.Errorf("%s queued %v, want %v", tc.name, got, prefixed(tc.want))
+		}
+	}
+
+	runs, err := db.ClaimAutomationRuns(ctx, testTime, time.Minute, 100)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, r := range runs {
+		if r.Attempts != 1 || r.Target != AutomationTargetPrefix+r.AutomationID {
+			t.Errorf("run = %+v", r)
+		}
+		got = append(got, r.AutomationID)
+	}
+	if want := []string{autoPublic, extra, extra, autoWorkspace}; !slices.Equal(got, want) {
+		t.Fatalf("claimed %v, want %v (event order, then creation order)", got, want)
+	}
+	if again, err := db.ClaimAutomationRuns(ctx, testTime, time.Minute, 100); err != nil || len(again) != 0 {
+		t.Fatalf("claimed leased runs again: %+v, %v", again, err)
+	}
+	if err := db.InTx(ctx, func(tx *Tx) error {
+		return tx.FinishOutboxRow(ctx, runs[0].EventSeq, runs[0].Target, true, testTime, testTime)
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	// Editing an automation drops its pending runs; finished ones stay.
+	admin := session(permAdmin, "admin")
+	err = db.InTx(ctx, func(tx *Tx) error {
+		a, err := tx.LockAutomation(ctx, admin, extra)
+		if err != nil {
+			return err
+		}
+		if _, err := tx.UpdateAutomation(ctx, a, testTime); err != nil {
+			return err
+		}
+		return tx.DeleteAutomation(ctx, autoWorkspace)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var pending, finished int
+	if err := db.pool.QueryRow(ctx, `SELECT count(*) FILTER (WHERE delivered_at IS NULL), count(*) FILTER (WHERE delivered_at IS NOT NULL)
+		FROM outbox WHERE target LIKE 'automation:%'`).Scan(&pending, &finished); err != nil {
+		t.Fatal(err)
+	}
+	if pending != 0 || finished != 1 {
+		t.Fatalf("after the edits: %d pending, %d finished; want 0 and 1", pending, finished)
+	}
+}
+
+func prefixed(ids []string) []string {
+	var out []string
+	for _, id := range ids {
+		out = append(out, AutomationTargetPrefix+id)
+	}
+	return out
 }

@@ -372,3 +372,67 @@ func sameJSONText(a, b json.RawMessage) bool {
 	rb, _ := json.Marshal(vb)
 	return string(ra) == string(rb)
 }
+
+// pendingRuns lists the automations with a run queued for each event type.
+func (e *proposalsEnv) pendingRuns(t *testing.T) map[string][]string {
+	t.Helper()
+	runs, err := e.db.ClaimAutomationRuns(t.Context(), e.clock.Now(), 0, 1000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	events, err := e.db.EventsAfter(t.Context(), 0, 1000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := map[string][]string{}
+	for _, r := range runs {
+		for _, ev := range events {
+			if ev.Seq == r.EventSeq {
+				out[ev.Type] = append(out[ev.Type], r.AutomationID)
+			}
+		}
+	}
+	return out
+}
+
+func TestAutomations_QueuedByItemChanges(t *testing.T) {
+	env := newProposalsEnv(t)
+	wantApplied(t, env.asSession(t, testHumanID, "admin", "createAutomation", env.automationArgs(automationA)))
+	wantApplied(t, env.asSession(t, testHumanID, "admin", "createAutomation", map[string]any{"automation_id": automationB, "name": "Any change",
+		"trigger": map[string]any{"event": "item.updated"},
+		"actions": []any{map[string]any{"name": "addComment", "version": 1, "args": map[string]any{"item_id": "@item", "body_md": "Changed"}}}}))
+
+	wantApplied(t, env.asSession(t, testHumanID, "member", "addComment", map[string]any{"comment_id": "0193a5e0-0000-7000-8000-00000000a7d1", "item_id": item1, "body_md": "Hi"}))
+	wantApplied(t, env.asSession(t, testHumanID, "member", "setStatus", map[string]any{"item_id": item1, "status_id": env.statuses["in_progress"]}))
+	// A configuration change that moves items triggers nothing.
+	const review = "0193a5e0-0000-7000-8000-00000000a7d3"
+	wantApplied(t, env.asSession(t, testHumanID, "admin", "createStatus", map[string]any{"status_id": review, "project_id": newProject, "name": "Review", "category": "in_progress"}))
+	wantApplied(t, env.asSession(t, testHumanID, "admin", "deleteStatus", map[string]any{"status_id": env.statuses["in_progress"], "replacement_status_id": review}))
+	// Nor does a change an automation made.
+	catalog, _ := spec.Mutations()
+	ada, _ := env.db.GetActor(t.Context(), testHumanID)
+	ex := env.api.executor(Workspace{DB: env.db}, catalog)
+	res, err := ex.Submit(t.Context(),
+		mutate.Caller{Actor: ada, Viewer: store.Viewer{ActorID: testHumanID, PrincipalID: testHumanID, Role: "admin", AllScopes: true, Now: env.clock.Now()}, AutomationID: automationB},
+		mutate.Request{ClientMutationID: mutationID(950), Name: "setStatus", Version: 1, Args: json.RawMessage(`{"item_id":"` + item1 + `","status_id":"` + env.statuses["done"] + `"}`)})
+	if err != nil || res.Status != "applied" {
+		t.Fatalf("automated change = %+v, %v", res, err)
+	}
+
+	got := env.pendingRuns(t)
+	want := map[string][]string{"comment.created": {automationA}, "item.updated": {automationB}}
+	if len(got) != len(want) || !slices.Equal(got["comment.created"], want["comment.created"]) || !slices.Equal(got["item.updated"], want["item.updated"]) {
+		t.Fatalf("queued runs = %v, want %v", got, want)
+	}
+
+	// Editing an automation drops its pending runs.
+	wantApplied(t, env.asSession(t, testHumanID, "member", "addComment", map[string]any{"comment_id": "0193a5e0-0000-7000-8000-00000000a7d2", "item_id": item1, "body_md": "Again"}))
+	wantApplied(t, env.asSession(t, testHumanID, "admin", "updateAutomation", map[string]any{"automation_id": automationA, "fields": map[string]any{"name": "Renamed"}}))
+	if got := env.pendingRuns(t); len(got) != 1 || !slices.Equal(got["item.updated"], []string{automationB}) {
+		t.Fatalf("runs left after the edit: %v, want only the other automation's", got)
+	}
+	wantApplied(t, env.asSession(t, testHumanID, "admin", "deleteAutomation", map[string]any{"automation_id": automationB}))
+	if got := env.pendingRuns(t); len(got) != 0 {
+		t.Fatalf("runs left after the delete: %v", got)
+	}
+}
