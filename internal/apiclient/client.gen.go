@@ -8183,7 +8183,10 @@ type ChangeSet struct {
 
 	// RevertsChangeSetId The applied change set this one undoes, if it was made by revertChangeSet.
 	RevertsChangeSetId nullable.Nullable[openapi_types.UUID] `json:"reverts_change_set_id"`
-	Status             ChangeSetStatus                       `json:"status"`
+
+	// Source The playbook and answers the steps were rendered from, if the author recorded them.
+	Source nullable.Nullable[ChangeSetSource] `json:"source"`
+	Status ChangeSetStatus                    `json:"status"`
 
 	// Steps The steps in order, with every `{"$new": alias}` replaced by its id.
 	Steps     []ChangeSetStep `json:"steps"`
@@ -8222,6 +8225,14 @@ type ChangeSetPreview struct {
 	// Ok Whether every step would succeed.
 	Ok    bool                   `json:"ok"`
 	Steps []ChangeSetStepPreview `json:"steps"`
+}
+
+// ChangeSetSource The playbook and answers a change set's steps were rendered from, as its author records them. Not checked against the playbook; the steps are what is reviewed. See specs/change-sets.md, Source.
+type ChangeSetSource struct {
+	// Answers Answers by question id, as given to renderPlaybook
+	Answers         map[string]any `json:"answers"`
+	PlaybookId      string         `json:"playbook_id"`
+	PlaybookVersion string         `json:"playbook_version"`
 }
 
 // ChangeSetStep One configuration mutation of a change set, applied in order. `name` must be a mutation whose `x-meadowboard-mutation.config` is not null, and `args` must match its args schema. Wherever an id is expected, `{"$new": "<alias>"}` stands for an id the server chooses when the step is stored; the same alias is the same id in every step. See specs/change-sets.md.
@@ -8442,8 +8453,11 @@ type CreateChangeSetArgs struct {
 	ChangeSetId openapi_types.UUID `json:"change_set_id"`
 
 	// RationaleMd Why the changes are proposed, for the reviewer.
-	RationaleMd *string         `json:"rationale_md,omitempty"`
-	Steps       []ChangeSetStep `json:"steps"`
+	RationaleMd *string `json:"rationale_md,omitempty"`
+
+	// Source The playbook and answers a change set's steps were rendered from, as its author records them. Not checked against the playbook; the steps are what is reviewed. See specs/change-sets.md, Source.
+	Source *ChangeSetSource `json:"source,omitempty"`
+	Steps  []ChangeSetStep  `json:"steps"`
 
 	// Title What the change set does, in a few words.
 	Title string `json:"title"`
@@ -12347,6 +12361,9 @@ type UpdateChangeSetArgs struct {
 	ChangeSetId openapi_types.UUID `json:"change_set_id"`
 	Fields      struct {
 		RationaleMd nullable.Nullable[string] `json:"rationale_md,omitempty"`
+
+		// Source Replaces the source; null clears it.
+		Source nullable.Nullable[ChangeSetSource] `json:"source,omitempty"`
 
 		// Steps Replaces every step. Aliases already in the change set keep their ids.
 		Steps *[]ChangeSetStep `json:"steps,omitempty"`

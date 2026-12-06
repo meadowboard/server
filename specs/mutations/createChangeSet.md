@@ -12,6 +12,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `title` | string | yes | What the change set does, in a few words. (1 to 200 characters) |
 | `rationale_md` | string | no | Why the changes are proposed, for the reviewer. (at most 20000 characters) |
 | `steps` | ChangeSetStep[] | yes | The configuration mutations, in the order they apply. (1 to 200 steps) |
+| `source` | ChangeSetSource | no | The playbook and answers the steps were rendered from: `playbook_id`, `playbook_version` and `answers`. See [Source](../change-sets.md#source). |
 
 Each step is `{name, version, args}`. `name` must be a configuration mutation (one whose `x-meadowboard-mutation.config` is not null, see [Configuration](README.md#configuration)), `version` one it accepts, and `args` must match its args schema once placeholders are replaced.
 

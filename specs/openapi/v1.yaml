@@ -3007,6 +3007,8 @@ components:
           maxItems: 200
           items:
             $ref: '#/components/schemas/ChangeSetStep'
+        source:
+          $ref: '#/components/schemas/ChangeSetSource'
     UpdateChangeSetArgs:
       type: object
       description: Replace the title, rationale or steps of an open change set. See specs/mutations/updateChangeSet.md.
@@ -3040,6 +3042,11 @@ components:
               items:
                 $ref: '#/components/schemas/ChangeSetStep'
               description: Replaces every step. Aliases already in the change set keep their ids.
+            source:
+              oneOf:
+              - $ref: '#/components/schemas/ChangeSetSource'
+              - type: 'null'
+              description: Replaces the source; null clears it.
     DiscardChangeSetArgs:
       type: object
       description: Drop an open change set without applying it. See specs/mutations/discardChangeSet.md.
@@ -6938,6 +6945,15 @@ components:
                 type: array
                 items: { type: object, required: [id, label], properties: { id: { type: string }, label: { type: string } } }
         recommended_apps: { type: array, items: { type: string } }
+    ChangeSetSource:
+      type: object
+      description: The playbook and answers a change set's steps were rendered from, as its author records them. Not checked against the playbook; the steps are what is reviewed. See specs/change-sets.md, Source.
+      additionalProperties: false
+      required: [playbook_id, playbook_version, answers]
+      properties:
+        playbook_id: { type: string, maxLength: 200, pattern: '^[a-z0-9]+(\.[a-z0-9_]+)+$' }
+        playbook_version: { type: string, maxLength: 50, pattern: '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' }
+        answers: { type: object, maxProperties: 20, description: 'Answers by question id, as given to renderPlaybook' }
     RenderedPlaybook:
       type: object
       description: What renderPlaybook returns. Submit it with createChangeSet, adjusted if needed.
@@ -7178,6 +7194,7 @@ components:
       - status
       - steps
       - aliases
+      - source
       - applied_by_actor_id
       - applied_at
       - applied_config_version
@@ -7224,6 +7241,11 @@ components:
           description: The id the server chose for each alias.
         evidence:
           $ref: '#/components/schemas/Evidence'
+        source:
+          oneOf:
+          - $ref: '#/components/schemas/ChangeSetSource'
+          - type: 'null'
+          description: The playbook and answers the steps were rendered from, if the author recorded them.
         applied_by_actor_id:
           type:
           - string

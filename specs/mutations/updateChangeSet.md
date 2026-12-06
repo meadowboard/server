@@ -12,6 +12,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `fields.title` | string | no | (1 to 200 characters) |
 | `fields.rationale_md` | string or null | no | `null` clears it. (at most 20000 characters) |
 | `fields.steps` | ChangeSetStep[] | no | Replaces every step, checked as in [`createChangeSet`](createChangeSet.md). (1 to 200 steps) |
+| `fields.source` | ChangeSetSource or null | no | Replaces the [source](../change-sets.md#source), for example after the answers changed. `null` clears it. |
 
 At least one field is required. `{"$new": "<alias>"}` placeholders work as in `createChangeSet`; an alias the change set already has keeps its id, so the new steps still name the same entities.
 
