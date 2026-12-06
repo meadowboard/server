@@ -22,6 +22,23 @@ Entities a step creates get ids like any other: UUIDv7 values that a later step 
 
 A change set is created with `createChangeSet`, changed with `updateChangeSet` and dropped with `discardChangeSet`, which its author, the person an agent drafted it for, and owners and admins may do while it is `open`. Drafting checks that each step names a configuration mutation and that its args match the schema; whether the steps fit the current configuration is checked when the change set is previewed and applied.
 
+## Preview
+
+`POST /v1/change-sets/{id}/preview` (`previewChangeSet`, MCP tool `preview_change_set`) shows what applying an open change set would do now, and changes nothing. The server opens a transaction, runs every step through the same code that applying uses, reports what happened and rolls everything back, so preview and apply cannot disagree.
+
+Steps run as the change set's author, acting for the person it was drafted for, with the role of the caller: the author vouches for the change, the person previewing or applying it must be allowed to make it. So an owner or admin sees what their applying would do, while a member previewing their own draft may see steps that only an admin can apply. The author's token must still have `config:propose` or `projects:write`, and the author and that person must still be active; otherwise the preview answers `change_set.author_not_allowed`. For each step, the author also needs the scopes the step's mutation needs, with `config:propose` standing in for `projects:write`.
+
+The result (`ChangeSetPreview`) carries the `config_version` it ran against, whether every step would succeed (`ok`), and for each step:
+
+| Field | Holds |
+|---|---|
+| `status` | `ok`, or `rejected` with the `reason_key` (and `detail`) the mutation would be rejected with. |
+| `irreversible` | The step's mutation is not reversible (`config.reversible` is false). |
+| `items_affected` | How many items the step would change, for example by moving them off a deleted status. |
+| `effects` | The configuration events the step would record (`label.created`, `status.updated`…), with their payloads. |
+
+A rejected step is rolled back on its own and the preview goes on, so the author sees every problem at once; later steps that need what it would have created are rejected too. Previewing assigns event sequence numbers that are then rolled back, which leaves gaps in `seq`; consumers already tolerate gaps (`specs/events.md`).
+
 ## Who sees and writes them
 
 - Drafting needs the `config:propose` scope, or `projects:write`, which also allows it. Sessions have both; tokens get them explicitly. Guests cannot draft. Drafting is never held back by an agent's autonomy level, because it changes nothing.

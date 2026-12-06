@@ -1,10 +1,13 @@
 package api
 
 import (
+	"encoding/json"
 	"errors"
 	"net/http"
 	"time"
 
+	"github.com/meadowboard/server/internal/mutate"
+	"github.com/meadowboard/server/internal/spec"
 	"github.com/meadowboard/server/internal/store"
 	"github.com/meadowboard/server/internal/wire"
 )
@@ -88,4 +91,74 @@ func (a *API) getChangeSet(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, struct {
 		ChangeSet wire.ChangeSet `json:"change_set"`
 	}{wire.FromChangeSet(c)})
+}
+
+type effectJSON struct {
+	Type    string            `json:"type"`
+	Subject wire.EventSubject `json:"subject"`
+	Payload json.RawMessage   `json:"payload"`
+}
+
+type stepPreviewJSON struct {
+	Index         int          `json:"index"`
+	Name          string       `json:"name"`
+	Status        string       `json:"status"`
+	ReasonKey     *string      `json:"reason_key"`
+	Detail        *string      `json:"detail"`
+	Irreversible  bool         `json:"irreversible"`
+	ItemsAffected int          `json:"items_affected"`
+	Effects       []effectJSON `json:"effects"`
+}
+
+type changeSetPreviewJSON struct {
+	ChangeSetID   string            `json:"change_set_id"`
+	ConfigVersion int64             `json:"config_version"`
+	OK            bool              `json:"ok"`
+	Steps         []stepPreviewJSON `json:"steps"`
+}
+
+// previewChangeSet is POST /v1/change-sets/{changeSetId}/preview: what
+// applying the change set would do now, without changing anything
+// (specs/change-sets.md, Preview).
+func (a *API) previewChangeSet(w http.ResponseWriter, r *http.Request) {
+	p, ok := a.requireAnyScope(w, r, "config:propose", "projects:write")
+	if !ok {
+		return
+	}
+	id := r.PathValue("changeSetId")
+	if !isUUID(id) {
+		writeProblem(w, r, a.opts.Messages, http.StatusNotFound, "change_set.not_found")
+		return
+	}
+	catalog, err := spec.Mutations()
+	if err != nil {
+		a.internalError(w, r, "load mutation catalogue", err)
+		return
+	}
+	ws, _ := WorkspaceFrom(r.Context())
+	ex := a.executor(ws, catalog)
+	preview, rej, err := ex.PreviewChangeSet(r.Context(), mutate.Caller{Actor: p.Actor, Viewer: p.Viewer(a.opts.Clock.Now())}, id)
+	if err != nil {
+		a.internalError(w, r, "preview change set", err)
+		return
+	}
+	if rej != nil {
+		writeProblemDetail(w, r, a.opts.Messages, rej.HTTPStatus, rej.ReasonKey, rej.Detail)
+		return
+	}
+	out := changeSetPreviewJSON{ChangeSetID: preview.ChangeSetID, ConfigVersion: preview.ConfigVersion, OK: preview.OK, Steps: []stepPreviewJSON{}}
+	for _, st := range preview.Steps {
+		sp := stepPreviewJSON{Index: st.Index, Name: st.Name, Status: st.Status, Irreversible: st.Irreversible, ItemsAffected: st.ItemsAffected, Effects: []effectJSON{}}
+		if st.ReasonKey != "" {
+			sp.ReasonKey = &st.ReasonKey
+		}
+		if st.Detail != "" {
+			sp.Detail = &st.Detail
+		}
+		for _, e := range st.Effects {
+			sp.Effects = append(sp.Effects, effectJSON{Type: e.Type, Subject: wire.EventSubject{Kind: e.Subject.Kind, ID: e.Subject.ID, ProjectID: e.Subject.ProjectID}, Payload: e.Payload})
+		}
+		out.Steps = append(out.Steps, sp)
+	}
+	writeJSON(w, http.StatusOK, out)
 }

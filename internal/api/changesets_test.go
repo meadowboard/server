@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/meadowboard/server/internal/store"
@@ -230,4 +231,112 @@ func TestChangeSets_UpdateAndDiscard(t *testing.T) {
 	}
 	assertProblem(t, env.sendAs(t, agent, "discardChangeSet", map[string]any{"change_set_id": changeSetA}), http.StatusUnprocessableEntity, "change_set.not_open")
 	assertProblem(t, env.sendAs(t, agent, "updateChangeSet", map[string]any{"change_set_id": changeSetA, "fields": map[string]any{"title": "x"}}), http.StatusUnprocessableEntity, "change_set.not_open")
+}
+
+func (e *itemsEnv) preview(t *testing.T, token, id string) (changeSetPreviewJSON, *httptest.ResponseRecorder) {
+	t.Helper()
+	req := httptest.NewRequest(http.MethodPost, "/v1/change-sets/"+id+"/preview", nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	rec := httptest.NewRecorder()
+	e.api.ServeHTTP(rec, req)
+	var out changeSetPreviewJSON
+	if rec.Code == http.StatusOK {
+		if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return out, rec
+}
+
+func TestChangeSets_PreviewChangesNothing(t *testing.T) {
+	env := newItemsEnv(t)
+	env.api.opts.Directory.(fakeDirectory)["role:"+testHumanAccount] = store.WorkspaceBySlug{Status: "admin"}
+	const item = "0193a5e0-0000-7000-8000-00000000c5f1"
+	decodeResult(t, env.send(t, "createItem", map[string]any{"item_id": item, "project_id": newProject, "title": "Moves"}))
+	decodeResult(t, env.send(t, "setStatus", map[string]any{"item_id": item, "status_id": env.statuses["in_progress"]}))
+	env.withAgentClient(t, "config:propose")
+	agent := env.issue(t, testAgentID, testHumanID, "config:propose")
+	steps := append(labelSteps(map[string]any{"$new": "bug"}),
+		map[string]any{"name": "createLabel", "version": 1, "args": map[string]any{"label_id": map[string]any{"$new": "again"}, "project_id": newProject, "name": "Defect", "color": "red"}},
+		map[string]any{"name": "createStatus", "version": 1, "args": map[string]any{"status_id": map[string]any{"$new": "review"}, "project_id": newProject, "name": "Review", "category": "in_progress"}},
+		map[string]any{"name": "deleteStatus", "version": 1, "args": map[string]any{"status_id": env.statuses["in_progress"], "replacement_status_id": map[string]any{"$new": "review"}}},
+	)
+	decodeResult(t, env.sendAs(t, agent, "createChangeSet", map[string]any{"change_set_id": changeSetA, "title": "Rework", "steps": steps}))
+	version, _ := env.db.ConfigVersion(t.Context())
+	lastSeq := func() int64 {
+		var seq int64
+		_ = env.db.InTx(t.Context(), func(tx *store.Tx) (err error) { seq, err = tx.LastSeq(t.Context()); return err })
+		return seq
+	}
+	seqBefore := lastSeq()
+
+	got, rec := env.preview(t, env.token, changeSetA)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("preview = %d %s", rec.Code, rec.Body)
+	}
+	if got.ChangeSetID != changeSetA || got.ConfigVersion != version || got.OK || len(got.Steps) != 5 {
+		t.Fatalf("preview = %+v", got)
+	}
+	if s := got.Steps[0]; s.Status != "ok" || len(s.Effects) != 1 || s.Effects[0].Type != "label.created" || s.Irreversible {
+		t.Fatalf("step 0 = %+v", s)
+	}
+	if s := got.Steps[1]; s.Status != "ok" || len(s.Effects) != 1 || s.Effects[0].Type != "label.updated" {
+		t.Fatalf("step 1 = %+v", s)
+	}
+	// Step 1 renamed the label to Defect, so a second Defect is taken.
+	if s := got.Steps[2]; s.Status != "rejected" || s.ReasonKey == nil || *s.ReasonKey != "label.name_taken" || len(s.Effects) != 0 {
+		t.Fatalf("step 2 = %+v", s)
+	}
+	if s := got.Steps[4]; s.Status != "ok" || !s.Irreversible || s.ItemsAffected != 1 || s.Effects[len(s.Effects)-1].Type != "status.deleted" {
+		t.Fatalf("step 4 = %+v %v", s, deref(s.ReasonKey))
+	}
+
+	// Nothing changed.
+	if v, _ := env.db.ConfigVersion(t.Context()); v != version {
+		t.Fatalf("config version %d, want %d", v, version)
+	}
+	if seq := lastSeq(); seq != seqBefore {
+		t.Fatalf("events were kept: seq %d, want %d", seq, seqBefore)
+	}
+	w := env.workflow(t)
+	if len(w.Labels) != 0 || len(w.Statuses) != 5 {
+		t.Fatalf("workflow changed: %d labels, %d statuses", len(w.Labels), len(w.Statuses))
+	}
+	if cs, _ := env.changeSet(t, env.token, changeSetA); cs.Status != "open" || cs.Version != 1 {
+		t.Fatalf("change set = %+v", cs)
+	}
+
+	// The author may preview its own draft; others can't see it.
+	if _, rec := env.preview(t, agent, changeSetA); rec.Code != http.StatusOK {
+		t.Fatalf("author preview = %d %s", rec.Code, rec.Body)
+	}
+	env.colleague(t)
+	grace := env.issue(t, reviewerID, "", "config:propose")
+	_, rec = env.preview(t, grace, changeSetA)
+	assertProblem(t, rec, http.StatusNotFound, "change_set.not_found")
+
+	// An author that may no longer draft makes the preview fail.
+	if err := env.db.InTx(t.Context(), func(tx *store.Tx) error {
+		a, err := tx.LockAgent(t.Context(), testAgentID)
+		if err != nil {
+			return err
+		}
+		a.GrantedScopes = []string{"items:read"}
+		return tx.UpdateAgentRecord(t.Context(), a, env.clock.Now())
+	}); err != nil {
+		t.Fatal(err)
+	}
+	_, rec = env.preview(t, env.token, changeSetA)
+	assertProblem(t, rec, http.StatusForbidden, "change_set.author_not_allowed")
+
+	decodeResult(t, env.send(t, "discardChangeSet", map[string]any{"change_set_id": changeSetA}))
+	_, rec = env.preview(t, env.token, changeSetA)
+	assertProblem(t, rec, http.StatusUnprocessableEntity, "change_set.not_open")
+}
+
+func deref(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }

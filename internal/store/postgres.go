@@ -116,3 +116,23 @@ func (db *DB) Ping(ctx context.Context) error {
 	}
 	return nil
 }
+
+// Savepoint runs fn in a savepoint of the transaction. When fn returns an
+// error, everything it wrote is rolled back and the transaction can go on;
+// otherwise its writes are kept.
+func (tx *Tx) Savepoint(ctx context.Context, fn func(*Tx) error) error {
+	sp, err := tx.tx.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("store: savepoint: %w", err)
+	}
+	if err := fn(&Tx{tx: sp}); err != nil {
+		if rbErr := sp.Rollback(context.WithoutCancel(ctx)); rbErr != nil && !errors.Is(rbErr, pgx.ErrTxClosed) {
+			return errors.Join(err, fmt.Errorf("store: roll back to savepoint: %w", rbErr))
+		}
+		return err
+	}
+	if err := sp.Commit(ctx); err != nil {
+		return fmt.Errorf("store: release savepoint: %w", err)
+	}
+	return nil
+}

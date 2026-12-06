@@ -1233,6 +1233,24 @@ func (e ChangeSetStatus) Valid() bool {
 	}
 }
 
+// Defines values for ChangeSetStepPreviewStatus.
+const (
+	ChangeSetStepPreviewStatusOk       ChangeSetStepPreviewStatus = "ok"
+	ChangeSetStepPreviewStatusRejected ChangeSetStepPreviewStatus = "rejected"
+)
+
+// Valid indicates whether the value is a known member of the ChangeSetStepPreviewStatus enum.
+func (e ChangeSetStepPreviewStatus) Valid() bool {
+	switch e {
+	case ChangeSetStepPreviewStatusOk:
+		return true
+	case ChangeSetStepPreviewStatusRejected:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ConfigSchemaKindsMutationsOp.
 const (
 	ConfigSchemaKindsMutationsOpCreate ConfigSchemaKindsMutationsOp = "create"
@@ -7202,12 +7220,52 @@ type ChangeSetCreatedPayload struct {
 // ChangeSetDiscardedPayload Payload of `change_set.discarded`. Visible to the author, owners and admins only.
 type ChangeSetDiscardedPayload = map[string]any
 
+// ChangeSetPreview What applying a change set would do now. See specs/change-sets.md, Preview.
+type ChangeSetPreview struct {
+	ChangeSetId openapi_types.UUID `json:"change_set_id"`
+
+	// ConfigVersion The configuration version the preview ran against. Applying with a different version is a conflict.
+	ConfigVersion int `json:"config_version"`
+
+	// Ok Whether every step would succeed.
+	Ok    bool                   `json:"ok"`
+	Steps []ChangeSetStepPreview `json:"steps"`
+}
+
 // ChangeSetStep One configuration mutation of a change set, applied in order. `name` must be a mutation whose `x-meadowboard-mutation.config` is not null, and `args` must match its args schema. Wherever an id is expected, `{"$new": "<alias>"}` stands for an id the server chooses when the step is stored; the same alias is the same id in every step. See specs/change-sets.md.
 type ChangeSetStep struct {
 	Args    map[string]any `json:"args"`
 	Name    string         `json:"name"`
 	Version int            `json:"version"`
 }
+
+// ChangeSetStepPreview defines model for ChangeSetStepPreview.
+type ChangeSetStepPreview struct {
+	// Detail The JSON pointer into the step's args a rejection is about, if any.
+	Detail nullable.Nullable[string] `json:"detail"`
+
+	// Effects The configuration events the step would record, in order, with the payloads they would carry. Item events are counted in items_affected instead.
+	Effects []struct {
+		Payload map[string]any `json:"payload"`
+		Subject EventSubject   `json:"subject"`
+		Type    string         `json:"type"`
+	} `json:"effects"`
+	Index int `json:"index"`
+
+	// Irreversible The step's mutation is not reversible (`config.reversible` is false), so reverting the change set cannot undo everything it does.
+	Irreversible bool `json:"irreversible"`
+
+	// ItemsAffected How many items the step would change, for example by moving them off a deleted status.
+	ItemsAffected int    `json:"items_affected"`
+	Name          string `json:"name"`
+
+	// ReasonKey Why the step would be rejected; null when it would succeed.
+	ReasonKey nullable.Nullable[string]  `json:"reason_key"`
+	Status    ChangeSetStepPreviewStatus `json:"status"`
+}
+
+// ChangeSetStepPreviewStatus defines model for ChangeSetStepPreview.Status.
+type ChangeSetStepPreviewStatus string
 
 // ChangeSetUpdatedPayload Payload of `change_set.updated`, with the whole change set after the change. Visible to the author, owners and admins only.
 type ChangeSetUpdatedPayload struct {
@@ -16110,6 +16168,13 @@ type ClientInterface interface {
 	// Corresponds with GET /change-sets/{changeSetId} (the `GetChangeSet` operationId).
 	GetChangeSet(ctx context.Context, changeSetId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// PreviewChangeSet Preview what applying a change set would do now
+	//
+	// Runs every step exactly as applying would, as the author with the caller's role, in a transaction that is rolled back, so nothing changes. A rejected step is skipped and the preview goes on. Only open change sets the caller can see; others are change_set.not_found or change_set.not_open. See specs/change-sets.md, Preview.
+	//
+	// Corresponds with POST /change-sets/{changeSetId}/preview (the `PreviewChangeSet` operationId).
+	PreviewChangeSet(ctx context.Context, changeSetId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetConfig Read the workspace configuration
 	//
 	// Everything that shapes how the workspace works, in one document, as
@@ -17275,6 +17340,23 @@ func (c *Client) ListChangeSets(ctx context.Context, params *ListChangeSetsParam
 // Corresponds with GET /change-sets/{changeSetId} (the `GetChangeSet` operationId).
 func (c *Client) GetChangeSet(ctx context.Context, changeSetId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetChangeSetRequest(c.Server, changeSetId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PreviewChangeSet Preview what applying a change set would do now
+//
+// Runs every step exactly as applying would, as the author with the caller's role, in a transaction that is rolled back, so nothing changes. A rejected step is skipped and the preview goes on. Only open change sets the caller can see; others are change_set.not_found or change_set.not_open. See specs/change-sets.md, Preview.
+//
+// Corresponds with POST /change-sets/{changeSetId}/preview (the `PreviewChangeSet` operationId).
+func (c *Client) PreviewChangeSet(ctx context.Context, changeSetId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPreviewChangeSetRequest(c.Server, changeSetId)
 	if err != nil {
 		return nil, err
 	}
@@ -19720,6 +19802,40 @@ func NewGetChangeSetRequest(server string, changeSetId openapi_types.UUID) (*htt
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPreviewChangeSetRequest constructs an http.Request for the PreviewChangeSet method
+func NewPreviewChangeSetRequest(server string, changeSetId openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "changeSetId", changeSetId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/change-sets/" + pathParam0 + "/preview"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -22843,6 +22959,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /change-sets/{changeSetId} (the `GetChangeSet` operationId).
 	GetChangeSetWithResponse(ctx context.Context, changeSetId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetChangeSetResponse, error)
 
+	// PreviewChangeSetWithResponse Preview what applying a change set would do now
+	//
+	// Runs every step exactly as applying would, as the author with the caller's role, in a transaction that is rolled back, so nothing changes. A rejected step is skipped and the preview goes on. Only open change sets the caller can see; others are change_set.not_found or change_set.not_open. See specs/change-sets.md, Preview.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /change-sets/{changeSetId}/preview (the `PreviewChangeSet` operationId).
+	PreviewChangeSetWithResponse(ctx context.Context, changeSetId openapi_types.UUID, reqEditors ...RequestEditorFn) (*PreviewChangeSetResponse, error)
+
 	// GetConfigWithResponse Read the workspace configuration
 	//
 	// Everything that shapes how the workspace works, in one document, as
@@ -24759,6 +24884,68 @@ func (r GetChangeSetResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetChangeSetResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type PreviewChangeSetResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ChangeSetPreview
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+	// ApplicationproblemJSON422 the response for an HTTP 422 `application/problem+json` response
+	ApplicationproblemJSON422 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PreviewChangeSetResponse) GetJSON200() *ChangeSetPreview {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r PreviewChangeSetResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r PreviewChangeSetResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON422 returns the response for an HTTP 422 `application/problem+json` response
+func (r PreviewChangeSetResponse) GetApplicationproblemJSON422() *Problem {
+	return r.ApplicationproblemJSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r PreviewChangeSetResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PreviewChangeSetResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PreviewChangeSetResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PreviewChangeSetResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -28606,6 +28793,21 @@ func (c *ClientWithResponses) GetChangeSetWithResponse(ctx context.Context, chan
 	return ParseGetChangeSetResponse(rsp)
 }
 
+// PreviewChangeSetWithResponse Preview what applying a change set would do now
+//
+// Runs every step exactly as applying would, as the author with the caller's role, in a transaction that is rolled back, so nothing changes. A rejected step is skipped and the preview goes on. Only open change sets the caller can see; others are change_set.not_found or change_set.not_open. See specs/change-sets.md, Preview.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /change-sets/{changeSetId}/preview (the `PreviewChangeSet` operationId).
+func (c *ClientWithResponses) PreviewChangeSetWithResponse(ctx context.Context, changeSetId openapi_types.UUID, reqEditors ...RequestEditorFn) (*PreviewChangeSetResponse, error) {
+	rsp, err := c.PreviewChangeSet(ctx, changeSetId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePreviewChangeSetResponse(rsp)
+}
+
 // GetConfigWithResponse Read the workspace configuration
 //
 // Everything that shapes how the workspace works, in one document, as
@@ -30613,6 +30815,53 @@ func ParseGetChangeSetResponse(rsp *http.Response) (*GetChangeSetResponse, error
 			return nil, err
 		}
 		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePreviewChangeSetResponse parses an HTTP response from a PreviewChangeSetWithResponse call
+func ParsePreviewChangeSetResponse(rsp *http.Response) (*PreviewChangeSetResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PreviewChangeSetResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ChangeSetPreview
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
 
 	}
 
