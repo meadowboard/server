@@ -9,7 +9,7 @@ The args of every mutation are a JSON Schema in `specs/openapi/v1.yaml` (OpenAPI
 | Component | Contents |
 |---|---|
 | `Mutation` | A `oneOf` over every mutation, discriminated by `name`. This is the request body of `submitMutation`. |
-| `<Name>Mutation` | One mutation: `MutationEnvelope` plus a fixed `name`, the supported `version`s and its `args`. Carries `x-meadowboard-mutation` with its `scopes`, `events`, `risk`, whether it is `commutative` (`false` for mutations that create), whether it is `proposable`, the actor kinds that may submit it (`actors`), and the mutation-specific rejections it can return with their HTTP status (`reasons`). All seven are always present. |
+| `<Name>Mutation` | One mutation: `MutationEnvelope` plus a fixed `name`, the supported `version`s and its `args`. Carries `x-meadowboard-mutation` with its `scopes`, `events`, `risk`, whether it is `commutative` (`false` for mutations that create), whether it is `proposable`, the actor kinds that may submit it (`actors`), the mutation-specific rejections it can return with their HTTP status (`reasons`), and which workspace configuration it changes (`config`, see [Configuration](#configuration)). All eight are always present. |
 | `<Name>Args` | The args of one mutation, e.g. `SetStatusArgs`. Unknown fields are rejected. |
 | `MutationEnvelope`, `MutationBase`, `Evidence`, `MutationName` | The shared envelope fields. |
 
@@ -71,6 +71,28 @@ Each mutation also has a page here (`<name>.md`) with its permissions, validatio
 | [`setNotificationPreferences`](setNotificationPreferences.md) | humans only | `notification.preferences_changed` | last writer wins |
 | [`setFavorites`](setFavorites.md) | humans only | `favorites.changed` | last writer wins |
 | [`setPreferences`](setPreferences.md) | humans only | `preferences.changed` | last writer wins per key |
+
+## Configuration
+
+Some mutations change how the workspace is set up rather than its items: projects and their members, statuses, labels, cycles, releases, teams and their members, and views. Their `x-meadowboard-mutation.config` says what they configure:
+
+| Key | Meaning |
+|---|---|
+| `kind` | The configured entity: `project`, `status`, `label`, `cycle`, `release`, `team` or `view`. |
+| `op` | `create`, `update`, `delete`, or `member` for adding or removing a member of the entity. |
+| `reversible` | Whether applying an inverse mutation restores everything the mutation changed. `false` when it also changes items that an inverse cannot put back, for example `deleteStatus`, which moves the status's items to another status. |
+
+`config` is `null` for every other mutation, including those that change items, comments, members of the workspace, agents, proposals and personal settings. Every kind can be created by a mutation, and every configuration mutation needs `projects:write`.
+
+| Kind | Create | Update | Delete | Member |
+|---|---|---|---|---|
+| `project` | `createProject` | `updateProject`, `archiveProject`, `unarchiveProject` | | `addProjectMember`, `removeProjectMember` |
+| `status` | `createStatus` | `updateStatus` | `deleteStatus` (not reversible) | |
+| `label` | `createLabel` | `updateLabel` | `deleteLabel` (not reversible) | |
+| `cycle` | `createCycle` | `updateCycle` | `deleteCycle` (not reversible) | |
+| `release` | `createRelease` | `updateRelease`, `shipRelease` (not reversible), `reopenRelease` | `deleteRelease` (not reversible) | |
+| `team` | `createTeam` | `updateTeam` | `deleteTeam` (not reversible) | `addTeamMember`, `removeTeamMember` |
+| `view` | `createView` | `updateView` | `deleteView` | |
 
 ## Shared rules
 
