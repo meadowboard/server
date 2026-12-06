@@ -153,3 +153,38 @@ func (tx *Tx) DeleteAutomation(ctx context.Context, id string) error {
 	}
 	return nil
 }
+
+// ProjectOf returns the project of a status, label, cycle or release,
+// or ErrNotFound. table is one of statuses, labels, cycles or releases.
+func (tx *Tx) ProjectOf(ctx context.Context, table, id string) (string, error) {
+	switch table {
+	case "statuses", "labels", "cycles", "releases":
+	default:
+		return "", fmt.Errorf("store: project of: unknown table %q", table)
+	}
+	var projectID string
+	err := tx.tx.QueryRow(ctx, `SELECT project_id::text FROM `+table+` WHERE id = $1`, id).Scan(&projectID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", ErrNotFound
+	}
+	if err != nil {
+		return "", fmt.Errorf("store: project of: %w", err)
+	}
+	return projectID, nil
+}
+
+// FieldInScope returns the field with key that a scope may use: for a
+// project (projectID set) the workspace-wide one or the project's own,
+// for the workspace-wide scope only a workspace-wide one. Archived fields
+// are returned too.
+func (tx *Tx) FieldInScope(ctx context.Context, projectID *string, key string) (Field, error) {
+	f, err := scanField(tx.tx.QueryRow(ctx, `SELECT `+fieldColumns+` FROM fields f
+		WHERE f.key = $2 AND (f.project_id IS NULL OR f.project_id = $1::uuid)`, projectID, key))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Field{}, ErrNotFound
+	}
+	if err != nil {
+		return Field{}, fmt.Errorf("store: field in scope: %w", err)
+	}
+	return f, nil
+}

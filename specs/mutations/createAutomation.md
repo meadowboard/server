@@ -17,7 +17,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 
 ## Permissions
 
-Scopes: `projects:write`. Workspace owners and admins only, for a project's automation too (`permission.denied` otherwise). `actors` is `[human]`: agents and apps propose it in a change set, where it takes effect when an owner or admin applies the change set. Configuration kind `automation`, op `create`.
+Scopes: `projects:write`. Workspace owners and admins only, for a project's automation too, signed in with a session: an access token can't stand in, because the person gets an Automations agent (`permission.denied` otherwise). `actors` is `[human]`: agents and apps propose it in a change set, where it takes effect when an owner or admin applies the change set. Configuration kind `automation`, op `create`.
 
 ## Validation
 

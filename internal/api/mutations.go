@@ -81,6 +81,7 @@ func (a *API) executor(ws Workspace, catalog *spec.Catalog) mutate.Executor {
 		Push:             a.opts.VAPID != nil,
 		Members:          a.opts.Directory,
 		InvitationEmails: a.opts.InvitationEmails,
+		Message:          a.opts.Messages.Message,
 	}
 }
 
