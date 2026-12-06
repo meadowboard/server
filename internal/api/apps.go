@@ -51,15 +51,34 @@ type appJSON struct {
 	ManifestURL     string               `json:"manifest_url"`
 	AvailableUpdate *availableUpdateJSON `json:"available_update"`
 	ManifestProblem *string              `json:"manifest_problem"`
+	CustomFields    []appCustomFieldJSON `json:"custom_fields"`
+}
+
+type appCustomFieldOptionJSON struct {
+	Value    string `json:"value"`
+	LabelKey string `json:"label_key"`
+}
+
+// appCustomFieldJSON is a custom field the installed manifest declares.
+type appCustomFieldJSON struct {
+	Key      string                     `json:"key"`
+	Type     string                     `json:"type"`
+	LabelKey string                     `json:"label_key"`
+	Options  []appCustomFieldOptionJSON `json:"options,omitempty"`
 }
 
 func fromAppRecord(a store.AppRecord) appJSON {
 	var m struct {
-		Version string `json:"version"`
+		Version      string               `json:"version"`
+		CustomFields []appCustomFieldJSON `json:"custom_fields"`
 	}
 	_ = json.Unmarshal(a.Manifest, &m)
 	out := appJSON{ID: a.ActorID, ManifestID: a.AppKey, Version: m.Version, GrantedScopes: a.GrantedScopes,
-		InstalledAt: a.InstalledAt.UTC(), ManifestURL: a.ManifestURL, ManifestProblem: a.ManifestProblem}
+		InstalledAt: a.InstalledAt.UTC(), ManifestURL: a.ManifestURL, ManifestProblem: a.ManifestProblem,
+		CustomFields: m.CustomFields}
+	if out.CustomFields == nil {
+		out.CustomFields = []appCustomFieldJSON{}
+	}
 	if out.GrantedScopes == nil {
 		out.GrantedScopes = []string{}
 	}
