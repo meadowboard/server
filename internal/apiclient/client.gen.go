@@ -1068,6 +1068,36 @@ func (e AppWebhookDisabledPayloadReason) Valid() bool {
 	}
 }
 
+// Defines values for ApplyChangeSetMutationName.
+const (
+	ApplyChangeSetMutationNameApplyChangeSet ApplyChangeSetMutationName = "applyChangeSet"
+)
+
+// Valid indicates whether the value is a known member of the ApplyChangeSetMutationName enum.
+func (e ApplyChangeSetMutationName) Valid() bool {
+	switch e {
+	case ApplyChangeSetMutationNameApplyChangeSet:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ApplyChangeSetMutationVersion.
+const (
+	ApplyChangeSetMutationVersionN1 ApplyChangeSetMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the ApplyChangeSetMutationVersion enum.
+func (e ApplyChangeSetMutationVersion) Valid() bool {
+	switch e {
+	case ApplyChangeSetMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ApproveProposalMutationName.
 const (
 	ApproveProposalMutationNameApproveProposal ApproveProposalMutationName = "approveProposal"
@@ -2238,6 +2268,7 @@ const (
 	AppWebhookSecretRotated        EventType = "app.webhook_secret_rotated"
 	AttachmentAdded                EventType = "attachment.added"
 	AttachmentRemoved              EventType = "attachment.removed"
+	ChangeSetApplied               EventType = "change_set.applied"
 	ChangeSetCreated               EventType = "change_set.created"
 	ChangeSetDiscarded             EventType = "change_set.discarded"
 	ChangeSetUpdated               EventType = "change_set.updated"
@@ -2339,6 +2370,8 @@ func (e EventType) Valid() bool {
 	case AttachmentAdded:
 		return true
 	case AttachmentRemoved:
+		return true
+	case ChangeSetApplied:
 		return true
 	case ChangeSetCreated:
 		return true
@@ -3649,6 +3682,7 @@ const (
 	MutationNameAddLabel                   MutationName = "addLabel"
 	MutationNameAddProjectMember           MutationName = "addProjectMember"
 	MutationNameAddTeamMember              MutationName = "addTeamMember"
+	MutationNameApplyChangeSet             MutationName = "applyChangeSet"
 	MutationNameApproveProposal            MutationName = "approveProposal"
 	MutationNameArchiveProject             MutationName = "archiveProject"
 	MutationNameAssign                     MutationName = "assign"
@@ -3725,6 +3759,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameAddProjectMember:
 		return true
 	case MutationNameAddTeamMember:
+		return true
+	case MutationNameApplyChangeSet:
 		return true
 	case MutationNameApproveProposal:
 		return true
@@ -7012,6 +7048,44 @@ type AppWebhookSecretRotatedPayload struct {
 	PreviousSecretExpiresAt nullable.Nullable[time.Time] `json:"previous_secret_expires_at"`
 }
 
+// ApplyChangeSetArgs Apply every step of an open change set at once. See specs/mutations/applyChangeSet.md.
+type ApplyChangeSetArgs struct {
+	// ChangeSetId The change set.
+	ChangeSetId openapi_types.UUID `json:"change_set_id"`
+
+	// ExpectedConfigVersion The `config_version` the caller previewed against. Any other version is a conflict.
+	ExpectedConfigVersion int `json:"expected_config_version"`
+}
+
+// ApplyChangeSetMutation defines model for ApplyChangeSetMutation.
+type ApplyChangeSetMutation struct {
+	// Args Apply every step of an open change set at once. See specs/mutations/applyChangeSet.md.
+	Args ApplyChangeSetArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                    `json:"issued_at,omitempty"`
+	Name     ApplyChangeSetMutationName    `json:"name"`
+	Version  ApplyChangeSetMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// ApplyChangeSetMutationName defines model for ApplyChangeSetMutation.Name.
+type ApplyChangeSetMutationName string
+
+// ApplyChangeSetMutationVersion defines model for ApplyChangeSetMutation.Version.
+type ApplyChangeSetMutationVersion int
+
 // ApproveProposalArgs Approve an open proposal and apply its mutation. See specs/mutations/approveProposal.md.
 type ApproveProposalArgs struct {
 	// NoteMd Optional note to the proposer.
@@ -7188,9 +7262,16 @@ type ChangeMemberRoleMutationVersion int
 // ChangeSet Configuration changes drafted together and applied together. See specs/change-sets.md.
 type ChangeSet struct {
 	// Aliases The id the server chose for each alias.
-	Aliases       map[string]openapi_types.UUID `json:"aliases"`
-	AuthorActorId openapi_types.UUID            `json:"author_actor_id"`
-	CreatedAt     time.Time                     `json:"created_at"`
+	Aliases   map[string]openapi_types.UUID `json:"aliases"`
+	AppliedAt nullable.Nullable[time.Time]  `json:"applied_at"`
+
+	// AppliedByActorId The owner or admin who applied it; null until applied.
+	AppliedByActorId nullable.Nullable[openapi_types.UUID] `json:"applied_by_actor_id"`
+
+	// AppliedConfigVersion The configuration version after it was applied.
+	AppliedConfigVersion nullable.Nullable[int] `json:"applied_config_version"`
+	AuthorActorId        openapi_types.UUID     `json:"author_actor_id"`
+	CreatedAt            time.Time              `json:"created_at"`
 
 	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
 	Evidence *Evidence          `json:"evidence,omitempty"`
@@ -7210,6 +7291,14 @@ type ChangeSet struct {
 
 // ChangeSetStatus defines model for ChangeSet.Status.
 type ChangeSetStatus string
+
+// ChangeSetAppliedPayload Payload of `change_set.applied`. Follows the events of every step. Visible to the author, owners and admins only.
+type ChangeSetAppliedPayload struct {
+	AppliedByActorId openapi_types.UUID `json:"applied_by_actor_id"`
+
+	// ConfigVersion The configuration version after the change set.
+	ConfigVersion int `json:"config_version"`
+}
 
 // ChangeSetCreatedPayload Payload of `change_set.created`. Visible to the author, owners and admins only.
 type ChangeSetCreatedPayload struct {
@@ -14910,6 +14999,40 @@ func (t *Mutation) MergeDiscardChangeSetMutation(v DiscardChangeSetMutation) err
 	return err
 }
 
+// AsApplyChangeSetMutation returns the union data inside the Mutation as a ApplyChangeSetMutation
+func (t Mutation) AsApplyChangeSetMutation() (ApplyChangeSetMutation, error) {
+	var body ApplyChangeSetMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromApplyChangeSetMutation overwrites any union data inside the Mutation as the provided ApplyChangeSetMutation
+func (t *Mutation) FromApplyChangeSetMutation(v ApplyChangeSetMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"applyChangeSet"}`))
+	t.union = b
+	return err
+}
+
+// MergeApplyChangeSetMutation performs a merge with any union data inside the Mutation, using the provided ApplyChangeSetMutation
+func (t *Mutation) MergeApplyChangeSetMutation(v ApplyChangeSetMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"applyChangeSet"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsCreateAgentMutation returns the union data inside the Mutation as a CreateAgentMutation
 func (t Mutation) AsCreateAgentMutation() (CreateAgentMutation, error) {
 	var body CreateAgentMutation
@@ -15410,6 +15533,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsAddProjectMemberMutation()
 	case "addTeamMember":
 		return t.AsAddTeamMemberMutation()
+	case "applyChangeSet":
+		return t.AsApplyChangeSetMutation()
 	case "approveProposal":
 		return t.AsApproveProposalMutation()
 	case "archiveProject":

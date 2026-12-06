@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -339,4 +340,75 @@ func deref(s *string) string {
 		return ""
 	}
 	return *s
+}
+
+func TestChangeSets_Apply(t *testing.T) {
+	env := newItemsEnv(t)
+	env.withAgentClient(t, "config:propose")
+	agent := env.issue(t, testAgentID, testHumanID, "config:propose")
+	decodeResult(t, env.sendAs(t, agent, "createChangeSet", map[string]any{"change_set_id": changeSetA, "title": "Track bugs", "steps": labelSteps(map[string]any{"$new": "bug"})}))
+	version, _ := env.db.ConfigVersion(t.Context())
+	apply := func(token string, expected int64) *httptest.ResponseRecorder {
+		return env.sendAs(t, token, "applyChangeSet", map[string]any{"change_set_id": changeSetA, "expected_config_version": expected})
+	}
+
+	// Only owners and admins apply; agents never do.
+	assertProblem(t, apply(env.token, version), http.StatusForbidden, "permission.denied")
+	assertProblem(t, apply(agent, version), http.StatusForbidden, "permission.denied")
+	env.api.opts.Directory.(fakeDirectory)["role:"+testHumanAccount] = store.WorkspaceBySlug{Status: "admin"}
+
+	// A stale version is a conflict, and nothing changes.
+	res := decodeResult(t, apply(env.token, version-1))
+	if res.Status != "conflict" || string(res.Current) != fmt.Sprintf(`{"config_version":%d}`, version) {
+		t.Fatalf("stale apply = %+v %s", res, res.Current)
+	}
+
+	res = decodeResult(t, apply(env.token, version))
+	if res.Status != "applied" {
+		t.Fatalf("apply = %+v", res)
+	}
+	cs, _ := env.changeSet(t, env.token, changeSetA)
+	if after, _ := env.db.ConfigVersion(t.Context()); after != version+1 || cs.Status != "applied" || cs.AppliedByActorID == nil || *cs.AppliedByActorID != testHumanID ||
+		cs.AppliedConfigVer == nil || *cs.AppliedConfigVer != version+1 || cs.AppliedAt == nil {
+		t.Fatalf("after apply: version %d, change set %+v", after, cs)
+	}
+	labels := env.workflow(t).Labels
+	if len(labels) != 1 || labels[0].ID != cs.Aliases["bug"] || labels[0].Name != "Defect" {
+		t.Fatalf("labels = %+v", labels)
+	}
+	// The steps' events keep the author's provenance and name the apply.
+	created := env.lastEvent(t, "label.created")
+	if created.ActorID != testAgentID || created.OnBehalfOfID != testHumanID || created.Mutation == nil || created.Mutation.Name != "applyChangeSet" {
+		t.Fatalf("label.created = %+v %+v", created, created.Mutation)
+	}
+	applied := env.lastEvent(t, "change_set.applied")
+	if applied.Seq != res.Seq || applied.Seq <= env.lastEvent(t, "label.updated").Seq {
+		t.Fatalf("change_set.applied seq %d, result seq %d", applied.Seq, res.Seq)
+	}
+	assertProblem(t, apply(env.token, version+1), http.StatusUnprocessableEntity, "change_set.not_open")
+}
+
+func TestChangeSets_ApplyIsAllOrNothing(t *testing.T) {
+	env := newItemsEnv(t)
+	env.api.opts.Directory.(fakeDirectory)["role:"+testHumanAccount] = store.WorkspaceBySlug{Status: "admin"}
+	steps := append(labelSteps(map[string]any{"$new": "bug"}),
+		map[string]any{"name": "createLabel", "version": 1, "args": map[string]any{"label_id": map[string]any{"$new": "again"}, "project_id": newProject, "name": "Defect", "color": "red"}})
+	decodeResult(t, env.send(t, "createChangeSet", map[string]any{"change_set_id": changeSetA, "title": "Clash", "steps": steps}))
+	version, _ := env.db.ConfigVersion(t.Context())
+	rec := env.send(t, "applyChangeSet", map[string]any{"change_set_id": changeSetA, "expected_config_version": version})
+	assertProblem(t, rec, http.StatusUnprocessableEntity, "change_set.step_failed")
+	var p Problem
+	_ = json.Unmarshal(rec.Body.Bytes(), &p)
+	if p.Detail != "/steps/2" {
+		t.Fatalf("detail = %q", p.Detail)
+	}
+	if after, _ := env.db.ConfigVersion(t.Context()); after != version {
+		t.Fatalf("version %d, want %d", after, version)
+	}
+	if labels := env.workflow(t).Labels; len(labels) != 0 {
+		t.Fatalf("a failed apply kept labels: %+v", labels)
+	}
+	if cs, _ := env.changeSet(t, env.token, changeSetA); cs.Status != "open" {
+		t.Fatalf("status = %s", cs.Status)
+	}
 }

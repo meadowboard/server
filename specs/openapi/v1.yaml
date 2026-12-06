@@ -1509,6 +1509,7 @@ components:
       - createChangeSet
       - updateChangeSet
       - discardChangeSet
+      - applyChangeSet
       - createAgent
       - updateAgent
       - disableAgent
@@ -2898,6 +2899,22 @@ components:
                 $ref: '#/components/schemas/EventSubject'
               payload:
                 type: object
+    ApplyChangeSetArgs:
+      type: object
+      description: Apply every step of an open change set at once. See specs/mutations/applyChangeSet.md.
+      additionalProperties: false
+      required:
+      - change_set_id
+      - expected_config_version
+      properties:
+        change_set_id:
+          type: string
+          format: uuid
+          description: The change set.
+        expected_config_version:
+          type: integer
+          minimum: 0
+          description: The `config_version` the caller previewed against. Any other version is a conflict.
     ChangeSetStep:
       type: object
       required:
@@ -5128,6 +5145,41 @@ components:
         - human
         - agent
         - app
+    ApplyChangeSetMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - applyChangeSet
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/ApplyChangeSetArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - change_set.applied
+        risk: high
+        commutative: false
+        config: null
+        reasons:
+          change_set.not_found: 404
+          change_set.not_open: 422
+          change_set.author_not_allowed: 403
+          change_set.step_failed: 422
+        proposable: false
+        actors:
+        - human
     CreateAgentMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -5796,6 +5848,7 @@ components:
       - $ref: '#/components/schemas/CreateChangeSetMutation'
       - $ref: '#/components/schemas/UpdateChangeSetMutation'
       - $ref: '#/components/schemas/DiscardChangeSetMutation'
+      - $ref: '#/components/schemas/ApplyChangeSetMutation'
       - $ref: '#/components/schemas/CreateAgentMutation'
       - $ref: '#/components/schemas/UpdateAgentMutation'
       - $ref: '#/components/schemas/DisableAgentMutation'
@@ -5866,6 +5919,7 @@ components:
           createChangeSet: '#/components/schemas/CreateChangeSetMutation'
           updateChangeSet: '#/components/schemas/UpdateChangeSetMutation'
           discardChangeSet: '#/components/schemas/DiscardChangeSetMutation'
+          applyChangeSet: '#/components/schemas/ApplyChangeSetMutation'
           createAgent: '#/components/schemas/CreateAgentMutation'
           updateAgent: '#/components/schemas/UpdateAgentMutation'
           disableAgent: '#/components/schemas/DisableAgentMutation'
@@ -6329,6 +6383,9 @@ components:
       - status
       - steps
       - aliases
+      - applied_by_actor_id
+      - applied_at
+      - applied_config_version
       - created_at
       - updated_at
       - version
@@ -6370,6 +6427,22 @@ components:
           description: The id the server chose for each alias.
         evidence:
           $ref: '#/components/schemas/Evidence'
+        applied_by_actor_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: The owner or admin who applied it; null until applied.
+        applied_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        applied_config_version:
+          type:
+          - integer
+          - 'null'
+          description: The configuration version after it was applied.
         created_at:
           type: string
           format: date-time
@@ -6544,6 +6617,7 @@ components:
       - change_set.created
       - change_set.updated
       - change_set.discarded
+      - change_set.applied
       - import.completed
       - model_provider.updated
       - model_provider.removed
@@ -8038,6 +8112,21 @@ components:
       additionalProperties: false
       properties: {}
       description: Payload of `change_set.discarded`. Visible to the author, owners and admins only.
+    ChangeSetAppliedPayload:
+      type: object
+      required:
+      - applied_by_actor_id
+      - config_version
+      additionalProperties: false
+      properties:
+        applied_by_actor_id:
+          type: string
+          format: uuid
+        config_version:
+          type: integer
+          minimum: 1
+          description: The configuration version after the change set.
+      description: Payload of `change_set.applied`. Follows the events of every step. Visible to the author, owners and admins only.
     ExportReadyPayload:
       type: object
       required:
@@ -8386,6 +8475,7 @@ components:
         change_set.created: '#/components/schemas/ChangeSetCreatedPayload'
         change_set.updated: '#/components/schemas/ChangeSetUpdatedPayload'
         change_set.discarded: '#/components/schemas/ChangeSetDiscardedPayload'
+        change_set.applied: '#/components/schemas/ChangeSetAppliedPayload'
         import.completed: '#/components/schemas/ImportCompletedPayload'
         model_provider.updated: '#/components/schemas/ModelProviderUpdatedPayload'
         model_provider.removed: '#/components/schemas/ModelProviderRemovedPayload'

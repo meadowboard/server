@@ -238,3 +238,48 @@ func sameJSON(a, b json.RawMessage) bool {
 	vb, okB := decode(b)
 	return okA && okB && reflect.DeepEqual(va, vb)
 }
+
+type applyChangeSetArgs struct {
+	ChangeSetID           string `json:"change_set_id"`
+	ExpectedConfigVersion int64  `json:"expected_config_version"`
+}
+
+// applyChangeSet applies every step of an open change set in one
+// transaction (specs/mutations/applyChangeSet.md). Only human owners and
+// admins apply; the steps run as the author, so the change set's events
+// keep its provenance, and refer to this mutation.
+func applyChangeSet(ctx context.Context, m *Mutation) error {
+	var a applyChangeSetArgs
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	if role := m.Caller.Viewer.Role; role != "owner" && role != "admin" {
+		return Reject(http.StatusForbidden, "permission.denied")
+	}
+	c, err := lockOpenChangeSet(ctx, m, a.ChangeSetID)
+	if err != nil {
+		return err
+	}
+	version, err := m.Tx.LockConfigVersion(ctx)
+	if err != nil {
+		return err
+	}
+	if version != a.ExpectedConfigVersion {
+		return &Conflict{Current: map[string]any{"config_version": version}}
+	}
+	if _, rej, err := m.exec.runChangeSet(ctx, m.Tx, m.Caller, c, m); err != nil {
+		return err
+	} else if rej != nil {
+		return rej
+	}
+	if version, err = m.Tx.BumpConfigVersion(ctx, m.Now); err != nil {
+		return err
+	}
+	if _, err := m.Tx.MarkChangeSetApplied(ctx, c.ID, m.Caller.Actor.ID, version, m.Now); err != nil {
+		return err
+	}
+	return m.Emit(ctx, "change_set.applied", store.Subject{Kind: "change_set", ID: c.ID}, struct {
+		AppliedBy     string `json:"applied_by_actor_id"`
+		ConfigVersion int64  `json:"config_version"`
+	}{m.Caller.Actor.ID, version})
+}

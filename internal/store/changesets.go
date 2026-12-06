@@ -22,18 +22,23 @@ type ChangeSet struct {
 	Steps        json.RawMessage // [{name, version, args}]
 	Aliases      json.RawMessage // {alias: id}
 	Evidence     json.RawMessage // nil when none was given
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
-	Version      int64
+	// AppliedBy, AppliedAt and AppliedConfigVersion are set once applied.
+	AppliedBy            string
+	AppliedAt            *time.Time
+	AppliedConfigVersion *int64
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
+	Version              int64
 }
 
 const changeSetColumns = `cs.id::text, cs.title, cs.rationale_md, cs.author_actor_id::text, cs.on_behalf_of_actor_id::text,
-	cs.status, cs.steps, cs.aliases, cs.evidence, cs.created_at, cs.updated_at, cs.version`
+	cs.status, cs.steps, cs.aliases, cs.evidence, coalesce(cs.applied_by_actor_id::text, ''), cs.applied_at, cs.applied_config_version,
+	cs.created_at, cs.updated_at, cs.version`
 
 func scanChangeSet(row pgx.Row) (ChangeSet, error) {
 	var c ChangeSet
 	err := row.Scan(&c.ID, &c.Title, &c.RationaleMD, &c.AuthorID, &c.OnBehalfOfID, &c.Status, &c.Steps, &c.Aliases, &c.Evidence,
-		&c.CreatedAt, &c.UpdatedAt, &c.Version)
+		&c.AppliedBy, &c.AppliedAt, &c.AppliedConfigVersion, &c.CreatedAt, &c.UpdatedAt, &c.Version)
 	return c, err
 }
 
@@ -136,6 +141,19 @@ func (tx *Tx) UpdateChangeSet(ctx context.Context, c ChangeSet, at time.Time) (i
 		c.ID, c.Title, c.RationaleMD, []byte(c.Steps), []byte(c.Aliases), c.Status, at).Scan(&version)
 	if err != nil {
 		return 0, fmt.Errorf("store: update change set: %w", err)
+	}
+	return version, nil
+}
+
+// MarkChangeSetApplied records that a change set was applied, by whom and
+// with which resulting configuration version, and bumps its version.
+func (tx *Tx) MarkChangeSetApplied(ctx context.Context, id, by string, configVersion int64, at time.Time) (int64, error) {
+	var version int64
+	err := tx.tx.QueryRow(ctx, `UPDATE change_sets SET status = 'applied', applied_by_actor_id = $2, applied_at = $3,
+			applied_config_version = $4, updated_at = $3, version = version + 1
+		WHERE id = $1 RETURNING version`, id, by, at, configVersion).Scan(&version)
+	if err != nil {
+		return 0, fmt.Errorf("store: mark change set applied: %w", err)
 	}
 	return version, nil
 }

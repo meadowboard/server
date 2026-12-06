@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"strconv"
 
 	"github.com/meadowboard/server/internal/store"
 )
@@ -71,7 +72,7 @@ func (e *Executor) PreviewChangeSet(ctx context.Context, c Caller, id string) (P
 			return err
 		}
 		out = Preview{ChangeSetID: cs.ID, ConfigVersion: version, OK: true}
-		steps, r, err := e.runChangeSet(ctx, tx, c, cs)
+		steps, r, err := e.runChangeSet(ctx, tx, c, cs, nil)
 		if err != nil {
 			return err
 		}
@@ -96,7 +97,12 @@ func (e *Executor) PreviewChangeSet(ctx context.Context, c Caller, id string) (P
 // author, acting for the person it drafted for, with the role of c, the
 // person previewing or applying it: the author vouches for the change, c
 // must be allowed to make it.
-func (e *Executor) runChangeSet(ctx context.Context, tx *store.Tx, c Caller, cs store.ChangeSet) ([]StepPreview, *Rejection, error) {
+//
+// apply is the applyChangeSet mutation when the change set is applied:
+// the steps' events then refer to it, and the first rejected step rejects
+// the whole change set with change_set.step_failed. Without it every step
+// runs, for a preview.
+func (e *Executor) runChangeSet(ctx context.Context, tx *store.Tx, c Caller, cs store.ChangeSet, apply *Mutation) ([]StepPreview, *Rejection, error) {
 	author, rej, err := e.changeSetAuthor(ctx, cs, c)
 	if err != nil || rej != nil {
 		return nil, rej, err
@@ -121,16 +127,26 @@ func (e *Executor) runChangeSet(ctx context.Context, tx *store.Tx, c Caller, cs 
 			p.Status, p.ReasonKey = "rejected", "permission.scope_missing"
 		}
 		if p.Status != "ok" {
+			if apply != nil {
+				return nil, stepFailed(i), nil
+			}
 			out = append(out, p)
 			continue
 		}
 		p.Irreversible = !s.Config.Reversible
 		items := map[string]bool{}
+		now, clientMutationID := e.Clock.Now(), e.IDs.NewID().String()
+		var ref *store.MutationRef
+		if apply != nil {
+			now, clientMutationID = apply.Now, apply.Request.ClientMutationID
+			ref = &store.MutationRef{Name: apply.Request.Name, ClientMutationID: clientMutationID}
+		}
+		var lastSeq int64
 		err := tx.Savepoint(ctx, func(sp *store.Tx) error {
 			m := &Mutation{
-				Tx: sp, DB: e.DB, RoleOf: e.RoleOf, Caller: author, Spec: s, Now: e.Clock.Now(), ids: e.IDs, exec: e,
-				evidence: cs.Evidence,
-				Request:  Request{ClientMutationID: e.IDs.NewID().String(), Name: st.Name, Version: st.Version, Args: st.Args},
+				Tx: sp, DB: e.DB, RoleOf: e.RoleOf, Caller: author, Spec: s, Now: now, ids: e.IDs, exec: e,
+				evidence: cs.Evidence, ref: ref,
+				Request: Request{ClientMutationID: clientMutationID, Name: st.Name, Version: st.Version, Args: st.Args},
 				onEvent: func(eventType string, subject store.Subject, payload json.RawMessage) {
 					switch {
 					case subject.Kind == "item":
@@ -140,7 +156,9 @@ func (e *Executor) runChangeSet(ctx context.Context, tx *store.Tx, c Caller, cs 
 					}
 				},
 			}
-			return handler(ctx, m)
+			err := handler(ctx, m)
+			lastSeq = m.lastSeq
+			return err
 		})
 		var r *Rejection
 		var conflict *Conflict
@@ -153,6 +171,12 @@ func (e *Executor) runChangeSet(ctx context.Context, tx *store.Tx, c Caller, cs 
 			items = nil
 		case err != nil:
 			return nil, nil, err
+		}
+		if apply != nil {
+			if p.Status != "ok" {
+				return nil, stepFailed(i), nil
+			}
+			apply.lastSeq = max(apply.lastSeq, lastSeq)
 		}
 		p.ItemsAffected = len(items)
 		out = append(out, p)
@@ -200,4 +224,10 @@ func (e *Executor) changeSetAuthor(ctx context.Context, cs store.ChangeSet, c Ca
 		return Caller{}, denied, nil
 	}
 	return author, nil, nil
+}
+
+// stepFailed rejects applying a change set because step i would be
+// rejected; previewing it shows why.
+func stepFailed(i int) *Rejection {
+	return &Rejection{HTTPStatus: http.StatusUnprocessableEntity, ReasonKey: "change_set.step_failed", Detail: "/steps/" + strconv.Itoa(i)}
 }

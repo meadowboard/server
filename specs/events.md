@@ -134,6 +134,7 @@ Consumers skip event types they do not know: new types are added in minor specs 
 | `change_set.created` | change_set | `ChangeSetCreatedPayload` | Visible to the author, owners and admins only, with `config:propose` or `projects:write`. See `specs/change-sets.md`. |
 | `change_set.updated` | change_set | `ChangeSetUpdatedPayload` | The whole change set after the change. Visible like `change_set.created`. |
 | `change_set.discarded` | change_set | `ChangeSetDiscardedPayload` | Visible like `change_set.created`. |
+| `change_set.applied` | change_set | `ChangeSetAppliedPayload` | After the events of every step, which name the `applyChangeSet` mutation. Visible like `change_set.created`. |
 | `import.completed` | import | `ImportCompletedPayload` | After every creation event of the import. Visible to owners and admins only. |
 | `model_provider.updated` | model_provider | `ModelProviderUpdatedPayload` | Never contains the API key. Visible to owners and admins only. See `specs/model-providers.md`. |
 | `model_provider.removed` | model_provider | `ModelProviderRemovedPayload` | Visible to owners and admins only. |
