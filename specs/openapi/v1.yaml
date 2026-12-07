@@ -9587,7 +9587,7 @@ components:
         client_secret: { type: string, pattern: '^mbcs_', description: 'Shown once. Only its hash is stored.' }
     App:
       type: object
-      required: [id, manifest_id, name, version, granted_scopes, installed_at, manifest_url, available_update, manifest_problem, custom_fields]
+      required: [id, manifest_id, name, version, granted_scopes, installed_at, manifest_url, available_update, manifest_problem, custom_fields, locales, ui]
       properties:
         id: { type: string, format: uuid, description: 'The app actor id' }
         manifest_id: { type: string, description: 'Reverse-DNS id from the manifest' }
@@ -9617,6 +9617,58 @@ components:
               label_key: { type: string }
               label: { type: string, description: 'label_key resolved like App.name; the key when no catalogue has it' }
               options: { type: array, description: 'Present exactly when type is enum', items: { type: object, required: [value, label_key, label], properties: { value: { type: string }, label_key: { type: string }, label: { type: string, description: 'label_key resolved like App.name; the value when no catalogue has it' } } } }
+        locales:
+          type: array
+          items: { type: string }
+          description: 'The locales the app''s manifest lists, always including en. Clients choose the iframe''s mb_locale from them (specs/app-bridge.md).'
+        ui:
+          $ref: '#/components/schemas/AppUi'
+    AppUi:
+      type: object
+      description: 'The UI slots the installed manifest declares, as clients load them (specs/app-manifest.md). Labels are resolved like App.name.'
+      required: [item_side_panel, item_actions, settings_page, attachment_source]
+      properties:
+        item_side_panel:
+          oneOf:
+          - $ref: '#/components/schemas/AppUiSurface'
+          - type: 'null'
+        item_actions:
+          type: array
+          description: In manifest order; empty when there are none.
+          items:
+            $ref: '#/components/schemas/AppUiAction'
+        settings_page:
+          oneOf:
+          - $ref: '#/components/schemas/AppUiSurface'
+          - type: 'null'
+        attachment_source:
+          oneOf:
+          - type: object
+            required: [label_key, label, picker_url]
+            properties:
+              label_key: { type: string }
+              label: { type: string, description: 'label_key resolved like App.name; the app''s name when no catalogue has it' }
+              picker_url: { type: string, format: uri, description: 'The manifest picker_url, resolved against base_url' }
+          - type: 'null'
+    AppUiSurface:
+      type: object
+      description: 'A UI slot as clients load it. An iframe slot has its url resolved against the manifest base_url. A declarative slot has no url: the server calls its endpoint, which clients never see.'
+      required: [mode, url, size, allow_same_origin]
+      properties:
+        mode: { type: string, enum: [declarative, iframe] }
+        url: { type: [string, 'null'], format: uri, description: 'Iframe slots only; null for declarative ones' }
+        size: { type: string, enum: [small, medium, large], description: 'The dialog size for item actions; medium when the manifest gives none' }
+        allow_same_origin: { type: boolean, description: 'Whether the iframe sandbox adds allow-same-origin' }
+    AppUiAction:
+      description: An item action, with its label.
+      allOf:
+      - $ref: '#/components/schemas/AppUiSurface'
+      - type: object
+        required: [id, label_key, label]
+        properties:
+          id: { type: string }
+          label_key: { type: string }
+          label: { type: string, description: 'label_key resolved like App.name; the action id when no catalogue has it' }
     Snapshot:
       type: object
       description: |
