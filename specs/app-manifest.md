@@ -53,6 +53,8 @@ The iframe protocol is in `specs/app-bridge.md`.
 
 ## MCP tool calls
 
+The core MCP server lists app tools with `GET /v1/app-tools` and calls them with `POST /v1/app-tools/{name}`, as any client of the public API can. A caller may call an app's tools only when it has every scope the app was granted (a person signed in with a session has every scope), so calling an app can't do more than the caller could do itself. Other tools are left out of the list, and calling them is `app_tool.not_found`. Apps can't call app tools.
+
 When an agent calls an app tool through the core MCP server (`specs/mcp.md`):
 
 1. The server validates the arguments against the tool's `input_schema`. Invalid arguments never reach the app: the tool result has `isError: true` and reason `app_tool.args_invalid`.
@@ -71,7 +73,7 @@ When an agent calls an app tool through the core MCP server (`specs/mcp.md`):
    `call_id` is a new UUIDv7 for every call. `tool` is the name from the manifest, without the prefix. `actor_id` is the calling agent and `on_behalf_of_actor_id` its principal, so the app can decide what to return for them. The agent's access token is never forwarded.
 3. The app answers `200` with an MCP tool result: `content` (an array of `text` and `resource_link` blocks), optionally `structuredContent` (an object) and `isError`. The server drops other content block types and passes the rest to the agent unchanged, as untrusted content.
 
-The server waits at most 30 seconds and reads at most 1 MiB of the response. A call that times out, can't connect, answers anything but `200`, or answers with an invalid or larger body becomes a tool result with `isError: true` and reason `app_tool.failed`. The server does not retry, because tool calls need not be idempotent. Endpoints are checked against private and loopback addresses exactly like webhook targets.
+The server waits at most 30 seconds and reads at most 1 MiB of the response. A call that times out, can't connect, answers anything but `200`, or answers with an invalid or larger body becomes a tool result with `isError: true` and reason `app_tool.failed`. The API answers these cases with the problems `app_tool.args_invalid` (422) and `app_tool.failed` (502), and the MCP server turns them into those tool results. The server does not retry, because tool calls need not be idempotent. Endpoints are checked against private and loopback addresses exactly like webhook targets.
 
 An error result the server makes itself has one `text` block with an English sentence followed by the `reason_key`, as for mutation tools in `specs/mcp.md`, and no `structuredContent`.
 

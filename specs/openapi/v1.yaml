@@ -603,6 +603,42 @@ paths:
         '403': { description: 'permission.denied: neither a workspace admin nor the app itself', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
         '404': { description: 'app.not_found, or app.no_webhook when the manifest declares no webhook', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
 
+  /app-tools:
+    get:
+      operationId: listAppTools
+      summary: List the app tools the caller may call
+      description: |
+        The MCP tools of installed apps (specs/app-manifest.md, MCP tool
+        calls), named as the MCP server exposes them: the tools of apps whose
+        granted scopes the caller all has (a session has every scope), so
+        calling an app can't do more than the caller could do itself. Apps
+        see none. Descriptions are resolved for Accept-Language like
+        App.name.
+      tags: [apps]
+      responses:
+        '200': { description: App tools in app then manifest order, content: { application/json: { schema: { type: object, required: [tools], properties: { tools: { type: array, items: { $ref: '#/components/schemas/AppTool' } } } } } } }
+        '401': { $ref: '#/components/responses/Problem' }
+  /app-tools/{toolName}:
+    post:
+      operationId: callAppTool
+      summary: Call an app tool
+      description: |
+        Validates the arguments against the tool's input_schema, forwards
+        the call to the app as a signed POST and returns the app's result,
+        which is untrusted content. The call records no event. Who may call a
+        tool is as for listAppTools. See specs/app-manifest.md (MCP tool calls).
+      tags: [apps]
+      parameters:
+        - { name: toolName, in: path, required: true, description: 'AppTool.name', schema: { type: string, pattern: '^[a-z][a-z0-9]{1,15}__[a-z][a-z0-9_]{0,44}$' } }
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [arguments], additionalProperties: false, properties: { arguments: { type: object, additionalProperties: true } } } } }
+      responses:
+        '200': { description: The app's result, content: { application/json: { schema: { $ref: '#/components/schemas/AppToolResult' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '404': { description: 'app_tool.not_found: no such tool, or the caller may not call it', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+        '422': { description: 'app_tool.args_invalid (detail points at the first invalid argument), or app.secret_key_missing', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+        '502': { description: 'app_tool.failed: the app could not be reached in time, did not answer 200, or answered with something other than a tool result', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
   /apps/{appId}/ui:
     post:
       operationId: renderAppUi
@@ -9914,6 +9950,30 @@ components:
       required: [tree]
       properties:
         tree: { $ref: '#/components/schemas/AppUiNode' }
+    AppTool:
+      type: object
+      required: [name, app_id, tool, description, input_schema]
+      properties:
+        name: { type: string, description: '<mcp_tool_prefix>__<tool>, as the MCP server exposes it' }
+        app_id: { type: string, format: uuid }
+        tool: { type: string, description: The tool name in the manifest }
+        description: { type: string, description: 'description_key resolved like App.name; the tool name when no catalogue has it' }
+        input_schema: { type: object, additionalProperties: true, description: The manifest's JSON Schema for the arguments }
+    AppToolResult:
+      type: object
+      description: 'An MCP tool result from an app: text and resource_link content blocks as the app sent them (other block types are dropped), its structuredContent when it is an object, and isError.'
+      required: [content, isError]
+      properties:
+        content:
+          type: array
+          items:
+            type: object
+            required: [type]
+            additionalProperties: true
+            properties:
+              type: { type: string, enum: [text, resource_link] }
+        structuredContent: { type: object, additionalProperties: true }
+        isError: { type: boolean }
     AppBridgeMessage:
       description: |
         One message between the host and an app iframe. See specs/app-bridge.md.

@@ -102,7 +102,7 @@ Invalid arguments are also a tool result with `isError: true` and `reason_key` `
 
 - A read tool when the token has one of the scopes in its operation's `x-meadowboard-scopes` (`specs/permissions.md`, Reads), or for an operation without that extension. The operation itself returns only what the caller may see.
 - A mutation tool when the token has its scopes from `x-meadowboard-mutation.scopes`, or `items:propose` for a proposable mutation. An agent below the autonomy level for a non-proposable mutation does not see it.
-- App tools of installed apps whose tools the caller's scopes allow.
+- App tools of installed apps whose tools the caller's scopes allow: the caller must have every scope the app was granted (`GET /v1/app-tools`).
 
 When the caller's scopes or the installed apps change, the server sends `notifications/tools/list_changed`.
 

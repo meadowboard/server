@@ -145,3 +145,19 @@ func TestSender_KeepsTheAnswerUpToTheLimit(t *testing.T) {
 		})
 	}
 }
+
+func TestSender_RequestTimeout(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case <-r.Context().Done():
+		case <-time.After(500 * time.Millisecond):
+		}
+	}))
+	defer srv.Close()
+	s := &Sender{Client: srv.Client()}
+	start := time.Now()
+	_, err := s.Send(t.Context(), Request{URL: srv.URL, ID: "call", Body: []byte(`{}`), Secrets: []string{NewSecret()}, At: start, Timeout: 50 * time.Millisecond})
+	if err == nil || time.Since(start) > time.Second {
+		t.Fatalf("send = %v after %v", err, time.Since(start))
+	}
+}
