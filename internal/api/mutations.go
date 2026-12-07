@@ -73,6 +73,45 @@ func (a *API) submitMutation(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, mutationResultJSON{Status: res.Status, Seq: res.Seq, ProposalID: res.ProposalID, Current: res.Current})
 }
 
+// mutationPolicyJSON is the MutationPolicy schema.
+type mutationPolicyJSON struct {
+	Name       string       `json:"name"`
+	Versions   []int        `json:"versions"`
+	Scopes     []string     `json:"scopes"`
+	Actors     []string     `json:"actors"`
+	Risk       string       `json:"risk"`
+	Proposable bool         `json:"proposable"`
+	Config     *spec.Config `json:"config"`
+}
+
+// listMutations is GET /v1/mutations: every mutation's policy, so clients
+// can tell, for example, which changes an app requests are high risk
+// (specs/mutations/README.md).
+func (a *API) listMutations(w http.ResponseWriter, r *http.Request) {
+	catalog, err := spec.Mutations()
+	if err != nil {
+		a.internalError(w, r, "load mutation catalogue", err)
+		return
+	}
+	out := struct {
+		Mutations []mutationPolicyJSON `json:"mutations"`
+	}{Mutations: []mutationPolicyJSON{}}
+	for _, name := range catalog.Names() {
+		m, _ := catalog.Lookup(name)
+		out.Mutations = append(out.Mutations, mutationPolicyJSON{Name: m.Name, Versions: nonNil(m.Versions), Scopes: nonNil(m.Scopes),
+			Actors: nonNil(m.Actors), Risk: m.Risk, Proposable: m.Proposable, Config: m.Config})
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// nonNil returns s, or an empty slice for nil, so JSON has [] not null.
+func nonNil[T any](s []T) []T {
+	if s == nil {
+		return []T{}
+	}
+	return s
+}
+
 // viaApp returns the principal a mutation runs as when it names the app
 // that requested it through the app bridge (MutationEnvelope.via_app,
 // specs/app-bridge.md): the app, acting for the signed-in person with the

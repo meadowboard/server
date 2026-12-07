@@ -15,6 +15,8 @@ The args of every mutation are a JSON Schema in `specs/openapi/v1.yaml` (OpenAPI
 
 Each mutation also has a page here (`<name>.md`) with its permissions, validation, effects, concurrency behaviour and optimistic client effect. The schema is authoritative for the shape of the args; the page is authoritative for behaviour. See `docs/adr/0002-mutation-args-in-openapi.md` for why the schemas live in the OpenAPI document.
 
+`GET /v1/mutations` (`listMutations`) returns the policy part of every mutation's `x-meadowboard-mutation` (`name`, `versions`, `scopes`, `actors`, `risk`, `proposable` and `config`) as `MutationPolicy`, sorted by name, to any signed-in caller. It is the same for every workspace on a server version.
+
 ## Catalogue
 
 | Mutation | Scopes | Events | Commutative |
