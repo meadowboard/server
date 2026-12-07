@@ -13,11 +13,14 @@ Licensed under the Apache License 2.0.
 Requires Go 1.27 or newer and [golangci-lint](https://golangci-lint.run/) v2.
 
 ```sh
+scripts/fetch-web-client.sh  # fetch the pinned web client release (optional)
 go build ./cmd/meadowboard   # build the server binary
 go test -short ./...         # unit tests
 go test ./...                # unit and integration tests (needs Docker)
 golangci-lint run            # lint, including the package boundary rules
 ```
+
+`scripts/fetch-web-client.sh` downloads the web client release pinned in `WEB_CLIENT_VERSION`, checks its SHA-256 and unpacks it into `internal/webclient/dist`, so the binary embeds it and serves it beside the API. Without it the binary serves only the API.
 
 Integration tests start PostgreSQL with [Testcontainers](https://golang.testcontainers.org/). They use the newest supported release by default; set `MB_TEST_PG_IMAGE=postgres:16` (or 17, 18) to test another one.
 
@@ -32,4 +35,4 @@ docker build --build-arg VERSION=dev -t meadowboard .
 docker run --rm -p 8080:8080 -e MB_CONTROL_PLANE_URL=postgres://… meadowboard
 ```
 
-The image runs as a non-root user and contains only the binary.
+The image runs as a non-root user and contains only the binary, with the pinned web client embedded.

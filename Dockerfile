@@ -11,6 +11,8 @@ WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
+# Embed the web client release pinned in WEB_CLIENT_VERSION.
+RUN scripts/fetch-web-client.sh
 ARG VERSION=dev
 RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/meadowboard ./cmd/meadowboard
 

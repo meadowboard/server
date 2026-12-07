@@ -35,6 +35,23 @@ jobs:
       - name: Unit tests
         run: go test -short -race -count=1 ./...
 
+  web-client:
+    name: web client
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+      - name: Fetch the pinned release
+        run: scripts/fetch-web-client.sh
+      - name: Build and test with it embedded
+        env:
+          MB_TEST_WEB_CLIENT: embedded
+        run: |
+          go build -o /tmp/meadowboard ./cmd/meadowboard
+          go test -short -count=1 ./internal/webclient/ ./cmd/meadowboard/
+
   integration:
     name: integration (postgres ${{ matrix.postgres }})
     runs-on: ubuntu-latest

@@ -39,6 +39,17 @@ The server writes one JSON object per line to standard error, with at least `tim
 
 Automation runs log at `warn` when a run fails or is retried (with `automation`, `event_seq`, `attempt` and, for a failure, `reason_key` and `action`), at `info` when the server switches an automation off, and at `error` when a workspace's round fails. Skipped runs are not logged, and run logs never contain action args, comment text, item titles or filters.
 
+## Web client
+
+The server binary embeds a release of the web client (`meadowboard/web`), pinned in `WEB_CLIENT_VERSION` with the release archive's SHA-256, so each server release serves the client it was built and tested with. People open the workspace's URL and get the client; it talks to the same origin.
+
+- Every path that isn't the API's (`/v1/`, `/oauth/`, `/.well-known/oauth-*`, `/mcp`, `/healthz`, `/readyz`) belongs to the client. A path naming one of its files serves that file. Any other path without a file extension serves `index.html`, so the client's own routes work when opened directly; a missing path with an extension, or any path under `/assets/`, gets `404`.
+- Only `GET` and `HEAD` are served (`405` otherwise). Hidden files (a path segment starting with `.`) are never served.
+- Files under `/assets/` have content hashes in their names and are sent with `Cache-Control: public, max-age=31536000, immutable`. Everything else, including `index.html` and the service worker, is sent with `Cache-Control: no-cache`, so a new release is picked up on the next load.
+- Every response of the client carries `X-Content-Type-Options: nosniff`, `Referrer-Policy: same-origin` and `Content-Security-Policy: frame-ancestors 'none'`, except paths under `/embed/` (embeddable views of public projects, such as `/embed/<key>/roadmap`), which carry `Content-Security-Policy: frame-ancestors *` so any site can frame them. Public project pages (`/p/<key>`) and embeds are client routes like any other.
+- The client is served on every workspace host and without a workspace, whatever `MB_BASE_DOMAIN` and `MB_DEFAULT_WORKSPACE` say: the client reads its workspace from the API.
+- A binary built without the client (a plain `go build` without fetching it first) serves only the API and logs that once at start.
+
 ## Configuration
 
 The server reads its settings from environment variables.

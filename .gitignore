@@ -4,3 +4,7 @@
 *.test
 *.out
 coverage.*
+
+# The web client, fetched by scripts/fetch-web-client.sh
+/internal/webclient/dist/*
+!/internal/webclient/dist/.gitkeep
