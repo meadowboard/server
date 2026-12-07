@@ -14,7 +14,7 @@ Only owners and admins, signed in with a session, may preview a manifest, instal
 
 `POST /v1/apps` with `manifest_url` and `granted_scopes`:
 
-1. The server fetches the manifest over `https` from a public address (no loopback, private or link-local ranges, checked again after every redirect), with a 10-second timeout and a 256 KB limit. `manifest_url` must be on the manifest's `base_url` host.
+1. The server fetches the manifest over `https` from a public address (no loopback, private or link-local ranges, checked again after every redirect), unless its host is listed in `MB_TRUSTED_APP_HOSTS` (`specs/operations.md`), with a 10-second timeout and a 256 KB limit. `manifest_url` must be on the manifest's `base_url` host.
 2. It validates the manifest against `AppManifest` and the rules in `specs/app-manifest.md`.
 3. `granted_scopes` must be a subset of the manifest's `scopes`. The admin may grant fewer scopes than the app asks for. `confidential:read` is granted only when it is listed explicitly.
 4. It creates the app's actor (`actor.created`), its OAuth client (`specs/auth.md`), and its webhook subscription and secret when the manifest declares a webhook, and records `app.installed`. The client secret and webhook secret are returned once, in `AppInstallation`.

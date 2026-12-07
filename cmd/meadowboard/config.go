@@ -36,7 +36,8 @@ type config struct {
 	Mailer           *mail.SMTP // nil when MB_SMTP_URL is not set
 	PublicURL        *url.URL   // nil when MB_PUBLIC_URL is not set
 	OIDCProviders    []oidcProviderConfig
-	OIDCAllowHTTP    bool // MB_OIDC_ALLOW_HTTP
+	OIDCAllowHTTP    bool     // MB_OIDC_ALLOW_HTTP
+	TrustedAppHosts  []string // MB_TRUSTED_APP_HOSTS
 	// WebClient is the built web client to serve; nil serves the API
 	// only. It is not read from the environment: runServe sets it to the
 	// client embedded in the binary.
@@ -206,6 +207,14 @@ func loadConfig(getenv func(string) string) (config, error) {
 				return config{}, fmt.Errorf("MB_MODEL_PROVIDER_ALLOWED_HOSTS: %q is not a host name", h)
 			}
 			cfg.ModelProviders.AllowedHosts = append(cfg.ModelProviders.AllowedHosts, h)
+		}
+	}
+	for h := range strings.SplitSeq(getenv("MB_TRUSTED_APP_HOSTS"), ",") {
+		if h = strings.TrimSpace(h); h != "" {
+			if strings.ContainsAny(h, "/:@ ") {
+				return config{}, fmt.Errorf("MB_TRUSTED_APP_HOSTS: %q is not a host name", h)
+			}
+			cfg.TrustedAppHosts = append(cfg.TrustedAppHosts, h)
 		}
 	}
 	smtpURL, from := getenv("MB_SMTP_URL"), getenv("MB_MAIL_FROM")

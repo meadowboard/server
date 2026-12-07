@@ -112,8 +112,12 @@ func (r Response) OK() bool { return r.Status >= 200 && r.Status < 300 }
 // Sender posts signed requests. The zero value connects only to public
 // addresses and doesn't follow redirects.
 type Sender struct {
-	// Client makes the requests; nil means netguard.Client with Timeout.
+	// Client makes the requests; nil means netguard.Client with Timeout
+	// and TrustedHosts.
 	Client *http.Client
+	// TrustedHosts may be called at private addresses
+	// (MB_TRUSTED_APP_HOSTS).
+	TrustedHosts []string
 }
 
 // Send signs and posts the request. An error means it couldn't be sent or
@@ -125,7 +129,7 @@ func (s *Sender) Send(ctx context.Context, req Request) (Response, error) {
 	}
 	c := s.Client
 	if c == nil {
-		c = netguard.Client(timeout)
+		c = netguard.Client(timeout, s.TrustedHosts...)
 	}
 	noRedirects := *c
 	noRedirects.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }

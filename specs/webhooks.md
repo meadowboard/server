@@ -9,7 +9,7 @@ The signature scheme follows the [Standard Webhooks](https://www.standardwebhook
 An app subscribes through its manifest (`specs/app-manifest.md`): `webhook.url` is the target and `events` lists the event types it wants. A relative `webhook.url` is resolved against the manifest's `base_url`.
 
 - The URL must use `https`. A deployment may allow `http` for local development only.
-- The server refuses targets that resolve to loopback, link-local or private addresses unless the deployment explicitly allows them. It checks this on every delivery, not only at install time.
+- The server refuses targets that resolve to loopback, link-local or private addresses unless the deployment explicitly allows them by listing the host in `MB_TRUSTED_APP_HOSTS` (`specs/operations.md`). It checks this on every delivery, not only at install time.
 - The subscription is created when the app is installed and removed when it is uninstalled.
 
 ## Delivery

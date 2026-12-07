@@ -33,3 +33,30 @@ func TestClient_RefusesLoopback(t *testing.T) {
 		t.Fatalf("Get = %v, want ErrPrivateAddress", err)
 	}
 }
+
+func TestClient_TrustedHosts(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	defer srv.Close()
+	for _, tc := range []struct {
+		name    string
+		trusted []string
+		ok      bool
+	}{
+		{"no trusted hosts", nil, false},
+		{"another host", []string{"app.internal", "10.0.0.1"}, false},
+		{"the host", []string{"app.internal", "127.0.0.1"}, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			resp, err := Client(time.Second, tc.trusted...).Get(srv.URL)
+			if err == nil {
+				_ = resp.Body.Close()
+			}
+			if tc.ok && err != nil {
+				t.Fatalf("Get = %v, want success", err)
+			}
+			if !tc.ok && !errors.Is(err, ErrPrivateAddress) {
+				t.Fatalf("Get = %v, want ErrPrivateAddress", err)
+			}
+		})
+	}
+}

@@ -21,6 +21,7 @@ x-meadowboard-env: &meadowboard-env
   MB_VAPID_PRIVATE_KEY: ${MB_VAPID_PRIVATE_KEY:-}
   MB_VAPID_SUBJECT: ${MB_VAPID_SUBJECT:-}
   MB_TRUSTED_PROXIES: ${MB_TRUSTED_PROXIES:-}
+  MB_TRUSTED_APP_HOSTS: ${MB_TRUSTED_APP_HOSTS:-}
 
 services:
   postgres:
