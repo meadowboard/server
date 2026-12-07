@@ -119,7 +119,7 @@ Only an account that is a member of the workspace (`workspace_members`), or that
 - At most 5 codes are sent per address per hour. Requests over that limit still get `202`, and no email is sent.
 - A wrong, used, expired or exhausted code gets `400` with `auth.code_invalid`, and the response never says which case applies.
 - The email is localised in the account's locale, or the request's `Accept-Language` for an invitation (`email.sign_in_code.*` in `locales/`).
-- A server without `MB_SMTP_URL` sends no codes (`specs/operations.md`).
+- A server without `MB_SMTP_URL` sends no codes (`specs/operations.md`). An operator can then create a code for a member with `meadowboard sign-in-code` (`specs/operations.md`, Sign-in codes without a mail server); it is stored and checked exactly like an emailed one.
 - A code for someone who is not a member signs them in only by accepting their pending invitation. If it was revoked or expired meanwhile, the code gets `auth.code_invalid`.
 
 ### Passkeys

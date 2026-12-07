@@ -24,6 +24,7 @@ const workspaceUsage = `usage: meadowboard workspace create --slug <slug> --db <
 Adds a workspace to the control plane, migrates its database and makes
 the owner its first member, with the owner role. The owner signs in with
 an email code (MB_SMTP_URL) or an OIDC provider (MB_OIDC_PROVIDERS).
+Without a mail server, ` + "`meadowboard sign-in-code`" + ` prints a code instead.
 
 flags:
 `

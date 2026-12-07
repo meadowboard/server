@@ -31,6 +31,9 @@ commands:
               then exit; fails if any of them failed
   workspace   create a workspace with its first owner
               (meadowboard workspace create -h)
+  sign-in-code
+              print a one-time sign-in code for a member, for when
+              no mail server is configured (meadowboard sign-in-code -h)
   secret-key  print a new secret key for MB_SECRET_KEY
   vapid-key   print a new VAPID private key for MB_VAPID_PRIVATE_KEY
   version     print the version and exit
@@ -53,6 +56,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return runMigrate(stderr)
 	case "workspace":
 		return runWorkspace(args[1:], os.Getenv, stdout, stderr)
+	case "sign-in-code":
+		return runSignInCode(args[1:], os.Getenv, stdout, stderr)
 	case "version":
 		_, _ = fmt.Fprintf(stdout, "meadowboard %s\n", version)
 		return 0

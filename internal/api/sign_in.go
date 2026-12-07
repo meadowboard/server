@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/meadowboard/server/internal/auth"
 	"github.com/meadowboard/server/internal/mail"
 	"github.com/meadowboard/server/internal/store"
 )
@@ -58,48 +59,9 @@ type EmailText interface {
 
 // Email codes (specs/auth.md, Email codes).
 const (
-	emailCodeValidity = 10 * time.Minute
 	emailCodesPerHour = 5
 	sessionCookie     = "mb_session"
 )
-
-// crockford is the alphabet of sign-in codes.
-const crockford = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
-
-// newEmailCode returns 8 random Crockford base32 characters.
-func newEmailCode() string {
-	b := make([]byte, 8)
-	_, _ = rand.Read(b)
-	for i := range b {
-		b[i] = crockford[b[i]&31]
-	}
-	return string(b)
-}
-
-// normalizeEmailCode reads a code as typed: case, spaces and hyphens are
-// ignored, I and L read as 1 and O as 0.
-func normalizeEmailCode(s string) string {
-	var b strings.Builder
-	for _, r := range strings.ToUpper(s) {
-		switch r {
-		case ' ', '-':
-		case 'I', 'L':
-			b.WriteByte('1')
-		case 'O':
-			b.WriteByte('0')
-		default:
-			b.WriteRune(r)
-		}
-	}
-	return b.String()
-}
-
-// emailCodeHash binds a code to its address and workspace, so a stored
-// hash can't be used for another.
-func emailCodeHash(code, email, workspaceID string) []byte {
-	sum := sha256.Sum256([]byte(workspaceID + "\x00" + strings.ToLower(email) + "\x00" + code))
-	return sum[:]
-}
 
 func (a *API) signInAvailable(w http.ResponseWriter, r *http.Request) bool {
 	if a.opts.Accounts == nil {
@@ -166,15 +128,15 @@ func (a *API) sendEmailCode(ctx context.Context, ws Workspace, email, acceptLang
 		return err
 	}
 	if a.opts.Mailer == nil {
-		a.opts.Log.WarnContext(ctx, "a sign-in code was requested, but no mail server is configured (MB_SMTP_URL)")
+		a.opts.Log.WarnContext(ctx, "a sign-in code was requested, but no mail server is configured (MB_SMTP_URL); an operator can create one with `meadowboard sign-in-code`")
 		return nil
 	}
-	code := newEmailCode()
+	code := auth.NewEmailCode()
 	if err := a.opts.Accounts.SaveEmailCode(ctx, store.EmailCode{ID: a.opts.IDs.NewID().String(), Email: acc.Email, WorkspaceID: ws.ID,
-		CodeHash: emailCodeHash(code, acc.Email, ws.ID), CreatedAt: now, ExpiresAt: now.Add(emailCodeValidity)}); err != nil {
+		CodeHash: auth.EmailCodeHash(code, acc.Email, ws.ID), CreatedAt: now, ExpiresAt: now.Add(auth.EmailCodeValidity)}); err != nil {
 		return err
 	}
-	args := map[string]any{"code": code[:4] + "-" + code[4:], "workspace": ws.Slug, "minutes": int(emailCodeValidity / time.Minute)}
+	args := map[string]any{"code": auth.FormatEmailCode(code), "workspace": ws.Slug, "minutes": int(auth.EmailCodeValidity / time.Minute)}
 	return a.opts.Mailer.Send(ctx, mail.Message{To: acc.Email, Language: acc.Locale,
 		Subject: a.opts.EmailText.Format(acc.Locale, "email.sign_in_code.subject", args),
 		Body:    a.opts.EmailText.Format(acc.Locale, "email.sign_in_code.body", args)})
@@ -201,11 +163,11 @@ func (a *API) verifyEmailCode(w http.ResponseWriter, r *http.Request) {
 	}
 	ws, _ := WorkspaceFrom(r.Context())
 	now := a.opts.Clock.Now()
-	code := normalizeEmailCode(in.Code)
+	code := auth.NormalizeEmailCode(in.Code)
 	ok := plausibleEmail(in.Email) && len(code) == 8
 	var err error
 	if ok {
-		ok, err = a.opts.Accounts.UseEmailCode(r.Context(), in.Email, ws.ID, emailCodeHash(code, in.Email, ws.ID), now)
+		ok, err = a.opts.Accounts.UseEmailCode(r.Context(), in.Email, ws.ID, auth.EmailCodeHash(code, in.Email, ws.ID), now)
 		if err != nil {
 			a.internalError(w, r, "check sign-in code", err)
 			return
