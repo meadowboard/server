@@ -101,9 +101,19 @@ A workspace is served only when its database has exactly the migrations of the r
 3. migrates every workspace database, including the new one;
 4. creates the owner's account if there is none (with the `--locale` locale, `en` by default) and adds them to the workspace with the `owner` role: their human actor is created (`actor.created`) and added (`member.added`), and both events have the new owner as actor and `on_behalf_of`, since nobody else is in the workspace yet. The membership is applied to the control plane before the command exits.
 
-The owner then signs in with an email code (which needs `MB_SMTP_URL`) or an OIDC provider, and invites everyone else (`specs/members.md`).
+The owner then signs in with an email code (which needs `MB_SMTP_URL`, or `meadowboard sign-in-code` below), or an OIDC provider, and invites everyone else (`specs/members.md`).
 
 A slug that is taken makes the command exit with status `1`. With `--if-missing`, a workspace that exists with the same `--db` is used instead, so the command can run on every deployment: it then only adds the owner if their account is not in the workspace yet, and never changes anyone's role. A workspace that exists with another database, or that is suspended or being deleted, is an error. Invalid arguments exit with status `2`. Running the command again after it failed finishes the job.
+
+## Sign-in codes without a mail server
+
+`meadowboard sign-in-code --workspace <slug> --email <email>` creates an email sign-in code (`specs/auth.md`, Email codes) for a member of an active workspace and prints it, as two groups of four characters, on standard output instead of emailing it. It lets the first owner of a server without `MB_SMTP_URL` sign in, add a passkey and set up OIDC. It reads the same environment variables as `serve` and needs only the control-plane database. The person enters their email address on the workspace's sign-in page and then the printed code.
+
+- The code works like an emailed one: once, on that workspace only, for 10 minutes and 5 wrong guesses, and it invalidates the member's earlier unused codes. Only its hash is stored.
+- Only members can get one. An address without an account, or whose account is not a member, and a slug that is not an active workspace exit with status `1` and print no code. Invitations are not accepted this way. Invalid arguments exit with status `2`.
+- The code is never logged. The command logs that a code was created, with the workspace and expiry time, and writes the address and expiry time to standard error.
+
+Anyone who can run the command can read the databases already, so it grants nothing new.
 
 ## Retention
 
