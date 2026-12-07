@@ -6,7 +6,9 @@
 # The image runs `meadowboard serve` as an unprivileged user; settings come
 # from the environment (specs/operations.md).
 
-FROM golang:1.27 AS build
+# The build stage runs on the builder's own platform and cross-compiles, so
+# multi-platform images build without emulation.
+FROM --platform=$BUILDPLATFORM golang:1.27 AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
@@ -14,7 +16,8 @@ COPY . .
 # Embed the web client release pinned in WEB_CLIENT_VERSION.
 RUN scripts/fetch-web-client.sh
 ARG VERSION=dev
-RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/meadowboard ./cmd/meadowboard
+ARG TARGETOS TARGETARCH
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags "-s -w -X main.version=${VERSION}" -o /out/meadowboard ./cmd/meadowboard
 
 FROM gcr.io/distroless/static-debian13:nonroot
 COPY --from=build /out/meadowboard /usr/local/bin/meadowboard
