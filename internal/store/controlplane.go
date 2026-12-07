@@ -155,3 +155,30 @@ func (db *DB) IsMemberEmail(ctx context.Context, workspaceID, email string) (boo
 	}
 	return ok, nil
 }
+
+// ErrWorkspaceExists is returned by CreateWorkspace when the slug is taken.
+var ErrWorkspaceExists = errors.New("store: workspace exists")
+
+// NewWorkspace is a workspace to add to the control plane.
+type NewWorkspace struct {
+	ID        string
+	Slug      string
+	Name      string
+	Region    string
+	DSNRef    string
+	CreatedAt time.Time
+}
+
+// CreateWorkspace adds an active workspace to the control plane. It
+// returns ErrWorkspaceExists when another workspace has the slug.
+func (db *DB) CreateWorkspace(ctx context.Context, w NewWorkspace) error {
+	_, err := db.pool.Exec(ctx, `INSERT INTO workspaces (id, slug, name, region, db_dsn_ref, status, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, 'active', $6, $6)`, w.ID, w.Slug, w.Name, w.Region, w.DSNRef, w.CreatedAt)
+	if isUniqueViolation(err) {
+		return ErrWorkspaceExists
+	}
+	if err != nil {
+		return fmt.Errorf("store: create workspace: %w", err)
+	}
+	return nil
+}

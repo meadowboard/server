@@ -28,6 +28,8 @@ commands:
               see specs/operations.md)
   migrate     migrate the control-plane and every workspace database,
               then exit; fails if any of them failed
+  workspace   create a workspace with its first owner
+              (meadowboard workspace create -h)
   secret-key  print a new secret key for MB_SECRET_KEY
   vapid-key   print a new VAPID private key for MB_VAPID_PRIVATE_KEY
   version     print the version and exit
@@ -48,6 +50,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return runServe(stderr)
 	case "migrate":
 		return runMigrate(stderr)
+	case "workspace":
+		return runWorkspace(args[1:], os.Getenv, stdout, stderr)
 	case "version":
 		_, _ = fmt.Fprintf(stdout, "meadowboard %s\n", version)
 		return 0

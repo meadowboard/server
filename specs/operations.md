@@ -81,6 +81,19 @@ With `MB_MIGRATE_ON_START` set, the server migrates the control-plane database a
 
 A workspace is served only when its database has exactly the migrations of the running release. Otherwise, for example after a failed migration or with `MB_MIGRATE_ON_START=false` and a schema that is behind, requests to it get `503` with `problem.workspace_unavailable`. The check runs again on the next request, so a workspace becomes available as soon as its database is migrated, without a restart. `/readyz` reports only the control plane and stays `200`.
 
+## Creating a workspace
+
+`meadowboard workspace create --slug <slug> --db env:<VARIABLE> --owner <email>` creates a workspace with its first owner, then exits. It reads the same environment variables as `serve`, and the workspace database's connection string from the variable named by `--db`, which the servers need too. It:
+
+1. checks its arguments: the slug is 1 to 63 lowercase letters, digits and hyphens, not starting or ending with a hyphen (so it is a valid host name label under `MB_BASE_DOMAIN`), and `--owner` is a bare email address;
+2. migrates the control-plane database and adds the workspace to it, as `active`, with `db_dsn_ref` set to the `--db` value and `name` set to `--name` (an operator label, the slug by default; people name the workspace in its settings, `specs/config.md`);
+3. migrates every workspace database, including the new one;
+4. creates the owner's account if there is none (with the `--locale` locale, `en` by default) and adds them to the workspace with the `owner` role: their human actor is created (`actor.created`) and added (`member.added`), and both events have the new owner as actor and `on_behalf_of`, since nobody else is in the workspace yet. The membership is applied to the control plane before the command exits.
+
+The owner then signs in with an email code (which needs `MB_SMTP_URL`) or an OIDC provider, and invites everyone else (`specs/members.md`).
+
+A slug that is taken makes the command exit with status `1`. With `--if-missing`, a workspace that exists with the same `--db` is used instead, so the command can run on every deployment: it then only adds the owner if their account is not in the workspace yet, and never changes anyone's role. A workspace that exists with another database, or that is suspended or being deleted, is an error. Invalid arguments exit with status `2`. Running the command again after it failed finishes the job.
+
 ## Retention
 
 Once an hour, and when it starts, the server deletes from every workspace database that is not being deleted the data that is kept only for a limited time: mutation results older than 90 days (`specs/events.md`, Retention) notifications older than 90 days (`specs/notifications.md`), OAuth authorization requests a day after they expired, registered OAuth clients that hold no grant or token 30 days after they were last used, and replaced refresh tokens after 30 days (`specs/auth.md`). From the control-plane database it deletes passkey challenges a day after they expired. It deletes in small batches, so it never holds long locks. A workspace that fails is logged with its slug and the others are still swept. Events are never deleted.
