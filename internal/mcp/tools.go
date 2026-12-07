@@ -302,3 +302,77 @@ func (s *Server) callMutation(ctx context.Context, c *apiclient.ClientWithRespon
 	}
 	return toolResult("Result: "+result.Status+".", structured, true), nil
 }
+
+// appTools lists the app tools the caller may call (GET /v1/app-tools) as
+// MCP tools. Their results come from the app, outside Meadowboard.
+func (s *Server) appTools(ctx context.Context, c *apiclient.ClientWithResponses) ([]map[string]any, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimSuffix(c.ClientInterface.(*apiclient.Client).Server, "/")+"/app-tools", nil)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := do(ctx, c, req)
+	if err != nil {
+		return nil, err
+	}
+	switch {
+	case resp.status == http.StatusUnauthorized:
+		return nil, errUnauthorized
+	case resp.status != http.StatusOK:
+		return nil, fmt.Errorf("list app tools: %d", resp.status)
+	}
+	var out struct {
+		Tools []struct {
+			Name        string          `json:"name"`
+			Description string          `json:"description"`
+			InputSchema json.RawMessage `json:"input_schema"`
+		} `json:"tools"`
+	}
+	if err := json.Unmarshal(resp.body, &out); err != nil {
+		return nil, fmt.Errorf("list app tools: %w", err)
+	}
+	tools := make([]map[string]any, 0, len(out.Tools))
+	for _, t := range out.Tools {
+		tools = append(tools, map[string]any{
+			"name":        t.Name,
+			"description": t.Description,
+			"inputSchema": t.InputSchema,
+			"annotations": map[string]any{"openWorldHint": true},
+		})
+	}
+	return tools, nil
+}
+
+// callAppTool calls an app tool with POST /v1/app-tools/{name}. found is
+// false when the caller has no such tool.
+func (s *Server) callAppTool(ctx context.Context, c *apiclient.ClientWithResponses, name string, args map[string]json.RawMessage) (res map[string]any, found bool, err error) {
+	if args == nil {
+		args = map[string]json.RawMessage{}
+	}
+	raw, err := json.Marshal(map[string]any{"arguments": args})
+	if err != nil {
+		return nil, false, err
+	}
+	u := strings.TrimSuffix(c.ClientInterface.(*apiclient.Client).Server, "/") + "/app-tools/" + url.PathEscape(name)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u, bytes.NewReader(raw))
+	if err != nil {
+		return nil, false, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := do(ctx, c, req)
+	if err != nil {
+		return nil, false, err
+	}
+	switch {
+	case resp.status == http.StatusUnauthorized:
+		return nil, false, errUnauthorized
+	case resp.status == http.StatusNotFound:
+		return nil, false, nil
+	case resp.status != http.StatusOK:
+		// Errors the server makes itself carry the reason and no structured content.
+		return readError(problemResult(resp)), true, nil
+	}
+	if err := json.Unmarshal(resp.body, &res); err != nil {
+		return nil, true, fmt.Errorf("%s: decode app tool result: %w", name, err)
+	}
+	return res, true, nil
+}

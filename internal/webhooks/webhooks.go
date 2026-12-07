@@ -91,6 +91,8 @@ type Request struct {
 	// ReadLimit, when above 0, keeps up to that many bytes of the answer
 	// in Response.Body.
 	ReadLimit int64
+	// Timeout, when above 0, replaces Timeout for this request.
+	Timeout time.Duration
 }
 
 // Response is what the receiver answered. Status is 0 when there was no
@@ -117,9 +119,13 @@ type Sender struct {
 // Send signs and posts the request. An error means it couldn't be sent or
 // had no answer.
 func (s *Sender) Send(ctx context.Context, req Request) (Response, error) {
+	timeout := Timeout
+	if req.Timeout > 0 {
+		timeout = req.Timeout
+	}
 	c := s.Client
 	if c == nil {
-		c = netguard.Client(Timeout)
+		c = netguard.Client(timeout)
 	}
 	noRedirects := *c
 	noRedirects.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
@@ -127,7 +133,7 @@ func (s *Sender) Send(ctx context.Context, req Request) (Response, error) {
 	if err != nil {
 		return Response{}, err
 	}
-	ctx, cancel := context.WithTimeout(ctx, Timeout)
+	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	r, err := http.NewRequestWithContext(ctx, http.MethodPost, req.URL, bytes.NewReader(req.Body))
 	if err != nil {

@@ -966,6 +966,24 @@ func (e AppManifestUiItemActionsSize) Valid() bool {
 	}
 }
 
+// Defines values for AppToolResultContentType.
+const (
+	AppToolResultContentTypeResourceLink AppToolResultContentType = "resource_link"
+	AppToolResultContentTypeText         AppToolResultContentType = "text"
+)
+
+// Valid indicates whether the value is a known member of the AppToolResultContentType enum.
+func (e AppToolResultContentType) Valid() bool {
+	switch e {
+	case AppToolResultContentTypeResourceLink:
+		return true
+	case AppToolResultContentTypeText:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AppUiActionMode.
 const (
 	AppUiActionModeDeclarative AppUiActionMode = "declarative"
@@ -7855,6 +7873,39 @@ type AppScopesChangedPayload struct {
 	} `json:"changes"`
 }
 
+// AppTool defines model for AppTool.
+type AppTool struct {
+	AppId openapi_types.UUID `json:"app_id"`
+
+	// Description description_key resolved like App.name; the tool name when no catalogue has it
+	Description string `json:"description"`
+
+	// InputSchema The manifest's JSON Schema for the arguments
+	InputSchema map[string]any `json:"input_schema"`
+
+	// Name <mcp_tool_prefix>__<tool>, as the MCP server exposes it
+	Name string `json:"name"`
+
+	// Tool The tool name in the manifest
+	Tool string `json:"tool"`
+}
+
+// AppToolResult An MCP tool result from an app: text and resource_link content blocks as the app sent them (other block types are dropped), its structuredContent when it is an object, and isError.
+type AppToolResult struct {
+	Content           []AppToolResult_Content_Item `json:"content"`
+	IsError           bool                         `json:"isError"`
+	StructuredContent *map[string]any              `json:"structuredContent,omitempty"`
+}
+
+// AppToolResultContentType defines model for AppToolResult.Content.Type.
+type AppToolResultContentType string
+
+// AppToolResult_Content_Item defines model for AppToolResult.content.Item.
+type AppToolResult_Content_Item struct {
+	Type                 AppToolResultContentType `json:"type"`
+	AdditionalProperties map[string]any           `json:"-"`
+}
+
 // AppUi The UI slots the installed manifest declares, as clients load them (specs/app-manifest.md). Labels are resolved like App.name.
 type AppUi struct {
 	AttachmentSource nullable.Nullable[struct {
@@ -13679,6 +13730,11 @@ type GetAgentStatsParams struct {
 	Until *time.Time `form:"until,omitempty" json:"until,omitempty"`
 }
 
+// CallAppToolJSONBody defines body for CallAppTool for application/json ContentType.
+type CallAppToolJSONBody struct {
+	Arguments map[string]any `json:"arguments"`
+}
+
 // InstallAppJSONBody defines body for InstallApp for application/json ContentType.
 type InstallAppJSONBody struct {
 	GrantedScopes []OAuthScope `json:"granted_scopes"`
@@ -14031,6 +14087,9 @@ type ReceiveEventParams struct {
 // CreateAgentClientSecretJSONRequestBody defines body for CreateAgentClientSecret for application/json ContentType.
 type CreateAgentClientSecretJSONRequestBody CreateAgentClientSecretJSONBody
 
+// CallAppToolJSONRequestBody defines body for CallAppTool for application/json ContentType.
+type CallAppToolJSONRequestBody CallAppToolJSONBody
+
 // InstallAppJSONRequestBody defines body for InstallApp for application/json ContentType.
 type InstallAppJSONRequestBody InstallAppJSONBody
 
@@ -14278,6 +14337,72 @@ func (a AppBridgeParams) MarshalJSON() ([]byte, error) {
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'tone': %w", err)
 		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
+
+// Getter for additional properties for AppToolResult_Content_Item. Returns the specified
+// element and whether it was found
+func (a AppToolResult_Content_Item) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for AppToolResult_Content_Item
+func (a *AppToolResult_Content_Item) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for AppToolResult_Content_Item to handle AdditionalProperties
+func (a *AppToolResult_Content_Item) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["type"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.Type)
+		if err != nil {
+			return fmt.Errorf("error reading 'type': %w", err)
+		}
+		delete(object, "type")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for AppToolResult_Content_Item to handle AdditionalProperties
+func (a AppToolResult_Content_Item) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	object["type"], err = runtime.JSONMarshal(a.Type)
+	if err != nil {
+		return nil, fmt.Errorf("error marshaling 'type': %w", err)
 	}
 
 	for fieldName, field := range a.AdditionalProperties {
@@ -18558,6 +18683,42 @@ type ClientInterface interface {
 	// Corresponds with GET /agents/{agentId}/stats (the `GetAgentStats` operationId).
 	GetAgentStats(ctx context.Context, agentId openapi_types.UUID, params *GetAgentStatsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListAppTools List the app tools the caller may call
+	//
+	// The MCP tools of installed apps (specs/app-manifest.md, MCP tool
+	// calls), named as the MCP server exposes them: the tools of apps whose
+	// granted scopes the caller all has (a session has every scope), so
+	// calling an app can't do more than the caller could do itself. Apps
+	// see none. Descriptions are resolved for Accept-Language like
+	// App.name.
+	//
+	// Corresponds with GET /app-tools (the `ListAppTools` operationId).
+	ListAppTools(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CallAppToolWithBody Call an app tool
+	//
+	// Validates the arguments against the tool's input_schema, forwards
+	// the call to the app as a signed POST and returns the app's result,
+	// which is untrusted content. The call records no event. Who may call a
+	// tool is as for listAppTools. See specs/app-manifest.md (MCP tool calls).
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /app-tools/{toolName} (the `CallAppTool` operationId).
+	CallAppToolWithBody(ctx context.Context, toolName string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CallAppTool Call an app tool
+	//
+	// Validates the arguments against the tool's input_schema, forwards
+	// the call to the app as a signed POST and returns the app's result,
+	// which is untrusted content. The call records no event. Who may call a
+	// tool is as for listAppTools. See specs/app-manifest.md (MCP tool calls).
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /app-tools/{toolName} (the `CallAppTool` operationId).
+	CallAppTool(ctx context.Context, toolName string, body CallAppToolJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListApps List installed apps
 	//
 	// Open to every member. Not paged: returns every installed app, since a workspace has few. See specs/apps.md.
@@ -19583,6 +19744,72 @@ func (c *Client) CreateAgentClientSecret(ctx context.Context, agentId openapi_ty
 // Corresponds with GET /agents/{agentId}/stats (the `GetAgentStats` operationId).
 func (c *Client) GetAgentStats(ctx context.Context, agentId openapi_types.UUID, params *GetAgentStatsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetAgentStatsRequest(c.Server, agentId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListAppTools List the app tools the caller may call
+//
+// The MCP tools of installed apps (specs/app-manifest.md, MCP tool
+// calls), named as the MCP server exposes them: the tools of apps whose
+// granted scopes the caller all has (a session has every scope), so
+// calling an app can't do more than the caller could do itself. Apps
+// see none. Descriptions are resolved for Accept-Language like
+// App.name.
+//
+// Corresponds with GET /app-tools (the `ListAppTools` operationId).
+func (c *Client) ListAppTools(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListAppToolsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CallAppToolWithBody Call an app tool
+//
+// Validates the arguments against the tool's input_schema, forwards
+// the call to the app as a signed POST and returns the app's result,
+// which is untrusted content. The call records no event. Who may call a
+// tool is as for listAppTools. See specs/app-manifest.md (MCP tool calls).
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /app-tools/{toolName} (the `CallAppTool` operationId).
+func (c *Client) CallAppToolWithBody(ctx context.Context, toolName string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCallAppToolRequestWithBody(c.Server, toolName, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CallAppTool Call an app tool
+//
+// Validates the arguments against the tool's input_schema, forwards
+// the call to the app as a signed POST and returns the app's result,
+// which is untrusted content. The call records no event. Who may call a
+// tool is as for listAppTools. See specs/app-manifest.md (MCP tool calls).
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /app-tools/{toolName} (the `CallAppTool` operationId).
+func (c *Client) CallAppTool(ctx context.Context, toolName string, body CallAppToolJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCallAppToolRequest(c.Server, toolName, body)
 	if err != nil {
 		return nil, err
 	}
@@ -21919,6 +22146,80 @@ func NewGetAgentStatsRequest(server string, agentId openapi_types.UUID, params *
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewListAppToolsRequest constructs an http.Request for the ListAppTools method
+func NewListAppToolsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/app-tools"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCallAppToolRequest calls the generic CallAppTool builder with application/json body
+func NewCallAppToolRequest(server string, toolName string, body CallAppToolJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCallAppToolRequestWithBody(server, toolName, "application/json", bodyReader)
+}
+
+// NewCallAppToolRequestWithBody constructs an http.Request for the CallAppTool method, with any body, and a specified content type
+func NewCallAppToolRequestWithBody(server string, toolName string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "toolName", toolName, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/app-tools/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -25801,6 +26102,44 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /agents/{agentId}/stats (the `GetAgentStats` operationId).
 	GetAgentStatsWithResponse(ctx context.Context, agentId openapi_types.UUID, params *GetAgentStatsParams, reqEditors ...RequestEditorFn) (*GetAgentStatsResponse, error)
 
+	// ListAppToolsWithResponse List the app tools the caller may call
+	//
+	// The MCP tools of installed apps (specs/app-manifest.md, MCP tool
+	// calls), named as the MCP server exposes them: the tools of apps whose
+	// granted scopes the caller all has (a session has every scope), so
+	// calling an app can't do more than the caller could do itself. Apps
+	// see none. Descriptions are resolved for Accept-Language like
+	// App.name.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /app-tools (the `ListAppTools` operationId).
+	ListAppToolsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListAppToolsResponse, error)
+
+	// CallAppToolWithBodyWithResponse Call an app tool
+	//
+	// Validates the arguments against the tool's input_schema, forwards
+	// the call to the app as a signed POST and returns the app's result,
+	// which is untrusted content. The call records no event. Who may call a
+	// tool is as for listAppTools. See specs/app-manifest.md (MCP tool calls).
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /app-tools/{toolName} (the `CallAppTool` operationId).
+	CallAppToolWithBodyWithResponse(ctx context.Context, toolName string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CallAppToolResponse, error)
+
+	// CallAppToolWithResponse Call an app tool
+	//
+	// Validates the arguments against the tool's input_schema, forwards
+	// the call to the app as a signed POST and returns the app's result,
+	// which is untrusted content. The call records no event. Who may call a
+	// tool is as for listAppTools. See specs/app-manifest.md (MCP tool calls).
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /app-tools/{toolName} (the `CallAppTool` operationId).
+	CallAppToolWithResponse(ctx context.Context, toolName string, body CallAppToolJSONRequestBody, reqEditors ...RequestEditorFn) (*CallAppToolResponse, error)
+
 	// ListAppsWithResponse List installed apps
 	//
 	// Open to every member. Not paged: returns every installed app, since a workspace has few. See specs/apps.md.
@@ -27122,6 +27461,127 @@ func (r GetAgentStatsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetAgentStatsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListAppToolsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Tools []AppTool `json:"tools"`
+	}
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListAppToolsResponse) GetJSON200() *struct {
+	Tools []AppTool `json:"tools"`
+} {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r ListAppToolsResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetBody returns the raw response body bytes
+func (r ListAppToolsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListAppToolsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListAppToolsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListAppToolsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CallAppToolResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *AppToolResult
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+	// ApplicationproblemJSON422 the response for an HTTP 422 `application/problem+json` response
+	ApplicationproblemJSON422 *Problem
+	// ApplicationproblemJSON502 the response for an HTTP 502 `application/problem+json` response
+	ApplicationproblemJSON502 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CallAppToolResponse) GetJSON200() *AppToolResult {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r CallAppToolResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r CallAppToolResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON422 returns the response for an HTTP 422 `application/problem+json` response
+func (r CallAppToolResponse) GetApplicationproblemJSON422() *Problem {
+	return r.ApplicationproblemJSON422
+}
+
+// GetApplicationproblemJSON502 returns the response for an HTTP 502 `application/problem+json` response
+func (r CallAppToolResponse) GetApplicationproblemJSON502() *Problem {
+	return r.ApplicationproblemJSON502
+}
+
+// GetBody returns the raw response body bytes
+func (r CallAppToolResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CallAppToolResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CallAppToolResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CallAppToolResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -31938,6 +32398,62 @@ func (c *ClientWithResponses) GetAgentStatsWithResponse(ctx context.Context, age
 	return ParseGetAgentStatsResponse(rsp)
 }
 
+// ListAppToolsWithResponse List the app tools the caller may call
+//
+// The MCP tools of installed apps (specs/app-manifest.md, MCP tool
+// calls), named as the MCP server exposes them: the tools of apps whose
+// granted scopes the caller all has (a session has every scope), so
+// calling an app can't do more than the caller could do itself. Apps
+// see none. Descriptions are resolved for Accept-Language like
+// App.name.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /app-tools (the `ListAppTools` operationId).
+func (c *ClientWithResponses) ListAppToolsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListAppToolsResponse, error) {
+	rsp, err := c.ListAppTools(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListAppToolsResponse(rsp)
+}
+
+// CallAppToolWithBodyWithResponse Call an app tool
+//
+// Validates the arguments against the tool's input_schema, forwards
+// the call to the app as a signed POST and returns the app's result,
+// which is untrusted content. The call records no event. Who may call a
+// tool is as for listAppTools. See specs/app-manifest.md (MCP tool calls).
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /app-tools/{toolName} (the `CallAppTool` operationId).
+func (c *ClientWithResponses) CallAppToolWithBodyWithResponse(ctx context.Context, toolName string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CallAppToolResponse, error) {
+	rsp, err := c.CallAppToolWithBody(ctx, toolName, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCallAppToolResponse(rsp)
+}
+
+// CallAppToolWithResponse Call an app tool
+//
+// Validates the arguments against the tool's input_schema, forwards
+// the call to the app as a signed POST and returns the app's result,
+// which is untrusted content. The call records no event. Who may call a
+// tool is as for listAppTools. See specs/app-manifest.md (MCP tool calls).
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /app-tools/{toolName} (the `CallAppTool` operationId).
+func (c *ClientWithResponses) CallAppToolWithResponse(ctx context.Context, toolName string, body CallAppToolJSONRequestBody, reqEditors ...RequestEditorFn) (*CallAppToolResponse, error) {
+	rsp, err := c.CallAppTool(ctx, toolName, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCallAppToolResponse(rsp)
+}
+
 // ListAppsWithResponse List installed apps
 //
 // Open to every member. Not paged: returns every installed app, since a workspace has few. See specs/apps.md.
@@ -33807,6 +34323,95 @@ func ParseGetAgentStatsResponse(rsp *http.Response) (*GetAgentStatsResponse, err
 			return nil, err
 		}
 		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListAppToolsResponse parses an HTTP response from a ListAppToolsWithResponse call
+func ParseListAppToolsResponse(rsp *http.Response) (*ListAppToolsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListAppToolsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Tools []AppTool `json:"tools"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCallAppToolResponse parses an HTTP response from a CallAppToolWithResponse call
+func ParseCallAppToolResponse(rsp *http.Response) (*CallAppToolResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CallAppToolResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AppToolResult
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 502:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON502 = &dest
 
 	}
 

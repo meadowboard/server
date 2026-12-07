@@ -181,7 +181,12 @@ func (s *Server) dispatch(ctx context.Context, c *apiclient.ClientWithResponses,
 		if err != nil {
 			return nil, callError{codeInternalError, err}
 		}
-		return map[string]any{"tools": s.list(who)}, callError{}
+		tools := s.list(who)
+		apps, err := s.appTools(ctx, c)
+		if err != nil {
+			return nil, callError{codeInternalError, err}
+		}
+		return map[string]any{"tools": append(tools, apps...)}, callError{}
 	case "prompts/list":
 		if _, err := s.caller(ctx, c); err != nil {
 			return nil, callError{codeInternalError, err}
@@ -231,6 +236,15 @@ func (s *Server) dispatch(ctx context.Context, c *apiclient.ClientWithResponses,
 				return nil, callError{codeInternalError, err}
 			}
 			return res, callError{}
+		}
+		if strings.Contains(p.Name, "__") {
+			res, found, err := s.callAppTool(ctx, c, p.Name, p.Arguments)
+			if err != nil {
+				return nil, callError{codeInternalError, err}
+			}
+			if found {
+				return res, callError{}
+			}
 		}
 		return nil, callError{codeInvalidParams, fmt.Errorf("unknown tool %q", p.Name)}
 	default:
