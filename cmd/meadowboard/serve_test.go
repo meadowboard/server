@@ -6,7 +6,9 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"strings"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"github.com/meadowboard/server/internal/store"
@@ -106,5 +108,55 @@ func TestMigrateCommand_MigratesAndExits(t *testing.T) {
 	// Running it again changes nothing and succeeds.
 	if err := migrateOnly(ctx, dsn, func(string) string { return "" }, log); err != nil {
 		t.Fatalf("second migrate: %v", err)
+	}
+}
+
+func TestServe_ServesTheWebClientBesideTheAPI(t *testing.T) {
+	dsn := storetest.NewDatabase(t)
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen: %v", err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	client := fstest.MapFS{"index.html": {Data: []byte("<!doctype html><title>Meadowboard</title>")}}
+	go func() {
+		done <- serve(ctx, config{ControlPlaneURL: dsn, MigrateOnStart: true, WebClient: client}, ln,
+			func(string) string { return "" }, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	}()
+	defer func() {
+		cancel()
+		if err := <-done; err != nil {
+			t.Errorf("serve: %v", err)
+		}
+	}()
+	base := "http://" + ln.Addr().String()
+	get := func(path string) (int, string, string) {
+		t.Helper()
+		for range 100 {
+			resp, err := http.Get(base + path)
+			if err != nil {
+				time.Sleep(50 * time.Millisecond)
+				continue
+			}
+			body, _ := io.ReadAll(resp.Body)
+			_ = resp.Body.Close()
+			return resp.StatusCode, resp.Header.Get("Content-Type"), string(body)
+		}
+		t.Fatalf("GET %s: server did not answer", path)
+		return 0, "", ""
+	}
+
+	if status, ctype, body := get("/projects/abc"); status != 200 || !strings.HasPrefix(ctype, "text/html") ||
+		!strings.Contains(body, "<title>Meadowboard</title>") {
+		t.Errorf("GET /projects/abc = %d %s %q, want the client", status, ctype, body)
+	}
+	if status, _, _ := get("/healthz"); status != 200 {
+		t.Errorf("GET /healthz = %d, want 200", status)
+	}
+	// The API keeps its own paths: an unknown workspace is a problem
+	// document, not the client.
+	if status, ctype, _ := get("/v1/me"); status == 200 || ctype != "application/problem+json" {
+		t.Errorf("GET /v1/me = %d %s, want a problem document", status, ctype)
 	}
 }

@@ -14,6 +14,7 @@ import (
 
 	"github.com/meadowboard/server/internal/push"
 	"github.com/meadowboard/server/internal/secrets"
+	"github.com/meadowboard/server/internal/webclient"
 )
 
 // version is set at build time with -ldflags "-X main.version=...".
@@ -94,6 +95,7 @@ func runServe(stderr io.Writer) int {
 		slog.New(slog.NewJSONHandler(stderr, nil)).Error("invalid configuration", "err", err)
 		return 2
 	}
+	cfg.WebClient = webclient.Embedded()
 	log := slog.New(slog.NewJSONHandler(stderr, &slog.HandlerOptions{Level: cfg.LogLevel}))
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

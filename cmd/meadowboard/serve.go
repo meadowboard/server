@@ -25,6 +25,7 @@ import (
 	"github.com/meadowboard/server/internal/store"
 	"github.com/meadowboard/server/internal/system"
 	"github.com/meadowboard/server/internal/tenancy"
+	"github.com/meadowboard/server/internal/webclient"
 	"github.com/meadowboard/server/internal/webhooks"
 	"github.com/meadowboard/server/locales"
 )
@@ -158,6 +159,13 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 	}
 	mux.Handle("/mcp", mcpServer)
 	publicAPI.SetMCP(mcpServer)
+	// Every other path belongs to the web client (specs/operations.md,
+	// Web client).
+	if cfg.WebClient != nil {
+		mux.Handle("/", webclient.Handler(cfg.WebClient))
+	} else {
+		log.Info("built without the web client; serving the API only")
+	}
 
 	route := func(r *http.Request) string {
 		_, pattern := mux.Handler(r)

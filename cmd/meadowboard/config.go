@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"net/netip"
 	"net/url"
@@ -36,6 +37,10 @@ type config struct {
 	PublicURL        *url.URL   // nil when MB_PUBLIC_URL is not set
 	OIDCProviders    []oidcProviderConfig
 	OIDCAllowHTTP    bool // MB_OIDC_ALLOW_HTTP
+	// WebClient is the built web client to serve; nil serves the API
+	// only. It is not read from the environment: runServe sets it to the
+	// client embedded in the binary.
+	WebClient fs.FS
 }
 
 // oidcProviderConfig is one entry of MB_OIDC_PROVIDERS.
