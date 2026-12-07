@@ -260,6 +260,7 @@ type ChangeSet struct {
 	AppliedConfigVer  *int64            `json:"applied_config_version"`
 	RevertsID         *string           `json:"reverts_change_set_id"`
 	InverseSteps      json.RawMessage   `json:"inverse_steps"`
+	AppliedSteps      json.RawMessage   `json:"applied_steps"`
 	CreatedAt         time.Time         `json:"created_at"`
 	UpdatedAt         time.Time         `json:"updated_at"`
 	Version           int64             `json:"version"`
@@ -301,6 +302,10 @@ func FromChangeSet(c store.ChangeSet) ChangeSet {
 	w.InverseSteps = json.RawMessage("null")
 	if len(c.InverseSteps) > 0 {
 		w.InverseSteps = c.InverseSteps
+	}
+	w.AppliedSteps = json.RawMessage("null")
+	if len(c.AppliedSteps) > 0 {
+		w.AppliedSteps = c.AppliedSteps
 	}
 	return w
 }

@@ -8170,8 +8170,11 @@ type ChangeSet struct {
 
 	// AppliedConfigVersion The configuration version after it was applied.
 	AppliedConfigVersion nullable.Nullable[int] `json:"applied_config_version"`
-	AuthorActorId        openapi_types.UUID     `json:"author_actor_id"`
-	CreatedAt            time.Time              `json:"created_at"`
+
+	// AppliedSteps Once applied, what each step did, in step order, kept from the run that applied it. Null until applied, and for change sets applied before servers kept it.
+	AppliedSteps  nullable.Nullable[[]ChangeSetAppliedStep] `json:"applied_steps"`
+	AuthorActorId openapi_types.UUID                        `json:"author_actor_id"`
+	CreatedAt     time.Time                                 `json:"created_at"`
 
 	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
 	Evidence *Evidence          `json:"evidence,omitempty"`
@@ -8212,6 +8215,20 @@ type ChangeSetAppliedPayload struct {
 	Title *string `json:"title,omitempty"`
 }
 
+// ChangeSetAppliedStep What one step did when its change set was applied, as its preview reports it. See specs/change-sets.md, Apply.
+type ChangeSetAppliedStep struct {
+	// Effects The configuration events the step recorded, in order, with their payloads. Item events are counted in items_affected instead.
+	Effects []ChangeSetEffect `json:"effects"`
+	Index   int               `json:"index"`
+
+	// Irreversible The step's mutation is not reversible, so reverting the change set cannot undo everything it did.
+	Irreversible bool `json:"irreversible"`
+
+	// ItemsAffected How many items the step changed.
+	ItemsAffected int    `json:"items_affected"`
+	Name          string `json:"name"`
+}
+
 // ChangeSetCreatedPayload Payload of `change_set.created`. Visible to the author, owners and admins only.
 type ChangeSetCreatedPayload struct {
 	// ChangeSet Configuration changes drafted together and applied together. See specs/change-sets.md.
@@ -8222,6 +8239,13 @@ type ChangeSetCreatedPayload struct {
 type ChangeSetDiscardedPayload struct {
 	// Title The change set's title when it was discarded. Absent from events recorded before it was added.
 	Title *string `json:"title,omitempty"`
+}
+
+// ChangeSetEffect A configuration event a change set step records, with its payload.
+type ChangeSetEffect struct {
+	Payload map[string]any `json:"payload"`
+	Subject EventSubject   `json:"subject"`
+	Type    string         `json:"type"`
 }
 
 // ChangeSetPreview What applying a change set would do now. See specs/change-sets.md, Preview.
@@ -8257,12 +8281,8 @@ type ChangeSetStepPreview struct {
 	Detail nullable.Nullable[string] `json:"detail"`
 
 	// Effects The configuration events the step would record, in order, with the payloads they would carry. Item events are counted in items_affected instead.
-	Effects []struct {
-		Payload map[string]any `json:"payload"`
-		Subject EventSubject   `json:"subject"`
-		Type    string         `json:"type"`
-	} `json:"effects"`
-	Index int `json:"index"`
+	Effects []ChangeSetEffect `json:"effects"`
+	Index   int               `json:"index"`
 
 	// Irreversible The step's mutation is not reversible (`config.reversible` is false), so reverting the change set cannot undo everything it does.
 	Irreversible bool `json:"irreversible"`

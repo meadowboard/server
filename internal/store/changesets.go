@@ -32,6 +32,10 @@ type ChangeSet struct {
 	// InverseSteps undo an applied change set, last step first; nil when
 	// it is not applied.
 	InverseSteps json.RawMessage
+	// AppliedSteps is what each step did when the change set was applied
+	// ([{index, name, irreversible, items_affected, effects}]); nil when
+	// it is not applied or was applied before this was kept.
+	AppliedSteps json.RawMessage
 	// RevertsID is the applied change set this one undoes, if any.
 	RevertsID string
 	CreatedAt time.Time
@@ -41,12 +45,12 @@ type ChangeSet struct {
 
 const changeSetColumns = `cs.id::text, cs.title, cs.rationale_md, cs.author_actor_id::text, cs.on_behalf_of_actor_id::text,
 	cs.status, cs.steps, cs.aliases, cs.evidence, cs.source, coalesce(cs.applied_by_actor_id::text, ''), cs.applied_at, cs.applied_config_version,
-	cs.inverse_steps, coalesce(cs.reverts_change_set_id::text, ''), cs.created_at, cs.updated_at, cs.version`
+	cs.inverse_steps, cs.applied_steps, coalesce(cs.reverts_change_set_id::text, ''), cs.created_at, cs.updated_at, cs.version`
 
 func scanChangeSet(row pgx.Row) (ChangeSet, error) {
 	var c ChangeSet
 	err := row.Scan(&c.ID, &c.Title, &c.RationaleMD, &c.AuthorID, &c.OnBehalfOfID, &c.Status, &c.Steps, &c.Aliases, &c.Evidence, &c.Source,
-		&c.AppliedBy, &c.AppliedAt, &c.AppliedConfigVersion, &c.InverseSteps, &c.RevertsID, &c.CreatedAt, &c.UpdatedAt, &c.Version)
+		&c.AppliedBy, &c.AppliedAt, &c.AppliedConfigVersion, &c.InverseSteps, &c.AppliedSteps, &c.RevertsID, &c.CreatedAt, &c.UpdatedAt, &c.Version)
 	return c, err
 }
 
@@ -181,13 +185,13 @@ func (tx *Tx) UpdateChangeSet(ctx context.Context, c ChangeSet, at time.Time) (i
 }
 
 // MarkChangeSetApplied records that a change set was applied, by whom,
-// with which resulting configuration version and the steps that undo it,
-// and bumps its version.
-func (tx *Tx) MarkChangeSetApplied(ctx context.Context, id, by string, configVersion int64, inverse json.RawMessage, at time.Time) (int64, error) {
+// with which resulting configuration version, the steps that undo it and
+// what each step did, and bumps its version.
+func (tx *Tx) MarkChangeSetApplied(ctx context.Context, id, by string, configVersion int64, inverse, applied json.RawMessage, at time.Time) (int64, error) {
 	var version int64
 	err := tx.tx.QueryRow(ctx, `UPDATE change_sets SET status = 'applied', applied_by_actor_id = $2, applied_at = $3,
-			applied_config_version = $4, inverse_steps = $5, updated_at = $3, version = version + 1
-		WHERE id = $1 RETURNING version`, id, by, at, configVersion, []byte(inverse)).Scan(&version)
+			applied_config_version = $4, inverse_steps = $5, applied_steps = $6, updated_at = $3, version = version + 1
+		WHERE id = $1 RETURNING version`, id, by, at, configVersion, []byte(inverse), []byte(applied)).Scan(&version)
 	if err != nil {
 		return 0, fmt.Errorf("store: mark change set applied: %w", err)
 	}

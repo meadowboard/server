@@ -3178,18 +3178,48 @@ components:
           type: array
           description: The configuration events the step would record, in order, with the payloads they would carry. Item events are counted in items_affected instead.
           items:
-            type: object
-            required:
-            - type
-            - subject
-            - payload
-            properties:
-              type:
-                type: string
-              subject:
-                $ref: '#/components/schemas/EventSubject'
-              payload:
-                type: object
+            $ref: '#/components/schemas/ChangeSetEffect'
+    ChangeSetEffect:
+      type: object
+      description: A configuration event a change set step records, with its payload.
+      required:
+      - type
+      - subject
+      - payload
+      properties:
+        type:
+          type: string
+        subject:
+          $ref: '#/components/schemas/EventSubject'
+        payload:
+          type: object
+    ChangeSetAppliedStep:
+      type: object
+      description: What one step did when its change set was applied, as its preview reports it. See specs/change-sets.md, Apply.
+      required:
+      - index
+      - name
+      - irreversible
+      - items_affected
+      - effects
+      properties:
+        index:
+          type: integer
+          minimum: 0
+        name:
+          type: string
+        irreversible:
+          type: boolean
+          description: The step's mutation is not reversible, so reverting the change set cannot undo everything it did.
+        items_affected:
+          type: integer
+          minimum: 0
+          description: How many items the step changed.
+        effects:
+          type: array
+          description: The configuration events the step recorded, in order, with their payloads. Item events are counted in items_affected instead.
+          items:
+            $ref: '#/components/schemas/ChangeSetEffect'
     ApplyChangeSetArgs:
       type: object
       description: Apply every step of an open change set at once. See specs/mutations/applyChangeSet.md.
@@ -7273,6 +7303,7 @@ components:
       - applied_config_version
       - reverts_change_set_id
       - inverse_steps
+      - applied_steps
       - created_at
       - updated_at
       - version
@@ -7348,6 +7379,13 @@ components:
           items:
             $ref: '#/components/schemas/ChangeSetStep'
           description: Once applied, the steps that undo it, last step first, as revertChangeSet would draft them. Null until applied.
+        applied_steps:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/ChangeSetAppliedStep'
+          description: Once applied, what each step did, in step order, kept from the run that applied it. Null until applied, and for change sets applied before servers kept it.
         created_at:
           type: string
           format: date-time

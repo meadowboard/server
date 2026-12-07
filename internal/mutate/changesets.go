@@ -308,10 +308,14 @@ func applyChangeSet(ctx context.Context, m *Mutation) error {
 	if err != nil {
 		return err
 	}
+	rawApplied, err := json.Marshal(appliedSteps(steps))
+	if err != nil {
+		return err
+	}
 	if version, err = m.Tx.BumpConfigVersion(ctx, m.Now); err != nil {
 		return err
 	}
-	if _, err := m.Tx.MarkChangeSetApplied(ctx, c.ID, m.Caller.Actor.ID, version, rawInverse, m.Now); err != nil {
+	if _, err := m.Tx.MarkChangeSetApplied(ctx, c.ID, m.Caller.Actor.ID, version, rawInverse, rawApplied, m.Now); err != nil {
 		return err
 	}
 	return m.Emit(ctx, "change_set.applied", store.Subject{Kind: "change_set", ID: c.ID}, struct {
@@ -319,6 +323,43 @@ func applyChangeSet(ctx context.Context, m *Mutation) error {
 		ConfigVersion int64  `json:"config_version"`
 		Title         string `json:"title"`
 	}{m.Caller.Actor.ID, version, c.Title})
+}
+
+// appliedStep is a ChangeSetAppliedStep: what a step did when its change
+// set was applied.
+type appliedStep struct {
+	Index         int             `json:"index"`
+	Name          string          `json:"name"`
+	Irreversible  bool            `json:"irreversible"`
+	ItemsAffected int             `json:"items_affected"`
+	Effects       []appliedEffect `json:"effects"`
+}
+
+type appliedEffect struct {
+	Type    string          `json:"type"`
+	Subject appliedSubject  `json:"subject"`
+	Payload json.RawMessage `json:"payload"`
+}
+
+type appliedSubject struct {
+	Kind      string `json:"kind"`
+	ID        string `json:"id"`
+	ProjectID string `json:"project_id,omitempty"`
+}
+
+// appliedSteps keeps what each step of an applied change set did, in the
+// shape a preview reports it, so the change set can still be shown once
+// it can no longer be previewed.
+func appliedSteps(steps []StepPreview) []appliedStep {
+	out := make([]appliedStep, 0, len(steps))
+	for _, st := range steps {
+		a := appliedStep{Index: st.Index, Name: st.Name, Irreversible: st.Irreversible, ItemsAffected: st.ItemsAffected, Effects: []appliedEffect{}}
+		for _, e := range st.Effects {
+			a.Effects = append(a.Effects, appliedEffect{Type: e.Type, Subject: appliedSubject{Kind: e.Subject.Kind, ID: e.Subject.ID, ProjectID: e.Subject.ProjectID}, Payload: e.Payload})
+		}
+		out = append(out, a)
+	}
+	return out
 }
 
 type revertChangeSetArgs struct {
