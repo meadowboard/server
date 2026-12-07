@@ -367,6 +367,20 @@ paths:
     get: { operationId: getProposal, x-meadowboard-scopes: [items:read], x-meadowboard-mcp-tool: get_proposal, summary: 'Get a proposal, for example to see whether it was approved', description: 'A proposal is visible exactly when its item is (specs/permissions.md); one the caller cannot see is proposal.not_found.', tags: [supervision], parameters: [ { name: proposalId, in: path, required: true, schema: { type: string, format: uuid } } ], responses: { '200': { description: A proposal, content: { application/json: { schema: { type: object, required: [proposal], properties: { proposal: { $ref: '#/components/schemas/Proposal' } } } } } }, '403': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } } }
 
   /mutations:
+    get:
+      operationId: listMutations
+      summary: List the mutations this server accepts, with their policy
+      description: |
+        Every named mutation with the versions, scopes and actor kinds it
+        accepts, its risk, and whether it changes configuration, as
+        x-meadowboard-mutation declares them. The same for every workspace
+        on a server version. Clients use it, for example, to ask the person
+        before a high-risk change an app requests (specs/app-bridge.md).
+        Any signed-in caller may read it. See specs/mutations/README.md.
+      tags: [mutations]
+      responses:
+        '200': { description: 'The mutation catalogue, sorted by name', content: { application/json: { schema: { type: object, required: [mutations], properties: { mutations: { type: array, items: { $ref: '#/components/schemas/MutationPolicy' } } } } } } }
+        '401': { $ref: '#/components/responses/Problem' }
     post:
       operationId: submitMutation
       summary: Submit one named mutation (all writes go through here)
@@ -6359,6 +6373,27 @@ components:
           type: string
           format: uuid
           description: "Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes."
+    MutationPolicy:
+      type: object
+      description: A named mutation's x-meadowboard-mutation policy, as listMutations returns it.
+      required: [name, versions, scopes, actors, risk, proposable, config]
+      properties:
+        name: { type: string }
+        versions: { type: array, items: { type: integer, minimum: 1 } }
+        scopes: { type: array, items: { type: string }, description: Every scope the caller needs }
+        actors: { type: array, items: { type: string, enum: [human, agent, app] }, description: The actor kinds that may submit it }
+        risk: { type: string, enum: [low, high] }
+        proposable: { type: boolean, description: Agents below the needed autonomy get a proposal instead of a rejection }
+        config:
+          description: Set for mutations that change workspace configuration; null otherwise.
+          oneOf:
+          - type: object
+            required: [kind, op, reversible]
+            properties:
+              kind: { type: string }
+              op: { type: string, enum: [create, update, delete, member] }
+              reversible: { type: boolean }
+          - type: 'null'
     MutationBase:
       type: object
       additionalProperties: false

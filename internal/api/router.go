@@ -211,6 +211,7 @@ func New(opts Options) *API {
 	a.HandleAuthenticated("GET /v1/sync/snapshot", http.HandlerFunc(a.syncSnapshot))
 	a.HandleAuthenticated("GET /v1/sync/events", http.HandlerFunc(a.syncEvents))
 	a.HandleAuthenticated("GET /v1/sync/stream", http.HandlerFunc(a.syncStream))
+	a.HandleAuthenticated("GET /v1/mutations", http.HandlerFunc(a.listMutations))
 	a.HandleAuthenticated("POST /v1/mutations", http.HandlerFunc(a.submitMutation))
 	return a
 }

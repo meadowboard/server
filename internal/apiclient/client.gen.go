@@ -1523,16 +1523,16 @@ func (e ConfigSchemaKindsMutationsOp) Valid() bool {
 
 // Defines values for ConfigSchemaKindsMutationsRisk.
 const (
-	High ConfigSchemaKindsMutationsRisk = "high"
-	Low  ConfigSchemaKindsMutationsRisk = "low"
+	ConfigSchemaKindsMutationsRiskHigh ConfigSchemaKindsMutationsRisk = "high"
+	ConfigSchemaKindsMutationsRiskLow  ConfigSchemaKindsMutationsRisk = "low"
 )
 
 // Valid indicates whether the value is a known member of the ConfigSchemaKindsMutationsRisk enum.
 func (e ConfigSchemaKindsMutationsRisk) Valid() bool {
 	switch e {
-	case High:
+	case ConfigSchemaKindsMutationsRiskHigh:
 		return true
-	case Low:
+	case ConfigSchemaKindsMutationsRiskLow:
 		return true
 	default:
 		return false
@@ -4371,6 +4371,69 @@ func (e MutationName) Valid() bool {
 	case MutationNameUpdateWorkspaceSettings:
 		return true
 	case MutationNameWatchItem:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MutationPolicyActors.
+const (
+	MutationPolicyActorsAgent MutationPolicyActors = "agent"
+	MutationPolicyActorsApp   MutationPolicyActors = "app"
+	MutationPolicyActorsHuman MutationPolicyActors = "human"
+)
+
+// Valid indicates whether the value is a known member of the MutationPolicyActors enum.
+func (e MutationPolicyActors) Valid() bool {
+	switch e {
+	case MutationPolicyActorsAgent:
+		return true
+	case MutationPolicyActorsApp:
+		return true
+	case MutationPolicyActorsHuman:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MutationPolicyConfigOp.
+const (
+	MutationPolicyConfigOpCreate MutationPolicyConfigOp = "create"
+	MutationPolicyConfigOpDelete MutationPolicyConfigOp = "delete"
+	MutationPolicyConfigOpMember MutationPolicyConfigOp = "member"
+	MutationPolicyConfigOpUpdate MutationPolicyConfigOp = "update"
+)
+
+// Valid indicates whether the value is a known member of the MutationPolicyConfigOp enum.
+func (e MutationPolicyConfigOp) Valid() bool {
+	switch e {
+	case MutationPolicyConfigOpCreate:
+		return true
+	case MutationPolicyConfigOpDelete:
+		return true
+	case MutationPolicyConfigOpMember:
+		return true
+	case MutationPolicyConfigOpUpdate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MutationPolicyRisk.
+const (
+	MutationPolicyRiskHigh MutationPolicyRisk = "high"
+	MutationPolicyRiskLow  MutationPolicyRisk = "low"
+)
+
+// Valid indicates whether the value is a known member of the MutationPolicyRisk enum.
+func (e MutationPolicyRisk) Valid() bool {
+	switch e {
+	case MutationPolicyRiskHigh:
+		return true
+	case MutationPolicyRiskLow:
 		return true
 	default:
 		return false
@@ -10779,6 +10842,37 @@ type MutationEnvelope struct {
 
 // MutationName Every mutation the server accepts. See specs/mutations/<name>.md.
 type MutationName string
+
+// MutationPolicy A named mutation's x-meadowboard-mutation policy, as listMutations returns it.
+type MutationPolicy struct {
+	// Actors The actor kinds that may submit it
+	Actors []MutationPolicyActors `json:"actors"`
+
+	// Config Set for mutations that change workspace configuration; null otherwise.
+	Config nullable.Nullable[struct {
+		Kind       string                 `json:"kind"`
+		Op         MutationPolicyConfigOp `json:"op"`
+		Reversible bool                   `json:"reversible"`
+	}] `json:"config"`
+	Name string `json:"name"`
+
+	// Proposable Agents below the needed autonomy get a proposal instead of a rejection
+	Proposable bool               `json:"proposable"`
+	Risk       MutationPolicyRisk `json:"risk"`
+
+	// Scopes Every scope the caller needs
+	Scopes   []string `json:"scopes"`
+	Versions []int    `json:"versions"`
+}
+
+// MutationPolicyActors defines model for MutationPolicy.Actors.
+type MutationPolicyActors string
+
+// MutationPolicyConfigOp defines model for MutationPolicy.Config.Op.
+type MutationPolicyConfigOp string
+
+// MutationPolicyRisk defines model for MutationPolicy.Risk.
+type MutationPolicyRisk string
 
 // MutationResult defines model for MutationResult.
 type MutationResult struct {
@@ -18931,6 +19025,18 @@ type ClientInterface interface {
 	// Corresponds with PUT /model-providers/{role} (the `SetModelProvider` operationId).
 	SetModelProvider(ctx context.Context, role string, body SetModelProviderJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListMutations List the mutations this server accepts, with their policy
+	//
+	// Every named mutation with the versions, scopes and actor kinds it
+	// accepts, its risk, and whether it changes configuration, as
+	// x-meadowboard-mutation declares them. The same for every workspace
+	// on a server version. Clients use it, for example, to ask the person
+	// before a high-risk change an app requests (specs/app-bridge.md).
+	// Any signed-in caller may read it. See specs/mutations/README.md.
+	//
+	// Corresponds with GET /mutations (the `ListMutations` operationId).
+	ListMutations(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// SubmitMutationWithBody Submit one named mutation (all writes go through here)
 	//
 	// Applied, proposed and conflicting mutations answer 200 with a
@@ -20548,6 +20654,28 @@ func (c *Client) SetModelProviderWithBody(ctx context.Context, role string, cont
 // Corresponds with PUT /model-providers/{role} (the `SetModelProvider` operationId).
 func (c *Client) SetModelProvider(ctx context.Context, role string, body SetModelProviderJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSetModelProviderRequest(c.Server, role, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListMutations List the mutations this server accepts, with their policy
+//
+// Every named mutation with the versions, scopes and actor kinds it
+// accepts, its risk, and whether it changes configuration, as
+// x-meadowboard-mutation declares them. The same for every workspace
+// on a server version. Clients use it, for example, to ask the person
+// before a high-risk change an app requests (specs/app-bridge.md).
+// Any signed-in caller may read it. See specs/mutations/README.md.
+//
+// Corresponds with GET /mutations (the `ListMutations` operationId).
+func (c *Client) ListMutations(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListMutationsRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -23725,6 +23853,33 @@ func NewSetModelProviderRequestWithBody(server string, role string, contentType 
 	return req, nil
 }
 
+// NewListMutationsRequest constructs an http.Request for the ListMutations method
+func NewListMutationsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/mutations"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewSubmitMutationRequest calls the generic SubmitMutation builder with application/json body
 func NewSubmitMutationRequest(server string, body SubmitMutationJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -26063,6 +26218,20 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with PUT /model-providers/{role} (the `SetModelProvider` operationId).
 	SetModelProviderWithResponse(ctx context.Context, role string, body SetModelProviderJSONRequestBody, reqEditors ...RequestEditorFn) (*SetModelProviderResponse, error)
+
+	// ListMutationsWithResponse List the mutations this server accepts, with their policy
+	//
+	// Every named mutation with the versions, scopes and actor kinds it
+	// accepts, its risk, and whether it changes configuration, as
+	// x-meadowboard-mutation declares them. The same for every workspace
+	// on a server version. Clients use it, for example, to ask the person
+	// before a high-risk change an app requests (specs/app-bridge.md).
+	// Any signed-in caller may read it. See specs/mutations/README.md.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /mutations (the `ListMutations` operationId).
+	ListMutationsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListMutationsResponse, error)
 
 	// SubmitMutationWithBodyWithResponse Submit one named mutation (all writes go through here)
 	//
@@ -29430,6 +29599,58 @@ func (r SetModelProviderResponse) ContentType() string {
 	return ""
 }
 
+type ListMutationsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Mutations []MutationPolicy `json:"mutations"`
+	}
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListMutationsResponse) GetJSON200() *struct {
+	Mutations []MutationPolicy `json:"mutations"`
+} {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r ListMutationsResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetBody returns the raw response body bytes
+func (r ListMutationsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListMutationsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListMutationsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListMutationsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type SubmitMutationResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -32411,6 +32632,26 @@ func (c *ClientWithResponses) SetModelProviderWithResponse(ctx context.Context, 
 	return ParseSetModelProviderResponse(rsp)
 }
 
+// ListMutationsWithResponse List the mutations this server accepts, with their policy
+//
+// Every named mutation with the versions, scopes and actor kinds it
+// accepts, its risk, and whether it changes configuration, as
+// x-meadowboard-mutation declares them. The same for every workspace
+// on a server version. Clients use it, for example, to ask the person
+// before a high-risk change an app requests (specs/app-bridge.md).
+// Any signed-in caller may read it. See specs/mutations/README.md.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /mutations (the `ListMutations` operationId).
+func (c *ClientWithResponses) ListMutationsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListMutationsResponse, error) {
+	rsp, err := c.ListMutations(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListMutationsResponse(rsp)
+}
+
 // SubmitMutationWithBodyWithResponse Submit one named mutation (all writes go through here)
 //
 // Applied, proposed and conflicting mutations answer 200 with a
@@ -35200,6 +35441,41 @@ func ParseSetModelProviderResponse(rsp *http.Response) (*SetModelProviderRespons
 			return nil, err
 		}
 		response.ApplicationproblemJSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListMutationsResponse parses an HTTP response from a ListMutationsWithResponse call
+func ParseListMutationsResponse(rsp *http.Response) (*ListMutationsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListMutationsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Mutations []MutationPolicy `json:"mutations"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
 
 	}
 
