@@ -1,0 +1,80 @@
+# Meadowboard with PostgreSQL, for a self-hosted install with one
+# workspace. See docs/self-hosting.md.
+#
+#   cp deploy/.env.example deploy/.env   # then fill it in
+#   docker compose -f deploy/compose.yaml up -d
+#
+# Put a reverse proxy that terminates TLS in front of port 8080: passkeys
+# and secure cookies need https.
+
+name: meadowboard
+
+x-meadowboard-env: &meadowboard-env
+  MB_CONTROL_PLANE_URL: postgres://meadowboard:${MB_POSTGRES_PASSWORD:?set MB_POSTGRES_PASSWORD in deploy/.env}@postgres:5432/meadowboard_control?sslmode=disable
+  MB_WS_DEFAULT: postgres://meadowboard:${MB_POSTGRES_PASSWORD}@postgres:5432/meadowboard_workspace?sslmode=disable
+  MB_DEFAULT_WORKSPACE: ${MB_WORKSPACE_SLUG:-default}
+  MB_PUBLIC_URL: ${MB_PUBLIC_URL:?set MB_PUBLIC_URL in deploy/.env}
+  MB_SECRET_KEY: ${MB_SECRET_KEY:-}
+  MB_SMTP_URL: ${MB_SMTP_URL:-}
+  MB_MAIL_FROM: ${MB_MAIL_FROM:-}
+  MB_OIDC_PROVIDERS: ${MB_OIDC_PROVIDERS:-}
+  MB_VAPID_PRIVATE_KEY: ${MB_VAPID_PRIVATE_KEY:-}
+  MB_VAPID_SUBJECT: ${MB_VAPID_SUBJECT:-}
+  MB_TRUSTED_PROXIES: ${MB_TRUSTED_PROXIES:-}
+
+services:
+  postgres:
+    image: postgres:19
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: meadowboard
+      POSTGRES_PASSWORD: ${MB_POSTGRES_PASSWORD}
+      POSTGRES_DB: meadowboard_control
+    volumes:
+      - postgres:/var/lib/postgresql
+      # Creates the workspace database next to the control plane on the
+      # first start.
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U meadowboard -d meadowboard_control"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # Migrates both databases and creates the workspace with its first owner.
+  # It does nothing once they exist, so it runs on every start.
+  setup:
+    build:
+      context: ..
+    image: meadowboard:local
+    environment: *meadowboard-env
+    command:
+      - workspace
+      - create
+      - --slug=${MB_WORKSPACE_SLUG:-default}
+      - --name=${MB_WORKSPACE_NAME:-}
+      - --db=env:MB_WS_DEFAULT
+      - --owner=${MB_OWNER_EMAIL:?set MB_OWNER_EMAIL in deploy/.env}
+      - --if-missing
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  meadowboard:
+    build:
+      context: ..
+    image: meadowboard:local
+    restart: unless-stopped
+    environment:
+      <<: *meadowboard-env
+      # setup has migrated already.
+      MB_MIGRATE_ON_START: "false"
+    ports:
+      - "${MB_BIND:-127.0.0.1}:${MB_PORT:-8080}:8080"
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+
+volumes:
+  postgres:

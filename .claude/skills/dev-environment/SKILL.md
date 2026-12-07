@@ -21,8 +21,8 @@ If it still fails, read `/tmp/dockerd.log` and report the error. Do not switch t
 
 - Unit tests: `go test ./internal/domain/...` (no Docker needed).
 - Integration tests: `go test ./internal/store/... ./internal/events/...` (testcontainers starts Postgres; set `MB_TEST_PG_IMAGE=postgres:16`, `postgres:17` or `postgres:18` to test an older supported version).
-- Full local stack: `docker compose -f deploy/compose.yaml up -d` (Postgres latest, Keycloak, Authentik, the server).
-- OIDC tests: `go test ./internal/auth/... -tags oidc` with the compose stack up.
+- Full local stack: `docker compose -f deploy/compose.yaml up -d` (Postgres latest and the server, with one workspace; copy `deploy/.env.example` to `deploy/.env` first, see `docs/self-hosting.md`).
+- OIDC tests: `go test ./internal/api/ -run 'TestOIDC_(Keycloak|Authentik)'` with `MB_TEST_KEYCLOAK_IMAGE` or `MB_TEST_AUTHENTIK_IMAGE` set (see `.github/workflows/go.yml`); Testcontainers starts the provider.
 
 ## Keep it light
 
