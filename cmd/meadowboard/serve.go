@@ -145,6 +145,8 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 		ModelProviders: cfg.ModelProviders,
 		OIDCProviders:  oidcProviders,
 		OIDCAllowHTTP:  cfg.OIDCAllowHTTP,
+		AppManifests:   &appmanifest.Fetcher{TrustedHosts: cfg.TrustedAppHosts},
+		AppCalls:       &webhooks.Sender{TrustedHosts: cfg.TrustedAppHosts},
 		// Invitations are emailed only when there is a mail server and
 		// the workspaces' URLs are known for the link.
 		InvitationEmails: mailer != nil && (cfg.BaseDomain != "" || cfg.PublicURL != nil),
@@ -198,7 +200,7 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 		go deliverer.Run(sweepCtx, pushInterval)
 	}
 
-	webhookDeliverer := &events.WebhookDeliverer{Routes: controlPlane, Pools: pools, Key: cfg.SecretKey, Sender: &webhooks.Sender{},
+	webhookDeliverer := &events.WebhookDeliverer{Routes: controlPlane, Pools: pools, Key: cfg.SecretKey, Sender: &webhooks.Sender{TrustedHosts: cfg.TrustedAppHosts},
 		IDs: system.UUIDv7{}, Now: system.Clock{}.Now, Log: log}
 	go webhookDeliverer.Run(sweepCtx, webhookInterval)
 
@@ -207,7 +209,7 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 	go automationRunner.Run(sweepCtx, automationInterval)
 
 	appRefresher := &events.AppRefresher{Routes: controlPlane, Pools: pools, Log: log,
-		Updater: &apps.Updater{Fetcher: &appmanifest.Fetcher{}, IDs: system.UUIDv7{}, Now: system.Clock{}.Now}}
+		Updater: &apps.Updater{Fetcher: &appmanifest.Fetcher{TrustedHosts: cfg.TrustedAppHosts}, IDs: system.UUIDv7{}, Now: system.Clock{}.Now}}
 	go appRefresher.Run(sweepCtx, appRefreshInterval)
 
 	exports := &events.ExportBuilder{Routes: controlPlane, Pools: pools, IDs: system.UUIDv7{}, ServerVersion: version,

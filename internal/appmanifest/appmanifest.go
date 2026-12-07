@@ -109,8 +109,11 @@ func Resolve(baseURL, ref string) (string, error) {
 // only to public addresses.
 type Fetcher struct {
 	// Client makes the requests; nil means netguard.Client with
-	// FetchTimeout.
+	// FetchTimeout and TrustedHosts.
 	Client *http.Client
+	// TrustedHosts may be fetched from at private addresses
+	// (MB_TRUSTED_APP_HOSTS).
+	TrustedHosts []string
 }
 
 // Fetch returns the body of the manifest at rawURL.
@@ -121,7 +124,7 @@ func (f *Fetcher) Fetch(ctx context.Context, rawURL string) ([]byte, error) {
 	}
 	c := f.Client
 	if c == nil {
-		c = netguard.Client(FetchTimeout)
+		c = netguard.Client(FetchTimeout, f.TrustedHosts...)
 	}
 	ctx, cancel := context.WithTimeout(ctx, FetchTimeout)
 	defer cancel()

@@ -101,12 +101,14 @@ func TestLoadConfig_SecretKeyAndModelProviders(t *testing.T) {
 		}
 	}
 	cfg, err := loadConfig(env(map[string]string{"MB_SECRET_KEY": key, "MB_MODEL_PROVIDER_ALLOW_HTTP": "true",
-		"MB_MODEL_PROVIDER_ALLOWED_HOSTS": "api.openai.com, ollama.internal ,", "MB_OIDC_ALLOW_HTTP": "1"}))
+		"MB_MODEL_PROVIDER_ALLOWED_HOSTS": "api.openai.com, ollama.internal ,", "MB_OIDC_ALLOW_HTTP": "1",
+		"MB_TRUSTED_APP_HOSTS": "triage, github-app"}))
 	if err != nil || cfg.SecretKey == nil || !cfg.ModelProviders.AllowHTTP || !cfg.OIDCAllowHTTP ||
+		!slices.Equal(cfg.TrustedAppHosts, []string{"triage", "github-app"}) ||
 		!slices.Equal(cfg.ModelProviders.AllowedHosts, []string{"api.openai.com", "ollama.internal"}) {
 		t.Fatalf("config = %+v, %v", cfg, err)
 	}
-	if cfg, err := loadConfig(env(nil)); err != nil || cfg.SecretKey != nil || cfg.ModelProviders.AllowHTTP || cfg.ModelProviders.AllowedHosts != nil || cfg.OIDCAllowHTTP {
+	if cfg, err := loadConfig(env(nil)); err != nil || cfg.SecretKey != nil || cfg.ModelProviders.AllowHTTP || cfg.ModelProviders.AllowedHosts != nil || cfg.OIDCAllowHTTP || cfg.TrustedAppHosts != nil {
 		t.Fatalf("defaults = %+v, %v", cfg, err)
 	}
 	tooShort := "c2VjcmV0"
@@ -115,6 +117,7 @@ func TestLoadConfig_SecretKeyAndModelProviders(t *testing.T) {
 		"bad boolean":   env(map[string]string{"MB_MODEL_PROVIDER_ALLOW_HTTP": "sometimes"}),
 		"bad host":      env(map[string]string{"MB_MODEL_PROVIDER_ALLOWED_HOSTS": "https://api.openai.com"}),
 		"bad oidc http": env(map[string]string{"MB_OIDC_ALLOW_HTTP": "maybe"}),
+		"bad app host":  env(map[string]string{"MB_TRUSTED_APP_HOSTS": "https://triage"}),
 	} {
 		_, err := loadConfig(getenv)
 		if err == nil {

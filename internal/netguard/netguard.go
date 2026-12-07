@@ -4,10 +4,12 @@
 package netguard
 
 import (
+	"context"
 	"errors"
 	"net"
 	"net/http"
 	"net/netip"
+	"strings"
 	"syscall"
 	"time"
 )
@@ -43,16 +45,36 @@ func Dialer(timeout time.Duration) *net.Dialer {
 
 // Client returns an HTTP client that connects only to public addresses,
 // ignores proxy settings (a proxy would connect for it) and follows no
-// redirects.
-func Client(timeout time.Duration) *http.Client {
+// redirects. It may still connect to trusted hosts at any address: host
+// names (or IP addresses) that the operator has said are on a network they
+// trust, matched case-insensitively against the URL's host.
+func Client(timeout time.Duration, trusted ...string) *http.Client {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.Proxy = nil
-	transport.DialContext = Dialer(timeout).DialContext
+	transport.DialContext = dialContext(timeout, trusted)
 	return &http.Client{
 		Transport: transport,
 		Timeout:   timeout,
 		CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
+	}
+}
+
+func dialContext(timeout time.Duration, trusted []string) func(ctx context.Context, network, address string) (net.Conn, error) {
+	guarded := Dialer(timeout)
+	if len(trusted) == 0 {
+		return guarded.DialContext
+	}
+	open := &net.Dialer{Timeout: timeout}
+	hosts := make(map[string]bool, len(trusted))
+	for _, h := range trusted {
+		hosts[strings.ToLower(strings.Trim(h, "[]"))] = true
+	}
+	return func(ctx context.Context, network, address string) (net.Conn, error) {
+		if host, _, err := net.SplitHostPort(address); err == nil && hosts[strings.ToLower(host)] {
+			return open.DialContext(ctx, network, address)
+		}
+		return guarded.DialContext(ctx, network, address)
 	}
 }

@@ -33,6 +33,10 @@ Enter the printed code on the sign-in page within 10 minutes. Use your `MB_WORKS
 
 If the reverse proxy reaches the server through a Docker network rather than the host, set `MB_TRUSTED_PROXIES` to that network's range, so rate limits see people's own addresses.
 
+## Apps on your own network
+
+The server only talks to apps at public addresses. To install an app that runs next to it, for example as another service in the same Compose project, list its host name in `MB_TRUSTED_APP_HOSTS` (comma-separated). The app must still be reached over `https`, with a certificate the server trusts.
+
 ## Upgrade
 
 ```sh
