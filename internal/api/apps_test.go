@@ -504,3 +504,42 @@ func TestApps_NameAndLabelsFromTheirCatalogues(t *testing.T) {
 		t.Fatalf("name without catalogues = %q", got)
 	}
 }
+
+func TestApps_ListTheirUISlots(t *testing.T) {
+	env := newAppsEnv(t)
+	env.manifests[filesManifestURL] = manifestJSON("com.example.files", "https://files.example.com",
+		`"ui":{"item_side_panel":{"mode":"iframe","url":"/ui/panel","allow_same_origin":true},
+		"item_actions":[{"id":"attach","label_key":"actions.attach","mode":"iframe","url":"https://cdn.example.com/picker","size":"large"},
+		{"id":"sync","label_key":"actions.sync","mode":"declarative","endpoint":"/ui/sync"}],
+		"settings_page":{"mode":"declarative","endpoint":"/ui/settings"},
+		"attachment_source":{"label_key":"source.label","picker_url":"/ui/picker"}}`)
+	env.manifests["https://files.example.com/locales/en.json"] = `{"app.name":"Files","actions.attach":"Attach a file","source.label":"Files"}`
+	files := env.install(t, filesManifestURL, "items:read")
+	notes := env.install(t, notesManifestURL, "items:read")
+
+	rec := env.get("/v1/apps/"+files.AppID, "Bearer "+env.agent)
+	var got struct {
+		Locales []string        `json:"locales"`
+		UI      json.RawMessage `json:"ui"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil || rec.Code != http.StatusOK {
+		t.Fatalf("get = %d %s", rec.Code, rec.Body)
+	}
+	want := `{"item_side_panel":{"mode":"iframe","url":"https://files.example.com/ui/panel","size":"medium","allow_same_origin":true},` +
+		`"item_actions":[{"mode":"iframe","url":"https://cdn.example.com/picker","size":"large","allow_same_origin":false,"id":"attach","label_key":"actions.attach","label":"Attach a file"},` +
+		`{"mode":"declarative","url":null,"size":"medium","allow_same_origin":false,"id":"sync","label_key":"actions.sync","label":"sync"}],` +
+		`"settings_page":{"mode":"declarative","url":null,"size":"medium","allow_same_origin":false},` +
+		`"attachment_source":{"label_key":"source.label","label":"Files","picker_url":"https://files.example.com/ui/picker"}}`
+	if string(got.UI) != want {
+		t.Fatalf("ui = %s\nwant %s", got.UI, want)
+	}
+	if len(got.Locales) == 0 || got.Locales[0] != "en" {
+		t.Fatalf("locales = %v", got.Locales)
+	}
+
+	// An app without UI has no slots, never null lists.
+	rec = env.get("/v1/apps/"+notes.AppID, "Bearer "+env.agent)
+	if !strings.Contains(rec.Body.String(), `"ui":{"item_side_panel":null,"item_actions":[],"settings_page":null,"attachment_source":null}`) {
+		t.Fatalf("no ui = %d %s", rec.Code, rec.Body)
+	}
+}

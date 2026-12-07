@@ -966,6 +966,45 @@ func (e AppManifestUiItemActionsSize) Valid() bool {
 	}
 }
 
+// Defines values for AppUiActionMode.
+const (
+	AppUiActionModeDeclarative AppUiActionMode = "declarative"
+	AppUiActionModeIframe      AppUiActionMode = "iframe"
+)
+
+// Valid indicates whether the value is a known member of the AppUiActionMode enum.
+func (e AppUiActionMode) Valid() bool {
+	switch e {
+	case AppUiActionModeDeclarative:
+		return true
+	case AppUiActionModeIframe:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AppUiActionSize.
+const (
+	AppUiActionSizeLarge  AppUiActionSize = "large"
+	AppUiActionSizeMedium AppUiActionSize = "medium"
+	AppUiActionSizeSmall  AppUiActionSize = "small"
+)
+
+// Valid indicates whether the value is a known member of the AppUiActionSize enum.
+func (e AppUiActionSize) Valid() bool {
+	switch e {
+	case AppUiActionSizeLarge:
+		return true
+	case AppUiActionSizeMedium:
+		return true
+	case AppUiActionSizeSmall:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AppUiNodeTone.
 const (
 	AppUiNodeToneDanger  AppUiNodeTone = "danger"
@@ -1062,6 +1101,45 @@ func (e AppUiSlotSize) Valid() bool {
 	case AppUiSlotSizeMedium:
 		return true
 	case AppUiSlotSizeSmall:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AppUiSurfaceMode.
+const (
+	AppUiSurfaceModeDeclarative AppUiSurfaceMode = "declarative"
+	AppUiSurfaceModeIframe      AppUiSurfaceMode = "iframe"
+)
+
+// Valid indicates whether the value is a known member of the AppUiSurfaceMode enum.
+func (e AppUiSurfaceMode) Valid() bool {
+	switch e {
+	case AppUiSurfaceModeDeclarative:
+		return true
+	case AppUiSurfaceModeIframe:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AppUiSurfaceSize.
+const (
+	AppUiSurfaceSizeLarge  AppUiSurfaceSize = "large"
+	AppUiSurfaceSizeMedium AppUiSurfaceSize = "medium"
+	AppUiSurfaceSizeSmall  AppUiSurfaceSize = "small"
+)
+
+// Valid indicates whether the value is a known member of the AppUiSurfaceSize enum.
+func (e AppUiSurfaceSize) Valid() bool {
+	switch e {
+	case AppUiSurfaceSizeLarge:
+		return true
+	case AppUiSurfaceSizeMedium:
+		return true
+	case AppUiSurfaceSizeSmall:
 		return true
 	default:
 		return false
@@ -7254,6 +7332,9 @@ type App struct {
 	Id          openapi_types.UUID `json:"id"`
 	InstalledAt time.Time          `json:"installed_at"`
 
+	// Locales The locales the app's manifest lists, always including en. Clients choose the iframe's mb_locale from them (specs/app-bridge.md).
+	Locales []string `json:"locales"`
+
 	// ManifestId Reverse-DNS id from the manifest
 	ManifestId string `json:"manifest_id"`
 
@@ -7262,7 +7343,10 @@ type App struct {
 	ManifestUrl     string                    `json:"manifest_url"`
 
 	// Name The manifest name_key resolved through the app's catalogues for the request's Accept-Language (specs/app-manifest.md, Localisation); the manifest id when no catalogue has it.
-	Name    string `json:"name"`
+	Name string `json:"name"`
+
+	// Ui The UI slots the installed manifest declares, as clients load them (specs/app-manifest.md). Labels are resolved like App.name.
+	Ui      AppUi  `json:"ui"`
 	Version string `json:"version"`
 	Webhook nullable.Nullable[struct {
 		Enabled bool   `json:"enabled"`
@@ -7687,6 +7771,47 @@ type AppScopesChangedPayload struct {
 	} `json:"changes"`
 }
 
+// AppUi The UI slots the installed manifest declares, as clients load them (specs/app-manifest.md). Labels are resolved like App.name.
+type AppUi struct {
+	AttachmentSource nullable.Nullable[struct {
+		// Label label_key resolved like App.name; the app's name when no catalogue has it
+		Label    string `json:"label"`
+		LabelKey string `json:"label_key"`
+
+		// PickerUrl The manifest picker_url, resolved against base_url
+		PickerUrl string `json:"picker_url"`
+	}] `json:"attachment_source"`
+
+	// ItemActions In manifest order; empty when there are none.
+	ItemActions   []AppUiAction                   `json:"item_actions"`
+	ItemSidePanel nullable.Nullable[AppUiSurface] `json:"item_side_panel"`
+	SettingsPage  nullable.Nullable[AppUiSurface] `json:"settings_page"`
+}
+
+// AppUiAction An item action, with its label.
+type AppUiAction struct {
+	// AllowSameOrigin Whether the iframe sandbox adds allow-same-origin
+	AllowSameOrigin bool   `json:"allow_same_origin"`
+	Id              string `json:"id"`
+
+	// Label label_key resolved like App.name; the action id when no catalogue has it
+	Label    string          `json:"label"`
+	LabelKey string          `json:"label_key"`
+	Mode     AppUiActionMode `json:"mode"`
+
+	// Size The dialog size for item actions; medium when the manifest gives none
+	Size AppUiActionSize `json:"size"`
+
+	// Url Iframe slots only; null for declarative ones
+	Url nullable.Nullable[string] `json:"url"`
+}
+
+// AppUiActionMode defines model for AppUiAction.Mode.
+type AppUiActionMode string
+
+// AppUiActionSize The dialog size for item actions; medium when the manifest gives none
+type AppUiActionSize string
+
 // AppUiNode One node of a declarative UI tree. The host validates the tree, drops
 // unknown node types and properties, and renders it with its own
 // accessible components. Text comes pre-localised by the app for the
@@ -7758,6 +7883,25 @@ type AppUiSlot0 struct {
 type AppUiSlot1 struct {
 	Mode any `json:"mode,omitempty"`
 }
+
+// AppUiSurface A UI slot as clients load it. An iframe slot has its url resolved against the manifest base_url. A declarative slot has no url: the server calls its endpoint, which clients never see.
+type AppUiSurface struct {
+	// AllowSameOrigin Whether the iframe sandbox adds allow-same-origin
+	AllowSameOrigin bool             `json:"allow_same_origin"`
+	Mode            AppUiSurfaceMode `json:"mode"`
+
+	// Size The dialog size for item actions; medium when the manifest gives none
+	Size AppUiSurfaceSize `json:"size"`
+
+	// Url Iframe slots only; null for declarative ones
+	Url nullable.Nullable[string] `json:"url"`
+}
+
+// AppUiSurfaceMode defines model for AppUiSurface.Mode.
+type AppUiSurfaceMode string
+
+// AppUiSurfaceSize The dialog size for item actions; medium when the manifest gives none
+type AppUiSurfaceSize string
 
 // AppUninstalledPayload Payload of `app.uninstalled`.
 type AppUninstalledPayload = map[string]any

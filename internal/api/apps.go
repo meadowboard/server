@@ -54,6 +54,71 @@ type appJSON struct {
 	AvailableUpdate *availableUpdateJSON `json:"available_update"`
 	ManifestProblem *string              `json:"manifest_problem"`
 	CustomFields    []appCustomFieldJSON `json:"custom_fields"`
+	Locales         []string             `json:"locales"`
+	UI              appUIJSON            `json:"ui"`
+}
+
+// appSurfaceJSON is the AppUiSurface schema: a UI slot as clients load it.
+type appSurfaceJSON struct {
+	Mode            string  `json:"mode"`
+	URL             *string `json:"url"`
+	Size            string  `json:"size"`
+	AllowSameOrigin bool    `json:"allow_same_origin"`
+}
+
+// appActionJSON is the AppUiAction schema.
+type appActionJSON struct {
+	appSurfaceJSON
+	ID       string `json:"id"`
+	LabelKey string `json:"label_key"`
+	Label    string `json:"label"`
+}
+
+// appAttachmentSourceJSON is App.ui.attachment_source.
+type appAttachmentSourceJSON struct {
+	LabelKey  string `json:"label_key"`
+	Label     string `json:"label"`
+	PickerURL string `json:"picker_url"`
+}
+
+// appUIJSON is the AppUi schema.
+type appUIJSON struct {
+	ItemSidePanel    *appSurfaceJSON          `json:"item_side_panel"`
+	ItemActions      []appActionJSON          `json:"item_actions"`
+	SettingsPage     *appSurfaceJSON          `json:"settings_page"`
+	AttachmentSource *appAttachmentSourceJSON `json:"attachment_source"`
+}
+
+// manifestSlot is an AppUiSlot in the stored manifest.
+type manifestSlot struct {
+	Mode            string `json:"mode"`
+	URL             string `json:"url"`
+	Size            string `json:"size"`
+	AllowSameOrigin bool   `json:"allow_same_origin"`
+	ID              string `json:"id"`
+	LabelKey        string `json:"label_key"`
+}
+
+// appURL resolves an AppUrl (https, or a path relative to base_url).
+func appURL(baseURL, ref string) string {
+	if strings.HasPrefix(ref, "https://") {
+		return ref
+	}
+	return strings.TrimSuffix(baseURL, "/") + ref
+}
+
+// surface is a slot as clients load it: iframe slots get their absolute
+// url, declarative ones none, because the server calls their endpoint.
+func surface(baseURL string, m manifestSlot) appSurfaceJSON {
+	out := appSurfaceJSON{Mode: m.Mode, Size: m.Size, AllowSameOrigin: m.AllowSameOrigin}
+	if out.Size == "" {
+		out.Size = "medium"
+	}
+	if m.Mode == "iframe" && m.URL != "" {
+		u := appURL(baseURL, m.URL)
+		out.URL = &u
+	}
+	return out
 }
 
 type appCustomFieldOptionJSON struct {
@@ -79,6 +144,16 @@ func fromAppRecord(a store.AppRecord, acceptLanguage string) appJSON {
 		NameKey      string               `json:"name_key"`
 		Locales      []string             `json:"locales"`
 		CustomFields []appCustomFieldJSON `json:"custom_fields"`
+		BaseURL      string               `json:"base_url"`
+		UI           struct {
+			ItemSidePanel    *manifestSlot  `json:"item_side_panel"`
+			ItemActions      []manifestSlot `json:"item_actions"`
+			SettingsPage     *manifestSlot  `json:"settings_page"`
+			AttachmentSource *struct {
+				LabelKey  string `json:"label_key"`
+				PickerURL string `json:"picker_url"`
+			} `json:"attachment_source"`
+		} `json:"ui"`
 	}
 	_ = json.Unmarshal(a.Manifest, &m)
 	catalogues := appmanifest.Catalogues(a.Catalogues)
@@ -102,6 +177,25 @@ func fromAppRecord(a store.AppRecord, acceptLanguage string) appJSON {
 	}
 	if out.GrantedScopes == nil {
 		out.GrantedScopes = []string{}
+	}
+	out.Locales = m.Locales
+	if out.Locales == nil {
+		out.Locales = []string{}
+	}
+	out.UI.ItemActions = []appActionJSON{}
+	if p := m.UI.ItemSidePanel; p != nil {
+		s := surface(m.BaseURL, *p)
+		out.UI.ItemSidePanel = &s
+	}
+	for _, act := range m.UI.ItemActions {
+		out.UI.ItemActions = append(out.UI.ItemActions, appActionJSON{appSurfaceJSON: surface(m.BaseURL, act), ID: act.ID, LabelKey: act.LabelKey, Label: message(act.LabelKey, act.ID)})
+	}
+	if p := m.UI.SettingsPage; p != nil {
+		s := surface(m.BaseURL, *p)
+		out.UI.SettingsPage = &s
+	}
+	if src := m.UI.AttachmentSource; src != nil {
+		out.UI.AttachmentSource = &appAttachmentSourceJSON{LabelKey: src.LabelKey, Label: message(src.LabelKey, out.Name), PickerURL: appURL(m.BaseURL, src.PickerURL)}
 	}
 	if a.Webhook != nil {
 		out.Webhook = &appWebhookJSON{URL: a.Webhook.URL, Enabled: a.Webhook.Enabled}
