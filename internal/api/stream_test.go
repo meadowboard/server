@@ -203,6 +203,12 @@ func TestSyncStream_EventsResultsAndFiltering(t *testing.T) {
 	if m := a.next(); m.Type != "result" || m.Result.Status != "rejected" || m.Result.ReasonKey != "mutation.unknown" {
 		t.Fatalf("rejected result = %+v", m)
 	}
+	// Only a signed-in person's client may submit for an app.
+	a.send(map[string]any{"type": "mutation", "mutation": map[string]any{"client_mutation_id": mutationID(903), "name": "createItem", "version": 1,
+		"via_app": testAgentID, "args": map[string]any{"item_id": item3, "project_id": newProject, "title": "from an app"}}})
+	if m := a.next(); m.Type != "result" || m.Result.Status != "rejected" || m.Result.ReasonKey != "permission.denied" {
+		t.Fatalf("via_app result = %+v", m)
+	}
 
 	// A change made over HTTP reaches both streams; the confidential item
 	// never reaches the reader.
