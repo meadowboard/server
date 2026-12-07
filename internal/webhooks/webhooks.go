@@ -16,6 +16,8 @@ import (
 	"time"
 
 	"github.com/meadowboard/server/internal/netguard"
+	"github.com/meadowboard/server/internal/secrets"
+	"github.com/meadowboard/server/internal/store"
 )
 
 // SecretPrefix starts every signing secret.
@@ -35,6 +37,30 @@ func NewSecret() string {
 // SecretPurpose binds a sealed signing secret to its workspace and app.
 func SecretPurpose(workspaceID, appID string) string {
 	return "app-signing:" + workspaceID + ":" + appID
+}
+
+// ErrNoSecret means an app's signing secret can't be opened, because the
+// server has no secret key or the app has no secret.
+var ErrNoSecret = errors.New("no signing secret: MB_SECRET_KEY is not set")
+
+// AppSecrets opens an app's signing secrets: the current one, and the
+// previous one during its grace period.
+func AppSecrets(key *secrets.Key, workspaceID string, app store.AppRecord, now time.Time) ([]string, error) {
+	if key == nil || app.SigningSecretRef == nil {
+		return nil, ErrNoSecret
+	}
+	purpose := SecretPurpose(workspaceID, app.ActorID)
+	current, err := key.Open(*app.SigningSecretRef, purpose)
+	if err != nil {
+		return nil, err
+	}
+	out := []string{current}
+	if app.PreviousSecretRef != nil && app.PreviousSecretExpiresAt != nil && now.Before(*app.PreviousSecretExpiresAt) {
+		if prev, err := key.Open(*app.PreviousSecretRef, purpose); err == nil {
+			out = append(out, prev)
+		}
+	}
+	return out, nil
 }
 
 // Sign returns the webhook-signature header for a request: one v1
@@ -62,6 +88,9 @@ type Request struct {
 	Secrets []string // the current secret, then the previous one if valid
 	Header  http.Header
 	At      time.Time
+	// ReadLimit, when above 0, keeps up to that many bytes of the answer
+	// in Response.Body.
+	ReadLimit int64
 }
 
 // Response is what the receiver answered. Status is 0 when there was no
@@ -69,6 +98,10 @@ type Request struct {
 type Response struct {
 	Status     int
 	RetryAfter time.Duration // from Retry-After on 429 and 503, else 0
+	// Body is the answer, when the request had a ReadLimit.
+	Body []byte
+	// TooLarge says the answer was longer than ReadLimit; Body is then empty.
+	TooLarge bool
 }
 
 // OK reports whether the receiver accepted the request.
@@ -113,8 +146,20 @@ func (s *Sender) Send(ctx context.Context, req Request) (Response, error) {
 		return Response{}, err
 	}
 	defer func() { _ = resp.Body.Close() }()
-	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
 	out := Response{Status: resp.StatusCode}
+	if req.ReadLimit > 0 {
+		body, err := io.ReadAll(io.LimitReader(resp.Body, req.ReadLimit+1))
+		if err != nil {
+			return Response{}, err
+		}
+		if int64(len(body)) > req.ReadLimit {
+			out.TooLarge = true
+		} else {
+			out.Body = body
+		}
+	} else {
+		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
+	}
 	if resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode == http.StatusServiceUnavailable {
 		out.RetryAfter = retryAfter(resp.Header.Get("Retry-After"), req.At)
 	}

@@ -117,3 +117,31 @@ func TestSender(t *testing.T) {
 		t.Fatal("sent to a loopback address")
 	}
 }
+
+func TestSender_KeepsTheAnswerUpToTheLimit(t *testing.T) {
+	answer := `{"type":"text","text":"hi"}`
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(answer))
+	}))
+	defer srv.Close()
+	s := &Sender{Client: srv.Client()}
+	req := Request{URL: srv.URL, ID: "call", Body: []byte(`{}`), Secrets: []string{NewSecret()}, At: time.Unix(1796233800, 0)}
+	for _, tc := range []struct {
+		name     string
+		limit    int64
+		body     string
+		tooLarge bool
+	}{
+		{"no limit keeps nothing", 0, "", false},
+		{"within the limit", int64(len(answer)), answer, false},
+		{"over the limit", int64(len(answer)) - 1, "", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req.ReadLimit = tc.limit
+			resp, err := s.Send(t.Context(), req)
+			if err != nil || resp.Status != http.StatusOK || string(resp.Body) != tc.body || resp.TooLarge != tc.tooLarge {
+				t.Fatalf("send = %+v, %v", resp, err)
+			}
+		})
+	}
+}

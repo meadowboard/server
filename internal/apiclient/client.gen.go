@@ -485,22 +485,22 @@ func (e AppBridgeConnectV) Valid() bool {
 
 // Defines values for AppBridgeContextSlot.
 const (
-	AttachmentSource AppBridgeContextSlot = "attachment_source"
-	ItemAction       AppBridgeContextSlot = "item_action"
-	ItemSidePanel    AppBridgeContextSlot = "item_side_panel"
-	SettingsPage     AppBridgeContextSlot = "settings_page"
+	AppBridgeContextSlotAttachmentSource AppBridgeContextSlot = "attachment_source"
+	AppBridgeContextSlotItemAction       AppBridgeContextSlot = "item_action"
+	AppBridgeContextSlotItemSidePanel    AppBridgeContextSlot = "item_side_panel"
+	AppBridgeContextSlotSettingsPage     AppBridgeContextSlot = "settings_page"
 )
 
 // Valid indicates whether the value is a known member of the AppBridgeContextSlot enum.
 func (e AppBridgeContextSlot) Valid() bool {
 	switch e {
-	case AttachmentSource:
+	case AppBridgeContextSlotAttachmentSource:
 		return true
-	case ItemAction:
+	case AppBridgeContextSlotItemAction:
 		return true
-	case ItemSidePanel:
+	case AppBridgeContextSlotItemSidePanel:
 		return true
-	case SettingsPage:
+	case AppBridgeContextSlotSettingsPage:
 		return true
 	default:
 		return false
@@ -1062,6 +1062,27 @@ func (e AppUiNodeType) Valid() bool {
 	case AppUiNodeTypeList:
 		return true
 	case AppUiNodeTypeText:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AppUiRenderRequestSlot.
+const (
+	AppUiRenderRequestSlotItemAction    AppUiRenderRequestSlot = "item_action"
+	AppUiRenderRequestSlotItemSidePanel AppUiRenderRequestSlot = "item_side_panel"
+	AppUiRenderRequestSlotSettingsPage  AppUiRenderRequestSlot = "settings_page"
+)
+
+// Valid indicates whether the value is a known member of the AppUiRenderRequestSlot enum.
+func (e AppUiRenderRequestSlot) Valid() bool {
+	switch e {
+	case AppUiRenderRequestSlotItemAction:
+		return true
+	case AppUiRenderRequestSlotItemSidePanel:
+		return true
+	case AppUiRenderRequestSlotSettingsPage:
 		return true
 	default:
 		return false
@@ -7912,6 +7933,31 @@ type AppUiNodeTone string
 // AppUiNodeType defines model for AppUiNode.Type.
 type AppUiNodeType string
 
+// AppUiRender defines model for AppUiRender.
+type AppUiRender struct {
+	// Tree One node of a declarative UI tree. The host validates the tree, drops
+	// unknown node types and properties, and renders it with its own
+	// accessible components. Text comes pre-localised by the app for the
+	// locale it was asked for. Trees are at most 8 levels deep and 200 nodes.
+	Tree AppUiNode `json:"tree"`
+}
+
+// AppUiRenderRequest Which declarative slot to render, and the button pressed, if any. item_id goes with the item slots and action_id with item_action only.
+type AppUiRenderRequest struct {
+	// Action The action of the button the person pressed; left out for the first render
+	Action *string `json:"action,omitempty"`
+
+	// ActionId The item action, for item_action
+	ActionId *string `json:"action_id,omitempty"`
+
+	// ItemId The item, for item_side_panel and item_action
+	ItemId *openapi_types.UUID    `json:"item_id,omitempty"`
+	Slot   AppUiRenderRequestSlot `json:"slot"`
+}
+
+// AppUiRenderRequestSlot defines model for AppUiRenderRequest.Slot.
+type AppUiRenderRequestSlot string
+
 // AppUiSlot A UI extension. declarative: the host calls endpoint and renders the
 // returned AppUiNode tree. iframe: the host loads url in a sandboxed
 // iframe that talks only through the app bridge.
@@ -13991,6 +14037,9 @@ type InstallAppJSONRequestBody InstallAppJSONBody
 // PreviewAppManifestJSONRequestBody defines body for PreviewAppManifest for application/json ContentType.
 type PreviewAppManifestJSONRequestBody PreviewAppManifestJSONBody
 
+// RenderAppUiJSONRequestBody defines body for RenderAppUi for application/json ContentType.
+type RenderAppUiJSONRequestBody = AppUiRenderRequest
+
 // UpdateAppJSONRequestBody defines body for UpdateApp for application/json ContentType.
 type UpdateAppJSONRequestBody UpdateAppJSONBody
 
@@ -18570,6 +18619,32 @@ type ClientInterface interface {
 	// Corresponds with GET /apps/{appId} (the `GetApp` operationId).
 	GetApp(ctx context.Context, appId AppId, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// RenderAppUiWithBody Render an app's declarative UI slot
+	//
+	// Calls the slot's endpoint on the app for the signed-in person and
+	// returns the cleaned tree to render. Clients never call app endpoints
+	// themselves. A button posts its action here and gets the next tree.
+	// Only people signed in with a session may call it. Rendering changes
+	// nothing and records no event. See specs/app-manifest.md (Declarative UI).
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /apps/{appId}/ui (the `RenderAppUi` operationId).
+	RenderAppUiWithBody(ctx context.Context, appId AppId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RenderAppUi Render an app's declarative UI slot
+	//
+	// Calls the slot's endpoint on the app for the signed-in person and
+	// returns the cleaned tree to render. Clients never call app endpoints
+	// themselves. A button posts its action here and gets the next tree.
+	// Only people signed in with a session may call it. Rendering changes
+	// nothing and records no event. See specs/app-manifest.md (Declarative UI).
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /apps/{appId}/ui (the `RenderAppUi` operationId).
+	RenderAppUi(ctx context.Context, appId AppId, body RenderAppUiJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// UpdateAppWithBody Fetch the app's manifest again, apply a pending update, or change its scopes
 	//
 	// Owners and admins, with a session. Without granted_scopes, applies a new
@@ -19639,6 +19714,52 @@ func (c *Client) UninstallApp(ctx context.Context, appId AppId, reqEditors ...Re
 // Corresponds with GET /apps/{appId} (the `GetApp` operationId).
 func (c *Client) GetApp(ctx context.Context, appId AppId, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetAppRequest(c.Server, appId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RenderAppUiWithBody Render an app's declarative UI slot
+//
+// Calls the slot's endpoint on the app for the signed-in person and
+// returns the cleaned tree to render. Clients never call app endpoints
+// themselves. A button posts its action here and gets the next tree.
+// Only people signed in with a session may call it. Rendering changes
+// nothing and records no event. See specs/app-manifest.md (Declarative UI).
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /apps/{appId}/ui (the `RenderAppUi` operationId).
+func (c *Client) RenderAppUiWithBody(ctx context.Context, appId AppId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRenderAppUiRequestWithBody(c.Server, appId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RenderAppUi Render an app's declarative UI slot
+//
+// Calls the slot's endpoint on the app for the signed-in person and
+// returns the cleaned tree to render. Clients never call app endpoints
+// themselves. A button posts its action here and gets the next tree.
+// Only people signed in with a session may call it. Rendering changes
+// nothing and records no event. See specs/app-manifest.md (Declarative UI).
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /apps/{appId}/ui (the `RenderAppUi` operationId).
+func (c *Client) RenderAppUi(ctx context.Context, appId AppId, body RenderAppUiJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRenderAppUiRequest(c.Server, appId, body)
 	if err != nil {
 		return nil, err
 	}
@@ -21973,6 +22094,53 @@ func NewGetAppRequest(server string, appId AppId) (*http.Request, error) {
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewRenderAppUiRequest calls the generic RenderAppUi builder with application/json body
+func NewRenderAppUiRequest(server string, appId AppId, body RenderAppUiJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewRenderAppUiRequestWithBody(server, appId, "application/json", bodyReader)
+}
+
+// NewRenderAppUiRequestWithBody constructs an http.Request for the RenderAppUi method, with any body, and a specified content type
+func NewRenderAppUiRequestWithBody(server string, appId AppId, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "appId", appId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/apps/" + pathParam0 + "/ui"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -25700,6 +25868,32 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /apps/{appId} (the `GetApp` operationId).
 	GetAppWithResponse(ctx context.Context, appId AppId, reqEditors ...RequestEditorFn) (*GetAppResponse, error)
 
+	// RenderAppUiWithBodyWithResponse Render an app's declarative UI slot
+	//
+	// Calls the slot's endpoint on the app for the signed-in person and
+	// returns the cleaned tree to render. Clients never call app endpoints
+	// themselves. A button posts its action here and gets the next tree.
+	// Only people signed in with a session may call it. Rendering changes
+	// nothing and records no event. See specs/app-manifest.md (Declarative UI).
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /apps/{appId}/ui (the `RenderAppUi` operationId).
+	RenderAppUiWithBodyWithResponse(ctx context.Context, appId AppId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RenderAppUiResponse, error)
+
+	// RenderAppUiWithResponse Render an app's declarative UI slot
+	//
+	// Calls the slot's endpoint on the app for the signed-in person and
+	// returns the cleaned tree to render. Clients never call app endpoints
+	// themselves. A button posts its action here and gets the next tree.
+	// Only people signed in with a session may call it. Rendering changes
+	// nothing and records no event. See specs/app-manifest.md (Declarative UI).
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /apps/{appId}/ui (the `RenderAppUi` operationId).
+	RenderAppUiWithResponse(ctx context.Context, appId AppId, body RenderAppUiJSONRequestBody, reqEditors ...RequestEditorFn) (*RenderAppUiResponse, error)
+
 	// UpdateAppWithBodyWithResponse Fetch the app's manifest again, apply a pending update, or change its scopes
 	//
 	// Owners and admins, with a session. Without granted_scopes, applies a new
@@ -27193,6 +27387,82 @@ func (r GetAppResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetAppResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type RenderAppUiResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *AppUiRender
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+	// ApplicationproblemJSON422 the response for an HTTP 422 `application/problem+json` response
+	ApplicationproblemJSON422 *Problem
+	// ApplicationproblemJSON502 the response for an HTTP 502 `application/problem+json` response
+	ApplicationproblemJSON502 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r RenderAppUiResponse) GetJSON200() *AppUiRender {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r RenderAppUiResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r RenderAppUiResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r RenderAppUiResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON422 returns the response for an HTTP 422 `application/problem+json` response
+func (r RenderAppUiResponse) GetApplicationproblemJSON422() *Problem {
+	return r.ApplicationproblemJSON422
+}
+
+// GetApplicationproblemJSON502 returns the response for an HTTP 502 `application/problem+json` response
+func (r RenderAppUiResponse) GetApplicationproblemJSON502() *Problem {
+	return r.ApplicationproblemJSON502
+}
+
+// GetBody returns the raw response body bytes
+func (r RenderAppUiResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RenderAppUiResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RenderAppUiResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RenderAppUiResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -31777,6 +32047,44 @@ func (c *ClientWithResponses) GetAppWithResponse(ctx context.Context, appId AppI
 	return ParseGetAppResponse(rsp)
 }
 
+// RenderAppUiWithBodyWithResponse Render an app's declarative UI slot
+//
+// Calls the slot's endpoint on the app for the signed-in person and
+// returns the cleaned tree to render. Clients never call app endpoints
+// themselves. A button posts its action here and gets the next tree.
+// Only people signed in with a session may call it. Rendering changes
+// nothing and records no event. See specs/app-manifest.md (Declarative UI).
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /apps/{appId}/ui (the `RenderAppUi` operationId).
+func (c *ClientWithResponses) RenderAppUiWithBodyWithResponse(ctx context.Context, appId AppId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RenderAppUiResponse, error) {
+	rsp, err := c.RenderAppUiWithBody(ctx, appId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRenderAppUiResponse(rsp)
+}
+
+// RenderAppUiWithResponse Render an app's declarative UI slot
+//
+// Calls the slot's endpoint on the app for the signed-in person and
+// returns the cleaned tree to render. Clients never call app endpoints
+// themselves. A button posts its action here and gets the next tree.
+// Only people signed in with a session may call it. Rendering changes
+// nothing and records no event. See specs/app-manifest.md (Declarative UI).
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /apps/{appId}/ui (the `RenderAppUi` operationId).
+func (c *ClientWithResponses) RenderAppUiWithResponse(ctx context.Context, appId AppId, body RenderAppUiJSONRequestBody, reqEditors ...RequestEditorFn) (*RenderAppUiResponse, error) {
+	rsp, err := c.RenderAppUi(ctx, appId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRenderAppUiResponse(rsp)
+}
+
 // UpdateAppWithBodyWithResponse Fetch the app's manifest again, apply a pending update, or change its scopes
 //
 // Owners and admins, with a session. Without granted_scopes, applies a new
@@ -33690,6 +33998,67 @@ func ParseGetAppResponse(rsp *http.Response) (*GetAppResponse, error) {
 			return nil, err
 		}
 		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseRenderAppUiResponse parses an HTTP response from a RenderAppUiWithResponse call
+func ParseRenderAppUiResponse(rsp *http.Response) (*RenderAppUiResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RenderAppUiResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AppUiRender
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 502:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON502 = &dest
 
 	}
 

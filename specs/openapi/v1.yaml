@@ -603,6 +603,29 @@ paths:
         '403': { description: 'permission.denied: neither a workspace admin nor the app itself', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
         '404': { description: 'app.not_found, or app.no_webhook when the manifest declares no webhook', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
 
+  /apps/{appId}/ui:
+    post:
+      operationId: renderAppUi
+      summary: Render an app's declarative UI slot
+      description: |
+        Calls the slot's endpoint on the app for the signed-in person and
+        returns the cleaned tree to render. Clients never call app endpoints
+        themselves. A button posts its action here and gets the next tree.
+        Only people signed in with a session may call it. Rendering changes
+        nothing and records no event. See specs/app-manifest.md (Declarative UI).
+      tags: [apps]
+      parameters: [ { $ref: '#/components/parameters/appId' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/AppUiRenderRequest' } } }
+      responses:
+        '200': { description: The tree to render, content: { application/json: { schema: { $ref: '#/components/schemas/AppUiRender' } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '403': { description: 'permission.denied: not a person signed in with a session', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+        '404': { description: 'app.not_found, app.ui_not_found when the app has no declarative UI for the slot, or item.not_found', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+        '422': { description: 'app.secret_key_missing: the server has no secret key to sign the call with', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+        '502': { description: 'app.ui_failed: the app could not be reached, did not answer 200, or answered with an invalid tree', content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } } }
+
   /actors:
     get:
       operationId: listActors
@@ -9876,6 +9899,21 @@ components:
         action: { type: string, pattern: '^[a-z][a-z0-9_-]{0,63}$', description: 'button: action id posted back to the slot endpoint' }
         tone: { type: string, enum: [neutral, info, success, warning, danger], description: badge }
         children: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/AppUiNode' }, description: 'card, list' }
+    AppUiRenderRequest:
+      type: object
+      description: 'Which declarative slot to render, and the button pressed, if any. item_id goes with the item slots and action_id with item_action only.'
+      required: [slot]
+      additionalProperties: false
+      properties:
+        slot: { type: string, enum: [item_side_panel, item_action, settings_page] }
+        action_id: { type: string, pattern: '^[a-z][a-z0-9_-]{0,63}$', description: 'The item action, for item_action' }
+        item_id: { type: string, format: uuid, description: 'The item, for item_side_panel and item_action' }
+        action: { type: string, pattern: '^[a-z][a-z0-9_-]{0,63}$', description: 'The action of the button the person pressed; left out for the first render' }
+    AppUiRender:
+      type: object
+      required: [tree]
+      properties:
+        tree: { $ref: '#/components/schemas/AppUiNode' }
     AppBridgeMessage:
       description: |
         One message between the host and an app iframe. See specs/app-bridge.md.

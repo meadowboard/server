@@ -169,7 +169,7 @@ func (d *WebhookDeliverer) send(ctx context.Context, workspaceID string, db *sto
 	if err != nil {
 		return webhookDropped, 0, err
 	}
-	secretList, err := d.secrets(workspaceID, app, now)
+	secretList, err := webhooks.AppSecrets(d.Key, workspaceID, app, now)
 	if err != nil {
 		return webhookFailed, 0, err
 	}
@@ -190,26 +190,6 @@ func (d *WebhookDeliverer) send(ctx context.Context, workspaceID string, db *sto
 	default:
 		return webhookFailed, resp.RetryAfter, errors.New("answered " + strconv.Itoa(resp.Status))
 	}
-}
-
-// secrets opens an app's signing secrets: the current one, and the
-// previous one during its grace period.
-func (d *WebhookDeliverer) secrets(workspaceID string, app store.AppRecord, now time.Time) ([]string, error) {
-	if d.Key == nil || app.SigningSecretRef == nil {
-		return nil, errors.New("no signing secret: MB_SECRET_KEY is not set")
-	}
-	purpose := webhooks.SecretPurpose(workspaceID, app.ActorID)
-	current, err := d.Key.Open(*app.SigningSecretRef, purpose)
-	if err != nil {
-		return nil, err
-	}
-	out := []string{current}
-	if app.PreviousSecretRef != nil && app.PreviousSecretExpiresAt != nil && now.Before(*app.PreviousSecretExpiresAt) {
-		if prev, err := d.Key.Open(*app.PreviousSecretRef, purpose); err == nil {
-			out = append(out, prev)
-		}
-	}
-	return out, nil
 }
 
 // finish records the attempt: delivered, dropped or retried, and disables
