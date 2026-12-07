@@ -46,7 +46,7 @@ The iframe protocol is in `specs/app-bridge.md`.
 - Manifests are versioned. A newer `manifest_version` that the host doesn't know is rejected with a clear error.
 - **Iframe sandbox:** `allow-same-origin` is added only for a slot whose manifest sets `allow_same_origin: true`, and the admin sees it as an extra permission at install time.
 - **MCP tool calls** are forwarded to the tool's `endpoint` as described in [MCP tool calls](#mcp-tool-calls).
-- **Declarative UI** trees (`AppUiNode`) are at most 8 levels deep and 200 nodes. A button posts `{ "action": "<id>", "context": { … } }` to the slot's `endpoint`, signed the same way with a new UUIDv7 as `webhook-id`, and gets a new tree back.
+- **Declarative UI** trees (`AppUiNode`) are at most 8 levels deep and 200 nodes. The server calls the slot's `endpoint` for clients, as described in [Declarative UI](#declarative-ui). A button posts `{ "action": "<id>", "context": { … } }` there and gets a new tree back.
 - **Validation:** the manifest is fetched over `https` at install and on every app update, and validated against `AppManifest` (see `specs/apps.md` for installing, updating and uninstalling), which enforces these rules: `locales` must include `en`; a custom field has `options` exactly when its type is `enum`; a manifest with `events` must declare a `webhook`; a declarative UI slot has an `endpoint` and no iframe settings, and an iframe slot has a `url` and no `endpoint`.
 - **Acting for people:** an app that acts on a person's behalf, with that person's visibility, declares `redirect_uris` and uses the authorization code flow (`specs/auth.md`). Each entry resolves against `base_url` and must be an `https` URL on the `base_url` host, without user info or a fragment. Tokens from the flow carry at most the app's granted scopes.
 - **Presentation:** `name_key` and the optional `description_key` name the app and say what it does, in the install dialog and the app list. The optional `icon_url` is a square image shown next to the name.
@@ -76,3 +76,48 @@ The server waits at most 30 seconds and reads at most 1 MiB of the response. A c
 An error result the server makes itself has one `text` block with an English sentence followed by the `reason_key`, as for mutation tools in `specs/mcp.md`, and no `structuredContent`.
 
 A tool call changes nothing in Meadowboard by itself and records no event. A change the app makes while handling it is the app's own mutation through the public API, made with the app's token and audited with the app as its actor.
+
+## Declarative UI
+
+Clients never call a declarative slot's `endpoint`. They ask the server with `POST /v1/apps/{appId}/ui` (`AppUiRenderRequest`), and it calls the app for them:
+
+- `slot` is `item_side_panel`, `item_action` or `settings_page`. `item_id` goes with the two item slots and `action_id` with `item_action`; any other combination is `problem.bad_request`.
+- `action` is the `action` of the button the person pressed. It is left out to render the slot the first time.
+
+Only a person signed in with a session may ask; agents, apps and access tokens get `permission.denied`. For the item slots, the person must be able to see the item.
+
+The server `POST`s this body to the slot's `endpoint` (the action's own `endpoint` for `item_action`), signed like a webhook (`specs/webhooks.md`) with the app's signing secret and a new UUIDv7 as `webhook-id`, and with no `meadowboard-event-*` headers:
+
+```json
+{
+  "action": null,
+  "context": {
+    "slot": "item_side_panel",
+    "action_id": null,
+    "item_id": "0193a5e0-…",
+    "project_id": "0193a5e0-…",
+    "actor_id": "0193a5e0-…",
+    "locale": "de"
+  }
+}
+```
+
+`context` matches the app bridge's `AppBridgeContext` (`specs/app-bridge.md`): `actor_id` is the person, and `item_id` and `project_id` are null for `settings_page`. The app reads the item itself through the public API, within its scopes. `locale` is the best of the app's `locales` for the request's `Accept-Language`, or `en`, and the app writes the tree's text in it.
+
+The app answers `200` with the root `AppUiNode`. The server waits at most 10 seconds, reads at most 256 KiB, follows no redirects, and checks the endpoint against private and loopback addresses exactly like webhook targets. It then cleans the tree:
+
+- It drops unknown properties, and `children` on node types other than `card` and `list`.
+- It drops a node of an unknown type, a node without the property its type needs (`text` for `text`, `label` for `field`, `button`, `link` and `badge`, `href` for `link`, `action` for `button`), and a node with a property that breaks `AppUiNode`, such as a `link` whose `href` isn't `https` or a string over its length limit.
+- A tree deeper than 8 levels, with more than 200 nodes, or whose root is dropped is invalid.
+
+The answer is `AppUiRender` with the cleaned tree. Rendering changes nothing in Meadowboard and records no event. A change the app makes in response is its own mutation through the public API, audited with the app as its actor.
+
+| `reason_key` | Status | When |
+|---|---|---|
+| `problem.bad_request` | 400 | The body doesn't match `AppUiRenderRequest`, or `item_id` and `action_id` don't fit the slot. |
+| `permission.denied` | 403 | The caller isn't a person signed in with a session. |
+| `app.not_found` | 404 | No app with this id is installed. |
+| `app.ui_not_found` | 404 | The app has no declarative UI for this slot, or no such item action. |
+| `item.not_found` | 404 | The person can't see the item, or it doesn't exist. |
+| `app.secret_key_missing` | 422 | The server has no secret key to open the app's signing secret with. |
+| `app.ui_failed` | 502 | The app couldn't be reached in time, didn't answer `200`, or answered with something other than a valid tree. The server does not retry. |

@@ -68,6 +68,9 @@ type Options struct {
 	// AppManifests fetches app manifests; &appmanifest.Fetcher{} when
 	// nil.
 	AppManifests ManifestFetcher
+	// AppCalls makes signed calls to apps, such as declarative UI
+	// renders; &webhooks.Sender{} when nil.
+	AppCalls AppCaller
 	// OIDCProviders are the OIDC providers people can sign in with
 	// (MB_OIDC_PROVIDERS).
 	OIDCProviders []OIDCProvider
@@ -189,6 +192,7 @@ func New(opts Options) *API {
 	a.HandleAuthenticated("GET /v1/apps/{appId}", http.HandlerFunc(a.getApp))
 	a.HandleAuthenticated("DELETE /v1/apps/{appId}", http.HandlerFunc(a.uninstallApp))
 	a.HandleAuthenticated("POST /v1/apps/{appId}/update", http.HandlerFunc(a.updateApp))
+	a.HandleAuthenticated("POST /v1/apps/{appId}/ui", http.HandlerFunc(a.renderAppUi))
 	a.HandleAuthenticated("POST /v1/apps/{appId}/webhook/secret", http.HandlerFunc(a.rotateWebhookSecret))
 	a.HandleAuthenticated("POST /v1/apps/{appId}/webhook/enable", http.HandlerFunc(a.enableWebhook))
 	a.HandleAuthenticated("POST /v1/assistant/setup", http.HandlerFunc(a.assistSetup))

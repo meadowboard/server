@@ -68,6 +68,8 @@
   "agent.owner_not_human": "An agent's owner must be an active person in this workspace.",
   "app.not_found": "This app isn't installed.",
   "app.no_webhook": "This app doesn't receive webhooks.",
+  "app.ui_not_found": "This app has nothing to show here.",
+  "app.ui_failed": "The app didn't answer in time or sent something that can't be shown. Try again later.",
   "assignee.cannot_see_item": "This item can't be assigned to someone who can't see it.",
   "assignee.not_member": "This item can only be assigned to an active member of the workspace.",
   "attachment.not_found": "This attachment doesn't exist or you can't see it.",

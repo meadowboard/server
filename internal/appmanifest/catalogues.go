@@ -48,17 +48,36 @@ func (c Catalogues) Message(locales []string, acceptLanguage, key string) (msg s
 	if key == "" {
 		return "", false
 	}
-	if prefs, _, err := language.ParseAcceptLanguage(acceptLanguage); err == nil && len(prefs) > 0 && len(locales) > 0 {
-		tags := make([]language.Tag, len(locales))
-		for i, l := range locales {
-			tags[i], _ = language.Parse(l)
-		}
-		if _, idx, conf := language.NewMatcher(tags).Match(prefs...); conf != language.No {
-			if msg, ok := c[locales[idx]][key]; ok {
-				return msg, true
-			}
+	if best := matchLocale(locales, acceptLanguage); best != "" {
+		if msg, ok := c[best][key]; ok {
+			return msg, true
 		}
 	}
 	msg, ok = c["en"][key]
 	return msg, ok
+}
+
+// BestLocale returns the best of the app's locales for the Accept-Language
+// header value, or en when none matches.
+func BestLocale(locales []string, acceptLanguage string) string {
+	if best := matchLocale(locales, acceptLanguage); best != "" {
+		return best
+	}
+	return "en"
+}
+
+// matchLocale returns the best of locales for acceptLanguage, or "".
+func matchLocale(locales []string, acceptLanguage string) string {
+	prefs, _, err := language.ParseAcceptLanguage(acceptLanguage)
+	if err != nil || len(prefs) == 0 || len(locales) == 0 {
+		return ""
+	}
+	tags := make([]language.Tag, len(locales))
+	for i, l := range locales {
+		tags[i], _ = language.Parse(l)
+	}
+	if _, idx, conf := language.NewMatcher(tags).Match(prefs...); conf != language.No {
+		return locales[idx]
+	}
+	return ""
 }
