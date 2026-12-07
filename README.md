@@ -36,3 +36,5 @@ docker run --rm -p 8080:8080 -e MB_CONTROL_PLANE_URL=postgres://… meadowboard
 ```
 
 The image runs as a non-root user and contains only the binary, with the pinned web client embedded.
+
+To run Meadowboard on your own server with PostgreSQL, see [docs/self-hosting.md](docs/self-hosting.md) and `deploy/compose.yaml`.

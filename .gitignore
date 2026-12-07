@@ -8,3 +8,6 @@ coverage.*
 # The web client, fetched by scripts/fetch-web-client.sh
 /internal/webclient/dist/*
 !/internal/webclient/dist/.gitkeep
+
+# Deployment settings with secrets
+/deploy/.env
