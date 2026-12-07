@@ -349,7 +349,7 @@ func TestChangeSets_PreviewChangesNothing(t *testing.T) {
 	if len(w.Labels) != 0 || len(w.Statuses) != 5 {
 		t.Fatalf("workflow changed: %d labels, %d statuses", len(w.Labels), len(w.Statuses))
 	}
-	if cs, _ := env.changeSet(t, env.token, changeSetA); cs.Status != "open" || cs.Version != 1 {
+	if cs, _ := env.changeSet(t, env.token, changeSetA); cs.Status != "open" || cs.Version != 1 || string(cs.AppliedSteps) != "null" {
 		t.Fatalf("change set = %+v", cs)
 	}
 
@@ -421,6 +421,28 @@ func TestChangeSets_Apply(t *testing.T) {
 	labels := env.workflow(t).Labels
 	if len(labels) != 1 || labels[0].ID != cs.Aliases["bug"] || labels[0].Name != "Defect" {
 		t.Fatalf("labels = %+v", labels)
+	}
+	// What each step did is kept, as its preview showed it.
+	var did []struct {
+		Index         int    `json:"index"`
+		Name          string `json:"name"`
+		Irreversible  bool   `json:"irreversible"`
+		ItemsAffected int    `json:"items_affected"`
+		Effects       []struct {
+			Type    string            `json:"type"`
+			Subject wire.EventSubject `json:"subject"`
+			Payload map[string]any    `json:"payload"`
+		} `json:"effects"`
+	}
+	if err := json.Unmarshal(cs.AppliedSteps, &did); err != nil || len(did) != 2 {
+		t.Fatalf("applied_steps = %s (%v)", cs.AppliedSteps, err)
+	}
+	if s := did[0]; s.Index != 0 || s.Name != "createLabel" || s.Irreversible || s.ItemsAffected != 0 || len(s.Effects) != 1 ||
+		s.Effects[0].Type != "label.created" || s.Effects[0].Subject.Kind != "label" || s.Effects[0].Subject.ID != cs.Aliases["bug"] {
+		t.Fatalf("applied step 0 = %+v", s)
+	}
+	if s := did[1]; s.Index != 1 || s.Name != "updateLabel" || len(s.Effects) != 1 || s.Effects[0].Type != "label.updated" || s.Effects[0].Payload == nil {
+		t.Fatalf("applied step 1 = %+v", s)
 	}
 	// The steps' events keep the author's provenance and name the apply.
 	created := env.lastEvent(t, "label.created")

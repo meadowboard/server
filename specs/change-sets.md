@@ -47,6 +47,8 @@ A rejected step is rolled back on its own and the preview goes on, so the author
 
 An owner or admin applies an open change set with `applyChangeSet`, passing the `config_version` of their preview. In one transaction the server locks the configuration version and answers `conflict` (with the current version) if it changed since; then it runs every step exactly as a preview does, as the author with the applier's role; then it bumps `config_version` once, marks the change set `applied` with who applied it, when, and the resulting version, and records `change_set.applied`.
 
+The change set keeps what each step did in that run as `applied_steps`: for each step its `index`, `name`, `irreversible`, `items_affected` and `effects`, exactly as a preview reports them. An applied change set can no longer be previewed, so this is how it is shown afterwards. A deletion's event names only what was deleted; its previous values are in `inverse_steps`. `applied_steps` is null until the change set is applied, and for change sets applied before servers kept it.
+
 If any step would be rejected, nothing is applied, the change set stays `open`, and the result is `change_set.step_failed` with the step in `detail`; a preview shows the step's own reason. The steps' events are attributed to the author, acting for the person the change set was drafted for, and their `mutation` names the `applyChangeSet` mutation, so the audit trail shows both who proposed each change and that it came in through the change set.
 
 ## Revert
