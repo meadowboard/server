@@ -32,6 +32,11 @@ type Request struct {
 	Base             *Base           `json:"base,omitempty"`
 	Evidence         json.RawMessage `json:"evidence,omitempty"`
 	IssuedAt         *time.Time      `json:"issued_at,omitempty"`
+	// ViaApp is the actor id of the installed app that asked a signed-in
+	// person's client for this mutation through the app bridge. The API
+	// resolves it into the caller before submitting; the executor never
+	// reads it.
+	ViaApp string `json:"via_app,omitempty"`
 }
 
 // Base is what the client based the mutation on.

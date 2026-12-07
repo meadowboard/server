@@ -392,8 +392,14 @@ func (sc *streamConn) mutation(ctx context.Context, raw json.RawMessage) error {
 			return err
 		}
 		ex := a.executor(sc.ws, catalog)
-		r, err := ex.Submit(ctx, mutate.Caller{Actor: p.Actor, Viewer: p.Viewer(a.opts.Clock.Now())}, req)
+		p, rej, err := a.viaApp(ctx, sc.ws, p, req.ViaApp)
 		if err != nil {
+			return err
+		}
+		r := mutate.Result{Status: "rejected"}
+		if rej != nil {
+			r.ReasonKey = rej.ReasonKey
+		} else if r, err = ex.Submit(ctx, mutate.Caller{Actor: p.Actor, Viewer: p.Viewer(a.opts.Clock.Now())}, req); err != nil {
 			return err
 		}
 		_, known := catalog.Lookup(req.Name)

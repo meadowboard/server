@@ -43,6 +43,15 @@ func (a *API) submitMutation(w http.ResponseWriter, r *http.Request) {
 	}
 	p, _ := PrincipalFrom(r.Context())
 	ws, _ := WorkspaceFrom(r.Context())
+	p, rej, err := a.viaApp(r.Context(), ws, p, req.ViaApp)
+	if err != nil {
+		a.internalError(w, r, "resolve via_app", err)
+		return
+	}
+	if rej != nil {
+		writeProblem(w, r, a.opts.Messages, rej.HTTPStatus, rej.ReasonKey)
+		return
+	}
 	ex := a.executor(ws, catalog)
 	res, err := ex.Submit(r.Context(), mutate.Caller{Actor: p.Actor, Viewer: p.Viewer(a.opts.Clock.Now())}, req)
 	if err != nil && r.Context().Err() != nil {
@@ -62,6 +71,39 @@ func (a *API) submitMutation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, mutationResultJSON{Status: res.Status, Seq: res.Seq, ProposalID: res.ProposalID, Current: res.Current})
+}
+
+// viaApp returns the principal a mutation runs as when it names the app
+// that requested it through the app bridge (MutationEnvelope.via_app,
+// specs/app-bridge.md): the app, acting for the signed-in person with the
+// person's role and the app's granted scopes, so both must allow the
+// change. Only a person's session may name an app, and only an installed,
+// active one; anything else is permission.denied (specs/mutations/README.md).
+// Without via_app it returns p unchanged.
+func (a *API) viaApp(ctx context.Context, ws Workspace, p Principal, appID string) (Principal, *mutate.Rejection, error) {
+	if appID == "" {
+		return p, nil, nil
+	}
+	denied := mutate.Reject(http.StatusForbidden, "permission.denied")
+	if p.SessionID == "" || p.Actor.Kind != "human" || !isUUID(appID) {
+		return p, denied, nil
+	}
+	app, err := ws.DB.GetInstalledApp(ctx, appID)
+	if errors.Is(err, store.ErrNotFound) {
+		return p, denied, nil
+	} else if err != nil {
+		return p, nil, err
+	}
+	actor, err := ws.DB.GetActor(ctx, app.ActorID)
+	if errors.Is(err, store.ErrNotFound) {
+		return p, denied, nil
+	} else if err != nil {
+		return p, nil, err
+	}
+	if actor.Kind != "app" || actor.Status != "active" {
+		return p, denied, nil
+	}
+	return Principal{Actor: actor, OnBehalfOfID: p.Actor.ID, Role: p.Role, Scopes: append([]string{}, app.GrantedScopes...)}, nil, nil
 }
 
 // executor returns the mutation executor for a workspace.
