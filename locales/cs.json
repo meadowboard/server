@@ -1,1 +1,6 @@
-{}
+{
+    "problem.bad_request": "Požadavek není platný.",
+    "problem.unauthorized": "Přihlaste se pro pokračování.",
+    "problem.forbidden": "Pro tuto operaci nemáte oprávnění.",
+    "problem.not_found": "Nenalezeno."
+}
