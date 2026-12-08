@@ -1,0 +1,15 @@
+# Builds the server from this checkout instead of pulling the published
+# image. Use it on top of compose.yaml:
+#
+#   docker compose -f deploy/compose.yaml -f deploy/compose.build.yaml up -d --build
+
+services:
+  setup:
+    build:
+      context: ..
+    image: meadowboard:local
+
+  meadowboard:
+    build:
+      context: ..
+    image: meadowboard:local

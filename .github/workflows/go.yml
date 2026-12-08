@@ -104,7 +104,7 @@ jobs:
           MB_PUBLIC_URL=http://localhost:8080/
           MB_OWNER_EMAIL=owner@example.org
           ENV
-          docker compose -f deploy/compose.yaml up -d --build
+          docker compose -f deploy/compose.yaml -f deploy/compose.build.yaml up -d --build
       - name: Check the server, the client and the owner
         run: |
           for i in $(seq 1 60); do
@@ -115,9 +115,13 @@ jobs:
           curl -fsS http://localhost:8080/ | grep -q '<title>'
           docker compose -f deploy/compose.yaml logs setup | grep -q 'created workspace default'
           # Starting again finds the workspace and changes nothing.
-          docker compose -f deploy/compose.yaml up -d
+          docker compose -f deploy/compose.yaml -f deploy/compose.build.yaml up -d
           sleep 5
           docker compose -f deploy/compose.yaml logs setup | grep -q 'its owner is a member already'
+      - name: Pull the published image anonymously
+        run: |
+          docker logout ghcr.io || true
+          docker compose -f deploy/compose.yaml pull meadowboard
       - name: Logs
         if: failure()
         run: docker compose -f deploy/compose.yaml logs

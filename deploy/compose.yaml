@@ -4,6 +4,11 @@
 #   cp deploy/.env.example deploy/.env   # then fill it in
 #   docker compose -f deploy/compose.yaml up -d
 #
+# It runs the published image (ghcr.io/meadowboard/server). To run a build
+# of this checkout instead, add deploy/compose.build.yaml:
+#
+#   docker compose -f deploy/compose.yaml -f deploy/compose.build.yaml up -d --build
+#
 # Put a reverse proxy that terminates TLS in front of port 8080: passkeys
 # and secure cookies need https.
 
@@ -45,9 +50,7 @@ services:
   # Migrates both databases and creates the workspace with its first owner.
   # It does nothing once they exist, so it runs on every start.
   setup:
-    build:
-      context: ..
-    image: meadowboard:local
+    image: ${MB_IMAGE:-ghcr.io/meadowboard/server:main}
     environment: *meadowboard-env
     command:
       - workspace
@@ -63,9 +66,7 @@ services:
     restart: "no"
 
   meadowboard:
-    build:
-      context: ..
-    image: meadowboard:local
+    image: ${MB_IMAGE:-ghcr.io/meadowboard/server:main}
     restart: unless-stopped
     environment:
       <<: *meadowboard-env
