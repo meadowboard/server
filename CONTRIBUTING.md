@@ -23,6 +23,10 @@ This adds `Signed-off-by: Your Name <you@example.com>` and certifies that you ha
 
 Much of Meadowboard is written by coding agents under a maintainer's direction. That maintainer certifies the agent's work: agent commits are authored as the maintainer, carry the maintainer's `Signed-off-by:`, and credit the agent with a `Co-Authored-By:` trailer. Agents never sign off as anyone who has not agreed to this. A maintainer reviews every agent pull request and squash-merges it on GitHub.
 
+## Translations
+
+Translations are managed on [Hosted Weblate](https://hosted.weblate.org/engage/meadowboard/). Add new messages to the English catalogue only. Czech and German are translated in Weblate only: never edit them by hand or machine-translate into them, because Weblate would overwrite the change.
+
 ## Reporting security issues
 
 Never in public issues or pull requests. See `SECURITY.md`.

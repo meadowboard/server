@@ -38,3 +38,9 @@ docker run --rm -p 8080:8080 -e MB_CONTROL_PLANE_URL=postgres://… meadowboard
 The image runs as a non-root user and contains only the binary, with the pinned web client embedded.
 
 To run Meadowboard on your own server with PostgreSQL, see [docs/self-hosting.md](docs/self-hosting.md) and `deploy/compose.yaml`.
+
+## Translations
+
+[![Translation status](https://hosted.weblate.org/widget/meadowboard/server/svg-badge.svg)](https://hosted.weblate.org/projects/meadowboard/server/)
+
+Translations are managed on [Hosted Weblate](https://hosted.weblate.org/engage/meadowboard/). English (`locales/en.json`) is the source language. Czech and German are translated in Weblate only, and Weblate sends the changes back as pull requests. To help translate, sign up on Weblate and pick a language. Please don't edit the translated catalogues here by hand.
