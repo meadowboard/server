@@ -1,6 +1,6 @@
 # Self-hosting
 
-A self-hosted Meadowboard is one server binary, with the web client built in, and PostgreSQL 16 or newer. `deploy/compose.yaml` runs both with Docker Compose, for an install with one workspace.
+A self-hosted Meadowboard is one server binary, with the web client built in, and PostgreSQL 16 or newer. `deploy/compose.yaml` runs both with Docker Compose, for an install with one workspace, using the published image `ghcr.io/meadowboard/server` (linux/amd64 and linux/arm64).
 
 ## What you need
 
@@ -14,9 +14,24 @@ A self-hosted Meadowboard is one server binary, with the web client built in, an
 git clone https://github.com/meadowboard/server.git && cd server
 cp deploy/.env.example deploy/.env
 # Fill in deploy/.env: the database password, MB_PUBLIC_URL, MB_OWNER_EMAIL and a way to sign in.
-docker compose -f deploy/compose.yaml build
-docker run --rm meadowboard:local secret-key   # put the output in MB_SECRET_KEY
+docker run --rm ghcr.io/meadowboard/server:main secret-key   # put the output in MB_SECRET_KEY
 docker compose -f deploy/compose.yaml up -d
+```
+
+Only the `deploy/` folder is needed; the clone is the easiest way to get it and to update it later.
+
+## Image tags
+
+`MB_IMAGE` in `deploy/.env` picks the image:
+
+- `ghcr.io/meadowboard/server:main` (the default) follows the `main` branch.
+- `ghcr.io/meadowboard/server:sha-<commit>` is one build of `main`, by the first 12 characters of its commit. Use it to stay on a build you have tested.
+- `ghcr.io/meadowboard/server:<version>` and `:latest` will follow releases once versions are released.
+
+To run a build of your checkout instead, add `deploy/compose.build.yaml`:
+
+```sh
+docker compose -f deploy/compose.yaml -f deploy/compose.build.yaml up -d --build
 ```
 
 On the first start PostgreSQL creates two databases: `meadowboard_control` (accounts and routing) and `meadowboard_workspace` (the workspace's data). The `setup` service then migrates both and runs `meadowboard workspace create --if-missing`, which creates the workspace and makes `MB_OWNER_EMAIL` its owner. It runs on every start and changes nothing once both exist. The server starts when `setup` has finished.
@@ -41,10 +56,11 @@ The server only talks to apps at public addresses. To install an app that runs n
 
 ```sh
 git pull
-docker compose -f deploy/compose.yaml up -d --build
+docker compose -f deploy/compose.yaml pull
+docker compose -f deploy/compose.yaml up -d
 ```
 
-`setup` migrates the databases before the new server starts. Migrations only move forward, so back up before upgrading.
+With a `sha-` tag in `MB_IMAGE`, change it to the new build first. `setup` migrates the databases before the new server starts. Migrations only move forward, so back up before upgrading.
 
 ## Back up
 
