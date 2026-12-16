@@ -35,10 +35,11 @@ A mention in Markdown (an item body or a comment) is a link whose target is `men
 
 Reading state changes through mutations, so it syncs across a person's devices:
 
-- `markNotificationsRead` marks notifications as read, by ids or everything up to a time.
+- `markNotificationsRead` marks notifications as read, by ids or everything up to a time. `markNotificationsUnread` marks them unread again.
+- `archiveNotifications` takes notifications out of the inbox: `GET /v1/notifications` and the unread count leave archived ones out. `unarchiveNotifications` brings them back. Archived notifications are still deleted when the retention period ends.
 - `setNotificationPreferences` chooses, per reason, whether a notification is also pushed. `GET /v1/notifications/preferences` returns the current choice for every reason.
 
-Notifications and their read state reach the person's own clients on the sync stream as `notification.created`, `notification.read` and `notification.unread` events. These events are delivered only to the recipient, never to anyone else, never to apps and never by webhook.
+Notifications and their read state reach the person's own clients on the sync stream as `notification.created`, `notification.read`, `notification.unread`, `notification.archived` and `notification.unarchived` events. These events are delivered only to the recipient, never to anyone else, never to apps and never by webhook.
 
 ## Push delivery
 

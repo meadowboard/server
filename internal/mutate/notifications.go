@@ -53,6 +53,45 @@ func markNotificationsUnread(ctx context.Context, m *Mutation) error {
 		notificationUnreadPayload{NotificationIDs: ids})
 }
 
+type notificationArchivedPayload struct {
+	NotificationIDs []string  `json:"notification_ids"`
+	ArchivedAt      time.Time `json:"archived_at"`
+}
+
+// archiveNotifications implements specs/mutations/archiveNotifications.md.
+func archiveNotifications(ctx context.Context, m *Mutation) error {
+	return setNotificationsArchived(ctx, m, true)
+}
+
+// unarchiveNotifications implements
+// specs/mutations/unarchiveNotifications.md.
+func unarchiveNotifications(ctx context.Context, m *Mutation) error {
+	return setNotificationsArchived(ctx, m, false)
+}
+
+func setNotificationsArchived(ctx context.Context, m *Mutation, archive bool) error {
+	var a markNotificationsUnreadArgs // the same args: notification_ids
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	var at *time.Time
+	if archive {
+		now := m.Now.UTC()
+		at = &now
+	}
+	ids, err := m.Tx.SetNotificationsArchived(ctx, m.Caller.Actor.ID, a.NotificationIDs, at)
+	if err != nil || len(ids) == 0 {
+		return err
+	}
+	subject := store.Subject{Kind: "notification", ID: ids[0]}
+	if archive {
+		return m.EmitToPerson(ctx, "notification.archived", subject, m.Caller.Actor.ID,
+			notificationArchivedPayload{NotificationIDs: ids, ArchivedAt: *at})
+	}
+	return m.EmitToPerson(ctx, "notification.unarchived", subject, m.Caller.Actor.ID,
+		notificationUnreadPayload{NotificationIDs: ids})
+}
+
 type setNotificationPreferencesArgs struct {
 	Push map[string]bool `json:"push"`
 }

@@ -101,10 +101,12 @@ func (tx *Tx) ProposalParties(ctx context.Context, id string) (proposer, onBehal
 }
 
 // inbox returns the conditions that select the viewer's notifications
-// that are shown now: theirs, younger than the retention, and about an
-// event they may still see. n is the notifications alias, e the events.
+// that are shown now: theirs, not archived, younger than the retention, and
+// about an event they may still see. n is the notifications alias, e the
+// events.
 func (q *visibility) inbox(n, e string) string {
 	return n + `.recipient_actor_id = ` + q.arg(q.v.ActorID) + `::uuid
+		AND ` + n + `.archived_at IS NULL
 		AND ` + n + `.created_at > ` + q.arg(q.v.Now.Add(-NotificationRetention)) + `
 		AND ` + q.eventVisible(e)
 }
@@ -200,6 +202,29 @@ func (tx *Tx) MarkNotificationsUnread(ctx context.Context, actorID string, ids [
 	changed, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	if err != nil {
 		return nil, fmt.Errorf("store: mark notifications unread: %w", err)
+	}
+	return changed, nil
+}
+
+// SetNotificationsArchived archives (at non-nil) or restores (at nil) the
+// person's notifications among ids that are not already in that state, and
+// returns the ids it changed, oldest first.
+func (tx *Tx) SetNotificationsArchived(ctx context.Context, actorID string, ids []string, at *time.Time) ([]string, error) {
+	state := "archived_at IS NULL"
+	if at == nil {
+		state = "archived_at IS NOT NULL"
+	}
+	rows, err := tx.tx.Query(ctx, `WITH changed AS (
+			UPDATE notifications SET archived_at = $3
+			WHERE recipient_actor_id = $1 AND `+state+` AND id = ANY($2::uuid[])
+			RETURNING id, created_at)
+		SELECT id::text FROM changed ORDER BY created_at, id`, actorID, ids, at)
+	if err != nil {
+		return nil, fmt.Errorf("store: archive notifications: %w", err)
+	}
+	changed, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("store: archive notifications: %w", err)
 	}
 	return changed, nil
 }

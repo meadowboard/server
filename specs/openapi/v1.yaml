@@ -1045,7 +1045,7 @@ paths:
     get:
       operationId: listNotifications
       summary: List the caller's notifications, newest first
-      description: Humans only. See specs/notifications.md.
+      description: Humans only. Archived notifications are left out. See specs/notifications.md.
       tags: [notifications]
       parameters:
         - { name: unread, in: query, description: 'Only unread notifications', schema: { type: boolean, default: false } }
@@ -1686,6 +1686,8 @@ components:
       - unwatchItem
       - markNotificationsRead
       - markNotificationsUnread
+      - archiveNotifications
+      - unarchiveNotifications
       - setNotificationPreferences
       - setFavorites
       - setPreferences
@@ -3611,6 +3613,38 @@ components:
             type: string
             format: uuid
           description: Notifications to mark. Ids that are unknown, not the caller's or already unread are ignored.
+    ArchiveNotificationsArgs:
+      type: object
+      description: Archive the caller's notifications. See specs/mutations/archiveNotifications.md.
+      additionalProperties: false
+      required:
+      - notification_ids
+      properties:
+        notification_ids:
+          type: array
+          minItems: 1
+          maxItems: 500
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+          description: Notifications to archive. Ids that are unknown, not the caller's or already archived are ignored.
+    UnarchiveNotificationsArgs:
+      type: object
+      description: Bring archived notifications of the caller back to the inbox. See specs/mutations/unarchiveNotifications.md.
+      additionalProperties: false
+      required:
+      - notification_ids
+      properties:
+        notification_ids:
+          type: array
+          minItems: 1
+          maxItems: 500
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+          description: Notifications to restore. Ids that are unknown, not the caller's or not archived are ignored.
     SetFavoritesArgs:
       type: object
       description: Replace the caller's favourites. See specs/mutations/setFavorites.md.
@@ -6447,6 +6481,66 @@ components:
         proposable: false
         actors:
         - human
+    ArchiveNotificationsMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - archiveNotifications
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/ArchiveNotificationsArgs'
+      x-meadowboard-mutation:
+        scopes: []
+        events:
+        - notification.archived
+        risk: high
+        commutative: true
+        config: null
+        reasons: {}
+        proposable: false
+        actors:
+        - human
+    UnarchiveNotificationsMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - unarchiveNotifications
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/UnarchiveNotificationsArgs'
+      x-meadowboard-mutation:
+        scopes: []
+        events:
+        - notification.unarchived
+        risk: high
+        commutative: true
+        config: null
+        reasons: {}
+        proposable: false
+        actors:
+        - human
     SetNotificationPreferencesMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -6807,6 +6901,8 @@ components:
       - $ref: '#/components/schemas/UnwatchItemMutation'
       - $ref: '#/components/schemas/MarkNotificationsReadMutation'
       - $ref: '#/components/schemas/MarkNotificationsUnreadMutation'
+      - $ref: '#/components/schemas/ArchiveNotificationsMutation'
+      - $ref: '#/components/schemas/UnarchiveNotificationsMutation'
       - $ref: '#/components/schemas/SetNotificationPreferencesMutation'
       - $ref: '#/components/schemas/SetFavoritesMutation'
       - $ref: '#/components/schemas/SetPreferencesMutation'
@@ -6891,6 +6987,8 @@ components:
           unwatchItem: '#/components/schemas/UnwatchItemMutation'
           markNotificationsRead: '#/components/schemas/MarkNotificationsReadMutation'
           markNotificationsUnread: '#/components/schemas/MarkNotificationsUnreadMutation'
+          archiveNotifications: '#/components/schemas/ArchiveNotificationsMutation'
+          unarchiveNotifications: '#/components/schemas/UnarchiveNotificationsMutation'
           setNotificationPreferences: '#/components/schemas/SetNotificationPreferencesMutation'
           setFavorites: '#/components/schemas/SetFavoritesMutation'
           setPreferences: '#/components/schemas/SetPreferencesMutation'
@@ -7821,6 +7919,8 @@ components:
       - notification.created
       - notification.read
       - notification.unread
+      - notification.archived
+      - notification.unarchived
       - notification.preferences_changed
       - favorites.changed
       - preferences.changed
@@ -9560,6 +9660,34 @@ components:
             type: string
             format: uuid
       description: Payload of `notification.unread`. Delivered only to the recipient. The subject is the first notification in the list.
+    NotificationArchivedPayload:
+      type: object
+      required:
+      - notification_ids
+      - archived_at
+      additionalProperties: false
+      properties:
+        notification_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+        archived_at:
+          type: string
+          format: date-time
+      description: Payload of `notification.archived`. Delivered only to the recipient. The subject is the first notification in the list.
+    NotificationUnarchivedPayload:
+      type: object
+      required:
+      - notification_ids
+      additionalProperties: false
+      properties:
+        notification_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+      description: Payload of `notification.unarchived`. Delivered only to the recipient. The subject is the first notification in the list.
     NotificationPreferences:
       type: object
       description: Whether each kind of notification is also pushed to the person's devices. In-app notifications can't be turned off.
@@ -9818,6 +9946,8 @@ components:
         notification.created: '#/components/schemas/NotificationCreatedPayload'
         notification.read: '#/components/schemas/NotificationReadPayload'
         notification.unread: '#/components/schemas/NotificationUnreadPayload'
+        notification.archived: '#/components/schemas/NotificationArchivedPayload'
+        notification.unarchived: '#/components/schemas/NotificationUnarchivedPayload'
         notification.preferences_changed: '#/components/schemas/NotificationPreferencesChangedPayload'
         favorites.changed: '#/components/schemas/FavoritesChangedPayload'
         preferences.changed: '#/components/schemas/PreferencesChangedPayload'
