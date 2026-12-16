@@ -30,6 +30,7 @@ Each mutation also has a page here (`<name>.md`) with its permissions, validatio
 | [`linkItems`](linkItems.md) / [`unlinkItems`](unlinkItems.md) | `items:write` | `item.link_added` / `item.link_removed` | yes |
 | [`moveItem`](moveItem.md) | `items:write` | `item.updated` | no |
 | [`deleteItem`](deleteItem.md) | `items:write` | `item.deleted`, `item.updated` | no |
+| [`archiveItem`](archiveItem.md) / [`unarchiveItem`](unarchiveItem.md) | `items:write` | `item.updated` | yes |
 | [`addComment`](addComment.md) | `comments:write` | `comment.created` | yes |
 | [`editComment`](editComment.md) | `comments:write` | `comment.edited` | last writer wins |
 | [`deleteComment`](deleteComment.md) | `comments:write` | `comment.deleted` | yes |

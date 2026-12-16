@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/meadowboard/server/internal/domain/rank"
 	"github.com/meadowboard/server/internal/store"
@@ -237,4 +238,47 @@ func deleteItem(ctx context.Context, m *Mutation) error {
 		return err
 	}
 	return m.Emit(ctx, "item.deleted", itemSubject(it), struct{}{})
+}
+
+type itemIDArgs struct {
+	ItemID string `json:"item_id"`
+}
+
+// archiveItem implements specs/mutations/archiveItem.md.
+func archiveItem(ctx context.Context, m *Mutation) error {
+	return setItemArchived(ctx, m, true)
+}
+
+// unarchiveItem implements specs/mutations/unarchiveItem.md.
+func unarchiveItem(ctx context.Context, m *Mutation) error {
+	return setItemArchived(ctx, m, false)
+}
+
+// setItemArchived archives or restores an item. A step that finds the
+// item already in that state is applied without an event, so the
+// mutations commute.
+func setItemArchived(ctx context.Context, m *Mutation, archive bool) error {
+	var a itemIDArgs
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	it, err := lockItem(ctx, m, a.ItemID)
+	if err != nil {
+		return err
+	}
+	if (it.ArchivedAt != nil) == archive {
+		return nil
+	}
+	var at *time.Time
+	if archive {
+		now := m.Now.UTC().Truncate(time.Microsecond) // as stored
+		at = &now
+	}
+	version, err := m.Tx.UpdateItem(ctx, it.ID, store.ItemChanges{ArchivedAt: &at}, m.Now)
+	if err != nil {
+		return err
+	}
+	return m.Emit(ctx, "item.updated", itemSubject(it), itemUpdatedPayload{
+		Changes: map[string]fieldChange{"archived_at": {From: it.ArchivedAt, To: at}}, Version: version,
+	})
 }

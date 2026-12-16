@@ -1440,7 +1440,7 @@ components:
         include_archived:
           type: boolean
           default: false
-          description: Include items of archived projects.
+          description: Include archived items and the items of archived projects.
     InsightQuery:
       type: object
       description: A query for POST /v1/insights/series. See specs/insights.md.
@@ -1532,7 +1532,7 @@ components:
           description: 'A list for in, not_in and the label operators; a date, instant, number, string or boolean for comparisons; absent for is_set and is_not_set. Relative values: "@me", "@today+N", "@now-Nd".'
     Item:
       type: object
-      required: [id, project_id, number, title, body_md, status_id, priority, assignee_actor_id, cycle_id, release_id, parent_item_id, start_on, due_on, estimate, label_ids, custom_fields, rank, confidential, embargo_until, version, created_by_actor_id, created_at, updated_at]
+      required: [id, project_id, number, title, body_md, status_id, priority, assignee_actor_id, cycle_id, release_id, parent_item_id, start_on, due_on, estimate, label_ids, custom_fields, rank, confidential, embargo_until, archived_at, version, created_by_actor_id, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
         project_id: { type: string, format: uuid }
@@ -1553,6 +1553,7 @@ components:
         rank: { type: string, description: 'Position within the project, compared as a byte string. Computed by the server; see moveItem.' }
         confidential: { type: boolean }
         embargo_until: { type: [string, 'null'], format: date-time }
+        archived_at: { type: [string, 'null'], format: date-time, description: 'When the item was archived (archiveItem); null while it is not. Lists leave archived items out unless asked.' }
         version: { type: integer }
         created_by_actor_id: { type: string, format: uuid }
         created_at: { type: string, format: date-time }
@@ -1618,6 +1619,8 @@ components:
       - unlinkItems
       - moveItem
       - deleteItem
+      - archiveItem
+      - unarchiveItem
       - addComment
       - editComment
       - deleteComment
@@ -2022,6 +2025,28 @@ components:
     DeleteItemArgs:
       type: object
       description: Delete an item. See specs/mutations/deleteItem.md.
+      additionalProperties: false
+      required:
+      - item_id
+      properties:
+        item_id:
+          type: string
+          format: uuid
+          description: The item.
+    ArchiveItemArgs:
+      type: object
+      description: Archive an item. See specs/mutations/archiveItem.md.
+      additionalProperties: false
+      required:
+      - item_id
+      properties:
+        item_id:
+          type: string
+          format: uuid
+          description: The item.
+    UnarchiveItemArgs:
+      type: object
+      description: Restore an archived item. See specs/mutations/unarchiveItem.md.
       additionalProperties: false
       required:
       - item_id
@@ -4071,6 +4096,74 @@ components:
         - item.updated
         risk: high
         commutative: false
+        config: null
+        reasons:
+          item.not_found: 404
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
+    ArchiveItemMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - archiveItem
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/ArchiveItemArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'items:write'
+        events:
+        - item.updated
+        risk: high
+        commutative: true
+        config: null
+        reasons:
+          item.not_found: 404
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
+    UnarchiveItemMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - unarchiveItem
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/UnarchiveItemArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'items:write'
+        events:
+        - item.updated
+        risk: high
+        commutative: true
         config: null
         reasons:
           item.not_found: 404
@@ -6570,6 +6663,8 @@ components:
           - unlinkItems
           - moveItem
           - deleteItem
+          - archiveItem
+          - unarchiveItem
           - addComment
           - editComment
           - deleteComment
@@ -6598,6 +6693,8 @@ components:
       - $ref: '#/components/schemas/UnlinkItemsMutation'
       - $ref: '#/components/schemas/MoveItemMutation'
       - $ref: '#/components/schemas/DeleteItemMutation'
+      - $ref: '#/components/schemas/ArchiveItemMutation'
+      - $ref: '#/components/schemas/UnarchiveItemMutation'
       - $ref: '#/components/schemas/AddCommentMutation'
       - $ref: '#/components/schemas/EditCommentMutation'
       - $ref: '#/components/schemas/DeleteCommentMutation'
@@ -6679,6 +6776,8 @@ components:
           unlinkItems: '#/components/schemas/UnlinkItemsMutation'
           moveItem: '#/components/schemas/MoveItemMutation'
           deleteItem: '#/components/schemas/DeleteItemMutation'
+          archiveItem: '#/components/schemas/ArchiveItemMutation'
+          unarchiveItem: '#/components/schemas/UnarchiveItemMutation'
           addComment: '#/components/schemas/AddCommentMutation'
           editComment: '#/components/schemas/EditCommentMutation'
           deleteComment: '#/components/schemas/DeleteCommentMutation'
@@ -8497,6 +8596,23 @@ components:
                       $ref: '#/components/schemas/CustomFieldValue'
                     to:
                       $ref: '#/components/schemas/CustomFieldValue'
+            archived_at:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type:
+                  - string
+                  - 'null'
+                  format: date-time
+                to:
+                  type:
+                  - string
+                  - 'null'
+                  format: date-time
         version:
           type: integer
           description: The item version after this change.

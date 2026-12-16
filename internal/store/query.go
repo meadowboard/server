@@ -22,14 +22,14 @@ var ErrBadCursor = errors.New("store: cursor does not fit the order")
 
 // QueryItems returns up to limit items the viewer can see that match a
 // parsed filter (specs/filters.md), in order, after the cursor (nil for
-// the start). Items of archived projects are left out unless archived is
-// true. Each item comes with its sort key, for the next cursor.
+// the start). Archived items and the items of archived projects are left
+// out unless archived is true. Each item comes with its sort key, for the next cursor.
 func (db *DB) QueryItems(ctx context.Context, v Viewer, f filter.Node, o filter.Order, archived bool, after *QueryCursor, limit int) ([]Item, []*string, error) {
 	q := newVisibility(v)
 	key := sortKeyOf(q, o)
 	where := []string{q.item("i", "p"), compile(q, f)}
 	if !archived {
-		where = append(where, "p.archived_at IS NULL")
+		where = append(where, "p.archived_at IS NULL", "i.archived_at IS NULL")
 	}
 	if after != nil {
 		id := q.arg(after.ID) + "::uuid"

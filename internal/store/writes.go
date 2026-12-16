@@ -177,6 +177,7 @@ type ItemChanges struct {
 	DueOn           **time.Time // a nil inner pointer clears the due day
 	Estimate        **int       // a nil inner pointer clears the estimate
 	Rank            *string
+	ArchivedAt      **time.Time // a nil inner pointer restores an archived item
 }
 
 // UpdateItem applies changes to an item, bumps its version and returns
@@ -223,6 +224,9 @@ func (tx *Tx) UpdateItem(ctx context.Context, id string, c ItemChanges, at time.
 	}
 	if c.Rank != nil {
 		set("rank", *c.Rank)
+	}
+	if c.ArchivedAt != nil {
+		set("archived_at", *c.ArchivedAt)
 	}
 	var version int64
 	err := tx.tx.QueryRow(ctx, `UPDATE items SET `+strings.Join(sets, ", ")+` WHERE id = $1 RETURNING version`, args...).Scan(&version)
