@@ -124,6 +124,7 @@ type Item struct {
 	Rank             string                    `json:"rank"`
 	Confidential     bool                      `json:"confidential"`
 	EmbargoUntil     *time.Time                `json:"embargo_until"`
+	ArchivedAt       *time.Time                `json:"archived_at"`
 	Version          int64                     `json:"version"`
 	CreatedByActorID string                    `json:"created_by_actor_id"`
 	CreatedAt        time.Time                 `json:"created_at"`
@@ -161,7 +162,7 @@ func FromItem(it store.Item) Item {
 		ID: it.ID, ProjectID: it.ProjectID, Number: it.Number, Title: it.Title, BodyMD: it.BodyMD, StatusID: it.StatusID,
 		Priority: it.Priority, AssigneeActorID: Nullable(it.AssigneeActorID), CycleID: Nullable(it.CycleID), ReleaseID: Nullable(it.ReleaseID),
 		ParentItemID: Nullable(it.ParentItemID), StartOn: DatePtr(it.StartOn), DueOn: DatePtr(it.DueOn), Estimate: it.Estimate, LabelIDs: labels, CustomFields: custom, Rank: it.Rank, Confidential: it.Confidential,
-		EmbargoUntil: utcPtr(it.EmbargoUntil), Version: it.Version, CreatedByActorID: it.CreatedBy, CreatedAt: it.CreatedAt.UTC(), UpdatedAt: it.UpdatedAt.UTC(),
+		EmbargoUntil: utcPtr(it.EmbargoUntil), ArchivedAt: utcPtr(it.ArchivedAt), Version: it.Version, CreatedByActorID: it.CreatedBy, CreatedAt: it.CreatedAt.UTC(), UpdatedAt: it.UpdatedAt.UTC(),
 	}
 }
 

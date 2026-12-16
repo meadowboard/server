@@ -1293,6 +1293,36 @@ func (e ArchiveFieldMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for ArchiveItemMutationName.
+const (
+	ArchiveItemMutationNameArchiveItem ArchiveItemMutationName = "archiveItem"
+)
+
+// Valid indicates whether the value is a known member of the ArchiveItemMutationName enum.
+func (e ArchiveItemMutationName) Valid() bool {
+	switch e {
+	case ArchiveItemMutationNameArchiveItem:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ArchiveItemMutationVersion.
+const (
+	ArchiveItemMutationVersionN1 ArchiveItemMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the ArchiveItemMutationVersion enum.
+func (e ArchiveItemMutationVersion) Valid() bool {
+	switch e {
+	case ArchiveItemMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ArchiveProjectMutationName.
 const (
 	ArchiveProjectMutationNameArchiveProject ArchiveProjectMutationName = "archiveProject"
@@ -4180,6 +4210,7 @@ const (
 	MutationNameApplyChangeSet             MutationName = "applyChangeSet"
 	MutationNameApproveProposal            MutationName = "approveProposal"
 	MutationNameArchiveField               MutationName = "archiveField"
+	MutationNameArchiveItem                MutationName = "archiveItem"
 	MutationNameArchiveProject             MutationName = "archiveProject"
 	MutationNameAssign                     MutationName = "assign"
 	MutationNameChangeMemberRole           MutationName = "changeMemberRole"
@@ -4233,6 +4264,7 @@ const (
 	MutationNameSetStatus                  MutationName = "setStatus"
 	MutationNameShipRelease                MutationName = "shipRelease"
 	MutationNameUnarchiveField             MutationName = "unarchiveField"
+	MutationNameUnarchiveItem              MutationName = "unarchiveItem"
 	MutationNameUnarchiveProject           MutationName = "unarchiveProject"
 	MutationNameUnlinkItems                MutationName = "unlinkItems"
 	MutationNameUnwatchItem                MutationName = "unwatchItem"
@@ -4270,6 +4302,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameApproveProposal:
 		return true
 	case MutationNameArchiveField:
+		return true
+	case MutationNameArchiveItem:
 		return true
 	case MutationNameArchiveProject:
 		return true
@@ -4376,6 +4410,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameShipRelease:
 		return true
 	case MutationNameUnarchiveField:
+		return true
+	case MutationNameUnarchiveItem:
 		return true
 	case MutationNameUnarchiveProject:
 		return true
@@ -4925,6 +4961,7 @@ const (
 	ProposedMutationNameAddAttachment       ProposedMutationName = "addAttachment"
 	ProposedMutationNameAddComment          ProposedMutationName = "addComment"
 	ProposedMutationNameAddLabel            ProposedMutationName = "addLabel"
+	ProposedMutationNameArchiveItem         ProposedMutationName = "archiveItem"
 	ProposedMutationNameAssign              ProposedMutationName = "assign"
 	ProposedMutationNameCreateItem          ProposedMutationName = "createItem"
 	ProposedMutationNameDeleteComment       ProposedMutationName = "deleteComment"
@@ -4937,6 +4974,7 @@ const (
 	ProposedMutationNameSetConfidential     ProposedMutationName = "setConfidential"
 	ProposedMutationNameSetCustomFieldValue ProposedMutationName = "setCustomFieldValue"
 	ProposedMutationNameSetStatus           ProposedMutationName = "setStatus"
+	ProposedMutationNameUnarchiveItem       ProposedMutationName = "unarchiveItem"
 	ProposedMutationNameUnlinkItems         ProposedMutationName = "unlinkItems"
 	ProposedMutationNameUpdateItemFields    ProposedMutationName = "updateItemFields"
 )
@@ -4949,6 +4987,8 @@ func (e ProposedMutationName) Valid() bool {
 	case ProposedMutationNameAddComment:
 		return true
 	case ProposedMutationNameAddLabel:
+		return true
+	case ProposedMutationNameArchiveItem:
 		return true
 	case ProposedMutationNameAssign:
 		return true
@@ -4973,6 +5013,8 @@ func (e ProposedMutationName) Valid() bool {
 	case ProposedMutationNameSetCustomFieldValue:
 		return true
 	case ProposedMutationNameSetStatus:
+		return true
+	case ProposedMutationNameUnarchiveItem:
 		return true
 	case ProposedMutationNameUnlinkItems:
 		return true
@@ -5874,6 +5916,36 @@ const (
 func (e UnarchiveFieldMutationVersion) Valid() bool {
 	switch e {
 	case UnarchiveFieldMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UnarchiveItemMutationName.
+const (
+	UnarchiveItemMutationNameUnarchiveItem UnarchiveItemMutationName = "unarchiveItem"
+)
+
+// Valid indicates whether the value is a known member of the UnarchiveItemMutationName enum.
+func (e UnarchiveItemMutationName) Valid() bool {
+	switch e {
+	case UnarchiveItemMutationNameUnarchiveItem:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UnarchiveItemMutationVersion.
+const (
+	UnarchiveItemMutationVersionN1 UnarchiveItemMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the UnarchiveItemMutationVersion enum.
+func (e UnarchiveItemMutationVersion) Valid() bool {
+	switch e {
+	case UnarchiveItemMutationVersionN1:
 		return true
 	default:
 		return false
@@ -8206,6 +8278,41 @@ type ArchiveFieldMutationName string
 // ArchiveFieldMutationVersion defines model for ArchiveFieldMutation.Version.
 type ArchiveFieldMutationVersion int
 
+// ArchiveItemArgs Archive an item. See specs/mutations/archiveItem.md.
+type ArchiveItemArgs struct {
+	// ItemId The item.
+	ItemId openapi_types.UUID `json:"item_id"`
+}
+
+// ArchiveItemMutation defines model for ArchiveItemMutation.
+type ArchiveItemMutation struct {
+	// Args Archive an item. See specs/mutations/archiveItem.md.
+	Args ArchiveItemArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                 `json:"issued_at,omitempty"`
+	Name     ArchiveItemMutationName    `json:"name"`
+	Version  ArchiveItemMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// ArchiveItemMutationName defines model for ArchiveItemMutation.Name.
+type ArchiveItemMutationName string
+
+// ArchiveItemMutationVersion defines model for ArchiveItemMutation.Version.
+type ArchiveItemMutationVersion int
+
 // ArchiveProjectArgs Archive a project. See specs/mutations/archiveProject.md.
 type ArchiveProjectArgs struct {
 	// ProjectId The project.
@@ -10329,6 +10436,8 @@ type InviteMemberMutationVersion int
 
 // Item defines model for Item.
 type Item struct {
+	// ArchivedAt When the item was archived (archiveItem); null while it is not. Lists leave archived items out unless asked.
+	ArchivedAt       nullable.Nullable[time.Time]          `json:"archived_at"`
 	AssigneeActorId  nullable.Nullable[openapi_types.UUID] `json:"assignee_actor_id"`
 	BodyMd           string                                `json:"body_md"`
 	Confidential     bool                                  `json:"confidential"`
@@ -10515,7 +10624,7 @@ type ItemQuery struct {
 	// which matches every item.
 	Filter *ItemFilter `json:"filter,omitempty"`
 
-	// IncludeArchived Include items of archived projects.
+	// IncludeArchived Include archived items and the items of archived projects.
 	IncludeArchived *bool `json:"include_archived,omitempty"`
 
 	// OrderBy How items are ordered (specs/filters.md, Order). Ties are broken by item id. Default: rank, ascending.
@@ -10529,6 +10638,10 @@ type ItemQuery struct {
 type ItemUpdatedPayload struct {
 	// Changes Only the fields that changed. label_ids records the set change instead of before and after; custom_fields is nested by app and key.
 	Changes struct {
+		ArchivedAt *struct {
+			From nullable.Nullable[time.Time] `json:"from"`
+			To   nullable.Nullable[time.Time] `json:"to"`
+		} `json:"archived_at,omitempty"`
 		AssigneeActorId *struct {
 			From nullable.Nullable[openapi_types.UUID] `json:"from"`
 			To   nullable.Nullable[openapi_types.UUID] `json:"to"`
@@ -12551,6 +12664,41 @@ type UnarchiveFieldMutationName string
 
 // UnarchiveFieldMutationVersion defines model for UnarchiveFieldMutation.Version.
 type UnarchiveFieldMutationVersion int
+
+// UnarchiveItemArgs Restore an archived item. See specs/mutations/unarchiveItem.md.
+type UnarchiveItemArgs struct {
+	// ItemId The item.
+	ItemId openapi_types.UUID `json:"item_id"`
+}
+
+// UnarchiveItemMutation defines model for UnarchiveItemMutation.
+type UnarchiveItemMutation struct {
+	// Args Restore an archived item. See specs/mutations/unarchiveItem.md.
+	Args UnarchiveItemArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                   `json:"issued_at,omitempty"`
+	Name     UnarchiveItemMutationName    `json:"name"`
+	Version  UnarchiveItemMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// UnarchiveItemMutationName defines model for UnarchiveItemMutation.Name.
+type UnarchiveItemMutationName string
+
+// UnarchiveItemMutationVersion defines model for UnarchiveItemMutation.Version.
+type UnarchiveItemMutationVersion int
 
 // UnarchiveProjectArgs Restore an archived project. See specs/mutations/unarchiveProject.md.
 type UnarchiveProjectArgs struct {
@@ -15644,6 +15792,74 @@ func (t *Mutation) MergeDeleteItemMutation(v DeleteItemMutation) error {
 	return err
 }
 
+// AsArchiveItemMutation returns the union data inside the Mutation as a ArchiveItemMutation
+func (t Mutation) AsArchiveItemMutation() (ArchiveItemMutation, error) {
+	var body ArchiveItemMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchiveItemMutation overwrites any union data inside the Mutation as the provided ArchiveItemMutation
+func (t *Mutation) FromArchiveItemMutation(v ArchiveItemMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"archiveItem"}`))
+	t.union = b
+	return err
+}
+
+// MergeArchiveItemMutation performs a merge with any union data inside the Mutation, using the provided ArchiveItemMutation
+func (t *Mutation) MergeArchiveItemMutation(v ArchiveItemMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"archiveItem"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsUnarchiveItemMutation returns the union data inside the Mutation as a UnarchiveItemMutation
+func (t Mutation) AsUnarchiveItemMutation() (UnarchiveItemMutation, error) {
+	var body UnarchiveItemMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromUnarchiveItemMutation overwrites any union data inside the Mutation as the provided UnarchiveItemMutation
+func (t *Mutation) FromUnarchiveItemMutation(v UnarchiveItemMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"unarchiveItem"}`))
+	t.union = b
+	return err
+}
+
+// MergeUnarchiveItemMutation performs a merge with any union data inside the Mutation, using the provided UnarchiveItemMutation
+func (t *Mutation) MergeUnarchiveItemMutation(v UnarchiveItemMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"unarchiveItem"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsAddCommentMutation returns the union data inside the Mutation as a AddCommentMutation
 func (t Mutation) AsAddCommentMutation() (AddCommentMutation, error) {
 	var body AddCommentMutation
@@ -17952,6 +18168,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsApproveProposalMutation()
 	case "archiveField":
 		return t.AsArchiveFieldMutation()
+	case "archiveItem":
+		return t.AsArchiveItemMutation()
 	case "archiveProject":
 		return t.AsArchiveProjectMutation()
 	case "assign":
@@ -18058,6 +18276,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsShipReleaseMutation()
 	case "unarchiveField":
 		return t.AsUnarchiveFieldMutation()
+	case "unarchiveItem":
+		return t.AsUnarchiveItemMutation()
 	case "unarchiveProject":
 		return t.AsUnarchiveProjectMutation()
 	case "unlinkItems":

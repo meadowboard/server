@@ -57,6 +57,8 @@ func Handlers() map[string]Handler {
 		"removeLabel":                removeLabel,
 		"moveItem":                   moveItem,
 		"deleteItem":                 deleteItem,
+		"archiveItem":                archiveItem,
+		"unarchiveItem":              unarchiveItem,
 		"linkItems":                  linkItems,
 		"unlinkItems":                unlinkItems,
 		"addComment":                 addComment,

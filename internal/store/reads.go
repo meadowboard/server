@@ -85,7 +85,8 @@ type Item struct {
 	Rank            string
 	Confidential    bool
 	EmbargoUntil    *time.Time
-	LabelIDs        []string // sorted
+	ArchivedAt      *time.Time // nil while the item is not archived
+	LabelIDs        []string   // sorted
 	// CustomFields holds custom field values by app id, then key.
 	CustomFields map[string]map[string]any
 	CreatedBy    string
@@ -96,7 +97,7 @@ type Item struct {
 
 const itemColumns = `i.id::text, i.project_id::text, i.number, i.title, i.body_md, i.status_id::text, i.priority,
 	coalesce(i.assignee_actor_id::text, ''), coalesce(i.cycle_id::text, ''), coalesce(i.release_id::text, ''), coalesce(i.parent_item_id::text, ''),
-	i.start_on, i.due_on, i.estimate, i.rank, i.confidential, i.embargo_until,
+	i.start_on, i.due_on, i.estimate, i.rank, i.confidential, i.embargo_until, i.archived_at,
 	(SELECT coalesce(array_agg(il.label_id::text ORDER BY il.label_id::text), '{}') FROM item_labels il WHERE il.item_id = i.id),
 	i.created_by::text, i.created_at, i.updated_at, i.version, ` + customFieldsColumn
 
@@ -114,7 +115,7 @@ func scanItem(row pgx.Row) (Item, error) {
 // scanTargets are the destinations for itemColumns, in order.
 func (it *Item) scanTargets() []any {
 	return []any{&it.ID, &it.ProjectID, &it.Number, &it.Title, &it.BodyMD, &it.StatusID, &it.Priority,
-		&it.AssigneeActorID, &it.CycleID, &it.ReleaseID, &it.ParentItemID, &it.StartOn, &it.DueOn, &it.Estimate, &it.Rank, &it.Confidential, &it.EmbargoUntil,
+		&it.AssigneeActorID, &it.CycleID, &it.ReleaseID, &it.ParentItemID, &it.StartOn, &it.DueOn, &it.Estimate, &it.Rank, &it.Confidential, &it.EmbargoUntil, &it.ArchivedAt,
 		&it.LabelIDs, &it.CreatedBy, &it.CreatedAt, &it.UpdatedAt, &it.Version, &it.CustomFields}
 }
 
