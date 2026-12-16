@@ -94,6 +94,7 @@ func Handlers() map[string]Handler {
 		"watchItem":                  watchItem,
 		"unwatchItem":                unwatchItem,
 		"markNotificationsRead":      markNotificationsRead,
+		"markNotificationsUnread":    markNotificationsUnread,
 		"setNotificationPreferences": setNotificationPreferences,
 	}
 }

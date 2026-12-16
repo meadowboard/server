@@ -186,6 +186,24 @@ func (tx *Tx) MarkNotificationsRead(ctx context.Context, actorID string, ids []s
 	return changed, nil
 }
 
+// MarkNotificationsUnread clears read_at on the person's notifications
+// among ids that are read, and returns the ids it changed, oldest first.
+func (tx *Tx) MarkNotificationsUnread(ctx context.Context, actorID string, ids []string) ([]string, error) {
+	rows, err := tx.tx.Query(ctx, `WITH changed AS (
+			UPDATE notifications SET read_at = NULL
+			WHERE recipient_actor_id = $1 AND read_at IS NOT NULL AND id = ANY($2::uuid[])
+			RETURNING id, created_at)
+		SELECT id::text FROM changed ORDER BY created_at, id`, actorID, ids)
+	if err != nil {
+		return nil, fmt.Errorf("store: mark notifications unread: %w", err)
+	}
+	changed, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("store: mark notifications unread: %w", err)
+	}
+	return changed, nil
+}
+
 // NotificationReasons lists every notification reason, in the order of
 // specs/notifications.md.
 var NotificationReasons = []string{"mentioned", "assigned", "review_requested", "proposal_decided", "commented", "status_changed",

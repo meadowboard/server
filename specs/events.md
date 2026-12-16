@@ -151,6 +151,7 @@ Consumers skip event types they do not know: new types are added in minor specs 
 | `item.watch_changed` | item | `ItemWatchChangedPayload` | Delivered only to the person whose watch state changed. See `specs/notifications.md`. |
 | `notification.created` | notification | `NotificationCreatedPayload` | Delivered only to the recipient. Never sent to apps or webhooks. |
 | `notification.read` | notification | `NotificationReadPayload` | Delivered only to the recipient. The subject is the first notification in the list. |
+| `notification.unread` | notification | `NotificationUnreadPayload` | Delivered only to the recipient. The subject is the first notification in the list. |
 | `notification.preferences_changed` | actor | `NotificationPreferencesChangedPayload` | Delivered only to the person. |
 | `favorites.changed` | actor | `FavoritesChangedPayload` | The whole list. Delivered only to the person. |
 | `preferences.changed` | actor | `PreferencesChangedPayload` | Every key after the change. Delivered only to the person. |
