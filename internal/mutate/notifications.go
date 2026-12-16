@@ -31,6 +31,28 @@ func markNotificationsRead(ctx context.Context, m *Mutation) error {
 		notificationReadPayload{NotificationIDs: ids, ReadAt: m.Now.UTC()})
 }
 
+type markNotificationsUnreadArgs struct {
+	NotificationIDs []string `json:"notification_ids"`
+}
+
+type notificationUnreadPayload struct {
+	NotificationIDs []string `json:"notification_ids"`
+}
+
+// markNotificationsUnread implements specs/mutations/markNotificationsUnread.md.
+func markNotificationsUnread(ctx context.Context, m *Mutation) error {
+	var a markNotificationsUnreadArgs
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	ids, err := m.Tx.MarkNotificationsUnread(ctx, m.Caller.Actor.ID, a.NotificationIDs)
+	if err != nil || len(ids) == 0 {
+		return err
+	}
+	return m.EmitToPerson(ctx, "notification.unread", store.Subject{Kind: "notification", ID: ids[0]}, m.Caller.Actor.ID,
+		notificationUnreadPayload{NotificationIDs: ids})
+}
+
 type setNotificationPreferencesArgs struct {
 	Push map[string]bool `json:"push"`
 }

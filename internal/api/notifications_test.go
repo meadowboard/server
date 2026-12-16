@@ -232,6 +232,22 @@ func TestNotifications_ListPagingAndMarkRead(t *testing.T) {
 		t.Fatal("marking nothing emitted an event")
 	}
 
+	// Marking unread again brings one back, tells only Grace, and ignores ids
+	// that aren't hers or are unread already.
+	decodeResult(t, env.as(t, env.reviewer, "markNotificationsUnread", map[string]any{"notification_ids": []string{first[0].ID, item1}}))
+	unread := env.lastEvent(t, "notification.unread")
+	if unread.Subject.ID != first[0].ID || unread.Visibility != store.VisibilityPerson || !strings.Contains(string(unread.Payload), first[0].ID) {
+		t.Fatalf("notification.unread = %+v %s", unread, unread.Payload)
+	}
+	if n := env.unread(t, grace); n != 1 {
+		t.Fatalf("unread = %d, want 1", n)
+	}
+	decodeResult(t, env.as(t, env.reviewer, "markNotificationsUnread", map[string]any{"notification_ids": []string{first[0].ID}}))
+	if env.lastEvent(t, "notification.unread").Seq != unread.Seq {
+		t.Fatal("marking an unread notification unread emitted an event")
+	}
+	assertProblem(t, env.as(t, env.reviewer, "markNotificationsUnread", map[string]any{}), 400, "mutation.args_invalid")
+
 	assertProblem(t, env.get("/v1/notifications?unread=maybe", "Bearer "+grace), 400, "problem.bad_request")
 }
 
@@ -241,6 +257,7 @@ func TestNotifications_OnlyForPeople(t *testing.T) {
 		assertProblem(t, env.get(path, "Bearer "+env.agent), 403, "permission.denied")
 	}
 	assertProblem(t, env.as(t, env.agent, "markNotificationsRead", map[string]any{"up_to": env.clock.Now().Format(time.RFC3339)}), 403, "permission.denied")
+	assertProblem(t, env.as(t, env.agent, "markNotificationsUnread", map[string]any{"notification_ids": []string{item1}}), 403, "permission.denied")
 }
 
 func TestNotifications_ChangeSetsWaitingAndDecided(t *testing.T) {

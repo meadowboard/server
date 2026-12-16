@@ -83,6 +83,7 @@ Each mutation also has a page here (`<name>.md`) with its permissions, validatio
 | [`removeMember`](removeMember.md) | owners and admins, or the member | `member.removed`, `actor.disabled` | yes |
 | [`watchItem`](watchItem.md) / [`unwatchItem`](unwatchItem.md) | `items:read`, humans only | `item.watch_changed` | yes |
 | [`markNotificationsRead`](markNotificationsRead.md) | humans only | `notification.read` | yes |
+| [`markNotificationsUnread`](markNotificationsUnread.md) | humans only | `notification.unread` | yes |
 | [`setNotificationPreferences`](setNotificationPreferences.md) | humans only | `notification.preferences_changed` | last writer wins |
 | [`setFavorites`](setFavorites.md) | humans only | `favorites.changed` | last writer wins |
 | [`setPreferences`](setPreferences.md) | humans only | `preferences.changed` | last writer wins per key |

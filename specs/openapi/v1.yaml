@@ -1685,6 +1685,7 @@ components:
       - watchItem
       - unwatchItem
       - markNotificationsRead
+      - markNotificationsUnread
       - setNotificationPreferences
       - setFavorites
       - setPreferences
@@ -3594,6 +3595,22 @@ components:
           description: Mark every notification created at or before this time. Use instead of `notification_ids`.
       minProperties: 1
       maxProperties: 1
+    MarkNotificationsUnreadArgs:
+      type: object
+      description: Mark the caller's notifications as unread again. See specs/mutations/markNotificationsUnread.md.
+      additionalProperties: false
+      required:
+      - notification_ids
+      properties:
+        notification_ids:
+          type: array
+          minItems: 1
+          maxItems: 500
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+          description: Notifications to mark. Ids that are unknown, not the caller's or already unread are ignored.
     SetFavoritesArgs:
       type: object
       description: Replace the caller's favourites. See specs/mutations/setFavorites.md.
@@ -6400,6 +6417,36 @@ components:
         proposable: false
         actors:
         - human
+    MarkNotificationsUnreadMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - markNotificationsUnread
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/MarkNotificationsUnreadArgs'
+      x-meadowboard-mutation:
+        scopes: []
+        events:
+        - notification.unread
+        risk: high
+        commutative: true
+        config: null
+        reasons: {}
+        proposable: false
+        actors:
+        - human
     SetNotificationPreferencesMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -6759,6 +6806,7 @@ components:
       - $ref: '#/components/schemas/WatchItemMutation'
       - $ref: '#/components/schemas/UnwatchItemMutation'
       - $ref: '#/components/schemas/MarkNotificationsReadMutation'
+      - $ref: '#/components/schemas/MarkNotificationsUnreadMutation'
       - $ref: '#/components/schemas/SetNotificationPreferencesMutation'
       - $ref: '#/components/schemas/SetFavoritesMutation'
       - $ref: '#/components/schemas/SetPreferencesMutation'
@@ -6842,6 +6890,7 @@ components:
           watchItem: '#/components/schemas/WatchItemMutation'
           unwatchItem: '#/components/schemas/UnwatchItemMutation'
           markNotificationsRead: '#/components/schemas/MarkNotificationsReadMutation'
+          markNotificationsUnread: '#/components/schemas/MarkNotificationsUnreadMutation'
           setNotificationPreferences: '#/components/schemas/SetNotificationPreferencesMutation'
           setFavorites: '#/components/schemas/SetFavoritesMutation'
           setPreferences: '#/components/schemas/SetPreferencesMutation'
@@ -7771,6 +7820,7 @@ components:
       - item.watch_changed
       - notification.created
       - notification.read
+      - notification.unread
       - notification.preferences_changed
       - favorites.changed
       - preferences.changed
@@ -9498,6 +9548,18 @@ components:
           type: string
           format: date-time
       description: Payload of `notification.read`. Delivered only to the recipient. The subject is the first notification in the list.
+    NotificationUnreadPayload:
+      type: object
+      required:
+      - notification_ids
+      additionalProperties: false
+      properties:
+        notification_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+      description: Payload of `notification.unread`. Delivered only to the recipient. The subject is the first notification in the list.
     NotificationPreferences:
       type: object
       description: Whether each kind of notification is also pushed to the person's devices. In-app notifications can't be turned off.
@@ -9755,6 +9817,7 @@ components:
         item.watch_changed: '#/components/schemas/ItemWatchChangedPayload'
         notification.created: '#/components/schemas/NotificationCreatedPayload'
         notification.read: '#/components/schemas/NotificationReadPayload'
+        notification.unread: '#/components/schemas/NotificationUnreadPayload'
         notification.preferences_changed: '#/components/schemas/NotificationPreferencesChangedPayload'
         favorites.changed: '#/components/schemas/FavoritesChangedPayload'
         preferences.changed: '#/components/schemas/PreferencesChangedPayload'

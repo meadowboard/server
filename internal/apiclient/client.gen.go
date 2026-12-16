@@ -2773,6 +2773,7 @@ const (
 	EventTypeNotificationCreated            EventType = "notification.created"
 	EventTypeNotificationPreferencesChanged EventType = "notification.preferences_changed"
 	EventTypeNotificationRead               EventType = "notification.read"
+	EventTypeNotificationUnread             EventType = "notification.unread"
 	EventTypePreferencesChanged             EventType = "preferences.changed"
 	EventTypeProjectArchived                EventType = "project.archived"
 	EventTypeProjectCreated                 EventType = "project.created"
@@ -2930,6 +2931,8 @@ func (e EventType) Valid() bool {
 	case EventTypeNotificationPreferencesChanged:
 		return true
 	case EventTypeNotificationRead:
+		return true
+	case EventTypeNotificationUnread:
 		return true
 	case EventTypePreferencesChanged:
 		return true
@@ -3921,6 +3924,36 @@ func (e MarkNotificationsReadMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for MarkNotificationsUnreadMutationName.
+const (
+	MarkNotificationsUnreadMutationNameMarkNotificationsUnread MarkNotificationsUnreadMutationName = "markNotificationsUnread"
+)
+
+// Valid indicates whether the value is a known member of the MarkNotificationsUnreadMutationName enum.
+func (e MarkNotificationsUnreadMutationName) Valid() bool {
+	switch e {
+	case MarkNotificationsUnreadMutationNameMarkNotificationsUnread:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for MarkNotificationsUnreadMutationVersion.
+const (
+	MarkNotificationsUnreadMutationVersionN1 MarkNotificationsUnreadMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the MarkNotificationsUnreadMutationVersion enum.
+func (e MarkNotificationsUnreadMutationVersion) Valid() bool {
+	switch e {
+	case MarkNotificationsUnreadMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MeAutonomyLevel.
 const (
 	MeAutonomyLevelAuto        MeAutonomyLevel = "auto"
@@ -4244,6 +4277,7 @@ const (
 	MutationNameInviteMember               MutationName = "inviteMember"
 	MutationNameLinkItems                  MutationName = "linkItems"
 	MutationNameMarkNotificationsRead      MutationName = "markNotificationsRead"
+	MutationNameMarkNotificationsUnread    MutationName = "markNotificationsUnread"
 	MutationNameMoveItem                   MutationName = "moveItem"
 	MutationNameRejectProposal             MutationName = "rejectProposal"
 	MutationNameRemoveAttachment           MutationName = "removeAttachment"
@@ -4370,6 +4404,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameLinkItems:
 		return true
 	case MutationNameMarkNotificationsRead:
+		return true
+	case MutationNameMarkNotificationsUnread:
 		return true
 	case MutationNameMoveItem:
 		return true
@@ -10848,6 +10884,41 @@ type MarkNotificationsReadMutationName string
 // MarkNotificationsReadMutationVersion defines model for MarkNotificationsReadMutation.Version.
 type MarkNotificationsReadMutationVersion int
 
+// MarkNotificationsUnreadArgs Mark the caller's notifications as unread again. See specs/mutations/markNotificationsUnread.md.
+type MarkNotificationsUnreadArgs struct {
+	// NotificationIds Notifications to mark. Ids that are unknown, not the caller's or already unread are ignored.
+	NotificationIds []openapi_types.UUID `json:"notification_ids"`
+}
+
+// MarkNotificationsUnreadMutation defines model for MarkNotificationsUnreadMutation.
+type MarkNotificationsUnreadMutation struct {
+	// Args Mark the caller's notifications as unread again. See specs/mutations/markNotificationsUnread.md.
+	Args MarkNotificationsUnreadArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                             `json:"issued_at,omitempty"`
+	Name     MarkNotificationsUnreadMutationName    `json:"name"`
+	Version  MarkNotificationsUnreadMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// MarkNotificationsUnreadMutationName defines model for MarkNotificationsUnreadMutation.Name.
+type MarkNotificationsUnreadMutationName string
+
+// MarkNotificationsUnreadMutationVersion defines model for MarkNotificationsUnreadMutation.Version.
+type MarkNotificationsUnreadMutationVersion int
+
 // Me defines model for Me.
 type Me struct {
 	Actor Actor `json:"actor"`
@@ -11147,6 +11218,11 @@ type NotificationPreferencesChangedPayload struct {
 type NotificationReadPayload struct {
 	NotificationIds []openapi_types.UUID `json:"notification_ids"`
 	ReadAt          time.Time            `json:"read_at"`
+}
+
+// NotificationUnreadPayload Payload of `notification.unread`. Delivered only to the recipient. The subject is the first notification in the list.
+type NotificationUnreadPayload struct {
+	NotificationIds []openapi_types.UUID `json:"notification_ids"`
 }
 
 // OAuthClientSummary defines model for OAuthClientSummary.
@@ -18036,6 +18112,40 @@ func (t *Mutation) MergeMarkNotificationsReadMutation(v MarkNotificationsReadMut
 	return err
 }
 
+// AsMarkNotificationsUnreadMutation returns the union data inside the Mutation as a MarkNotificationsUnreadMutation
+func (t Mutation) AsMarkNotificationsUnreadMutation() (MarkNotificationsUnreadMutation, error) {
+	var body MarkNotificationsUnreadMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromMarkNotificationsUnreadMutation overwrites any union data inside the Mutation as the provided MarkNotificationsUnreadMutation
+func (t *Mutation) FromMarkNotificationsUnreadMutation(v MarkNotificationsUnreadMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"markNotificationsUnread"}`))
+	t.union = b
+	return err
+}
+
+// MergeMarkNotificationsUnreadMutation performs a merge with any union data inside the Mutation, using the provided MarkNotificationsUnreadMutation
+func (t *Mutation) MergeMarkNotificationsUnreadMutation(v MarkNotificationsUnreadMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"markNotificationsUnread"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsSetNotificationPreferencesMutation returns the union data inside the Mutation as a SetNotificationPreferencesMutation
 func (t Mutation) AsSetNotificationPreferencesMutation() (SetNotificationPreferencesMutation, error) {
 	var body SetNotificationPreferencesMutation
@@ -18236,6 +18346,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsLinkItemsMutation()
 	case "markNotificationsRead":
 		return t.AsMarkNotificationsReadMutation()
+	case "markNotificationsUnread":
+		return t.AsMarkNotificationsUnreadMutation()
 	case "moveItem":
 		return t.AsMoveItemMutation()
 	case "rejectProposal":
