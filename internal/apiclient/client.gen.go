@@ -1323,6 +1323,36 @@ func (e ArchiveItemMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for ArchiveNotificationsMutationName.
+const (
+	ArchiveNotificationsMutationNameArchiveNotifications ArchiveNotificationsMutationName = "archiveNotifications"
+)
+
+// Valid indicates whether the value is a known member of the ArchiveNotificationsMutationName enum.
+func (e ArchiveNotificationsMutationName) Valid() bool {
+	switch e {
+	case ArchiveNotificationsMutationNameArchiveNotifications:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ArchiveNotificationsMutationVersion.
+const (
+	ArchiveNotificationsMutationVersionN1 ArchiveNotificationsMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the ArchiveNotificationsMutationVersion enum.
+func (e ArchiveNotificationsMutationVersion) Valid() bool {
+	switch e {
+	case ArchiveNotificationsMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ArchiveProjectMutationName.
 const (
 	ArchiveProjectMutationNameArchiveProject ArchiveProjectMutationName = "archiveProject"
@@ -2770,9 +2800,11 @@ const (
 	EventTypeMemberRoleChanged              EventType = "member.role_changed"
 	EventTypeModelProviderRemoved           EventType = "model_provider.removed"
 	EventTypeModelProviderUpdated           EventType = "model_provider.updated"
+	EventTypeNotificationArchived           EventType = "notification.archived"
 	EventTypeNotificationCreated            EventType = "notification.created"
 	EventTypeNotificationPreferencesChanged EventType = "notification.preferences_changed"
 	EventTypeNotificationRead               EventType = "notification.read"
+	EventTypeNotificationUnarchived         EventType = "notification.unarchived"
 	EventTypeNotificationUnread             EventType = "notification.unread"
 	EventTypePreferencesChanged             EventType = "preferences.changed"
 	EventTypeProjectArchived                EventType = "project.archived"
@@ -2926,11 +2958,15 @@ func (e EventType) Valid() bool {
 		return true
 	case EventTypeModelProviderUpdated:
 		return true
+	case EventTypeNotificationArchived:
+		return true
 	case EventTypeNotificationCreated:
 		return true
 	case EventTypeNotificationPreferencesChanged:
 		return true
 	case EventTypeNotificationRead:
+		return true
+	case EventTypeNotificationUnarchived:
 		return true
 	case EventTypeNotificationUnread:
 		return true
@@ -4244,6 +4280,7 @@ const (
 	MutationNameApproveProposal            MutationName = "approveProposal"
 	MutationNameArchiveField               MutationName = "archiveField"
 	MutationNameArchiveItem                MutationName = "archiveItem"
+	MutationNameArchiveNotifications       MutationName = "archiveNotifications"
 	MutationNameArchiveProject             MutationName = "archiveProject"
 	MutationNameAssign                     MutationName = "assign"
 	MutationNameChangeMemberRole           MutationName = "changeMemberRole"
@@ -4299,6 +4336,7 @@ const (
 	MutationNameShipRelease                MutationName = "shipRelease"
 	MutationNameUnarchiveField             MutationName = "unarchiveField"
 	MutationNameUnarchiveItem              MutationName = "unarchiveItem"
+	MutationNameUnarchiveNotifications     MutationName = "unarchiveNotifications"
 	MutationNameUnarchiveProject           MutationName = "unarchiveProject"
 	MutationNameUnlinkItems                MutationName = "unlinkItems"
 	MutationNameUnwatchItem                MutationName = "unwatchItem"
@@ -4338,6 +4376,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameArchiveField:
 		return true
 	case MutationNameArchiveItem:
+		return true
+	case MutationNameArchiveNotifications:
 		return true
 	case MutationNameArchiveProject:
 		return true
@@ -4448,6 +4488,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameUnarchiveField:
 		return true
 	case MutationNameUnarchiveItem:
+		return true
+	case MutationNameUnarchiveNotifications:
 		return true
 	case MutationNameUnarchiveProject:
 		return true
@@ -5982,6 +6024,36 @@ const (
 func (e UnarchiveItemMutationVersion) Valid() bool {
 	switch e {
 	case UnarchiveItemMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UnarchiveNotificationsMutationName.
+const (
+	UnarchiveNotificationsMutationNameUnarchiveNotifications UnarchiveNotificationsMutationName = "unarchiveNotifications"
+)
+
+// Valid indicates whether the value is a known member of the UnarchiveNotificationsMutationName enum.
+func (e UnarchiveNotificationsMutationName) Valid() bool {
+	switch e {
+	case UnarchiveNotificationsMutationNameUnarchiveNotifications:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UnarchiveNotificationsMutationVersion.
+const (
+	UnarchiveNotificationsMutationVersionN1 UnarchiveNotificationsMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the UnarchiveNotificationsMutationVersion enum.
+func (e UnarchiveNotificationsMutationVersion) Valid() bool {
+	switch e {
+	case UnarchiveNotificationsMutationVersionN1:
 		return true
 	default:
 		return false
@@ -8348,6 +8420,41 @@ type ArchiveItemMutationName string
 
 // ArchiveItemMutationVersion defines model for ArchiveItemMutation.Version.
 type ArchiveItemMutationVersion int
+
+// ArchiveNotificationsArgs Archive the caller's notifications. See specs/mutations/archiveNotifications.md.
+type ArchiveNotificationsArgs struct {
+	// NotificationIds Notifications to archive. Ids that are unknown, not the caller's or already archived are ignored.
+	NotificationIds []openapi_types.UUID `json:"notification_ids"`
+}
+
+// ArchiveNotificationsMutation defines model for ArchiveNotificationsMutation.
+type ArchiveNotificationsMutation struct {
+	// Args Archive the caller's notifications. See specs/mutations/archiveNotifications.md.
+	Args ArchiveNotificationsArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                          `json:"issued_at,omitempty"`
+	Name     ArchiveNotificationsMutationName    `json:"name"`
+	Version  ArchiveNotificationsMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// ArchiveNotificationsMutationName defines model for ArchiveNotificationsMutation.Name.
+type ArchiveNotificationsMutationName string
+
+// ArchiveNotificationsMutationVersion defines model for ArchiveNotificationsMutation.Version.
+type ArchiveNotificationsMutationVersion int
 
 // ArchiveProjectArgs Archive a project. See specs/mutations/archiveProject.md.
 type ArchiveProjectArgs struct {
@@ -11188,6 +11295,12 @@ type Notification struct {
 // NotificationReason defines model for Notification.Reason.
 type NotificationReason string
 
+// NotificationArchivedPayload Payload of `notification.archived`. Delivered only to the recipient. The subject is the first notification in the list.
+type NotificationArchivedPayload struct {
+	ArchivedAt      time.Time            `json:"archived_at"`
+	NotificationIds []openapi_types.UUID `json:"notification_ids"`
+}
+
 // NotificationCreatedPayload Payload of `notification.created`. Delivered only to the recipient. Never sent to apps or webhooks.
 type NotificationCreatedPayload struct {
 	// Notification One inbox entry. See specs/notifications.md. Text is built by the client from reason and event.
@@ -11218,6 +11331,11 @@ type NotificationPreferencesChangedPayload struct {
 type NotificationReadPayload struct {
 	NotificationIds []openapi_types.UUID `json:"notification_ids"`
 	ReadAt          time.Time            `json:"read_at"`
+}
+
+// NotificationUnarchivedPayload Payload of `notification.unarchived`. Delivered only to the recipient. The subject is the first notification in the list.
+type NotificationUnarchivedPayload struct {
+	NotificationIds []openapi_types.UUID `json:"notification_ids"`
 }
 
 // NotificationUnreadPayload Payload of `notification.unread`. Delivered only to the recipient. The subject is the first notification in the list.
@@ -12775,6 +12893,41 @@ type UnarchiveItemMutationName string
 
 // UnarchiveItemMutationVersion defines model for UnarchiveItemMutation.Version.
 type UnarchiveItemMutationVersion int
+
+// UnarchiveNotificationsArgs Bring archived notifications of the caller back to the inbox. See specs/mutations/unarchiveNotifications.md.
+type UnarchiveNotificationsArgs struct {
+	// NotificationIds Notifications to restore. Ids that are unknown, not the caller's or not archived are ignored.
+	NotificationIds []openapi_types.UUID `json:"notification_ids"`
+}
+
+// UnarchiveNotificationsMutation defines model for UnarchiveNotificationsMutation.
+type UnarchiveNotificationsMutation struct {
+	// Args Bring archived notifications of the caller back to the inbox. See specs/mutations/unarchiveNotifications.md.
+	Args UnarchiveNotificationsArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                            `json:"issued_at,omitempty"`
+	Name     UnarchiveNotificationsMutationName    `json:"name"`
+	Version  UnarchiveNotificationsMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// UnarchiveNotificationsMutationName defines model for UnarchiveNotificationsMutation.Name.
+type UnarchiveNotificationsMutationName string
+
+// UnarchiveNotificationsMutationVersion defines model for UnarchiveNotificationsMutation.Version.
+type UnarchiveNotificationsMutationVersion int
 
 // UnarchiveProjectArgs Restore an archived project. See specs/mutations/unarchiveProject.md.
 type UnarchiveProjectArgs struct {
@@ -18146,6 +18299,74 @@ func (t *Mutation) MergeMarkNotificationsUnreadMutation(v MarkNotificationsUnrea
 	return err
 }
 
+// AsArchiveNotificationsMutation returns the union data inside the Mutation as a ArchiveNotificationsMutation
+func (t Mutation) AsArchiveNotificationsMutation() (ArchiveNotificationsMutation, error) {
+	var body ArchiveNotificationsMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromArchiveNotificationsMutation overwrites any union data inside the Mutation as the provided ArchiveNotificationsMutation
+func (t *Mutation) FromArchiveNotificationsMutation(v ArchiveNotificationsMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"archiveNotifications"}`))
+	t.union = b
+	return err
+}
+
+// MergeArchiveNotificationsMutation performs a merge with any union data inside the Mutation, using the provided ArchiveNotificationsMutation
+func (t *Mutation) MergeArchiveNotificationsMutation(v ArchiveNotificationsMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"archiveNotifications"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsUnarchiveNotificationsMutation returns the union data inside the Mutation as a UnarchiveNotificationsMutation
+func (t Mutation) AsUnarchiveNotificationsMutation() (UnarchiveNotificationsMutation, error) {
+	var body UnarchiveNotificationsMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromUnarchiveNotificationsMutation overwrites any union data inside the Mutation as the provided UnarchiveNotificationsMutation
+func (t *Mutation) FromUnarchiveNotificationsMutation(v UnarchiveNotificationsMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"unarchiveNotifications"}`))
+	t.union = b
+	return err
+}
+
+// MergeUnarchiveNotificationsMutation performs a merge with any union data inside the Mutation, using the provided UnarchiveNotificationsMutation
+func (t *Mutation) MergeUnarchiveNotificationsMutation(v UnarchiveNotificationsMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"unarchiveNotifications"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsSetNotificationPreferencesMutation returns the union data inside the Mutation as a SetNotificationPreferencesMutation
 func (t Mutation) AsSetNotificationPreferencesMutation() (SetNotificationPreferencesMutation, error) {
 	var body SetNotificationPreferencesMutation
@@ -18280,6 +18501,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsArchiveFieldMutation()
 	case "archiveItem":
 		return t.AsArchiveItemMutation()
+	case "archiveNotifications":
+		return t.AsArchiveNotificationsMutation()
 	case "archiveProject":
 		return t.AsArchiveProjectMutation()
 	case "assign":
@@ -18390,6 +18613,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsUnarchiveFieldMutation()
 	case "unarchiveItem":
 		return t.AsUnarchiveItemMutation()
+	case "unarchiveNotifications":
+		return t.AsUnarchiveNotificationsMutation()
 	case "unarchiveProject":
 		return t.AsUnarchiveProjectMutation()
 	case "unlinkItems":
@@ -19655,7 +19880,7 @@ type ClientInterface interface {
 
 	// ListNotifications List the caller's notifications, newest first
 	//
-	// Humans only. See specs/notifications.md.
+	// Humans only. Archived notifications are left out. See specs/notifications.md.
 	//
 	// Corresponds with GET /notifications (the `ListNotifications` operationId).
 	ListNotifications(ctx context.Context, params *ListNotificationsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -21436,7 +21661,7 @@ func (c *Client) SubmitMutation(ctx context.Context, body SubmitMutationJSONRequ
 
 // ListNotifications List the caller's notifications, newest first
 //
-// Humans only. See specs/notifications.md.
+// Humans only. Archived notifications are left out. See specs/notifications.md.
 //
 // Corresponds with GET /notifications (the `ListNotifications` operationId).
 func (c *Client) ListNotifications(ctx context.Context, params *ListNotificationsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -27148,7 +27373,7 @@ type ClientWithResponsesInterface interface {
 
 	// ListNotificationsWithResponse List the caller's notifications, newest first
 	//
-	// Humans only. See specs/notifications.md.
+	// Humans only. Archived notifications are left out. See specs/notifications.md.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -33870,7 +34095,7 @@ func (c *ClientWithResponses) SubmitMutationWithResponse(ctx context.Context, bo
 
 // ListNotificationsWithResponse List the caller's notifications, newest first
 //
-// Humans only. See specs/notifications.md.
+// Humans only. Archived notifications are left out. See specs/notifications.md.
 //
 // Returns a wrapper object for the known response body format(s).
 //

@@ -248,6 +248,34 @@ func TestNotifications_ListPagingAndMarkRead(t *testing.T) {
 	}
 	assertProblem(t, env.as(t, env.reviewer, "markNotificationsUnread", map[string]any{}), 400, "mutation.args_invalid")
 
+	// Archiving takes it out of the inbox and the count; restoring brings it back.
+	inboxSize := len(env.inbox(t, grace, ""))
+	decodeResult(t, env.as(t, env.reviewer, "archiveNotifications", map[string]any{"notification_ids": []string{first[0].ID, item1}}))
+	archived := env.lastEvent(t, "notification.archived")
+	if archived.Subject.ID != first[0].ID || archived.Visibility != store.VisibilityPerson || !strings.Contains(string(archived.Payload), `"archived_at"`) {
+		t.Fatalf("notification.archived = %+v %s", archived, archived.Payload)
+	}
+	if got := env.inbox(t, grace, ""); len(got) != inboxSize-1 {
+		t.Fatalf("inbox after archiving = %v", got)
+	}
+	if n := env.unread(t, grace); n != 0 {
+		t.Fatalf("unread after archiving = %d, want 0", n)
+	}
+	decodeResult(t, env.as(t, env.reviewer, "archiveNotifications", map[string]any{"notification_ids": []string{first[0].ID}}))
+	if env.lastEvent(t, "notification.archived").Seq != archived.Seq {
+		t.Fatal("archiving an archived notification emitted an event")
+	}
+	decodeResult(t, env.as(t, env.reviewer, "unarchiveNotifications", map[string]any{"notification_ids": []string{first[0].ID}}))
+	if ev := env.lastEvent(t, "notification.unarchived"); ev.Subject.ID != first[0].ID || ev.Visibility != store.VisibilityPerson {
+		t.Fatalf("notification.unarchived = %+v", ev)
+	}
+	if got := env.inbox(t, grace, ""); len(got) != inboxSize {
+		t.Fatalf("inbox after restoring = %v", got)
+	}
+	if n := env.unread(t, grace); n != 1 {
+		t.Fatalf("unread after restoring = %d, want 1", n)
+	}
+
 	assertProblem(t, env.get("/v1/notifications?unread=maybe", "Bearer "+grace), 400, "problem.bad_request")
 }
 
@@ -258,6 +286,7 @@ func TestNotifications_OnlyForPeople(t *testing.T) {
 	}
 	assertProblem(t, env.as(t, env.agent, "markNotificationsRead", map[string]any{"up_to": env.clock.Now().Format(time.RFC3339)}), 403, "permission.denied")
 	assertProblem(t, env.as(t, env.agent, "markNotificationsUnread", map[string]any{"notification_ids": []string{item1}}), 403, "permission.denied")
+	assertProblem(t, env.as(t, env.agent, "archiveNotifications", map[string]any{"notification_ids": []string{item1}}), 403, "permission.denied")
 }
 
 func TestNotifications_ChangeSetsWaitingAndDecided(t *testing.T) {
