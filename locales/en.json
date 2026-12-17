@@ -127,6 +127,7 @@
   "proposal.reviewer_not_human": "Only people can approve or reject proposals.",
   "proposal.self_review": "You can't review a proposal you made or that was made on your behalf.",
   "proposal.proposer_not_allowed": "Whoever proposed this can no longer make this change. You can reject the proposal instead.",
+  "proposal.edit_target_changed": "An edited proposal must change the same item as the proposal.",
   "status.backlog": "Backlog",
   "status.cancelled": "Cancelled",
   "status.done": "Done",

@@ -2938,6 +2938,9 @@ components:
           type: string
           maxLength: 20000
           description: Optional note to the proposer.
+        args:
+          type: object
+          description: The proposed mutation's args as the reviewer edited them, applied instead of the proposed ones. Validated as that mutation's args; they must name the same project and item as the proposal.
     RejectProposalArgs:
       type: object
       description: Reject an open proposal. See specs/mutations/rejectProposal.md.
@@ -5604,6 +5607,7 @@ components:
           proposal.self_review: 403
           proposal.reviewer_not_human: 403
           proposal.proposer_not_allowed: 403
+          proposal.edit_target_changed: 422
         proposable: false
         actors:
         - human
@@ -9097,6 +9101,9 @@ components:
           type:
           - string
           - 'null'
+        edited_args:
+          type: object
+          description: Present when the reviewer edited the proposed args before approving; these args were applied.
       description: Payload of `proposal.approved`. Followed by the events of the applied mutation.
     ProposalRejectedPayload:
       type: object

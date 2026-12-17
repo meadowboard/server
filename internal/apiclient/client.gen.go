@@ -8388,6 +8388,9 @@ type ApplyChangeSetMutationVersion int
 
 // ApproveProposalArgs Approve an open proposal and apply its mutation. See specs/mutations/approveProposal.md.
 type ApproveProposalArgs struct {
+	// Args The proposed mutation's args as the reviewer edited them, applied instead of the proposed ones. Validated as that mutation's args; they must name the same project and item as the proposal.
+	Args *map[string]any `json:"args,omitempty"`
+
 	// NoteMd Optional note to the proposer.
 	NoteMd *string `json:"note_md,omitempty"`
 
@@ -11784,6 +11787,8 @@ type ProposalStatus string
 
 // ProposalApprovedPayload Payload of `proposal.approved`. Followed by the events of the applied mutation.
 type ProposalApprovedPayload struct {
+	// EditedArgs Present when the reviewer edited the proposed args before approving; these args were applied.
+	EditedArgs        *map[string]any           `json:"edited_args,omitempty"`
 	NoteMd            nullable.Nullable[string] `json:"note_md,omitempty"`
 	ReviewedByActorId openapi_types.UUID        `json:"reviewed_by_actor_id"`
 }
