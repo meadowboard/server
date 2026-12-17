@@ -85,6 +85,7 @@ Each mutation also has a page here (`<name>.md`) with its permissions, validatio
 | [`markNotificationsRead`](markNotificationsRead.md) | humans only | `notification.read` | yes |
 | [`markNotificationsUnread`](markNotificationsUnread.md) | humans only | `notification.unread` | yes |
 | [`archiveNotifications`](archiveNotifications.md) / [`unarchiveNotifications`](unarchiveNotifications.md) | humans only | `notification.archived`, `notification.unarchived` | yes |
+| [`snoozeNotifications`](snoozeNotifications.md) / [`unsnoozeNotifications`](unsnoozeNotifications.md) | humans only | `notification.snoozed`, `notification.unsnoozed` | yes |
 | [`setNotificationPreferences`](setNotificationPreferences.md) | humans only | `notification.preferences_changed` | last writer wins |
 | [`setFavorites`](setFavorites.md) | humans only | `favorites.changed` | last writer wins |
 | [`setPreferences`](setPreferences.md) | humans only | `preferences.changed` | last writer wins per key |

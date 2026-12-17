@@ -101,12 +101,13 @@ func (tx *Tx) ProposalParties(ctx context.Context, id string) (proposer, onBehal
 }
 
 // inbox returns the conditions that select the viewer's notifications
-// that are shown now: theirs, not archived, younger than the retention, and
-// about an event they may still see. n is the notifications alias, e the
-// events.
+// that are shown now: theirs, not archived, not snoozed past now, younger
+// than the retention, and about an event they may still see. n is the
+// notifications alias, e the events.
 func (q *visibility) inbox(n, e string) string {
 	return n + `.recipient_actor_id = ` + q.arg(q.v.ActorID) + `::uuid
 		AND ` + n + `.archived_at IS NULL
+		AND (` + n + `.snoozed_until IS NULL OR ` + n + `.snoozed_until <= ` + q.arg(q.v.Now) + `)
 		AND ` + n + `.created_at > ` + q.arg(q.v.Now.Add(-NotificationRetention)) + `
 		AND ` + q.eventVisible(e)
 }
@@ -172,7 +173,8 @@ func (tx *Tx) MarkNotificationsRead(ctx context.Context, actorID string, ids []s
 	cond := "id = ANY($2::uuid[])"
 	var arg any = ids
 	if ids == nil {
-		cond, arg = "created_at <= $2", upTo
+		// Everything up to a time skips notifications still snoozed.
+		cond, arg = "created_at <= $2 AND (snoozed_until IS NULL OR snoozed_until <= $3)", upTo
 	}
 	rows, err := tx.tx.Query(ctx, `WITH changed AS (
 			UPDATE notifications SET read_at = $3 WHERE recipient_actor_id = $1 AND read_at IS NULL AND `+cond+`
@@ -225,6 +227,45 @@ func (tx *Tx) SetNotificationsArchived(ctx context.Context, actorID string, ids 
 	changed, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	if err != nil {
 		return nil, fmt.Errorf("store: archive notifications: %w", err)
+	}
+	return changed, nil
+}
+
+// SnoozeNotifications sets snoozed_until to until and clears read_at on the
+// person's notifications among ids, and returns the ids it changed, oldest
+// first. A notification already snoozed until that time is left alone.
+func (tx *Tx) SnoozeNotifications(ctx context.Context, actorID string, ids []string, until time.Time) ([]string, error) {
+	rows, err := tx.tx.Query(ctx, `WITH changed AS (
+			UPDATE notifications SET snoozed_until = $3, read_at = NULL
+			WHERE recipient_actor_id = $1 AND id = ANY($2::uuid[])
+				AND (snoozed_until IS DISTINCT FROM $3 OR read_at IS NOT NULL)
+			RETURNING id, created_at)
+		SELECT id::text FROM changed ORDER BY created_at, id`, actorID, ids, until)
+	if err != nil {
+		return nil, fmt.Errorf("store: snooze notifications: %w", err)
+	}
+	changed, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("store: snooze notifications: %w", err)
+	}
+	return changed, nil
+}
+
+// UnsnoozeNotifications clears snoozed_until on the person's notifications
+// among ids that are snoozed past now, and returns the ids it changed,
+// oldest first.
+func (tx *Tx) UnsnoozeNotifications(ctx context.Context, actorID string, ids []string, now time.Time) ([]string, error) {
+	rows, err := tx.tx.Query(ctx, `WITH changed AS (
+			UPDATE notifications SET snoozed_until = NULL
+			WHERE recipient_actor_id = $1 AND snoozed_until > $3 AND id = ANY($2::uuid[])
+			RETURNING id, created_at)
+		SELECT id::text FROM changed ORDER BY created_at, id`, actorID, ids, now)
+	if err != nil {
+		return nil, fmt.Errorf("store: unsnooze notifications: %w", err)
+	}
+	changed, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("store: unsnooze notifications: %w", err)
 	}
 	return changed, nil
 }

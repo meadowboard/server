@@ -2804,8 +2804,10 @@ const (
 	EventTypeNotificationCreated            EventType = "notification.created"
 	EventTypeNotificationPreferencesChanged EventType = "notification.preferences_changed"
 	EventTypeNotificationRead               EventType = "notification.read"
+	EventTypeNotificationSnoozed            EventType = "notification.snoozed"
 	EventTypeNotificationUnarchived         EventType = "notification.unarchived"
 	EventTypeNotificationUnread             EventType = "notification.unread"
+	EventTypeNotificationUnsnoozed          EventType = "notification.unsnoozed"
 	EventTypePreferencesChanged             EventType = "preferences.changed"
 	EventTypeProjectArchived                EventType = "project.archived"
 	EventTypeProjectCreated                 EventType = "project.created"
@@ -2966,9 +2968,13 @@ func (e EventType) Valid() bool {
 		return true
 	case EventTypeNotificationRead:
 		return true
+	case EventTypeNotificationSnoozed:
+		return true
 	case EventTypeNotificationUnarchived:
 		return true
 	case EventTypeNotificationUnread:
+		return true
+	case EventTypeNotificationUnsnoozed:
 		return true
 	case EventTypePreferencesChanged:
 		return true
@@ -4334,11 +4340,13 @@ const (
 	MutationNameSetPreferences             MutationName = "setPreferences"
 	MutationNameSetStatus                  MutationName = "setStatus"
 	MutationNameShipRelease                MutationName = "shipRelease"
+	MutationNameSnoozeNotifications        MutationName = "snoozeNotifications"
 	MutationNameUnarchiveField             MutationName = "unarchiveField"
 	MutationNameUnarchiveItem              MutationName = "unarchiveItem"
 	MutationNameUnarchiveNotifications     MutationName = "unarchiveNotifications"
 	MutationNameUnarchiveProject           MutationName = "unarchiveProject"
 	MutationNameUnlinkItems                MutationName = "unlinkItems"
+	MutationNameUnsnoozeNotifications      MutationName = "unsnoozeNotifications"
 	MutationNameUnwatchItem                MutationName = "unwatchItem"
 	MutationNameUpdateAgent                MutationName = "updateAgent"
 	MutationNameUpdateAutomation           MutationName = "updateAutomation"
@@ -4485,6 +4493,8 @@ func (e MutationName) Valid() bool {
 		return true
 	case MutationNameShipRelease:
 		return true
+	case MutationNameSnoozeNotifications:
+		return true
 	case MutationNameUnarchiveField:
 		return true
 	case MutationNameUnarchiveItem:
@@ -4494,6 +4504,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameUnarchiveProject:
 		return true
 	case MutationNameUnlinkItems:
+		return true
+	case MutationNameUnsnoozeNotifications:
 		return true
 	case MutationNameUnwatchItem:
 		return true
@@ -5679,6 +5691,36 @@ func (e ShipReleaseMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for SnoozeNotificationsMutationName.
+const (
+	SnoozeNotificationsMutationNameSnoozeNotifications SnoozeNotificationsMutationName = "snoozeNotifications"
+)
+
+// Valid indicates whether the value is a known member of the SnoozeNotificationsMutationName enum.
+func (e SnoozeNotificationsMutationName) Valid() bool {
+	switch e {
+	case SnoozeNotificationsMutationNameSnoozeNotifications:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SnoozeNotificationsMutationVersion.
+const (
+	SnoozeNotificationsMutationVersionN1 SnoozeNotificationsMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the SnoozeNotificationsMutationVersion enum.
+func (e SnoozeNotificationsMutationVersion) Valid() bool {
+	switch e {
+	case SnoozeNotificationsMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for StatusCategory.
 const (
 	StatusCategoryBacklog    StatusCategory = "backlog"
@@ -6135,6 +6177,36 @@ const (
 func (e UnlinkItemsMutationVersion) Valid() bool {
 	switch e {
 	case UnlinkItemsMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UnsnoozeNotificationsMutationName.
+const (
+	UnsnoozeNotificationsMutationNameUnsnoozeNotifications UnsnoozeNotificationsMutationName = "unsnoozeNotifications"
+)
+
+// Valid indicates whether the value is a known member of the UnsnoozeNotificationsMutationName enum.
+func (e UnsnoozeNotificationsMutationName) Valid() bool {
+	switch e {
+	case UnsnoozeNotificationsMutationNameUnsnoozeNotifications:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UnsnoozeNotificationsMutationVersion.
+const (
+	UnsnoozeNotificationsMutationVersionN1 UnsnoozeNotificationsMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the UnsnoozeNotificationsMutationVersion enum.
+func (e UnsnoozeNotificationsMutationVersion) Valid() bool {
+	switch e {
+	case UnsnoozeNotificationsMutationVersionN1:
 		return true
 	default:
 		return false
@@ -11333,6 +11405,12 @@ type NotificationReadPayload struct {
 	ReadAt          time.Time            `json:"read_at"`
 }
 
+// NotificationSnoozedPayload Payload of `notification.snoozed`. The notifications are hidden until `snoozed_until` and come back unread. Delivered only to the recipient. The subject is the first notification in the list.
+type NotificationSnoozedPayload struct {
+	NotificationIds []openapi_types.UUID `json:"notification_ids"`
+	SnoozedUntil    time.Time            `json:"snoozed_until"`
+}
+
 // NotificationUnarchivedPayload Payload of `notification.unarchived`. Delivered only to the recipient. The subject is the first notification in the list.
 type NotificationUnarchivedPayload struct {
 	NotificationIds []openapi_types.UUID `json:"notification_ids"`
@@ -11340,6 +11418,11 @@ type NotificationUnarchivedPayload struct {
 
 // NotificationUnreadPayload Payload of `notification.unread`. Delivered only to the recipient. The subject is the first notification in the list.
 type NotificationUnreadPayload struct {
+	NotificationIds []openapi_types.UUID `json:"notification_ids"`
+}
+
+// NotificationUnsnoozedPayload Payload of `notification.unsnoozed`. Delivered only to the recipient. The subject is the first notification in the list.
+type NotificationUnsnoozedPayload struct {
 	NotificationIds []openapi_types.UUID `json:"notification_ids"`
 }
 
@@ -12582,6 +12665,44 @@ type Snapshot struct {
 	Views       []View      `json:"views"`
 }
 
+// SnoozeNotificationsArgs Hide the caller's notifications until a time, when they come back unread. See specs/mutations/snoozeNotifications.md.
+type SnoozeNotificationsArgs struct {
+	// NotificationIds Notifications to snooze. Ids that are unknown or not the caller's are ignored.
+	NotificationIds []openapi_types.UUID `json:"notification_ids"`
+
+	// Until When the notifications come back. Must be in the future and at most 90 days ahead.
+	Until time.Time `json:"until"`
+}
+
+// SnoozeNotificationsMutation defines model for SnoozeNotificationsMutation.
+type SnoozeNotificationsMutation struct {
+	// Args Hide the caller's notifications until a time, when they come back unread. See specs/mutations/snoozeNotifications.md.
+	Args SnoozeNotificationsArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                         `json:"issued_at,omitempty"`
+	Name     SnoozeNotificationsMutationName    `json:"name"`
+	Version  SnoozeNotificationsMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// SnoozeNotificationsMutationName defines model for SnoozeNotificationsMutation.Name.
+type SnoozeNotificationsMutationName string
+
+// SnoozeNotificationsMutationVersion defines model for SnoozeNotificationsMutation.Version.
+type SnoozeNotificationsMutationVersion int
+
 // Status defines model for Status.
 type Status struct {
 	Category StatusCategory     `json:"category"`
@@ -13007,6 +13128,41 @@ type UnlinkItemsMutationName string
 
 // UnlinkItemsMutationVersion defines model for UnlinkItemsMutation.Version.
 type UnlinkItemsMutationVersion int
+
+// UnsnoozeNotificationsArgs Bring snoozed notifications of the caller back now. See specs/mutations/unsnoozeNotifications.md.
+type UnsnoozeNotificationsArgs struct {
+	// NotificationIds Notifications to bring back. Ids that are unknown, not the caller's or not snoozed are ignored.
+	NotificationIds []openapi_types.UUID `json:"notification_ids"`
+}
+
+// UnsnoozeNotificationsMutation defines model for UnsnoozeNotificationsMutation.
+type UnsnoozeNotificationsMutation struct {
+	// Args Bring snoozed notifications of the caller back now. See specs/mutations/unsnoozeNotifications.md.
+	Args UnsnoozeNotificationsArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                           `json:"issued_at,omitempty"`
+	Name     UnsnoozeNotificationsMutationName    `json:"name"`
+	Version  UnsnoozeNotificationsMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// UnsnoozeNotificationsMutationName defines model for UnsnoozeNotificationsMutation.Name.
+type UnsnoozeNotificationsMutationName string
+
+// UnsnoozeNotificationsMutationVersion defines model for UnsnoozeNotificationsMutation.Version.
+type UnsnoozeNotificationsMutationVersion int
 
 // UnwatchItemArgs Stop watching an item. See specs/mutations/unwatchItem.md.
 type UnwatchItemArgs struct {
@@ -18367,6 +18523,74 @@ func (t *Mutation) MergeUnarchiveNotificationsMutation(v UnarchiveNotificationsM
 	return err
 }
 
+// AsSnoozeNotificationsMutation returns the union data inside the Mutation as a SnoozeNotificationsMutation
+func (t Mutation) AsSnoozeNotificationsMutation() (SnoozeNotificationsMutation, error) {
+	var body SnoozeNotificationsMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSnoozeNotificationsMutation overwrites any union data inside the Mutation as the provided SnoozeNotificationsMutation
+func (t *Mutation) FromSnoozeNotificationsMutation(v SnoozeNotificationsMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"snoozeNotifications"}`))
+	t.union = b
+	return err
+}
+
+// MergeSnoozeNotificationsMutation performs a merge with any union data inside the Mutation, using the provided SnoozeNotificationsMutation
+func (t *Mutation) MergeSnoozeNotificationsMutation(v SnoozeNotificationsMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"snoozeNotifications"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsUnsnoozeNotificationsMutation returns the union data inside the Mutation as a UnsnoozeNotificationsMutation
+func (t Mutation) AsUnsnoozeNotificationsMutation() (UnsnoozeNotificationsMutation, error) {
+	var body UnsnoozeNotificationsMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromUnsnoozeNotificationsMutation overwrites any union data inside the Mutation as the provided UnsnoozeNotificationsMutation
+func (t *Mutation) FromUnsnoozeNotificationsMutation(v UnsnoozeNotificationsMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"unsnoozeNotifications"}`))
+	t.union = b
+	return err
+}
+
+// MergeUnsnoozeNotificationsMutation performs a merge with any union data inside the Mutation, using the provided UnsnoozeNotificationsMutation
+func (t *Mutation) MergeUnsnoozeNotificationsMutation(v UnsnoozeNotificationsMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"unsnoozeNotifications"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsSetNotificationPreferencesMutation returns the union data inside the Mutation as a SetNotificationPreferencesMutation
 func (t Mutation) AsSetNotificationPreferencesMutation() (SetNotificationPreferencesMutation, error) {
 	var body SetNotificationPreferencesMutation
@@ -18609,6 +18833,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsSetStatusMutation()
 	case "shipRelease":
 		return t.AsShipReleaseMutation()
+	case "snoozeNotifications":
+		return t.AsSnoozeNotificationsMutation()
 	case "unarchiveField":
 		return t.AsUnarchiveFieldMutation()
 	case "unarchiveItem":
@@ -18619,6 +18845,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsUnarchiveProjectMutation()
 	case "unlinkItems":
 		return t.AsUnlinkItemsMutation()
+	case "unsnoozeNotifications":
+		return t.AsUnsnoozeNotificationsMutation()
 	case "unwatchItem":
 		return t.AsUnwatchItemMutation()
 	case "updateAgent":
@@ -19880,7 +20108,7 @@ type ClientInterface interface {
 
 	// ListNotifications List the caller's notifications, newest first
 	//
-	// Humans only. Archived notifications are left out. See specs/notifications.md.
+	// Humans only. Archived notifications and snoozed ones that are not due yet are left out. See specs/notifications.md.
 	//
 	// Corresponds with GET /notifications (the `ListNotifications` operationId).
 	ListNotifications(ctx context.Context, params *ListNotificationsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -21661,7 +21889,7 @@ func (c *Client) SubmitMutation(ctx context.Context, body SubmitMutationJSONRequ
 
 // ListNotifications List the caller's notifications, newest first
 //
-// Humans only. Archived notifications are left out. See specs/notifications.md.
+// Humans only. Archived notifications and snoozed ones that are not due yet are left out. See specs/notifications.md.
 //
 // Corresponds with GET /notifications (the `ListNotifications` operationId).
 func (c *Client) ListNotifications(ctx context.Context, params *ListNotificationsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -27373,7 +27601,7 @@ type ClientWithResponsesInterface interface {
 
 	// ListNotificationsWithResponse List the caller's notifications, newest first
 	//
-	// Humans only. Archived notifications are left out. See specs/notifications.md.
+	// Humans only. Archived notifications and snoozed ones that are not due yet are left out. See specs/notifications.md.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -34095,7 +34323,7 @@ func (c *ClientWithResponses) SubmitMutationWithResponse(ctx context.Context, bo
 
 // ListNotificationsWithResponse List the caller's notifications, newest first
 //
-// Humans only. Archived notifications are left out. See specs/notifications.md.
+// Humans only. Archived notifications and snoozed ones that are not due yet are left out. See specs/notifications.md.
 //
 // Returns a wrapper object for the known response body format(s).
 //

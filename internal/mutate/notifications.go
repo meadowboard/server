@@ -92,6 +92,52 @@ func setNotificationsArchived(ctx context.Context, m *Mutation, archive bool) er
 		notificationUnreadPayload{NotificationIDs: ids})
 }
 
+// SnoozeLimit is how far ahead notifications may be snoozed.
+const SnoozeLimit = 90 * 24 * time.Hour
+
+type snoozeNotificationsArgs struct {
+	NotificationIDs []string  `json:"notification_ids"`
+	Until           time.Time `json:"until"`
+}
+
+type notificationSnoozedPayload struct {
+	NotificationIDs []string  `json:"notification_ids"`
+	SnoozedUntil    time.Time `json:"snoozed_until"`
+}
+
+// snoozeNotifications implements specs/mutations/snoozeNotifications.md.
+func snoozeNotifications(ctx context.Context, m *Mutation) error {
+	var a snoozeNotificationsArgs
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	now := m.Now.UTC()
+	until := a.Until.UTC()
+	if !until.After(now) || until.After(now.Add(SnoozeLimit)) {
+		return InvalidArg("until")
+	}
+	ids, err := m.Tx.SnoozeNotifications(ctx, m.Caller.Actor.ID, a.NotificationIDs, until)
+	if err != nil || len(ids) == 0 {
+		return err
+	}
+	return m.EmitToPerson(ctx, "notification.snoozed", store.Subject{Kind: "notification", ID: ids[0]},
+		m.Caller.Actor.ID, notificationSnoozedPayload{NotificationIDs: ids, SnoozedUntil: until})
+}
+
+// unsnoozeNotifications implements specs/mutations/unsnoozeNotifications.md.
+func unsnoozeNotifications(ctx context.Context, m *Mutation) error {
+	var a markNotificationsUnreadArgs // the same args: notification_ids
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	ids, err := m.Tx.UnsnoozeNotifications(ctx, m.Caller.Actor.ID, a.NotificationIDs, m.Now.UTC())
+	if err != nil || len(ids) == 0 {
+		return err
+	}
+	return m.EmitToPerson(ctx, "notification.unsnoozed", store.Subject{Kind: "notification", ID: ids[0]},
+		m.Caller.Actor.ID, notificationUnreadPayload{NotificationIDs: ids})
+}
+
 type setNotificationPreferencesArgs struct {
 	Push map[string]bool `json:"push"`
 }
