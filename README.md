@@ -42,7 +42,7 @@ Meadowboard is an open-source project tracker built for teams where coding agent
 | [`cmd/meadowboard`](cmd/meadowboard) | The server binary: the API at `/v1`, the MCP server at `/mcp`, and the web client. |
 | [`internal/`](internal) | Domain logic, the PostgreSQL store, auth, events and webhooks, tenancy. |
 | [`deploy/`](deploy) | Docker Compose files for running your own instance. |
-| [`docs/`](docs) | Self-hosting, specs releases and architecture decision records. |
+| [`docs/`](docs) | Self-hosting, releases, specs releases and architecture decision records. |
 
 ## Quick start
 

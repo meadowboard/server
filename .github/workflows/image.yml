@@ -5,25 +5,39 @@ name: image
 #
 #   ghcr.io/meadowboard/server:main          the latest commit on main
 #   ghcr.io/meadowboard/server:sha-<commit>  each commit on main
-#   ghcr.io/meadowboard/server:<version>     each vX.Y.Z tag, also :latest
+#   ghcr.io/meadowboard/server:<version>     each release, also :latest unless a pre-release
+#
+# The release workflow calls this one for a release.
 
 on:
   push:
     branches: [main]
-    tags: ["v*.*.*"]
+  workflow_call:
+    inputs:
+      version:
+        description: The release version, such as 1.2.3
+        type: string
+        required: true
+      prerelease:
+        description: Leave :latest where it is
+        type: boolean
+        default: false
 
 permissions:
   contents: read
   packages: write
 
 concurrency:
-  group: image-${{ github.ref }}
+  group: image-${{ inputs.version || github.ref }}
 
 jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          # The specs version comes from the nearest specs-v* tag.
+          fetch-depth: 0
       - name: Log in to the GitHub Container Registry
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -31,14 +45,15 @@ jobs:
         run: printf '%s' "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
       - name: Build and push
         env:
-          REF_TYPE: ${{ github.ref_type }}
-          REF_NAME: ${{ github.ref_name }}
+          RELEASE: ${{ inputs.version }}
+          PRERELEASE: ${{ inputs.prerelease }}
           SHA: ${{ github.sha }}
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY,,}"
-          if [ "$REF_TYPE" = tag ]; then
-            version="$REF_NAME"
-            tags=(-t "$image:${REF_NAME#v}" -t "$image:latest")
+          if [ -n "$RELEASE" ]; then
+            version="v$RELEASE"
+            tags=(-t "$image:$RELEASE")
+            [ "$PRERELEASE" = true ] || tags+=(-t "$image:latest")
           else
             version="main-${SHA::12}"
             tags=(-t "$image:main" -t "$image:sha-${SHA::12}")
@@ -47,6 +62,7 @@ jobs:
           docker buildx build --push \
             --platform linux/amd64,linux/arm64 \
             --build-arg "VERSION=$version" \
+            --build-arg "SPECS_VERSION=$(scripts/release/specs-version.sh)" \
             --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$SHA" \
             --label "org.opencontainers.image.version=$version" \
