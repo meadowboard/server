@@ -154,6 +154,8 @@ Consumers skip event types they do not know: new types are added in minor specs 
 | `notification.unread` | notification | `NotificationUnreadPayload` | Delivered only to the recipient. The subject is the first notification in the list. |
 | `notification.archived` | notification | `NotificationArchivedPayload` | Delivered only to the recipient. The subject is the first notification in the list. |
 | `notification.unarchived` | notification | `NotificationUnarchivedPayload` | Delivered only to the recipient. The subject is the first notification in the list. |
+| `notification.snoozed` | notification | `NotificationSnoozedPayload` | Delivered only to the recipient. The subject is the first notification in the list. |
+| `notification.unsnoozed` | notification | `NotificationUnsnoozedPayload` | Delivered only to the recipient. The subject is the first notification in the list. |
 | `notification.preferences_changed` | actor | `NotificationPreferencesChangedPayload` | Delivered only to the person. |
 | `favorites.changed` | actor | `FavoritesChangedPayload` | The whole list. Delivered only to the person. |
 | `preferences.changed` | actor | `PreferencesChangedPayload` | Every key after the change. Delivered only to the person. |

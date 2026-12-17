@@ -276,6 +276,46 @@ func TestNotifications_ListPagingAndMarkRead(t *testing.T) {
 		t.Fatalf("unread after restoring = %d, want 1", n)
 	}
 
+	// Snoozing hides it until the time, when it is back unread; "mark all
+	// read" skips it meanwhile, and unsnoozing brings it back early.
+	decodeResult(t, env.as(t, env.reviewer, "markNotificationsRead", map[string]any{"notification_ids": []string{first[0].ID}}))
+	until := env.clock.Now().Add(time.Minute).UTC()
+	decodeResult(t, env.as(t, env.reviewer, "snoozeNotifications", map[string]any{"notification_ids": []string{first[0].ID, item1}, "until": until.Format(time.RFC3339Nano)}))
+	snoozed := env.lastEvent(t, "notification.snoozed")
+	if snoozed.Subject.ID != first[0].ID || snoozed.Visibility != store.VisibilityPerson || !strings.Contains(string(snoozed.Payload), until.Format(time.RFC3339)) {
+		t.Fatalf("notification.snoozed = %+v %s", snoozed, snoozed.Payload)
+	}
+	if got := env.inbox(t, grace, ""); len(got) != inboxSize-1 {
+		t.Fatalf("inbox while snoozed = %v", got)
+	}
+	if n := env.unread(t, grace); n != 0 {
+		t.Fatalf("unread while snoozed = %d, want 0", n)
+	}
+	decodeResult(t, env.as(t, env.reviewer, "snoozeNotifications", map[string]any{"notification_ids": []string{first[0].ID}, "until": until.Format(time.RFC3339Nano)}))
+	if env.lastEvent(t, "notification.snoozed").Seq != snoozed.Seq {
+		t.Fatal("snoozing again until the same time emitted an event")
+	}
+	decodeResult(t, env.as(t, env.reviewer, "markNotificationsRead", map[string]any{"up_to": env.clock.Now().Format(time.RFC3339Nano)}))
+	env.clock.Advance(time.Minute)
+	if got := env.inbox(t, grace, ""); len(got) != inboxSize {
+		t.Fatalf("inbox after the snooze = %v", got)
+	}
+	if n := env.unread(t, grace); n != 1 {
+		t.Fatalf("unread after the snooze = %d, want 1", n)
+	}
+	later := env.clock.Now().Add(time.Hour).Format(time.RFC3339Nano)
+	decodeResult(t, env.as(t, env.reviewer, "snoozeNotifications", map[string]any{"notification_ids": []string{first[0].ID}, "until": later}))
+	decodeResult(t, env.as(t, env.reviewer, "unsnoozeNotifications", map[string]any{"notification_ids": []string{first[0].ID}}))
+	if ev := env.lastEvent(t, "notification.unsnoozed"); ev.Subject.ID != first[0].ID || ev.Visibility != store.VisibilityPerson {
+		t.Fatalf("notification.unsnoozed = %+v", ev)
+	}
+	if got := env.inbox(t, grace, ""); len(got) != inboxSize {
+		t.Fatalf("inbox after unsnoozing = %v", got)
+	}
+	for _, at := range []time.Time{env.clock.Now(), env.clock.Now().Add(91 * 24 * time.Hour)} {
+		assertProblem(t, env.as(t, env.reviewer, "snoozeNotifications", map[string]any{"notification_ids": []string{first[0].ID}, "until": at.Format(time.RFC3339Nano)}), 400, "mutation.args_invalid")
+	}
+
 	assertProblem(t, env.get("/v1/notifications?unread=maybe", "Bearer "+grace), 400, "problem.bad_request")
 }
 
@@ -287,6 +327,7 @@ func TestNotifications_OnlyForPeople(t *testing.T) {
 	assertProblem(t, env.as(t, env.agent, "markNotificationsRead", map[string]any{"up_to": env.clock.Now().Format(time.RFC3339)}), 403, "permission.denied")
 	assertProblem(t, env.as(t, env.agent, "markNotificationsUnread", map[string]any{"notification_ids": []string{item1}}), 403, "permission.denied")
 	assertProblem(t, env.as(t, env.agent, "archiveNotifications", map[string]any{"notification_ids": []string{item1}}), 403, "permission.denied")
+	assertProblem(t, env.as(t, env.agent, "snoozeNotifications", map[string]any{"notification_ids": []string{item1}, "until": env.clock.Now().Add(time.Hour).Format(time.RFC3339)}), 403, "permission.denied")
 }
 
 func TestNotifications_ChangeSetsWaitingAndDecided(t *testing.T) {
