@@ -27,6 +27,11 @@ concurrency:
 jobs:
   plan:
     runs-on: ubuntu-latest
+    permissions:
+      # Release notes are generated through the API, which needs write
+      # access; the workflow runs of the commit are read through it too.
+      contents: write
+      actions: read
     outputs:
       tag: ${{ steps.plan.outputs.tag }}
       previous: ${{ steps.plan.outputs.previous }}
