@@ -9,7 +9,11 @@ import _ "embed"
 //go:embed specs/openapi/v1.yaml
 var OpenAPI []byte
 
-// SpecsVersion is specs/VERSION: the version of the contract.
+// SpecsVersion is the specs release the server implements, such as 0.3.0:
+// the nearest specs-vX.Y.Z tag of the commit it was built from. Builds set
+// it with scripts/release/specs-version.sh:
 //
-//go:embed specs/VERSION
-var SpecsVersion string
+//	-ldflags "-X github.com/meadowboard/server.SpecsVersion=0.3.0"
+//
+// It is "dev" in a build that doesn't set it.
+var SpecsVersion = "dev"
