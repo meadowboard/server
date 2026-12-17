@@ -66,6 +66,7 @@ Each mutation also has a page here (`<name>.md`) with its permissions, validatio
 | [`disableAgent`](disableAgent.md) / [`enableAgent`](enableAgent.md) | humans only | `actor.disabled`, `token.revoked`, `proposal.superseded` / `actor.enabled` | yes |
 | [`createProposal`](createProposal.md) | `items:propose` | `proposal.created`, `proposal.superseded` | (creates) |
 | [`approveProposal`](approveProposal.md) / [`rejectProposal`](rejectProposal.md) | `items:write`, humans only | `proposal.approved` / `proposal.rejected` | no |
+| [`reopenProposal`](reopenProposal.md) | `items:write`, only the human who rejected it | `proposal.reopened` | no |
 | [`updateWorkspaceSettings`](updateWorkspaceSettings.md) | `projects:write`, owners and admins | `settings.updated` | last writer wins |
 | [`createField`](createField.md) | `projects:write`; owners and admins for workspace-wide fields | `field.created` | (creates) |
 | [`updateField`](updateField.md) | `projects:write`, as `createField` | `field.updated` | last writer wins |

@@ -1660,6 +1660,7 @@ components:
       - createProposal
       - approveProposal
       - rejectProposal
+      - reopenProposal
       - createChangeSet
       - updateWorkspaceSettings
       - createField
@@ -2956,6 +2957,17 @@ components:
           type: string
           maxLength: 20000
           description: Why it was rejected, for the proposer.
+    ReopenProposalArgs:
+      type: object
+      description: Take back the rejection of a proposal, so it waits for review again. See specs/mutations/reopenProposal.md.
+      additionalProperties: false
+      required:
+      - proposal_id
+      properties:
+        proposal_id:
+          type: string
+          format: uuid
+          description: The rejected proposal.
     UpdateWorkspaceSettingsArgs:
       type: object
       description: Change workspace-wide settings. See specs/mutations/updateWorkspaceSettings.md.
@@ -5645,6 +5657,42 @@ components:
         proposable: false
         actors:
         - human
+    ReopenProposalMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - reopenProposal
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/ReopenProposalArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'items:write'
+        events:
+        - proposal.reopened
+        risk: low
+        commutative: false
+        config: null
+        reasons:
+          proposal.not_found: 404
+          proposal.reviewer_not_human: 403
+          proposal.not_rejected: 422
+          proposal.not_reviewer: 403
+          proposal.replaced: 422
+        proposable: false
+        actors:
+        - human
     UpdateWorkspaceSettingsMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -6978,6 +7026,7 @@ components:
       - $ref: '#/components/schemas/CreateProposalMutation'
       - $ref: '#/components/schemas/ApproveProposalMutation'
       - $ref: '#/components/schemas/RejectProposalMutation'
+      - $ref: '#/components/schemas/ReopenProposalMutation'
       - $ref: '#/components/schemas/CreateChangeSetMutation'
       - $ref: '#/components/schemas/UpdateWorkspaceSettingsMutation'
       - $ref: '#/components/schemas/CreateFieldMutation'
@@ -7066,6 +7115,7 @@ components:
           createProposal: '#/components/schemas/CreateProposalMutation'
           approveProposal: '#/components/schemas/ApproveProposalMutation'
           rejectProposal: '#/components/schemas/RejectProposalMutation'
+          reopenProposal: '#/components/schemas/ReopenProposalMutation'
           createChangeSet: '#/components/schemas/CreateChangeSetMutation'
           updateWorkspaceSettings: '#/components/schemas/UpdateWorkspaceSettingsMutation'
           createField: '#/components/schemas/CreateFieldMutation'
@@ -7982,6 +8032,7 @@ components:
       - proposal.created
       - proposal.approved
       - proposal.rejected
+      - proposal.reopened
       - proposal.conflict
       - proposal.superseded
       - actor.created
@@ -9119,6 +9170,16 @@ components:
           - string
           - 'null'
       description: Payload of `proposal.rejected`.
+    ProposalReopenedPayload:
+      type: object
+      required:
+      - reopened_by_actor_id
+      additionalProperties: false
+      properties:
+        reopened_by_actor_id:
+          type: string
+          format: uuid
+      description: Payload of `proposal.reopened`.
     ProposalConflictPayload:
       type: object
       required:
@@ -10042,6 +10103,7 @@ components:
         proposal.created: '#/components/schemas/ProposalCreatedPayload'
         proposal.approved: '#/components/schemas/ProposalApprovedPayload'
         proposal.rejected: '#/components/schemas/ProposalRejectedPayload'
+        proposal.reopened: '#/components/schemas/ProposalReopenedPayload'
         proposal.conflict: '#/components/schemas/ProposalConflictPayload'
         proposal.superseded: '#/components/schemas/ProposalSupersededPayload'
         actor.created: '#/components/schemas/ActorCreatedPayload'
