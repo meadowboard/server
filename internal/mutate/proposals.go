@@ -265,8 +265,9 @@ func proposerCaller(ctx context.Context, m *Mutation, p store.Proposal) (Caller,
 }
 
 type approveProposalArgs struct {
-	ProposalID string  `json:"proposal_id"`
-	NoteMD     *string `json:"note_md"`
+	ProposalID string          `json:"proposal_id"`
+	NoteMD     *string         `json:"note_md"`
+	Args       json.RawMessage `json:"args"`
 }
 
 // approveProposal implements specs/mutations/approveProposal.md. The
@@ -298,12 +299,16 @@ func approveProposal(ctx context.Context, m *Mutation) error {
 			return m.Reject("proposal.proposer_not_allowed")
 		}
 	}
+	args, edited, err := editedArgs(ctx, m, p, s, a.Args)
+	if err != nil {
+		return err
+	}
 
 	note := normalizedMarkdown(a.NoteMD)
 	if err := m.Tx.CloseProposal(ctx, p.ID, "approved", m.Caller.Actor.ID, note, m.Now); err != nil {
 		return err
 	}
-	if err := m.Emit(ctx, "proposal.approved", proposalSubject(p), proposalReviewedPayload{ReviewedBy: m.Caller.Actor.ID, NoteMD: note}); err != nil {
+	if err := m.Emit(ctx, "proposal.approved", proposalSubject(p), proposalApprovedPayload{ReviewedBy: m.Caller.Actor.ID, NoteMD: note, EditedArgs: edited}); err != nil {
 		return err
 	}
 
@@ -312,7 +317,7 @@ func approveProposal(ctx context.Context, m *Mutation) error {
 		evidence: p.Evidence,
 		Request: Request{
 			ClientMutationID: m.Request.ClientMutationID, Name: p.MutationName, Version: p.MutationVersion,
-			Args: p.MutationArgs, Evidence: p.Evidence,
+			Args: args, Evidence: p.Evidence,
 		},
 		ref: &store.MutationRef{Name: m.Request.Name, ClientMutationID: m.Request.ClientMutationID},
 	}
@@ -342,6 +347,36 @@ func approveProposal(ctx context.Context, m *Mutation) error {
 	}
 	m.lastSeq = max(m.lastSeq, nested.lastSeq)
 	return nil
+}
+
+type proposalApprovedPayload struct {
+	ReviewedBy string          `json:"reviewed_by_actor_id"`
+	NoteMD     *string         `json:"note_md,omitempty"`
+	EditedArgs json.RawMessage `json:"edited_args,omitempty"`
+}
+
+// editedArgs returns the args to apply for an approval: the reviewer's
+// edit when there is one (also returned as edited), else the proposed
+// args. An edit is validated like the proposed args were, and must name
+// the same project and item as the proposal.
+func editedArgs(ctx context.Context, m *Mutation, p store.Proposal, s *spec.Mutation, edit json.RawMessage) (args, edited json.RawMessage, err error) {
+	if len(edit) == 0 || string(edit) == "null" {
+		return p.MutationArgs, nil, nil
+	}
+	var argsErr *spec.ArgsError
+	if err := s.ValidateArgs(edit); errors.As(err, &argsErr) {
+		return nil, nil, InvalidArg("/args" + argsErr.Field)
+	} else if err != nil {
+		return nil, nil, InvalidArg("/args")
+	}
+	projectID, itemID, err := proposalTarget(ctx, m, p.MutationName, edit)
+	if err != nil {
+		return nil, nil, err
+	}
+	if projectID != p.ProjectID || itemID != p.ItemID {
+		return nil, nil, m.Reject("proposal.edit_target_changed")
+	}
+	return edit, edit, nil
 }
 
 type rejectProposalArgs struct {

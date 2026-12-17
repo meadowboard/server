@@ -127,6 +127,59 @@ func TestProposal_AgentBelowAutonomyProposesAndAReviewerApproves(t *testing.T) {
 	assertProblem(t, env.as(t, env.reviewer, "approveProposal", map[string]any{"proposal_id": res.ProposalID}), 422, "proposal.not_open")
 }
 
+func TestApproveProposal_WithEditedArgs(t *testing.T) {
+	env := newProposalsEnv(t)
+	decodeResult(t, env.send(t, "createItem", map[string]any{"item_id": item2, "project_id": newProject, "title": "y"}))
+	done, started := env.statuses["done"], env.statuses["in_progress"]
+	res := decodeResult(t, env.as(t, env.agent, "setStatus", map[string]any{"item_id": item1, "status_id": done}, 1))
+	if res.Status != "proposed" {
+		t.Fatalf("result = %+v", res)
+	}
+	approve := func(args map[string]any) map[string]any {
+		return map[string]any{"proposal_id": res.ProposalID, "args": args}
+	}
+
+	// The edit must be valid args of the proposed mutation, about the same item.
+	assertProblem(t, env.as(t, env.reviewer, "approveProposal", approve(map[string]any{"item_id": item1})), 400, "mutation.args_invalid")
+	assertProblem(t, env.as(t, env.reviewer, "approveProposal", approve(map[string]any{"item_id": item2, "status_id": started})), 422, "proposal.edit_target_changed")
+	if p := env.proposal(t, res.ProposalID); p.Status != "open" {
+		t.Fatalf("proposal after a rejected edit = %+v", p)
+	}
+
+	approved := decodeResult(t, env.as(t, env.reviewer, "approveProposal", approve(map[string]any{"item_id": item1, "status_id": started})))
+	if approved.Status != "applied" {
+		t.Fatalf("approve = %+v", approved)
+	}
+	if got := env.item(t, item1).Item.StatusID; got != started {
+		t.Fatalf("status = %s, want the edited one", got)
+	}
+	updated := env.lastEvent(t, "item.updated")
+	if updated.ActorID != testAgentID || updated.OnBehalfOfID != testHumanID {
+		t.Fatalf("item.updated = %+v", updated)
+	}
+	var payload struct {
+		EditedArgs struct {
+			StatusID string `json:"status_id"`
+		} `json:"edited_args"`
+	}
+	ev := env.lastEvent(t, "proposal.approved")
+	if err := json.Unmarshal(ev.Payload, &payload); err != nil || payload.EditedArgs.StatusID != started {
+		t.Fatalf("proposal.approved payload = %s", ev.Payload)
+	}
+	// The proposal keeps what was proposed.
+	if p := env.proposal(t, res.ProposalID); p.Status != "approved" || !json.Valid(p.MutationArgs) || string(p.MutationArgs) == "" {
+		t.Fatalf("proposal = %+v", p)
+	} else {
+		var proposed struct {
+			StatusID string `json:"status_id"`
+		}
+		_ = json.Unmarshal(p.MutationArgs, &proposed)
+		if proposed.StatusID != done {
+			t.Fatalf("stored args = %s", p.MutationArgs)
+		}
+	}
+}
+
 func TestProposal_ProposeOnlyTokensAlwaysPropose(t *testing.T) {
 	env := newProposalsEnv(t, "items:read", "items:propose", "projects:read")
 	env.setAutonomy(t, "auto")
