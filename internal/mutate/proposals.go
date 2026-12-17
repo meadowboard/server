@@ -401,6 +401,57 @@ func rejectProposal(ctx context.Context, m *Mutation) error {
 	return m.Emit(ctx, "proposal.rejected", proposalSubject(p), proposalReviewedPayload{ReviewedBy: m.Caller.Actor.ID, ReasonMD: reason})
 }
 
+type reopenProposalArgs struct {
+	ProposalID string `json:"proposal_id"`
+}
+
+type proposalReopenedPayload struct {
+	ReopenedBy string `json:"reopened_by_actor_id"`
+}
+
+// reopenProposal implements specs/mutations/reopenProposal.md: the person
+// who rejected a proposal takes the rejection back, and it waits for review
+// again.
+func reopenProposal(ctx context.Context, m *Mutation) error {
+	var a reopenProposalArgs
+	if err := m.DecodeArgs(&a); err != nil {
+		return err
+	}
+	if m.Caller.Actor.Kind != "human" {
+		return m.Reject("proposal.reviewer_not_human")
+	}
+	p, err := m.Tx.LockProposal(ctx, m.Caller.Viewer, a.ProposalID)
+	if errors.Is(err, store.ErrNotFound) {
+		return m.Reject("proposal.not_found")
+	}
+	if err != nil {
+		return err
+	}
+	if p.Status != "rejected" {
+		return m.Reject("proposal.not_rejected")
+	}
+	if p.ReviewedBy != m.Caller.Actor.ID {
+		return m.Reject("proposal.not_reviewer")
+	}
+	if p.ItemID != "" {
+		// The proposer has another version of this change waiting for
+		// review; reopening would put both in front of the reviewer.
+		open, err := m.Tx.LockOpenProposalsOn(ctx, p.ItemID, p.ProposerID, p.OnBehalfOfID)
+		if err != nil {
+			return err
+		}
+		for _, o := range open {
+			if o.MutationName == p.MutationName && o.ID != p.ID {
+				return m.Reject("proposal.replaced")
+			}
+		}
+	}
+	if err := m.Tx.ReopenProposal(ctx, p.ID, m.Now); err != nil {
+		return err
+	}
+	return m.Emit(ctx, "proposal.reopened", proposalSubject(p), proposalReopenedPayload{ReopenedBy: m.Caller.Actor.ID})
+}
+
 // proposableWrite reports whether items:propose stands in for scope when a
 // proposal is approved: the write scopes of the mutations that can be
 // proposed. Other scopes, such as confidential:read, the proposer needs

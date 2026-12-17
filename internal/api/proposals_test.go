@@ -277,6 +277,60 @@ func TestRejectProposal(t *testing.T) {
 	assertProblem(t, env.as(t, env.reviewer, "approveProposal", map[string]any{"proposal_id": res.ProposalID}), 422, "proposal.not_open")
 }
 
+func TestReopenProposal(t *testing.T) {
+	env := newProposalsEnv(t)
+	res := decodeResult(t, env.as(t, env.agent, "setStatus", map[string]any{"item_id": item1, "status_id": env.statuses["done"]}))
+	reopen := map[string]any{"proposal_id": res.ProposalID}
+
+	assertProblem(t, env.as(t, env.reviewer, "reopenProposal", reopen), 422, "proposal.not_rejected")
+	decodeResult(t, env.as(t, env.reviewer, "rejectProposal", map[string]any{"proposal_id": res.ProposalID, "reason_md": "Not yet"}))
+
+	// Only the person who rejected it, and only a human.
+	assertProblem(t, env.as(t, env.agent, "reopenProposal", reopen), 403, "permission.denied")
+	other := env.issue(t, testHumanID, "", "items:read", "items:write")
+	assertProblem(t, env.as(t, other, "reopenProposal", reopen), 403, "proposal.not_reviewer")
+
+	if r := decodeResult(t, env.as(t, env.reviewer, "reopenProposal", reopen)); r.Status != "applied" {
+		t.Fatalf("result = %+v", r)
+	}
+	if p := env.proposal(t, res.ProposalID); p.Status != "open" || p.ReviewedBy != "" || p.ReviewedAt != nil || p.ReviewNoteMD != nil {
+		t.Fatalf("proposal = %+v", p)
+	}
+	ev := env.lastEvent(t, "proposal.reopened")
+	var payload struct {
+		By string `json:"reopened_by_actor_id"`
+	}
+	_ = json.Unmarshal(ev.Payload, &payload)
+	if ev.ActorID != reviewerID || ev.Subject.ID != res.ProposalID || payload.By != reviewerID {
+		t.Fatalf("proposal.reopened = %+v %s", ev, ev.Payload)
+	}
+
+	// It is reviewed again like any open proposal.
+	decodeResult(t, env.as(t, env.reviewer, "approveProposal", reopen))
+	if got := env.item(t, item1).Item.StatusID; got != env.statuses["done"] {
+		t.Fatalf("status = %s, want done", got)
+	}
+	assertProblem(t, env.as(t, env.reviewer, "reopenProposal", reopen), 422, "proposal.not_rejected")
+}
+
+func TestReopenProposal_NotWhenANewerVersionIsOpen(t *testing.T) {
+	env := newProposalsEnv(t)
+	first := decodeResult(t, env.as(t, env.agent, "setStatus", map[string]any{"item_id": item1, "status_id": env.statuses["done"]}))
+	decodeResult(t, env.as(t, env.reviewer, "rejectProposal", map[string]any{"proposal_id": first.ProposalID}))
+	second := decodeResult(t, env.as(t, env.agent, "setStatus", map[string]any{"item_id": item1, "status_id": env.statuses["todo"]}))
+	if second.Status != "proposed" {
+		t.Fatalf("second = %+v", second)
+	}
+	assertProblem(t, env.as(t, env.reviewer, "reopenProposal", map[string]any{"proposal_id": first.ProposalID}), 422, "proposal.replaced")
+
+	// Once the newer one is decided, the older one can come back.
+	decodeResult(t, env.as(t, env.reviewer, "rejectProposal", map[string]any{"proposal_id": second.ProposalID}))
+	decodeResult(t, env.as(t, env.reviewer, "reopenProposal", map[string]any{"proposal_id": first.ProposalID}))
+	if p := env.proposal(t, first.ProposalID); p.Status != "open" {
+		t.Fatalf("first = %+v, want open", p)
+	}
+}
+
 func TestApproveProposal_ConflictMarksTheProposal(t *testing.T) {
 	env := newProposalsEnv(t)
 	res := decodeResult(t, env.as(t, env.agent, "setStatus", map[string]any{"item_id": item1, "status_id": env.statuses["done"]}, 1))

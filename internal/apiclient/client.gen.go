@@ -2819,6 +2819,7 @@ const (
 	EventTypeProposalConflict               EventType = "proposal.conflict"
 	EventTypeProposalCreated                EventType = "proposal.created"
 	EventTypeProposalRejected               EventType = "proposal.rejected"
+	EventTypeProposalReopened               EventType = "proposal.reopened"
 	EventTypeProposalSuperseded             EventType = "proposal.superseded"
 	EventTypeReleaseCreated                 EventType = "release.created"
 	EventTypeReleaseDeleted                 EventType = "release.deleted"
@@ -2997,6 +2998,8 @@ func (e EventType) Valid() bool {
 	case EventTypeProposalCreated:
 		return true
 	case EventTypeProposalRejected:
+		return true
+	case EventTypeProposalReopened:
 		return true
 	case EventTypeProposalSuperseded:
 		return true
@@ -4328,6 +4331,7 @@ const (
 	MutationNameRemoveMember               MutationName = "removeMember"
 	MutationNameRemoveProjectMember        MutationName = "removeProjectMember"
 	MutationNameRemoveTeamMember           MutationName = "removeTeamMember"
+	MutationNameReopenProposal             MutationName = "reopenProposal"
 	MutationNameReopenRelease              MutationName = "reopenRelease"
 	MutationNameReorderFields              MutationName = "reorderFields"
 	MutationNameRevertChangeSet            MutationName = "revertChangeSet"
@@ -4468,6 +4472,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameRemoveProjectMember:
 		return true
 	case MutationNameRemoveTeamMember:
+		return true
+	case MutationNameReopenProposal:
 		return true
 	case MutationNameReopenRelease:
 		return true
@@ -5304,6 +5310,36 @@ const (
 func (e RemoveTeamMemberMutationVersion) Valid() bool {
 	switch e {
 	case RemoveTeamMemberMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReopenProposalMutationName.
+const (
+	ReopenProposalMutationNameReopenProposal ReopenProposalMutationName = "reopenProposal"
+)
+
+// Valid indicates whether the value is a known member of the ReopenProposalMutationName enum.
+func (e ReopenProposalMutationName) Valid() bool {
+	switch e {
+	case ReopenProposalMutationNameReopenProposal:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReopenProposalMutationVersion.
+const (
+	ReopenProposalMutationVersionN1 ReopenProposalMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the ReopenProposalMutationVersion enum.
+func (e ReopenProposalMutationVersion) Valid() bool {
+	switch e {
+	case ReopenProposalMutationVersionN1:
 		return true
 	default:
 		return false
@@ -11810,6 +11846,11 @@ type ProposalRejectedPayload struct {
 	ReviewedByActorId openapi_types.UUID        `json:"reviewed_by_actor_id"`
 }
 
+// ProposalReopenedPayload Payload of `proposal.reopened`.
+type ProposalReopenedPayload struct {
+	ReopenedByActorId openapi_types.UUID `json:"reopened_by_actor_id"`
+}
+
 // ProposalSupersededPayload Payload of `proposal.superseded`. A newer proposal from the same proposer replaced it, or the proposer was disabled, in which case `superseded_by_proposal_id` is null.
 type ProposalSupersededPayload struct {
 	SupersededByProposalId nullable.Nullable[openapi_types.UUID] `json:"superseded_by_proposal_id,omitempty"`
@@ -12126,6 +12167,41 @@ type RenderedPlaybook struct {
 	// Title A title for the change set, in the workspace's default language
 	Title string `json:"title"`
 }
+
+// ReopenProposalArgs Take back the rejection of a proposal, so it waits for review again. See specs/mutations/reopenProposal.md.
+type ReopenProposalArgs struct {
+	// ProposalId The rejected proposal.
+	ProposalId openapi_types.UUID `json:"proposal_id"`
+}
+
+// ReopenProposalMutation defines model for ReopenProposalMutation.
+type ReopenProposalMutation struct {
+	// Args Take back the rejection of a proposal, so it waits for review again. See specs/mutations/reopenProposal.md.
+	Args ReopenProposalArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                    `json:"issued_at,omitempty"`
+	Name     ReopenProposalMutationName    `json:"name"`
+	Version  ReopenProposalMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// ReopenProposalMutationName defines model for ReopenProposalMutation.Name.
+type ReopenProposalMutationName string
+
+// ReopenProposalMutationVersion defines model for ReopenProposalMutation.Version.
+type ReopenProposalMutationVersion int
 
 // ReopenReleaseArgs Mark a released release as not released. See specs/mutations/reopenRelease.md.
 type ReopenReleaseArgs struct {
@@ -17576,6 +17652,40 @@ func (t *Mutation) MergeRejectProposalMutation(v RejectProposalMutation) error {
 	return err
 }
 
+// AsReopenProposalMutation returns the union data inside the Mutation as a ReopenProposalMutation
+func (t Mutation) AsReopenProposalMutation() (ReopenProposalMutation, error) {
+	var body ReopenProposalMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromReopenProposalMutation overwrites any union data inside the Mutation as the provided ReopenProposalMutation
+func (t *Mutation) FromReopenProposalMutation(v ReopenProposalMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"reopenProposal"}`))
+	t.union = b
+	return err
+}
+
+// MergeReopenProposalMutation performs a merge with any union data inside the Mutation, using the provided ReopenProposalMutation
+func (t *Mutation) MergeReopenProposalMutation(v ReopenProposalMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"reopenProposal"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsCreateChangeSetMutation returns the union data inside the Mutation as a CreateChangeSetMutation
 func (t Mutation) AsCreateChangeSetMutation() (CreateChangeSetMutation, error) {
 	var body CreateChangeSetMutation
@@ -18814,6 +18924,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsRemoveProjectMemberMutation()
 	case "removeTeamMember":
 		return t.AsRemoveTeamMemberMutation()
+	case "reopenProposal":
+		return t.AsReopenProposalMutation()
 	case "reopenRelease":
 		return t.AsReopenReleaseMutation()
 	case "reorderFields":

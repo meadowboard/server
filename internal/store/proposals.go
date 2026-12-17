@@ -115,6 +115,12 @@ func (tx *Tx) CloseProposal(ctx context.Context, id, status, reviewer string, no
 	return nil
 }
 
+// ReopenProposal sets a decided proposal back to open and clears its
+// review.
+func (tx *Tx) ReopenProposal(ctx context.Context, id string, at time.Time) error {
+	return tx.CloseProposal(ctx, id, "open", "", nil, at)
+}
+
 // GetProposal returns a proposal the viewer can see, or ErrNotFound.
 func (db *DB) GetProposal(ctx context.Context, v Viewer, id string) (Proposal, error) {
 	q := newVisibility(v, id)
