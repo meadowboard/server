@@ -19,7 +19,7 @@ func (e *itemsEnv) preferences(t *testing.T, token string) map[string]string {
 
 func TestPreferences(t *testing.T) {
 	env := newItemsEnv(t)
-	defaults := map[string]string{"theme": "system", "contrast": "system", "density": "system", "motion": "system", "sidebar": "start", "language": "system"}
+	defaults := map[string]string{"theme": "system", "contrast": "system", "density": "system", "motion": "system", "sidebar": "start", "language": "system", "week_start": "system", "time_format": "system"}
 	if got := env.preferences(t, env.token); !maps.Equal(got, defaults) {
 		t.Fatalf("defaults = %v", got)
 	}
@@ -30,8 +30,8 @@ func TestPreferences(t *testing.T) {
 		t.Fatalf("payload = %s", ev.Payload)
 	}
 	// Only the given keys change; system resets one.
-	decodeResult(t, env.send(t, "setPreferences", map[string]any{"preferences": map[string]string{"density": "compact", "motion": "reduced", "sidebar": "end", "language": "system"}}))
-	want := map[string]string{"theme": "dark", "contrast": "system", "density": "compact", "motion": "reduced", "sidebar": "end", "language": "system"}
+	decodeResult(t, env.send(t, "setPreferences", map[string]any{"preferences": map[string]string{"density": "compact", "motion": "reduced", "sidebar": "end", "language": "system", "week_start": "sunday", "time_format": "24h"}}))
+	want := map[string]string{"theme": "dark", "contrast": "system", "density": "compact", "motion": "reduced", "sidebar": "end", "language": "system", "week_start": "sunday", "time_format": "24h"}
 	if got := env.preferences(t, env.token); !maps.Equal(got, want) {
 		t.Fatalf("after = %v", got)
 	}
@@ -48,10 +48,12 @@ func TestPreferences(t *testing.T) {
 		t.Fatal("unchanged preferences emitted an event")
 	}
 	for name, prefs := range map[string]map[string]any{
-		"unknown key":   {"font": "serif"},
-		"unknown value": {"theme": "sepia"},
-		"bad language":  {"language": "english please"},
-		"empty":         {},
+		"unknown key":    {"font": "serif"},
+		"unknown value":  {"theme": "sepia"},
+		"bad language":   {"language": "english please"},
+		"bad week start": {"week_start": "tuesday"},
+		"bad clock":      {"time_format": "13h"},
+		"empty":          {},
 	} {
 		t.Run(name, func(t *testing.T) {
 			assertProblem(t, env.send(t, "setPreferences", map[string]any{"preferences": prefs}), 400, "mutation.args_invalid")

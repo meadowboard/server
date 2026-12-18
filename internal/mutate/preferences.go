@@ -17,6 +17,10 @@ var (
 		"density":  {"system", "compact", "comfortable"},
 		"motion":   {"system", "reduced", "off"},
 		"sidebar":  {"start", "end"},
+		// The first day of the week and the clock; system follows the
+		// conventions of the person's language and region.
+		"week_start":  {"system", "monday", "saturday", "sunday"},
+		"time_format": {"system", "12h", "24h"},
 	}
 	// languageTag is a BCP 47 language tag, loosely: a language and
 	// optional subtags.

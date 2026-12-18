@@ -4920,6 +4920,51 @@ func (e PreferenceTheme) Valid() bool {
 	}
 }
 
+// Defines values for PreferenceTimeFormat.
+const (
+	PreferenceTimeFormatN12h   PreferenceTimeFormat = "12h"
+	PreferenceTimeFormatN24h   PreferenceTimeFormat = "24h"
+	PreferenceTimeFormatSystem PreferenceTimeFormat = "system"
+)
+
+// Valid indicates whether the value is a known member of the PreferenceTimeFormat enum.
+func (e PreferenceTimeFormat) Valid() bool {
+	switch e {
+	case PreferenceTimeFormatN12h:
+		return true
+	case PreferenceTimeFormatN24h:
+		return true
+	case PreferenceTimeFormatSystem:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PreferenceWeekStart.
+const (
+	PreferenceWeekStartMonday   PreferenceWeekStart = "monday"
+	PreferenceWeekStartSaturday PreferenceWeekStart = "saturday"
+	PreferenceWeekStartSunday   PreferenceWeekStart = "sunday"
+	PreferenceWeekStartSystem   PreferenceWeekStart = "system"
+)
+
+// Valid indicates whether the value is a known member of the PreferenceWeekStart enum.
+func (e PreferenceWeekStart) Valid() bool {
+	switch e {
+	case PreferenceWeekStartMonday:
+		return true
+	case PreferenceWeekStartSaturday:
+		return true
+	case PreferenceWeekStartSunday:
+		return true
+	case PreferenceWeekStartSystem:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PresenceState.
 const (
 	PresenceStateEditing PresenceState = "editing"
@@ -11657,6 +11702,12 @@ type PreferenceSidebar string
 // PreferenceTheme defines model for PreferenceTheme.
 type PreferenceTheme string
 
+// PreferenceTimeFormat Whether times show on a 12-hour or a 24-hour clock. system follows the language and region.
+type PreferenceTimeFormat string
+
+// PreferenceWeekStart The first day of the week in calendars and date pickers. system follows the language and region.
+type PreferenceWeekStart string
+
 // Preferences How a person likes the client to look and read (specs/preferences.md). system follows the operating system or browser.
 type Preferences struct {
 	Contrast PreferenceContrast `json:"contrast"`
@@ -11669,6 +11720,12 @@ type Preferences struct {
 	// Sidebar The side of the navigation sidebar, in the writing direction. start is left in left-to-right languages.
 	Sidebar PreferenceSidebar `json:"sidebar"`
 	Theme   PreferenceTheme   `json:"theme"`
+
+	// TimeFormat Whether times show on a 12-hour or a 24-hour clock. system follows the language and region.
+	TimeFormat PreferenceTimeFormat `json:"time_format"`
+
+	// WeekStart The first day of the week in calendars and date pickers. system follows the language and region.
+	WeekStart PreferenceWeekStart `json:"week_start"`
 }
 
 // PreferencesChangedPayload Payload of `preferences.changed`, with every key after the change. Delivered only to the person.
@@ -12585,6 +12642,12 @@ type SetPreferencesArgs struct {
 		// Sidebar The side of the navigation sidebar, in the writing direction. start is left in left-to-right languages.
 		Sidebar *PreferenceSidebar `json:"sidebar,omitempty"`
 		Theme   *PreferenceTheme   `json:"theme,omitempty"`
+
+		// TimeFormat Whether times show on a 12-hour or a 24-hour clock. system follows the language and region.
+		TimeFormat *PreferenceTimeFormat `json:"time_format,omitempty"`
+
+		// WeekStart The first day of the week in calendars and date pickers. system follows the language and region.
+		WeekStart *PreferenceWeekStart `json:"week_start,omitempty"`
 	} `json:"preferences"`
 }
 
