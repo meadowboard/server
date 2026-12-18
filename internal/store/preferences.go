@@ -9,7 +9,7 @@ import (
 )
 
 // PreferenceKeys are the preferences a person can set (specs/preferences.md).
-var PreferenceKeys = []string{"theme", "contrast", "density", "motion", "sidebar", "language"}
+var PreferenceKeys = []string{"theme", "contrast", "density", "motion", "sidebar", "language", "week_start", "time_format"}
 
 // PreferenceDefault returns the value of a preference that was never set:
 // system for every key but sidebar, which starts at start.
