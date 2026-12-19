@@ -3797,6 +3797,9 @@ components:
           type: [string, 'null']
           format: date-time
           description: Pause pushes until this time; null resumes them. Left out, the pause stays as it is.
+        push_quiet_hours:
+          oneOf: [ { $ref: '#/components/schemas/PushQuietHours' }, { type: 'null' } ]
+          description: A daily window in which nothing is pushed; null removes it. Left out, it stays as it is.
         push:
           type: object
           additionalProperties: false
@@ -6733,7 +6736,8 @@ components:
         risk: high
         commutative: false
         config: null
-        reasons: {}
+        reasons:
+          notifications.quiet_hours_invalid: 422
         proposable: false
         actors:
         - human
@@ -9910,12 +9914,16 @@ components:
       required:
       - push
       - push_paused_until
+      - push_quiet_hours
       additionalProperties: false
       properties:
         push_paused_until:
           type: [string, 'null']
           format: date-time
           description: While this time is in the future, no notification is pushed to the person's devices. Notifications still reach the inbox. Null when pushes are not paused.
+        push_quiet_hours:
+          oneOf: [ { $ref: '#/components/schemas/PushQuietHours' }, { type: 'null' } ]
+          description: A daily window in which nothing is pushed to the person's devices, or null.
         push:
           type: object
           required: [mentioned, assigned, review_requested, proposal_decided, commented, status_changed, change_set_waiting, change_set_decided]
@@ -9929,11 +9937,21 @@ components:
             status_changed: { type: boolean }
             change_set_waiting: { type: boolean }
             change_set_decided: { type: boolean }
+    PushQuietHours:
+      type: object
+      description: A daily window, on the wall clock of a time zone, in which nothing is pushed to the person's devices. A window whose end is not after its start runs over midnight, such as 22:00 to 07:00. The start is inside the window and the end is not.
+      required: [start, end, time_zone]
+      additionalProperties: false
+      properties:
+        start: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', description: 'Time of day as HH:MM, 24-hour clock.' }
+        end: { type: string, pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$', description: 'Time of day as HH:MM, 24-hour clock. Must differ from start.' }
+        time_zone: { type: string, minLength: 1, maxLength: 64, description: 'An IANA time zone name, such as Europe/Prague.' }
     NotificationPreferencesChangedPayload:
       type: object
       required:
       - push
       - push_paused_until
+      - push_quiet_hours
       additionalProperties: false
       properties:
         push:
@@ -9945,6 +9963,9 @@ components:
           type: [string, 'null']
           format: date-time
           description: Until when pushes are paused after the change, or null.
+        push_quiet_hours:
+          oneOf: [ { $ref: '#/components/schemas/PushQuietHours' }, { type: 'null' } ]
+          description: The quiet hours after the change, or null.
       description: Payload of `notification.preferences_changed`. Delivered only to the person.
     AccessRevokedPayload:
       type: object

@@ -176,6 +176,34 @@ func TestPushDelivery_NothingWhilePaused(t *testing.T) {
 	}
 }
 
+func TestPushDelivery_NothingInQuietHours(t *testing.T) {
+	env := newPushDeliveryEnv(t)
+	// A window around now on the clock of UTC+14, so the time zone decides, not UTC.
+	zone, err := time.LoadLocation("Pacific/Kiritimati")
+	if err != nil {
+		t.Fatal(err)
+	}
+	local := env.clock.Now().In(zone)
+	clock := func(d time.Duration) string { return local.Add(d).Format("15:04") }
+	decodeResult(t, env.as(t, env.reviewer, "setNotificationPreferences", map[string]any{
+		"push_quiet_hours": map[string]any{"start": clock(-time.Hour), "end": clock(time.Hour), "time_zone": "Pacific/Kiritimati"},
+	}))
+	decodeResult(t, env.send(t, "assign", map[string]any{"item_id": item1, "assignee_actor_id": reviewerID}))
+	if got := env.deliver(t); len(got) != 0 {
+		t.Fatalf("pushed in quiet hours: %+v", got)
+	}
+	if n := env.unread(t, env.reviewer); n != 1 {
+		t.Fatalf("unread = %d", n)
+	}
+	// Once the window is over, new notifications are pushed again.
+	env.clock.Advance(90 * time.Minute)
+	env.token = env.issue(t, testHumanID, "", "projects:read", "items:read", "items:write", "comments:write", "confidential:read")
+	decodeResult(t, env.send(t, "addComment", map[string]any{"comment_id": pushComment1, "item_id": item1, "body_md": "Hi " + mention("Grace", reviewerID)}))
+	if got := env.deliver(t); len(got) != 1 || got[0].Reason != "mentioned" {
+		t.Fatalf("pushed after quiet hours: %+v", got)
+	}
+}
+
 func TestPushDelivery_ChangeSets(t *testing.T) {
 	env := newPushDeliveryEnv(t)
 	dir := env.api.opts.Directory.(fakeDirectory)

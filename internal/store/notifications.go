@@ -384,3 +384,58 @@ func (tx *Tx) SetPushPause(ctx context.Context, actorID string, until *time.Time
 	}
 	return &after, before == nil || !before.Equal(after), nil
 }
+
+// QuietHours is a person's daily window without pushes, as stored: times
+// of day as "HH:MM" and an IANA time zone name.
+type QuietHours struct {
+	Start    string `json:"start"`
+	End      string `json:"end"`
+	TimeZone string `json:"time_zone"`
+}
+
+// PushQuietHours returns the person's quiet hours, or nil when they have
+// none.
+func (db *DB) PushQuietHours(ctx context.Context, actorID string) (*QuietHours, error) {
+	return pushQuietHours(ctx, db.pool, actorID)
+}
+
+// PushQuietHours is DB.PushQuietHours inside the transaction.
+func (tx *Tx) PushQuietHours(ctx context.Context, actorID string) (*QuietHours, error) {
+	return pushQuietHours(ctx, tx.tx, actorID)
+}
+
+func pushQuietHours(ctx context.Context, q querier, actorID string) (*QuietHours, error) {
+	rows, err := q.Query(ctx, `SELECT starts_at, ends_at, time_zone FROM notification_quiet_hours WHERE actor_id = $1`, actorID)
+	if err != nil {
+		return nil, fmt.Errorf("store: read quiet hours: %w", err)
+	}
+	found, err := pgx.CollectRows(rows, pgx.RowToStructByPos[QuietHours])
+	if err != nil {
+		return nil, fmt.Errorf("store: read quiet hours: %w", err)
+	}
+	if len(found) == 0 {
+		return nil, nil
+	}
+	return &found[0], nil
+}
+
+// SetPushQuietHours stores the person's quiet hours, or removes them when
+// hours is nil, and reports whether they changed.
+func (tx *Tx) SetPushQuietHours(ctx context.Context, actorID string, hours *QuietHours, at time.Time) (bool, error) {
+	before, err := pushQuietHours(ctx, tx.tx, actorID)
+	if err != nil {
+		return false, err
+	}
+	if hours == nil {
+		if _, err := tx.tx.Exec(ctx, `DELETE FROM notification_quiet_hours WHERE actor_id = $1`, actorID); err != nil {
+			return false, fmt.Errorf("store: remove quiet hours: %w", err)
+		}
+		return before != nil, nil
+	}
+	if _, err := tx.tx.Exec(ctx, `INSERT INTO notification_quiet_hours (actor_id, starts_at, ends_at, time_zone, updated_at) VALUES ($1, $2, $3, $4, $5)
+		ON CONFLICT (actor_id) DO UPDATE SET starts_at = excluded.starts_at, ends_at = excluded.ends_at, time_zone = excluded.time_zone, updated_at = excluded.updated_at`,
+		actorID, hours.Start, hours.End, hours.TimeZone, at); err != nil {
+		return false, fmt.Errorf("store: set quiet hours: %w", err)
+	}
+	return before == nil || *before != *hours, nil
+}
