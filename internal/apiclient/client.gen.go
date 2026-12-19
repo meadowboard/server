@@ -11478,6 +11478,9 @@ type NotificationPreferences struct {
 
 	// PushPausedUntil While this time is in the future, no notification is pushed to the person's devices. Notifications still reach the inbox. Null when pushes are not paused.
 	PushPausedUntil nullable.Nullable[time.Time] `json:"push_paused_until"`
+
+	// PushQuietHours A daily window in which nothing is pushed to the person's devices, or null.
+	PushQuietHours nullable.Nullable[PushQuietHours] `json:"push_quiet_hours"`
 }
 
 // NotificationPreferencesChangedPayload Payload of `notification.preferences_changed`. Delivered only to the person.
@@ -11487,6 +11490,9 @@ type NotificationPreferencesChangedPayload struct {
 
 	// PushPausedUntil Until when pushes are paused after the change, or null.
 	PushPausedUntil nullable.Nullable[time.Time] `json:"push_paused_until"`
+
+	// PushQuietHours The quiet hours after the change, or null.
+	PushQuietHours nullable.Nullable[PushQuietHours] `json:"push_quiet_hours"`
 }
 
 // NotificationReadPayload Payload of `notification.read`. Delivered only to the recipient. The subject is the first notification in the list.
@@ -11931,6 +11937,18 @@ type ProposedMutation struct {
 
 // ProposedMutationName defines model for ProposedMutation.Name.
 type ProposedMutationName string
+
+// PushQuietHours A daily window, on the wall clock of a time zone, in which nothing is pushed to the person's devices. A window whose end is not after its start runs over midnight, such as 22:00 to 07:00. The start is inside the window and the end is not.
+type PushQuietHours struct {
+	// End Time of day as HH:MM, 24-hour clock. Must differ from start.
+	End string `json:"end"`
+
+	// Start Time of day as HH:MM, 24-hour clock.
+	Start string `json:"start"`
+
+	// TimeZone An IANA time zone name, such as Europe/Prague.
+	TimeZone string `json:"time_zone"`
+}
 
 // PushSubscription defines model for PushSubscription.
 type PushSubscription struct {
@@ -12606,6 +12624,9 @@ type SetNotificationPreferencesArgs struct {
 
 	// PushPausedUntil Pause pushes until this time; null resumes them. Left out, the pause stays as it is.
 	PushPausedUntil nullable.Nullable[time.Time] `json:"push_paused_until,omitempty"`
+
+	// PushQuietHours A daily window in which nothing is pushed; null removes it. Left out, it stays as it is.
+	PushQuietHours nullable.Nullable[PushQuietHours] `json:"push_quiet_hours,omitempty"`
 }
 
 // SetNotificationPreferencesMutation defines model for SetNotificationPreferencesMutation.

@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"github.com/meadowboard/server/internal/domain"
 )
 
 // PushTargetPrefix starts the outbox target of a push to one device:
@@ -17,7 +19,8 @@ const PushTargetPrefix = "push:"
 
 // PushTargets returns the outbox targets for pushing a notification with
 // the given reason to the person at now: one per device, or none when their
-// preferences don't push that reason or they have paused pushes.
+// preferences don't push that reason, they have paused pushes, or now is in
+// their quiet hours.
 func (tx *Tx) PushTargets(ctx context.Context, actorID, reason string, now time.Time) ([]string, error) {
 	prefs, err := pushPreferences(ctx, tx.tx, actorID)
 	if err != nil {
@@ -32,6 +35,17 @@ func (tx *Tx) PushTargets(ctx context.Context, actorID, reason string, now time.
 	}
 	if paused != nil {
 		return nil, nil
+	}
+	quiet, err := pushQuietHours(ctx, tx.tx, actorID)
+	if err != nil {
+		return nil, err
+	}
+	if quiet != nil {
+		// A time zone that can no longer be loaded keeps no window.
+		if loc, err := time.LoadLocation(quiet.TimeZone); err == nil &&
+			(domain.QuietHours{Start: quiet.Start, End: quiet.End, TimeZone: loc}).Contains(now) {
+			return nil, nil
+		}
 	}
 	rows, err := tx.tx.Query(ctx, `SELECT id::text FROM push_subscriptions WHERE actor_id = $1 ORDER BY created_at, id`, actorID)
 	if err != nil {

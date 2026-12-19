@@ -147,3 +147,62 @@ func TestNotificationPreferences_NeedsSomethingToSet(t *testing.T) {
 	assertProblem(t, env.as(t, env.reviewer, "setNotificationPreferences", map[string]any{}), 400, "mutation.args_invalid")
 	assertProblem(t, env.as(t, env.reviewer, "setNotificationPreferences", map[string]any{"push_paused_until": "tomorrow"}), 400, "mutation.args_invalid")
 }
+
+func (e *proposalsEnv) quietHours(t *testing.T, token string) *store.QuietHours {
+	t.Helper()
+	var out struct {
+		PushQuietHours *store.QuietHours `json:"push_quiet_hours"`
+	}
+	if code := e.getJSON(t, "/v1/notifications/preferences", token, &out); code != http.StatusOK {
+		t.Fatalf("preferences = %d", code)
+	}
+	return out.PushQuietHours
+}
+
+func TestNotificationPreferences_QuietHours(t *testing.T) {
+	env := newWatchEnv(t)
+	if got := env.quietHours(t, env.reviewer); got != nil {
+		t.Fatalf("quiet hours by default: %+v", got)
+	}
+	night := map[string]any{"start": "22:00", "end": "07:00", "time_zone": "Europe/Prague"}
+	decodeResult(t, env.as(t, env.reviewer, "setNotificationPreferences", map[string]any{"push_quiet_hours": night}))
+	want := store.QuietHours{Start: "22:00", End: "07:00", TimeZone: "Europe/Prague"}
+	if got := env.quietHours(t, env.reviewer); got == nil || *got != want {
+		t.Fatalf("quiet hours = %+v", got)
+	}
+	ev := env.lastEvent(t, "notification.preferences_changed")
+	var payload struct {
+		PushQuietHours *store.QuietHours `json:"push_quiet_hours"`
+	}
+	if err := json.Unmarshal(ev.Payload, &payload); err != nil || payload.PushQuietHours == nil || *payload.PushQuietHours != want {
+		t.Fatalf("payload = %s, %v", ev.Payload, err)
+	}
+	// The same window again changes nothing.
+	decodeResult(t, env.as(t, env.reviewer, "setNotificationPreferences", map[string]any{"push_quiet_hours": night}))
+	if again := env.lastEvent(t, "notification.preferences_changed"); again.Seq != ev.Seq {
+		t.Fatal("setting the same quiet hours emitted another event")
+	}
+	// Someone else has none.
+	if got := env.quietHours(t, env.token); got != nil {
+		t.Fatalf("Ada's quiet hours = %+v", got)
+	}
+	// null removes them.
+	decodeResult(t, env.as(t, env.reviewer, "setNotificationPreferences", map[string]any{"push_quiet_hours": nil}))
+	if got := env.quietHours(t, env.reviewer); got != nil {
+		t.Fatalf("quiet hours after removing = %+v", got)
+	}
+
+	for name, hours := range map[string]map[string]any{
+		"unknown time zone": {"start": "22:00", "end": "07:00", "time_zone": "Mars/Olympus"},
+		"local time zone":   {"start": "22:00", "end": "07:00", "time_zone": "Local"},
+		"empty window":      {"start": "08:00", "end": "08:00", "time_zone": "Europe/Prague"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			assertProblem(t, env.as(t, env.reviewer, "setNotificationPreferences", map[string]any{"push_quiet_hours": hours}),
+				422, "notifications.quiet_hours_invalid")
+		})
+	}
+	assertProblem(t, env.as(t, env.reviewer, "setNotificationPreferences", map[string]any{
+		"push_quiet_hours": map[string]any{"start": "25:00", "end": "07:00", "time_zone": "Europe/Prague"},
+	}), 400, "mutation.args_invalid")
+}

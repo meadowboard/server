@@ -110,10 +110,16 @@ func (a *API) getNotificationPreferences(w http.ResponseWriter, r *http.Request)
 		a.internalError(w, r, "read notification preferences", err)
 		return
 	}
+	quiet, err := ws.DB.PushQuietHours(r.Context(), p.Actor.ID)
+	if err != nil {
+		a.internalError(w, r, "read notification preferences", err)
+		return
+	}
 	writeJSON(w, http.StatusOK, struct {
-		Push            map[string]bool `json:"push"`
-		PushPausedUntil *time.Time      `json:"push_paused_until"`
-	}{push, paused})
+		Push            map[string]bool   `json:"push"`
+		PushPausedUntil *time.Time        `json:"push_paused_until"`
+		PushQuietHours  *store.QuietHours `json:"push_quiet_hours"`
+	}{push, paused, quiet})
 }
 
 // listFavorites is GET /v1/favorites (specs/favorites.md).
