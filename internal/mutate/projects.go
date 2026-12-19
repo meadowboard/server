@@ -73,6 +73,8 @@ func Handlers() map[string]Handler {
 		"unlinkItems":                unlinkItems,
 		"addComment":                 addComment,
 		"editComment":                editComment,
+		"addReaction":                addReaction,
+		"removeReaction":             removeReaction,
 		"deleteComment":              deleteComment,
 		"addAttachment":              addAttachment,
 		"removeAttachment":           removeAttachment,

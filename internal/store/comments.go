@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -20,15 +21,58 @@ type Comment struct {
 	EditedAt     *time.Time
 	CreatedAt    time.Time
 	Version      int64
+	Reactions    []Reaction
 }
 
+// Reaction is one emoji on a comment with the actors who reacted with
+// it, earliest first.
+type Reaction struct {
+	Emoji    string   `json:"emoji"`
+	ActorIDs []string `json:"actor_ids"`
+}
+
+// commentColumns reads a comment with its reactions, grouped by emoji in
+// the order each emoji was first used.
 const commentColumns = `c.id::text, c.item_id::text, i.project_id::text, c.author_actor_id::text, c.on_behalf_of_actor_id::text,
-	c.body_md, c.edited_at, c.created_at, c.version`
+	c.body_md, c.edited_at, c.created_at, c.version,
+	COALESCE((SELECT jsonb_agg(jsonb_build_object('emoji', g.emoji, 'actor_ids', g.actor_ids) ORDER BY g.first_at, g.emoji)
+		FROM (SELECT r.emoji, min(r.created_at) AS first_at, jsonb_agg(r.actor_id::text ORDER BY r.created_at, r.actor_id) AS actor_ids
+			FROM comment_reactions r WHERE r.comment_id = c.id GROUP BY r.emoji) g), '[]'::jsonb)`
 
 func scanComment(row pgx.Row) (Comment, error) {
 	var c Comment
-	err := row.Scan(&c.ID, &c.ItemID, &c.ProjectID, &c.AuthorID, &c.OnBehalfOfID, &c.BodyMD, &c.EditedAt, &c.CreatedAt, &c.Version)
-	return c, err
+	var reactions []byte
+	if err := row.Scan(&c.ID, &c.ItemID, &c.ProjectID, &c.AuthorID, &c.OnBehalfOfID, &c.BodyMD, &c.EditedAt, &c.CreatedAt, &c.Version, &reactions); err != nil {
+		return c, err
+	}
+	if err := json.Unmarshal(reactions, &c.Reactions); err != nil {
+		return c, fmt.Errorf("store: comment reactions: %w", err)
+	}
+	return c, nil
+}
+
+// MaxReactionEmojis is how many different emoji a comment can carry.
+const MaxReactionEmojis = 20
+
+// AddReaction adds the actor's reaction to a comment and reports whether
+// it was new.
+func (tx *Tx) AddReaction(ctx context.Context, commentID, actorID, emoji string, at time.Time) (bool, error) {
+	tag, err := tx.tx.Exec(ctx, `INSERT INTO comment_reactions (comment_id, actor_id, emoji, created_at) VALUES ($1, $2, $3, $4)
+		ON CONFLICT DO NOTHING`, commentID, actorID, emoji, at)
+	if err != nil {
+		return false, fmt.Errorf("store: add reaction: %w", err)
+	}
+	return tag.RowsAffected() == 1, nil
+}
+
+// RemoveReaction removes the actor's reaction from a comment and reports
+// whether there was one.
+func (tx *Tx) RemoveReaction(ctx context.Context, commentID, actorID, emoji string) (bool, error) {
+	tag, err := tx.tx.Exec(ctx, `DELETE FROM comment_reactions WHERE comment_id = $1 AND actor_id = $2 AND emoji = $3`, commentID, actorID, emoji)
+	if err != nil {
+		return false, fmt.Errorf("store: remove reaction: %w", err)
+	}
+	return tag.RowsAffected() == 1, nil
 }
 
 // InsertComment stores a new comment.

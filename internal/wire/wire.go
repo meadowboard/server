@@ -336,6 +336,14 @@ type Comment struct {
 	BodyMD            string     `json:"body_md"`
 	CreatedAt         time.Time  `json:"created_at"`
 	EditedAt          *time.Time `json:"edited_at"`
+	Reactions         []Reaction `json:"reactions"`
+}
+
+// Reaction is one emoji on a comment with the actors who reacted with
+// it, earliest first.
+type Reaction struct {
+	Emoji    string   `json:"emoji"`
+	ActorIDs []string `json:"actor_ids"`
 }
 
 // ProjectUpdate is a post on how a project is going
@@ -361,7 +369,11 @@ func FromProjectUpdate(u store.ProjectUpdate) ProjectUpdate {
 
 // FromComment converts a store comment.
 func FromComment(c store.Comment) Comment {
-	w := Comment{ID: c.ID, ItemID: c.ItemID, AuthorActorID: c.AuthorID, BodyMD: c.BodyMD, CreatedAt: c.CreatedAt.UTC(), EditedAt: utcPtr(c.EditedAt)}
+	w := Comment{ID: c.ID, ItemID: c.ItemID, AuthorActorID: c.AuthorID, BodyMD: c.BodyMD, CreatedAt: c.CreatedAt.UTC(), EditedAt: utcPtr(c.EditedAt),
+		Reactions: make([]Reaction, 0, len(c.Reactions))}
+	for _, r := range c.Reactions {
+		w.Reactions = append(w.Reactions, Reaction{Emoji: r.Emoji, ActorIDs: r.ActorIDs})
+	}
 	if c.OnBehalfOfID != c.AuthorID {
 		w.OnBehalfOfActorID = &c.OnBehalfOfID
 	}

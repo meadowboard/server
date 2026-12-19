@@ -34,6 +34,7 @@ Each mutation also has a page here (`<name>.md`) with its permissions, validatio
 | [`addComment`](addComment.md) | `comments:write` | `comment.created` | yes |
 | [`editComment`](editComment.md) | `comments:write` | `comment.edited` | last writer wins |
 | [`deleteComment`](deleteComment.md) | `comments:write` | `comment.deleted` | yes |
+| [`addReaction`](addReaction.md) / [`removeReaction`](removeReaction.md) | `comments:write` | `comment.reaction_added` / `comment.reaction_removed` | yes |
 | [`addAttachment`](addAttachment.md) / [`removeAttachment`](removeAttachment.md) | `attachments:write` | `attachment.added` / `attachment.removed` | yes |
 | [`setConfidential`](setConfidential.md) | `items:write`, `confidential:read` | `item.confidentiality_changed` | no |
 | [`grantItemAccess`](grantItemAccess.md) / [`revokeItemAccess`](revokeItemAccess.md) | `items:write`, `confidential:read` | `item.access_granted` / `item.access_revoked` | yes |

@@ -288,8 +288,25 @@ func (w writer) project(ctx context.Context, doc export.Document, p wire.Project
 			BodyMD: c.BodyMD, EditedAt: c.EditedAt, CreatedAt: c.CreatedAt}); err != nil {
 			return err
 		}
+		reactions := c.Reactions
+		c.Reactions = []wire.Reaction{}
 		if err := w.event(ctx, "comment.created", store.Subject{Kind: "comment", ID: c.ID, ProjectID: p.ID}, map[string]any{"comment": c}); err != nil {
 			return err
+		}
+		// Reactions keep their order: each is a microsecond after the one
+		// before, as the document holds no times for them.
+		at := c.CreatedAt
+		for _, r := range reactions {
+			for _, actor := range r.ActorIDs {
+				at = at.Add(time.Microsecond)
+				if err := tx.ImportReaction(ctx, c.ID, actor, r.Emoji, at); err != nil {
+					return err
+				}
+				if err := w.event(ctx, "comment.reaction_added", store.Subject{Kind: "comment", ID: c.ID, ProjectID: p.ID},
+					map[string]string{"item_id": c.ItemID, "emoji": r.Emoji, "actor_id": actor}); err != nil {
+					return err
+				}
+			}
 		}
 	}
 	for _, a := range filter(doc.Attachments, func(a wire.Attachment) bool { return inItems[a.ItemID] }) {

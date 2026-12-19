@@ -310,6 +310,11 @@ func (db *DB) ReadExport(ctx context.Context, v Viewer, projectIDs []string, eve
 			add(*in.LeadActorID)
 		}
 	}
+	for _, c := range d.Comments {
+		for _, r := range c.Reactions {
+			add(r.ActorIDs...)
+		}
+	}
 	for _, e := range d.Events {
 		add(e.ActorID, e.OnBehalfOfID)
 	}

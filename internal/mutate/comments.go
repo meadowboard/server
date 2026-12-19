@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/meadowboard/server/internal/domain"
@@ -212,4 +213,51 @@ func deleteComment(ctx context.Context, m *Mutation) error {
 	return m.Emit(ctx, "comment.deleted", commentSubject(c), struct {
 		ItemID string `json:"item_id"`
 	}{c.ItemID})
+}
+
+type reactionArgs struct {
+	CommentID string `json:"comment_id"`
+	Emoji     string `json:"emoji"`
+}
+
+type reactionPayload struct {
+	ItemID  string `json:"item_id"`
+	Emoji   string `json:"emoji"`
+	ActorID string `json:"actor_id"`
+}
+
+// addReaction implements specs/mutations/addReaction.md.
+func addReaction(ctx context.Context, m *Mutation) error { return changeReaction(ctx, m, true) }
+
+// removeReaction implements specs/mutations/removeReaction.md.
+func removeReaction(ctx context.Context, m *Mutation) error { return changeReaction(ctx, m, false) }
+
+func changeReaction(ctx context.Context, m *Mutation, add bool) error {
+	var a reactionArgs
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	if !domain.IsReactionEmoji(a.Emoji) {
+		return InvalidArg("/emoji")
+	}
+	c, err := lockComment(ctx, m, a.CommentID)
+	if err != nil {
+		return err
+	}
+	actor := m.Caller.Actor.ID
+	var changed bool
+	event := "comment.reaction_added"
+	if add {
+		if !slices.ContainsFunc(c.Reactions, func(r store.Reaction) bool { return r.Emoji == a.Emoji }) && len(c.Reactions) >= store.MaxReactionEmojis {
+			return m.Reject("comment.reaction_limit_reached")
+		}
+		changed, err = m.Tx.AddReaction(ctx, c.ID, actor, a.Emoji, m.Now)
+	} else {
+		event = "comment.reaction_removed"
+		changed, err = m.Tx.RemoveReaction(ctx, c.ID, actor, a.Emoji)
+	}
+	if err != nil || !changed {
+		return err
+	}
+	return m.Emit(ctx, event, commentSubject(c), reactionPayload{ItemID: c.ItemID, Emoji: a.Emoji, ActorID: actor})
 }

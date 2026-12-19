@@ -309,6 +309,36 @@ func (e AddProjectMemberMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for AddReactionMutationName.
+const (
+	AddReactionMutationNameAddReaction AddReactionMutationName = "addReaction"
+)
+
+// Valid indicates whether the value is a known member of the AddReactionMutationName enum.
+func (e AddReactionMutationName) Valid() bool {
+	switch e {
+	case AddReactionMutationNameAddReaction:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AddReactionMutationVersion.
+const (
+	AddReactionMutationVersionN1 AddReactionMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the AddReactionMutationVersion enum.
+func (e AddReactionMutationVersion) Valid() bool {
+	switch e {
+	case AddReactionMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AddTeamMemberMutationName.
 const (
 	AddTeamMemberMutationNameAddTeamMember AddTeamMemberMutationName = "addTeamMember"
@@ -2959,6 +2989,8 @@ const (
 	EventTypeCommentCreated                 EventType = "comment.created"
 	EventTypeCommentDeleted                 EventType = "comment.deleted"
 	EventTypeCommentEdited                  EventType = "comment.edited"
+	EventTypeCommentReactionAdded           EventType = "comment.reaction_added"
+	EventTypeCommentReactionRemoved         EventType = "comment.reaction_removed"
 	EventTypeCycleCreated                   EventType = "cycle.created"
 	EventTypeCycleDeleted                   EventType = "cycle.deleted"
 	EventTypeCycleUpdated                   EventType = "cycle.updated"
@@ -3101,6 +3133,10 @@ func (e EventType) Valid() bool {
 	case EventTypeCommentDeleted:
 		return true
 	case EventTypeCommentEdited:
+		return true
+	case EventTypeCommentReactionAdded:
+		return true
+	case EventTypeCommentReactionRemoved:
 		return true
 	case EventTypeCycleCreated:
 		return true
@@ -4531,6 +4567,7 @@ const (
 	MutationNameAddInitiativeProject       MutationName = "addInitiativeProject"
 	MutationNameAddLabel                   MutationName = "addLabel"
 	MutationNameAddProjectMember           MutationName = "addProjectMember"
+	MutationNameAddReaction                MutationName = "addReaction"
 	MutationNameAddTeamMember              MutationName = "addTeamMember"
 	MutationNameApplyChangeSet             MutationName = "applyChangeSet"
 	MutationNameApproveProposal            MutationName = "approveProposal"
@@ -4585,6 +4622,7 @@ const (
 	MutationNameRemoveLabel                MutationName = "removeLabel"
 	MutationNameRemoveMember               MutationName = "removeMember"
 	MutationNameRemoveProjectMember        MutationName = "removeProjectMember"
+	MutationNameRemoveReaction             MutationName = "removeReaction"
 	MutationNameRemoveTeamMember           MutationName = "removeTeamMember"
 	MutationNameReopenProposal             MutationName = "reopenProposal"
 	MutationNameReopenRelease              MutationName = "reopenRelease"
@@ -4638,6 +4676,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameAddLabel:
 		return true
 	case MutationNameAddProjectMember:
+		return true
+	case MutationNameAddReaction:
 		return true
 	case MutationNameAddTeamMember:
 		return true
@@ -4746,6 +4786,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameRemoveMember:
 		return true
 	case MutationNameRemoveProjectMember:
+		return true
+	case MutationNameRemoveReaction:
 		return true
 	case MutationNameRemoveTeamMember:
 		return true
@@ -5718,6 +5760,36 @@ const (
 func (e RemoveProjectMemberMutationVersion) Valid() bool {
 	switch e {
 	case RemoveProjectMemberMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RemoveReactionMutationName.
+const (
+	RemoveReactionMutationNameRemoveReaction RemoveReactionMutationName = "removeReaction"
+)
+
+// Valid indicates whether the value is a known member of the RemoveReactionMutationName enum.
+func (e RemoveReactionMutationName) Valid() bool {
+	switch e {
+	case RemoveReactionMutationNameRemoveReaction:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RemoveReactionMutationVersion.
+const (
+	RemoveReactionMutationVersionN1 RemoveReactionMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the RemoveReactionMutationVersion enum.
+func (e RemoveReactionMutationVersion) Valid() bool {
+	switch e {
+	case RemoveReactionMutationVersionN1:
 		return true
 	default:
 		return false
@@ -8114,6 +8186,44 @@ type AddProjectMemberMutationName string
 // AddProjectMemberMutationVersion defines model for AddProjectMemberMutation.Version.
 type AddProjectMemberMutationVersion int
 
+// AddReactionArgs Add the caller's reaction to a comment. See specs/mutations/addReaction.md.
+type AddReactionArgs struct {
+	// CommentId The comment.
+	CommentId openapi_types.UUID `json:"comment_id"`
+
+	// Emoji One emoji, possibly a sequence such as a skin-tone variant, a flag or a keycap. Plain text is rejected.
+	Emoji string `json:"emoji"`
+}
+
+// AddReactionMutation defines model for AddReactionMutation.
+type AddReactionMutation struct {
+	// Args Add the caller's reaction to a comment. See specs/mutations/addReaction.md.
+	Args AddReactionArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                 `json:"issued_at,omitempty"`
+	Name     AddReactionMutationName    `json:"name"`
+	Version  AddReactionMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// AddReactionMutationName defines model for AddReactionMutation.Name.
+type AddReactionMutationName string
+
+// AddReactionMutationVersion defines model for AddReactionMutation.Version.
+type AddReactionMutationVersion int
+
 // AddTeamMemberArgs Add a person or agent to a team. See specs/mutations/addTeamMember.md.
 type AddTeamMemberArgs struct {
 	// ActorId An active person or agent of the workspace.
@@ -9559,6 +9669,9 @@ type Comment struct {
 	Id                openapi_types.UUID                    `json:"id"`
 	ItemId            openapi_types.UUID                    `json:"item_id"`
 	OnBehalfOfActorId nullable.Nullable[openapi_types.UUID] `json:"on_behalf_of_actor_id,omitempty"`
+
+	// Reactions Emoji reactions, ordered by each emoji's earliest reaction still present. Always present in responses and events; export documents written before reactions existed leave it out.
+	Reactions *[]Reaction `json:"reactions,omitempty"`
 }
 
 // CommentCreatedPayload Payload of `comment.created`.
@@ -9580,6 +9693,16 @@ type CommentEditedPayload struct {
 		} `json:"body_md"`
 	} `json:"changes"`
 	EditedAt time.Time `json:"edited_at"`
+}
+
+// CommentReactionPayload Payload of `comment.reaction_added` and `comment.reaction_removed`.
+type CommentReactionPayload struct {
+	// ActorId Who reacted. For a live reaction this is the event's `actor_id`; an import is written by the importer on behalf of the original actors.
+	ActorId openapi_types.UUID `json:"actor_id"`
+	Emoji   string             `json:"emoji"`
+
+	// ItemId The comment's item.
+	ItemId openapi_types.UUID `json:"item_id"`
 }
 
 // ConfigSchema How the workspace can be configured. Generated from this document. See specs/config.md.
@@ -12895,6 +13018,13 @@ type PushSubscription struct {
 // PushSubscriptionChannel defines model for PushSubscription.Channel.
 type PushSubscriptionChannel string
 
+// Reaction defines model for Reaction.
+type Reaction struct {
+	// ActorIds Who reacted with this emoji, earliest first.
+	ActorIds []openapi_types.UUID `json:"actor_ids"`
+	Emoji    string               `json:"emoji"`
+}
+
 // RejectProposalArgs Reject an open proposal. See specs/mutations/rejectProposal.md.
 type RejectProposalArgs struct {
 	// ProposalId The proposal.
@@ -13171,6 +13301,44 @@ type RemoveProjectMemberMutationName string
 
 // RemoveProjectMemberMutationVersion defines model for RemoveProjectMemberMutation.Version.
 type RemoveProjectMemberMutationVersion int
+
+// RemoveReactionArgs Remove the caller's reaction from a comment. See specs/mutations/removeReaction.md.
+type RemoveReactionArgs struct {
+	// CommentId The comment.
+	CommentId openapi_types.UUID `json:"comment_id"`
+
+	// Emoji One emoji, possibly a sequence such as a skin-tone variant, a flag or a keycap. Plain text is rejected.
+	Emoji string `json:"emoji"`
+}
+
+// RemoveReactionMutation defines model for RemoveReactionMutation.
+type RemoveReactionMutation struct {
+	// Args Remove the caller's reaction from a comment. See specs/mutations/removeReaction.md.
+	Args RemoveReactionArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                    `json:"issued_at,omitempty"`
+	Name     RemoveReactionMutationName    `json:"name"`
+	Version  RemoveReactionMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// RemoveReactionMutationName defines model for RemoveReactionMutation.Name.
+type RemoveReactionMutationName string
+
+// RemoveReactionMutationVersion defines model for RemoveReactionMutation.Version.
+type RemoveReactionMutationVersion int
 
 // RemoveTeamMemberArgs Remove a person or agent from a team. See specs/mutations/removeTeamMember.md.
 type RemoveTeamMemberArgs struct {
@@ -17668,6 +17836,74 @@ func (t *Mutation) MergeDeleteCommentMutation(v DeleteCommentMutation) error {
 	return err
 }
 
+// AsAddReactionMutation returns the union data inside the Mutation as a AddReactionMutation
+func (t Mutation) AsAddReactionMutation() (AddReactionMutation, error) {
+	var body AddReactionMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAddReactionMutation overwrites any union data inside the Mutation as the provided AddReactionMutation
+func (t *Mutation) FromAddReactionMutation(v AddReactionMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"addReaction"}`))
+	t.union = b
+	return err
+}
+
+// MergeAddReactionMutation performs a merge with any union data inside the Mutation, using the provided AddReactionMutation
+func (t *Mutation) MergeAddReactionMutation(v AddReactionMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"addReaction"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsRemoveReactionMutation returns the union data inside the Mutation as a RemoveReactionMutation
+func (t Mutation) AsRemoveReactionMutation() (RemoveReactionMutation, error) {
+	var body RemoveReactionMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromRemoveReactionMutation overwrites any union data inside the Mutation as the provided RemoveReactionMutation
+func (t *Mutation) FromRemoveReactionMutation(v RemoveReactionMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"removeReaction"}`))
+	t.union = b
+	return err
+}
+
+// MergeRemoveReactionMutation performs a merge with any union data inside the Mutation, using the provided RemoveReactionMutation
+func (t *Mutation) MergeRemoveReactionMutation(v RemoveReactionMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"removeReaction"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsAddAttachmentMutation returns the union data inside the Mutation as a AddAttachmentMutation
 func (t Mutation) AsAddAttachmentMutation() (AddAttachmentMutation, error) {
 	var body AddAttachmentMutation
@@ -20480,6 +20716,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsAddLabelMutation()
 	case "addProjectMember":
 		return t.AsAddProjectMemberMutation()
+	case "addReaction":
+		return t.AsAddReactionMutation()
 	case "addTeamMember":
 		return t.AsAddTeamMemberMutation()
 	case "applyChangeSet":
@@ -20588,6 +20826,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsRemoveMemberMutation()
 	case "removeProjectMember":
 		return t.AsRemoveProjectMemberMutation()
+	case "removeReaction":
+		return t.AsRemoveReactionMutation()
 	case "removeTeamMember":
 		return t.AsRemoveTeamMemberMutation()
 	case "reopenProposal":

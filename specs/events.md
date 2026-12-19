@@ -112,6 +112,8 @@ Consumers skip event types they do not know: new types are added in minor specs 
 | `comment.created` | comment | `CommentCreatedPayload` |  |
 | `comment.edited` | comment | `CommentEditedPayload` |  |
 | `comment.deleted` | comment | `CommentDeletedPayload` |  |
+| `comment.reaction_added` | comment | `CommentReactionPayload` | Carries the emoji and who reacted. Reacting again with the same emoji emits nothing. |
+| `comment.reaction_removed` | comment | `CommentReactionPayload` | As `comment.reaction_added`. Deleting a comment removes its reactions without these events. |
 | `attachment.added` | attachment | `AttachmentAddedPayload` |  |
 | `attachment.removed` | attachment | `AttachmentRemovedPayload` |  |
 | `proposal.created` | proposal | `ProposalCreatedPayload` |  |
