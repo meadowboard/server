@@ -164,7 +164,8 @@ type ExportData struct {
 	Proposals      []Proposal
 	ProjectUpdates []ProjectUpdate
 	ItemTemplates  []ItemTemplate
-	Events         []Event // only with events
+	Initiatives    []Initiative // those with an exported project, listing only exported projects
+	Events         []Event      // only with events
 }
 
 // ReadExport reads what the viewer may see in the projects (every
@@ -227,6 +228,14 @@ func (db *DB) ReadExport(ctx context.Context, v Viewer, projectIDs []string, eve
 		WHERE t.project_id = ANY($1::uuid[]) ORDER BY t.id`, projects); err != nil {
 		return ExportData{}, fmt.Errorf("store: export item templates: %w", err)
 	}
+	iq := newVisibility(v, projects)
+	if d.Initiatives, err = collect(ctx, tx, scanInitiative, `SELECT `+iq.initiativeColumns()+` FROM initiatives i
+		WHERE EXISTS (SELECT 1 FROM initiative_projects ip WHERE ip.initiative_id = i.id AND ip.project_id = ANY($1::uuid[])) ORDER BY i.id`, iq.args...); err != nil {
+		return ExportData{}, fmt.Errorf("store: export initiatives: %w", err)
+	}
+	for i := range d.Initiatives {
+		d.Initiatives[i].ProjectIDs = slices.DeleteFunc(d.Initiatives[i].ProjectIDs, func(id string) bool { return !slices.Contains(projects, id) })
+	}
 	if events {
 		subjects := slices.Concat(projects, items)
 		for _, c := range d.Comments {
@@ -255,6 +264,9 @@ func (db *DB) ReadExport(ctx context.Context, v Viewer, projectIDs []string, eve
 		}
 		for _, t := range d.ItemTemplates {
 			subjects = append(subjects, t.ID)
+		}
+		for _, in := range d.Initiatives {
+			subjects = append(subjects, in.ID)
 		}
 		q := newVisibility(v, subjects, d.Seq)
 		if d.Events, err = collect(ctx, tx, func(r pgx.Row) (Event, error) {
@@ -292,6 +304,11 @@ func (db *DB) ReadExport(ctx context.Context, v Viewer, projectIDs []string, eve
 	}
 	for _, u := range d.ProjectUpdates {
 		add(u.AuthorID, u.OnBehalfOfID)
+	}
+	for _, in := range d.Initiatives {
+		if in.LeadActorID != nil {
+			add(*in.LeadActorID)
+		}
 	}
 	for _, e := range d.Events {
 		add(e.ActorID, e.OnBehalfOfID)

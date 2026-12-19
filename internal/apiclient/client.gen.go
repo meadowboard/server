@@ -11129,7 +11129,10 @@ type ExportDocument struct {
 	ExportedAt    time.Time                   `json:"exported_at"`
 	Format        ExportDocumentFormat        `json:"format"`
 	FormatVersion ExportDocumentFormatVersion `json:"format_version"`
-	ItemAccess    []struct {
+
+	// Initiatives Initiatives with at least one exported project, listing only exported projects. Absent in documents from before initiatives existed
+	Initiatives *[]Initiative `json:"initiatives,omitempty"`
+	ItemAccess  []struct {
 		ActorId openapi_types.UUID `json:"actor_id"`
 		ItemId  openapi_types.UUID `json:"item_id"`
 	} `json:"item_access"`

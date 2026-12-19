@@ -11788,6 +11788,7 @@ components:
         proposals: { type: array, items: { $ref: '#/components/schemas/Proposal' } }
         project_updates: { type: array, items: { $ref: '#/components/schemas/ProjectUpdate' }, description: 'Absent in documents from before project updates existed' }
         item_templates: { type: array, items: { $ref: '#/components/schemas/ItemTemplate' }, description: 'Absent in documents from before item templates existed' }
+        initiatives: { type: array, items: { $ref: '#/components/schemas/Initiative' }, description: 'Initiatives with at least one exported project, listing only exported projects. Absent in documents from before initiatives existed' }
         actors:
           type: array
           description: Every actor the document refers to. Never emails, credentials or secrets.

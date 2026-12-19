@@ -104,11 +104,11 @@ func (r *Runner) validate(ctx context.Context, job store.ImportJob) error {
 	}
 	opts := Options{Remap: job.Remap, ActorMap: job.ActorMap}
 	l := opts.Lookups(doc)
-	found, err := r.DB.LookUpImport(ctx, l.EntityIDs, l.ProjectKeys, l.TeamKeys, l.ActorIDs)
+	found, err := r.DB.LookUpImport(ctx, l.EntityIDs, l.ProjectKeys, l.TeamKeys, l.InitiativeNames, l.ActorIDs)
 	if err != nil {
 		return err
 	}
-	ex := Existing{IDs: found.IDs, ProjectKeys: found.ProjectKeys, TeamKeys: found.TeamKeys, Actors: found.Actors}
+	ex := Existing{IDs: found.IDs, ProjectKeys: found.ProjectKeys, TeamKeys: found.TeamKeys, InitiativeNames: found.InitiativeNames, Actors: found.Actors}
 	if problems := Check(doc, opts, ex); problems != nil {
 		return r.fail(ctx, job, problems)
 	}
@@ -353,9 +353,33 @@ func (w writer) project(ctx context.Context, doc export.Document, p wire.Project
 	return tx.FinishImportedProject(ctx, p.ID)
 }
 
-// finish writes what spans projects: item links, and the document's events
-// as history.
+// finish writes what spans projects: initiatives, item links, and the
+// document's events as history.
 func (w writer) finish(ctx context.Context, doc export.Document) error {
+	for _, in := range doc.Initiatives {
+		var target *time.Time
+		if in.TargetOn != nil {
+			d, err := time.Parse(time.DateOnly, *in.TargetOn)
+			if err != nil {
+				return err
+			}
+			target = &d
+		}
+		created := in
+		created.ProjectIDs = []string{}
+		if err := w.tx.ImportInitiative(ctx, store.Initiative{ID: in.ID, Name: in.Name, DescriptionMD: in.DescriptionMD, Status: in.Status,
+			LeadActorID: in.LeadActorID, TargetOn: target, ProjectIDs: in.ProjectIDs, CreatedAt: in.CreatedAt, UpdatedAt: in.UpdatedAt, Version: in.Version}, w.now); err != nil {
+			return err
+		}
+		if err := w.event(ctx, "initiative.created", store.Subject{Kind: "initiative", ID: in.ID}, map[string]any{"initiative": created}); err != nil {
+			return err
+		}
+		for _, p := range in.ProjectIDs {
+			if err := w.event(ctx, "initiative.project_added", store.Subject{Kind: "initiative", ID: in.ID, ProjectID: p}, map[string]any{"project_id": p}); err != nil {
+				return err
+			}
+		}
+	}
 	items := map[string]wire.Item{}
 	for _, it := range doc.Items {
 		items[it.ID] = it

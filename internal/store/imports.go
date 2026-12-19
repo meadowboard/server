@@ -162,17 +162,20 @@ type ImportExisting struct {
 	IDs         map[string]bool
 	ProjectKeys map[string]bool
 	TeamKeys    map[string]bool
-	Actors      map[string]string // id -> kind
+	// InitiativeNames are the document's initiative names already in use,
+	// lower-cased.
+	InitiativeNames map[string]bool
+	Actors          map[string]string // id -> kind
 }
 
 // entityTables are the tables whose ids an import may bring.
-var entityTables = []string{"projects", "statuses", "labels", "cycles", "releases", "teams", "items", "comments", "attachments", "proposals", "project_updates", "item_templates"}
+var entityTables = []string{"projects", "statuses", "labels", "cycles", "releases", "teams", "items", "comments", "attachments", "proposals", "project_updates", "item_templates", "initiatives"}
 
 // LookUpImport finds which of the given entity ids, project keys and team
 // keys the workspace already uses, and the kinds of the given actors it
 // has.
-func (db *DB) LookUpImport(ctx context.Context, entityIDs, projectKeys, teamKeys, actorIDs []string) (ImportExisting, error) {
-	ex := ImportExisting{IDs: map[string]bool{}, ProjectKeys: map[string]bool{}, TeamKeys: map[string]bool{}, Actors: map[string]string{}}
+func (db *DB) LookUpImport(ctx context.Context, entityIDs, projectKeys, teamKeys, initiativeNames, actorIDs []string) (ImportExisting, error) {
+	ex := ImportExisting{IDs: map[string]bool{}, ProjectKeys: map[string]bool{}, TeamKeys: map[string]bool{}, InitiativeNames: map[string]bool{}, Actors: map[string]string{}}
 	set := func(m map[string]bool, sql string, args ...any) error {
 		rows, err := db.pool.Query(ctx, sql, args...)
 		if err != nil {
@@ -194,6 +197,9 @@ func (db *DB) LookUpImport(ctx context.Context, entityIDs, projectKeys, teamKeys
 	}
 	if err := set(ex.TeamKeys, `SELECT key FROM teams WHERE key = ANY($1)`, teamKeys); err != nil {
 		return ImportExisting{}, fmt.Errorf("store: look up team keys: %w", err)
+	}
+	if err := set(ex.InitiativeNames, `SELECT lower(name) FROM initiatives WHERE lower(name) = ANY($1)`, initiativeNames); err != nil {
+		return ImportExisting{}, fmt.Errorf("store: look up initiative names: %w", err)
 	}
 	rows, err := db.pool.Query(ctx, `SELECT id::text, kind FROM actors WHERE id = ANY($1::uuid[])`, actorIDs)
 	if err != nil {
@@ -352,6 +358,19 @@ func (tx *Tx) ImportProjectUpdate(ctx context.Context, u ProjectUpdate) error {
 func (tx *Tx) ImportItemTemplate(ctx context.Context, t ItemTemplate) error {
 	if err := tx.InsertItemTemplate(ctx, t); err != nil {
 		return fmt.Errorf("store: import item template: %w", err)
+	}
+	return nil
+}
+
+// ImportInitiative adds an initiative with its projects.
+func (tx *Tx) ImportInitiative(ctx context.Context, in Initiative, at time.Time) error {
+	if err := tx.InsertInitiative(ctx, in); err != nil {
+		return fmt.Errorf("store: import initiative: %w", err)
+	}
+	for _, p := range in.ProjectIDs {
+		if _, err := tx.AddInitiativeProject(ctx, in.ID, p, at); err != nil {
+			return fmt.Errorf("store: import initiative: %w", err)
+		}
 	}
 	return nil
 }
