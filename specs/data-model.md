@@ -59,6 +59,7 @@ The control-plane and workspace schemas are applied by forward-only migrations i
 | `favorites` | Each person's pinned projects, teams, views, cycles and releases (see specs/favorites.md). Targets are not foreign keys; reads leave out what is gone or hidden | actor_id, position, kind, target_id |
 | `preferences` | Each person's display preferences (see specs/preferences.md); a missing row means `system` | actor_id, key, value |
 | `notification_preferences` | Whether each notification reason is also pushed to a person's devices; a missing row means the default | actor_id, reason, push |
+| `notification_push_pauses` | Until when a person has paused all pushes; a missing row means not paused | actor_id, paused_until |
 | `push_subscriptions` | Devices registered for push notifications (see specs/notifications.md, Push delivery) | id, actor_id, channel (`web_push`), endpoint (unique), p256dh, auth_secret, device_label, last_used_at |
 | `fields` | Custom fields defined in the workspace (`specs/fields.md`) | id, project_id (null for workspace-wide), key, name, type, options (JSONB), position, archived_at, version, updated_at. Archived, never deleted |
 | `automations` | Rules that run item mutations when items change (`specs/automations.md`) | id, project_id (null for every project), name, enabled, trigger_event, trigger_changed, trigger_filter (JSONB), actions (JSONB), run_as_actor_id, disabled_reason, consecutive_failures, last_failure_at, last_failure_reason, last_failure_action, version, updated_at. Deleted, not archived; events keep their id |

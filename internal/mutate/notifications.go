@@ -2,6 +2,7 @@ package mutate
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 
 	"github.com/meadowboard/server/internal/store"
@@ -140,10 +141,26 @@ func unsnoozeNotifications(ctx context.Context, m *Mutation) error {
 
 type setNotificationPreferencesArgs struct {
 	Push map[string]bool `json:"push"`
+	// PushPausedUntil is set when the args name push_paused_until, to
+	// the time or to nil (null).
+	PushPausedUntil optionalTime `json:"push_paused_until"`
+}
+
+// optionalTime tells a field left out (Set false) from one set to null
+// (Set true, Value nil).
+type optionalTime struct {
+	Set   bool
+	Value *time.Time
+}
+
+func (o *optionalTime) UnmarshalJSON(data []byte) error {
+	o.Set = true
+	return json.Unmarshal(data, &o.Value)
 }
 
 type notificationPreferencesPayload struct {
-	Push map[string]bool `json:"push"`
+	Push            map[string]bool `json:"push"`
+	PushPausedUntil *time.Time      `json:"push_paused_until"`
 }
 
 // setNotificationPreferences implements
@@ -153,10 +170,26 @@ func setNotificationPreferences(ctx context.Context, m *Mutation) error {
 	if err := m.DecodeArgs(&a); err != nil {
 		return InvalidArg("")
 	}
+	if len(a.Push) == 0 && !a.PushPausedUntil.Set {
+		return InvalidArg("")
+	}
 	push, changed, err := m.Tx.SetPushPreferences(ctx, m.Caller.Actor.ID, a.Push, m.Now)
-	if err != nil || !changed {
+	if err != nil {
 		return err
 	}
+	var paused *time.Time
+	if a.PushPausedUntil.Set {
+		var pauseChanged bool
+		if paused, pauseChanged, err = m.Tx.SetPushPause(ctx, m.Caller.Actor.ID, a.PushPausedUntil.Value, m.Now); err != nil {
+			return err
+		}
+		changed = changed || pauseChanged
+	} else if paused, err = m.Tx.PushPausedUntil(ctx, m.Caller.Actor.ID, m.Now); err != nil {
+		return err
+	}
+	if !changed {
+		return nil
+	}
 	return m.EmitToPerson(ctx, "notification.preferences_changed", store.Subject{Kind: "actor", ID: m.Caller.Actor.ID}, m.Caller.Actor.ID,
-		notificationPreferencesPayload{Push: push})
+		notificationPreferencesPayload{Push: push, PushPausedUntil: paused})
 }
