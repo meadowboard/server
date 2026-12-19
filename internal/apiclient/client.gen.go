@@ -219,6 +219,36 @@ func (e AddCommentMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for AddInitiativeProjectMutationName.
+const (
+	AddInitiativeProjectMutationNameAddInitiativeProject AddInitiativeProjectMutationName = "addInitiativeProject"
+)
+
+// Valid indicates whether the value is a known member of the AddInitiativeProjectMutationName enum.
+func (e AddInitiativeProjectMutationName) Valid() bool {
+	switch e {
+	case AddInitiativeProjectMutationNameAddInitiativeProject:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AddInitiativeProjectMutationVersion.
+const (
+	AddInitiativeProjectMutationVersionN1 AddInitiativeProjectMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the AddInitiativeProjectMutationVersion enum.
+func (e AddInitiativeProjectMutationVersion) Valid() bool {
+	switch e {
+	case AddInitiativeProjectMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AddLabelMutationName.
 const (
 	AddLabelMutationNameAddLabel AddLabelMutationName = "addLabel"
@@ -1884,6 +1914,36 @@ func (e CreateFieldMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for CreateInitiativeMutationName.
+const (
+	CreateInitiativeMutationNameCreateInitiative CreateInitiativeMutationName = "createInitiative"
+)
+
+// Valid indicates whether the value is a known member of the CreateInitiativeMutationName enum.
+func (e CreateInitiativeMutationName) Valid() bool {
+	switch e {
+	case CreateInitiativeMutationNameCreateInitiative:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateInitiativeMutationVersion.
+const (
+	CreateInitiativeMutationVersionN1 CreateInitiativeMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the CreateInitiativeMutationVersion enum.
+func (e CreateInitiativeMutationVersion) Valid() bool {
+	switch e {
+	case CreateInitiativeMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CreateItemMutationName.
 const (
 	CreateItemMutationNameCreateItem CreateItemMutationName = "createItem"
@@ -2391,6 +2451,36 @@ func (e DeleteCycleMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for DeleteInitiativeMutationName.
+const (
+	DeleteInitiativeMutationNameDeleteInitiative DeleteInitiativeMutationName = "deleteInitiative"
+)
+
+// Valid indicates whether the value is a known member of the DeleteInitiativeMutationName enum.
+func (e DeleteInitiativeMutationName) Valid() bool {
+	switch e {
+	case DeleteInitiativeMutationNameDeleteInitiative:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeleteInitiativeMutationVersion.
+const (
+	DeleteInitiativeMutationVersionN1 DeleteInitiativeMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the DeleteInitiativeMutationVersion enum.
+func (e DeleteInitiativeMutationVersion) Valid() bool {
+	switch e {
+	case DeleteInitiativeMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DeleteItemMutationName.
 const (
 	DeleteItemMutationNameDeleteItem DeleteItemMutationName = "deleteItem"
@@ -2763,6 +2853,7 @@ const (
 	EventSubjectKindExport        EventSubjectKind = "export"
 	EventSubjectKindField         EventSubjectKind = "field"
 	EventSubjectKindImport        EventSubjectKind = "import"
+	EventSubjectKindInitiative    EventSubjectKind = "initiative"
 	EventSubjectKindInvitation    EventSubjectKind = "invitation"
 	EventSubjectKindItem          EventSubjectKind = "item"
 	EventSubjectKindItemTemplate  EventSubjectKind = "item_template"
@@ -2801,6 +2892,8 @@ func (e EventSubjectKind) Valid() bool {
 	case EventSubjectKindField:
 		return true
 	case EventSubjectKindImport:
+		return true
+	case EventSubjectKindInitiative:
 		return true
 	case EventSubjectKindInvitation:
 		return true
@@ -2877,6 +2970,11 @@ const (
 	EventTypeFieldUnarchived                EventType = "field.unarchived"
 	EventTypeFieldUpdated                   EventType = "field.updated"
 	EventTypeImportCompleted                EventType = "import.completed"
+	EventTypeInitiativeCreated              EventType = "initiative.created"
+	EventTypeInitiativeDeleted              EventType = "initiative.deleted"
+	EventTypeInitiativeProjectAdded         EventType = "initiative.project_added"
+	EventTypeInitiativeProjectRemoved       EventType = "initiative.project_removed"
+	EventTypeInitiativeUpdated              EventType = "initiative.updated"
 	EventTypeInvitationAccepted             EventType = "invitation.accepted"
 	EventTypeInvitationCreated              EventType = "invitation.created"
 	EventTypeInvitationRevoked              EventType = "invitation.revoked"
@@ -3025,6 +3123,16 @@ func (e EventType) Valid() bool {
 	case EventTypeFieldUpdated:
 		return true
 	case EventTypeImportCompleted:
+		return true
+	case EventTypeInitiativeCreated:
+		return true
+	case EventTypeInitiativeDeleted:
+		return true
+	case EventTypeInitiativeProjectAdded:
+		return true
+	case EventTypeInitiativeProjectRemoved:
+		return true
+	case EventTypeInitiativeUpdated:
 		return true
 	case EventTypeInvitationAccepted:
 		return true
@@ -3462,6 +3570,27 @@ func (e ImportJobStatus) Valid() bool {
 	case ImportJobStatusFailed:
 		return true
 	case ImportJobStatusValidating:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InitiativeStatus.
+const (
+	InitiativeStatusActive    InitiativeStatus = "active"
+	InitiativeStatusCompleted InitiativeStatus = "completed"
+	InitiativeStatusPlanned   InitiativeStatus = "planned"
+)
+
+// Valid indicates whether the value is a known member of the InitiativeStatus enum.
+func (e InitiativeStatus) Valid() bool {
+	switch e {
+	case InitiativeStatusActive:
+		return true
+	case InitiativeStatusCompleted:
+		return true
+	case InitiativeStatusPlanned:
 		return true
 	default:
 		return false
@@ -4399,6 +4528,7 @@ func (e MoveItemMutationVersion) Valid() bool {
 const (
 	MutationNameAddAttachment              MutationName = "addAttachment"
 	MutationNameAddComment                 MutationName = "addComment"
+	MutationNameAddInitiativeProject       MutationName = "addInitiativeProject"
 	MutationNameAddLabel                   MutationName = "addLabel"
 	MutationNameAddProjectMember           MutationName = "addProjectMember"
 	MutationNameAddTeamMember              MutationName = "addTeamMember"
@@ -4415,6 +4545,7 @@ const (
 	MutationNameCreateChangeSet            MutationName = "createChangeSet"
 	MutationNameCreateCycle                MutationName = "createCycle"
 	MutationNameCreateField                MutationName = "createField"
+	MutationNameCreateInitiative           MutationName = "createInitiative"
 	MutationNameCreateItem                 MutationName = "createItem"
 	MutationNameCreateItemTemplate         MutationName = "createItemTemplate"
 	MutationNameCreateLabel                MutationName = "createLabel"
@@ -4427,6 +4558,7 @@ const (
 	MutationNameDeleteAutomation           MutationName = "deleteAutomation"
 	MutationNameDeleteComment              MutationName = "deleteComment"
 	MutationNameDeleteCycle                MutationName = "deleteCycle"
+	MutationNameDeleteInitiative           MutationName = "deleteInitiative"
 	MutationNameDeleteItem                 MutationName = "deleteItem"
 	MutationNameDeleteItemTemplate         MutationName = "deleteItemTemplate"
 	MutationNameDeleteLabel                MutationName = "deleteLabel"
@@ -4449,6 +4581,7 @@ const (
 	MutationNamePostProjectUpdate          MutationName = "postProjectUpdate"
 	MutationNameRejectProposal             MutationName = "rejectProposal"
 	MutationNameRemoveAttachment           MutationName = "removeAttachment"
+	MutationNameRemoveInitiativeProject    MutationName = "removeInitiativeProject"
 	MutationNameRemoveLabel                MutationName = "removeLabel"
 	MutationNameRemoveMember               MutationName = "removeMember"
 	MutationNameRemoveProjectMember        MutationName = "removeProjectMember"
@@ -4480,6 +4613,7 @@ const (
 	MutationNameUpdateChangeSet            MutationName = "updateChangeSet"
 	MutationNameUpdateCycle                MutationName = "updateCycle"
 	MutationNameUpdateField                MutationName = "updateField"
+	MutationNameUpdateInitiative           MutationName = "updateInitiative"
 	MutationNameUpdateItemFields           MutationName = "updateItemFields"
 	MutationNameUpdateItemTemplate         MutationName = "updateItemTemplate"
 	MutationNameUpdateLabel                MutationName = "updateLabel"
@@ -4498,6 +4632,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameAddAttachment:
 		return true
 	case MutationNameAddComment:
+		return true
+	case MutationNameAddInitiativeProject:
 		return true
 	case MutationNameAddLabel:
 		return true
@@ -4531,6 +4667,8 @@ func (e MutationName) Valid() bool {
 		return true
 	case MutationNameCreateField:
 		return true
+	case MutationNameCreateInitiative:
+		return true
 	case MutationNameCreateItem:
 		return true
 	case MutationNameCreateItemTemplate:
@@ -4554,6 +4692,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameDeleteComment:
 		return true
 	case MutationNameDeleteCycle:
+		return true
+	case MutationNameDeleteInitiative:
 		return true
 	case MutationNameDeleteItem:
 		return true
@@ -4598,6 +4738,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameRejectProposal:
 		return true
 	case MutationNameRemoveAttachment:
+		return true
+	case MutationNameRemoveInitiativeProject:
 		return true
 	case MutationNameRemoveLabel:
 		return true
@@ -4660,6 +4802,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameUpdateCycle:
 		return true
 	case MutationNameUpdateField:
+		return true
+	case MutationNameUpdateInitiative:
 		return true
 	case MutationNameUpdateItemFields:
 		return true
@@ -5454,6 +5598,36 @@ const (
 func (e RemoveAttachmentMutationVersion) Valid() bool {
 	switch e {
 	case RemoveAttachmentMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RemoveInitiativeProjectMutationName.
+const (
+	RemoveInitiativeProjectMutationNameRemoveInitiativeProject RemoveInitiativeProjectMutationName = "removeInitiativeProject"
+)
+
+// Valid indicates whether the value is a known member of the RemoveInitiativeProjectMutationName enum.
+func (e RemoveInitiativeProjectMutationName) Valid() bool {
+	switch e {
+	case RemoveInitiativeProjectMutationNameRemoveInitiativeProject:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RemoveInitiativeProjectMutationVersion.
+const (
+	RemoveInitiativeProjectMutationVersionN1 RemoveInitiativeProjectMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the RemoveInitiativeProjectMutationVersion enum.
+func (e RemoveInitiativeProjectMutationVersion) Valid() bool {
+	switch e {
+	case RemoveInitiativeProjectMutationVersionN1:
 		return true
 	default:
 		return false
@@ -6783,6 +6957,36 @@ func (e UpdateFieldMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for UpdateInitiativeMutationName.
+const (
+	UpdateInitiativeMutationNameUpdateInitiative UpdateInitiativeMutationName = "updateInitiative"
+)
+
+// Valid indicates whether the value is a known member of the UpdateInitiativeMutationName enum.
+func (e UpdateInitiativeMutationName) Valid() bool {
+	switch e {
+	case UpdateInitiativeMutationNameUpdateInitiative:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateInitiativeMutationVersion.
+const (
+	UpdateInitiativeMutationVersionN1 UpdateInitiativeMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the UpdateInitiativeMutationVersion enum.
+func (e UpdateInitiativeMutationVersion) Valid() bool {
+	switch e {
+	case UpdateInitiativeMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for UpdateItemFieldsMutationName.
 const (
 	UpdateItemFieldsMutationNameUpdateItemFields UpdateItemFieldsMutationName = "updateItemFields"
@@ -7795,6 +7999,44 @@ type AddCommentMutationName string
 
 // AddCommentMutationVersion defines model for AddCommentMutation.Version.
 type AddCommentMutationVersion int
+
+// AddInitiativeProjectArgs Put a project in an initiative. See specs/mutations/addInitiativeProject.md.
+type AddInitiativeProjectArgs struct {
+	// InitiativeId The initiative.
+	InitiativeId openapi_types.UUID `json:"initiative_id"`
+
+	// ProjectId The project.
+	ProjectId openapi_types.UUID `json:"project_id"`
+}
+
+// AddInitiativeProjectMutation defines model for AddInitiativeProjectMutation.
+type AddInitiativeProjectMutation struct {
+	// Args Put a project in an initiative. See specs/mutations/addInitiativeProject.md.
+	Args AddInitiativeProjectArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                          `json:"issued_at,omitempty"`
+	Name     AddInitiativeProjectMutationName    `json:"name"`
+	Version  AddInitiativeProjectMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// AddInitiativeProjectMutationName defines model for AddInitiativeProjectMutation.Name.
+type AddInitiativeProjectMutationName string
+
+// AddInitiativeProjectMutationVersion defines model for AddInitiativeProjectMutation.Version.
+type AddInitiativeProjectMutationVersion int
 
 // AddLabelArgs Add a label to an item. See specs/mutations/addLabel.md.
 type AddLabelArgs struct {
@@ -9625,6 +9867,56 @@ type CreateFieldMutationName string
 // CreateFieldMutationVersion defines model for CreateFieldMutation.Version.
 type CreateFieldMutationVersion int
 
+// CreateInitiativeArgs Create an initiative. See specs/mutations/createInitiative.md.
+type CreateInitiativeArgs struct {
+	// DescriptionMd What the initiative is for. CommonMark plus GFM tables and task lists. Raw HTML is stripped on write.
+	DescriptionMd *string `json:"description_md,omitempty"`
+
+	// InitiativeId Id of the new initiative, a client-generated UUIDv7.
+	InitiativeId openapi_types.UUID `json:"initiative_id"`
+
+	// LeadActorId An active actor of the workspace. Default: none.
+	LeadActorId nullable.Nullable[openapi_types.UUID] `json:"lead_actor_id,omitempty"`
+
+	// Name Unique in the workspace (compared case-insensitively).
+	Name string `json:"name"`
+
+	// Status Where an initiative stands.
+	Status *InitiativeStatus `json:"status,omitempty"`
+
+	// TargetOn The day it should be done. Default: none.
+	TargetOn nullable.Nullable[openapi_types.Date] `json:"target_on,omitempty"`
+}
+
+// CreateInitiativeMutation defines model for CreateInitiativeMutation.
+type CreateInitiativeMutation struct {
+	// Args Create an initiative. See specs/mutations/createInitiative.md.
+	Args CreateInitiativeArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                      `json:"issued_at,omitempty"`
+	Name     CreateInitiativeMutationName    `json:"name"`
+	Version  CreateInitiativeMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// CreateInitiativeMutationName defines model for CreateInitiativeMutation.Name.
+type CreateInitiativeMutationName string
+
+// CreateInitiativeMutationVersion defines model for CreateInitiativeMutation.Version.
+type CreateInitiativeMutationVersion int
+
 // CreateItemArgs Create an item in a project. See specs/mutations/createItem.md.
 type CreateItemArgs struct {
 	// AssigneeActorId Initial assignee. Default: none.
@@ -10265,6 +10557,41 @@ type DeleteCycleMutationName string
 
 // DeleteCycleMutationVersion defines model for DeleteCycleMutation.Version.
 type DeleteCycleMutationVersion int
+
+// DeleteInitiativeArgs Delete an initiative. See specs/mutations/deleteInitiative.md.
+type DeleteInitiativeArgs struct {
+	// InitiativeId The initiative.
+	InitiativeId openapi_types.UUID `json:"initiative_id"`
+}
+
+// DeleteInitiativeMutation defines model for DeleteInitiativeMutation.
+type DeleteInitiativeMutation struct {
+	// Args Delete an initiative. See specs/mutations/deleteInitiative.md.
+	Args DeleteInitiativeArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                      `json:"issued_at,omitempty"`
+	Name     DeleteInitiativeMutationName    `json:"name"`
+	Version  DeleteInitiativeMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// DeleteInitiativeMutationName defines model for DeleteInitiativeMutation.Name.
+type DeleteInitiativeMutationName string
+
+// DeleteInitiativeMutationVersion defines model for DeleteInitiativeMutation.Version.
+type DeleteInitiativeMutationVersion int
 
 // DeleteItemArgs Delete an item. See specs/mutations/deleteItem.md.
 type DeleteItemArgs struct {
@@ -11011,6 +11338,48 @@ type ImportProblem struct {
 
 	// ReasonKey An import.* key from specs/export.md
 	ReasonKey string `json:"reason_key"`
+}
+
+// Initiative A workspace-wide goal that groups projects. See specs/initiatives.md.
+type Initiative struct {
+	CreatedAt     time.Time                             `json:"created_at"`
+	DescriptionMd string                                `json:"description_md"`
+	Id            openapi_types.UUID                    `json:"id"`
+	LeadActorId   nullable.Nullable[openapi_types.UUID] `json:"lead_actor_id"`
+	Name          string                                `json:"name"`
+
+	// ProjectIds The projects in it that the reader can see, sorted by id.
+	ProjectIds []openapi_types.UUID `json:"project_ids"`
+
+	// Status Where an initiative stands.
+	Status    InitiativeStatus                      `json:"status"`
+	TargetOn  nullable.Nullable[openapi_types.Date] `json:"target_on"`
+	UpdatedAt time.Time                             `json:"updated_at"`
+	Version   int64                                 `json:"version"`
+}
+
+// InitiativeCreatedPayload Payload of `initiative.created`. The initiative has no projects yet.
+type InitiativeCreatedPayload struct {
+	// Initiative A workspace-wide goal that groups projects. See specs/initiatives.md.
+	Initiative Initiative `json:"initiative"`
+}
+
+// InitiativeDeletedPayload Payload of `initiative.deleted`.
+type InitiativeDeletedPayload = map[string]any
+
+// InitiativeProjectPayload Payload of `initiative.project_added` and `initiative.project_removed`. The event's subject carries the project too, so only readers who can see it receive the event.
+type InitiativeProjectPayload struct {
+	ProjectId openapi_types.UUID `json:"project_id"`
+}
+
+// InitiativeStatus Where an initiative stands.
+type InitiativeStatus string
+
+// InitiativeUpdatedPayload Payload of `initiative.updated`.
+type InitiativeUpdatedPayload struct {
+	// Changes The changed fields (name, description_md, status, lead_actor_id, target_on), `{from, to}` each.
+	Changes map[string]map[string]any `json:"changes"`
+	Version int64                     `json:"version"`
 }
 
 // InsightPoint defines model for InsightPoint.
@@ -12651,6 +13020,44 @@ type RemoveAttachmentMutationName string
 // RemoveAttachmentMutationVersion defines model for RemoveAttachmentMutation.Version.
 type RemoveAttachmentMutationVersion int
 
+// RemoveInitiativeProjectArgs Take a project out of an initiative. See specs/mutations/removeInitiativeProject.md.
+type RemoveInitiativeProjectArgs struct {
+	// InitiativeId The initiative.
+	InitiativeId openapi_types.UUID `json:"initiative_id"`
+
+	// ProjectId The project.
+	ProjectId openapi_types.UUID `json:"project_id"`
+}
+
+// RemoveInitiativeProjectMutation defines model for RemoveInitiativeProjectMutation.
+type RemoveInitiativeProjectMutation struct {
+	// Args Take a project out of an initiative. See specs/mutations/removeInitiativeProject.md.
+	Args RemoveInitiativeProjectArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                             `json:"issued_at,omitempty"`
+	Name     RemoveInitiativeProjectMutationName    `json:"name"`
+	Version  RemoveInitiativeProjectMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// RemoveInitiativeProjectMutationName defines model for RemoveInitiativeProjectMutation.Name.
+type RemoveInitiativeProjectMutationName string
+
+// RemoveInitiativeProjectMutationVersion defines model for RemoveInitiativeProjectMutation.Version.
+type RemoveInitiativeProjectMutationVersion int
+
 // RemoveLabelArgs Remove a label from an item. See specs/mutations/removeLabel.md.
 type RemoveLabelArgs struct {
 	// ItemId The item.
@@ -14207,6 +14614,52 @@ type UpdateFieldMutationName string
 // UpdateFieldMutationVersion defines model for UpdateFieldMutation.Version.
 type UpdateFieldMutationVersion int
 
+// UpdateInitiativeArgs Change an initiative. See specs/mutations/updateInitiative.md.
+type UpdateInitiativeArgs struct {
+	// Fields Only the fields to change.
+	Fields struct {
+		DescriptionMd *string                               `json:"description_md,omitempty"`
+		LeadActorId   nullable.Nullable[openapi_types.UUID] `json:"lead_actor_id,omitempty"`
+		Name          *string                               `json:"name,omitempty"`
+
+		// Status Where an initiative stands.
+		Status   *InitiativeStatus                     `json:"status,omitempty"`
+		TargetOn nullable.Nullable[openapi_types.Date] `json:"target_on,omitempty"`
+	} `json:"fields"`
+
+	// InitiativeId The initiative.
+	InitiativeId openapi_types.UUID `json:"initiative_id"`
+}
+
+// UpdateInitiativeMutation defines model for UpdateInitiativeMutation.
+type UpdateInitiativeMutation struct {
+	// Args Change an initiative. See specs/mutations/updateInitiative.md.
+	Args UpdateInitiativeArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                      `json:"issued_at,omitempty"`
+	Name     UpdateInitiativeMutationName    `json:"name"`
+	Version  UpdateInitiativeMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// UpdateInitiativeMutationName defines model for UpdateInitiativeMutation.Name.
+type UpdateInitiativeMutationName string
+
+// UpdateInitiativeMutationVersion defines model for UpdateInitiativeMutation.Version.
+type UpdateInitiativeMutationVersion int
+
 // UpdateItemFieldsArgs Change the title, body, priority, cycle, release, parent, dates or estimate of an item. See specs/mutations/updateItemFields.md.
 type UpdateItemFieldsArgs struct {
 	// Fields Only the fields to change. `null` clears a nullable field.
@@ -14878,6 +15331,9 @@ type WorkspaceConfig struct {
 	// Fields Workspace-wide fields, then the fields of the projects in projects, each ordered by position and id; archived ones included
 	Fields []Field `json:"fields"`
 
+	// Initiatives Every initiative, by name then id, each with the projects in it that the caller can see; empty for guests. See specs/initiatives.md.
+	Initiatives []Initiative `json:"initiatives"`
+
 	// Projects Every project the caller can see, archived ones included, ordered by key
 	Projects []struct {
 		Cycles []Cycle `json:"cycles"`
@@ -14973,6 +15429,11 @@ type EventList struct {
 
 	// NextAfter Pass as after to continue. The last event's seq on a full page; otherwise the head of the log, which can be past the last returned event.
 	NextAfter int64 `json:"next_after"`
+}
+
+// InitiativeList defines model for InitiativeList.
+type InitiativeList struct {
+	Initiatives []Initiative `json:"initiatives"`
 }
 
 // ItemDetail defines model for ItemDetail.
@@ -18496,6 +18957,176 @@ func (t *Mutation) MergeDeleteItemTemplateMutation(v DeleteItemTemplateMutation)
 	return err
 }
 
+// AsCreateInitiativeMutation returns the union data inside the Mutation as a CreateInitiativeMutation
+func (t Mutation) AsCreateInitiativeMutation() (CreateInitiativeMutation, error) {
+	var body CreateInitiativeMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCreateInitiativeMutation overwrites any union data inside the Mutation as the provided CreateInitiativeMutation
+func (t *Mutation) FromCreateInitiativeMutation(v CreateInitiativeMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"createInitiative"}`))
+	t.union = b
+	return err
+}
+
+// MergeCreateInitiativeMutation performs a merge with any union data inside the Mutation, using the provided CreateInitiativeMutation
+func (t *Mutation) MergeCreateInitiativeMutation(v CreateInitiativeMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"createInitiative"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsUpdateInitiativeMutation returns the union data inside the Mutation as a UpdateInitiativeMutation
+func (t Mutation) AsUpdateInitiativeMutation() (UpdateInitiativeMutation, error) {
+	var body UpdateInitiativeMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromUpdateInitiativeMutation overwrites any union data inside the Mutation as the provided UpdateInitiativeMutation
+func (t *Mutation) FromUpdateInitiativeMutation(v UpdateInitiativeMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"updateInitiative"}`))
+	t.union = b
+	return err
+}
+
+// MergeUpdateInitiativeMutation performs a merge with any union data inside the Mutation, using the provided UpdateInitiativeMutation
+func (t *Mutation) MergeUpdateInitiativeMutation(v UpdateInitiativeMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"updateInitiative"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsDeleteInitiativeMutation returns the union data inside the Mutation as a DeleteInitiativeMutation
+func (t Mutation) AsDeleteInitiativeMutation() (DeleteInitiativeMutation, error) {
+	var body DeleteInitiativeMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromDeleteInitiativeMutation overwrites any union data inside the Mutation as the provided DeleteInitiativeMutation
+func (t *Mutation) FromDeleteInitiativeMutation(v DeleteInitiativeMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"deleteInitiative"}`))
+	t.union = b
+	return err
+}
+
+// MergeDeleteInitiativeMutation performs a merge with any union data inside the Mutation, using the provided DeleteInitiativeMutation
+func (t *Mutation) MergeDeleteInitiativeMutation(v DeleteInitiativeMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"deleteInitiative"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAddInitiativeProjectMutation returns the union data inside the Mutation as a AddInitiativeProjectMutation
+func (t Mutation) AsAddInitiativeProjectMutation() (AddInitiativeProjectMutation, error) {
+	var body AddInitiativeProjectMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAddInitiativeProjectMutation overwrites any union data inside the Mutation as the provided AddInitiativeProjectMutation
+func (t *Mutation) FromAddInitiativeProjectMutation(v AddInitiativeProjectMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"addInitiativeProject"}`))
+	t.union = b
+	return err
+}
+
+// MergeAddInitiativeProjectMutation performs a merge with any union data inside the Mutation, using the provided AddInitiativeProjectMutation
+func (t *Mutation) MergeAddInitiativeProjectMutation(v AddInitiativeProjectMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"addInitiativeProject"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsRemoveInitiativeProjectMutation returns the union data inside the Mutation as a RemoveInitiativeProjectMutation
+func (t Mutation) AsRemoveInitiativeProjectMutation() (RemoveInitiativeProjectMutation, error) {
+	var body RemoveInitiativeProjectMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromRemoveInitiativeProjectMutation overwrites any union data inside the Mutation as the provided RemoveInitiativeProjectMutation
+func (t *Mutation) FromRemoveInitiativeProjectMutation(v RemoveInitiativeProjectMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"removeInitiativeProject"}`))
+	t.union = b
+	return err
+}
+
+// MergeRemoveInitiativeProjectMutation performs a merge with any union data inside the Mutation, using the provided RemoveInitiativeProjectMutation
+func (t *Mutation) MergeRemoveInitiativeProjectMutation(v RemoveInitiativeProjectMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"removeInitiativeProject"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsCreateProposalMutation returns the union data inside the Mutation as a CreateProposalMutation
 func (t Mutation) AsCreateProposalMutation() (CreateProposalMutation, error) {
 	var body CreateProposalMutation
@@ -19840,6 +20471,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsAddAttachmentMutation()
 	case "addComment":
 		return t.AsAddCommentMutation()
+	case "addInitiativeProject":
+		return t.AsAddInitiativeProjectMutation()
 	case "addLabel":
 		return t.AsAddLabelMutation()
 	case "addProjectMember":
@@ -19872,6 +20505,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsCreateCycleMutation()
 	case "createField":
 		return t.AsCreateFieldMutation()
+	case "createInitiative":
+		return t.AsCreateInitiativeMutation()
 	case "createItem":
 		return t.AsCreateItemMutation()
 	case "createItemTemplate":
@@ -19896,6 +20531,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsDeleteCommentMutation()
 	case "deleteCycle":
 		return t.AsDeleteCycleMutation()
+	case "deleteInitiative":
+		return t.AsDeleteInitiativeMutation()
 	case "deleteItem":
 		return t.AsDeleteItemMutation()
 	case "deleteItemTemplate":
@@ -19940,6 +20577,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsRejectProposalMutation()
 	case "removeAttachment":
 		return t.AsRemoveAttachmentMutation()
+	case "removeInitiativeProject":
+		return t.AsRemoveInitiativeProjectMutation()
 	case "removeLabel":
 		return t.AsRemoveLabelMutation()
 	case "removeMember":
@@ -20002,6 +20641,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsUpdateCycleMutation()
 	case "updateField":
 		return t.AsUpdateFieldMutation()
+	case "updateInitiative":
+		return t.AsUpdateInitiativeMutation()
 	case "updateItemFields":
 		return t.AsUpdateItemFieldsMutation()
 	case "updateItemTemplate":
@@ -21001,6 +21642,13 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /imports/{importId} (the `GetImport` operationId).
 	GetImport(ctx context.Context, importId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListInitiatives List the initiatives of the workspace
+	//
+	// Workspace-wide goals that group projects, ordered by name and then id, each with the projects in it that the caller can see. Not paged: a workspace has at most 500. Guests get an empty list. See specs/initiatives.md.
+	//
+	// Corresponds with GET /initiatives (the `ListInitiatives` operationId).
+	ListInitiatives(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetInsightSeriesWithBody Chart how the items that match a filter moved over time
 	//
@@ -22524,6 +23172,23 @@ func (c *Client) CreateImport(ctx context.Context, params *CreateImportParams, b
 // Corresponds with GET /imports/{importId} (the `GetImport` operationId).
 func (c *Client) GetImport(ctx context.Context, importId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetImportRequest(c.Server, importId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListInitiatives List the initiatives of the workspace
+//
+// Workspace-wide goals that group projects, ordered by name and then id, each with the projects in it that the caller can see. Not paged: a workspace has at most 500. Guests get an empty list. See specs/initiatives.md.
+//
+// Corresponds with GET /initiatives (the `ListInitiatives` operationId).
+func (c *Client) ListInitiatives(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListInitiativesRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -25503,6 +26168,33 @@ func NewGetImportRequest(server string, importId openapi_types.UUID) (*http.Requ
 	}
 
 	operationPath := "/imports/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListInitiativesRequest constructs an http.Request for the ListInitiatives method
+func NewListInitiativesRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/initiatives"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -28725,6 +29417,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /imports/{importId} (the `GetImport` operationId).
 	GetImportWithResponse(ctx context.Context, importId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetImportResponse, error)
 
+	// ListInitiativesWithResponse List the initiatives of the workspace
+	//
+	// Workspace-wide goals that group projects, ordered by name and then id, each with the projects in it that the caller can see. Not paged: a workspace has at most 500. Guests get an empty list. See specs/initiatives.md.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /initiatives (the `ListInitiatives` operationId).
+	ListInitiativesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListInitiativesResponse, error)
+
 	// GetInsightSeriesWithBodyWithResponse Chart how the items that match a filter moved over time
 	//
 	// Computes a burn-up, cumulative flow or cycle time series from the
@@ -31443,6 +32144,54 @@ func (r GetImportResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetImportResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListInitiativesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *InitiativeList
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListInitiativesResponse) GetJSON200() *InitiativeList {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ListInitiativesResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r ListInitiativesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListInitiativesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListInitiativesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListInitiativesResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -35491,6 +36240,21 @@ func (c *ClientWithResponses) GetImportWithResponse(ctx context.Context, importI
 	return ParseGetImportResponse(rsp)
 }
 
+// ListInitiativesWithResponse List the initiatives of the workspace
+//
+// Workspace-wide goals that group projects, ordered by name and then id, each with the projects in it that the caller can see. Not paged: a workspace has at most 500. Guests get an empty list. See specs/initiatives.md.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /initiatives (the `ListInitiatives` operationId).
+func (c *ClientWithResponses) ListInitiativesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListInitiativesResponse, error) {
+	rsp, err := c.ListInitiatives(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListInitiativesResponse(rsp)
+}
+
 // GetInsightSeriesWithBodyWithResponse Chart how the items that match a filter moved over time
 //
 // Computes a burn-up, cumulative flow or cycle time series from the
@@ -38062,6 +38826,39 @@ func ParseGetImportResponse(rsp *http.Response) (*GetImportResponse, error) {
 			return nil, err
 		}
 		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListInitiativesResponse parses an HTTP response from a ListInitiativesWithResponse call
+func ParseListInitiativesResponse(rsp *http.Response) (*ListInitiativesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListInitiativesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest InitiativeList
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
 
 	}
 

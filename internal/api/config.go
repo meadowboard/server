@@ -41,6 +41,7 @@ type workspaceConfigJSON struct {
 	Views         []wire.View         `json:"views"`
 	Fields        []wire.Field        `json:"fields"`
 	Automations   []wire.Automation   `json:"automations"`
+	Initiatives   []wire.Initiative   `json:"initiatives"`
 	Apps          []configAppJSON     `json:"apps"`
 }
 
@@ -56,7 +57,7 @@ func (a *API) getConfig(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	ws, _ := WorkspaceFrom(ctx)
 	v := p.Viewer(a.opts.Clock.Now())
-	out := workspaceConfigJSON{Projects: []configProjectJSON{}, Teams: []wire.Team{}, Views: []wire.View{}, Fields: []wire.Field{}, Automations: []wire.Automation{}, Apps: []configAppJSON{}}
+	out := workspaceConfigJSON{Projects: []configProjectJSON{}, Teams: []wire.Team{}, Views: []wire.View{}, Fields: []wire.Field{}, Automations: []wire.Automation{}, Initiatives: []wire.Initiative{}, Apps: []configAppJSON{}}
 	// Read first: a change made while the rest is read shows up in the
 	// document with an older version, never the other way round.
 	version, err := ws.DB.ConfigVersion(ctx)
@@ -167,6 +168,15 @@ func (a *API) getConfig(w http.ResponseWriter, r *http.Request) {
 	}
 	for _, au := range automations {
 		out.Automations = append(out.Automations, wire.FromAutomation(au))
+	}
+
+	initiatives, err := ws.DB.ListInitiatives(ctx, v)
+	if err != nil {
+		a.internalError(w, r, "config: list initiatives", err)
+		return
+	}
+	for _, in := range initiatives {
+		out.Initiatives = append(out.Initiatives, wire.FromInitiative(in))
 	}
 
 	apps, err := ws.DB.ListInstalledApps(ctx)

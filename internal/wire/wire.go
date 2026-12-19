@@ -629,3 +629,27 @@ func FromItemTemplate(t store.ItemTemplate) ItemTemplate {
 	return ItemTemplate{ID: t.ID, ProjectID: t.ProjectID, Name: t.Name, Title: t.Title, BodyMD: t.BodyMD, Priority: t.Priority,
 		Estimate: t.Estimate, LabelIDs: labels, Version: t.Version, CreatedAt: t.CreatedAt.UTC(), UpdatedAt: t.UpdatedAt.UTC()}
 }
+
+// Initiative is the Initiative schema.
+type Initiative struct {
+	ID            string    `json:"id"`
+	Name          string    `json:"name"`
+	DescriptionMD string    `json:"description_md"`
+	Status        string    `json:"status"`
+	LeadActorID   *string   `json:"lead_actor_id"`
+	TargetOn      *string   `json:"target_on"`
+	ProjectIDs    []string  `json:"project_ids"`
+	Version       int64     `json:"version"`
+	CreatedAt     time.Time `json:"created_at"`
+	UpdatedAt     time.Time `json:"updated_at"`
+}
+
+// FromInitiative converts a store initiative.
+func FromInitiative(in store.Initiative) Initiative {
+	ids := in.ProjectIDs
+	if ids == nil {
+		ids = []string{}
+	}
+	return Initiative{ID: in.ID, Name: in.Name, DescriptionMD: in.DescriptionMD, Status: in.Status, LeadActorID: in.LeadActorID,
+		TargetOn: DatePtr(in.TargetOn), ProjectIDs: ids, Version: in.Version, CreatedAt: in.CreatedAt.UTC(), UpdatedAt: in.UpdatedAt.UTC()}
+}

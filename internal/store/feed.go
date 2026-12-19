@@ -31,6 +31,9 @@ import (
 //   - proposal events need the proposal to be visible.
 //   - team events go to every member who isn't a guest, and to guests in
 //     the team.
+//   - initiative events go to every member who isn't a guest, except
+//     those about one of its projects, which need the project to be
+//     visible.
 //   - view events of personal views are person events for the owner;
 //     those of shared views need the view's project to be visible, or for
 //     other scopes a viewer who isn't a guest or can see the view.
@@ -120,6 +123,12 @@ func (q *visibility) eventVisibleTo(e string, notifications bool) string {
 		return `(CASE WHEN ` + e + `.subject_project_id IS NOT NULL THEN ` + projectOf(e+".subject_project_id") + `
 			ELSE (` + scope + ` OR EXISTS (SELECT 1 FROM views w WHERE w.id = ` + e + `.subject_id AND ` + q.view("w") + `)) END)`
 	})
+	// Initiative events about one of its projects go to whoever can see
+	// the project; the others go to everyone but guests
+	// (specs/initiatives.md).
+	initiativeEvents := gate(has("projects:read", "items:read") && q.v.Role != "guest", func() string {
+		return `(CASE WHEN ` + e + `.subject_project_id IS NOT NULL THEN ` + projectOf(e+".subject_project_id") + ` ELSE true END)`
+	})
 	actorEvents := "false"
 	if q.v.Role != "guest" && has("members:read") {
 		actorEvents = "true"
@@ -160,6 +169,7 @@ func (q *visibility) eventVisibleTo(e string, notifications bool) string {
 		WHEN ` + e + `.subject_kind = 'project' THEN ` + gate(has("projects:read", "items:read"), func() string { return projectOf(e + ".subject_id") }) + `
 		WHEN ` + e + `.subject_kind IN ('status', 'label', 'cycle', 'release', 'project_update', 'item_template') THEN ` + projectEvents + `
 		WHEN ` + e + `.subject_kind = 'team' THEN ` + teamEvents + `
+		WHEN ` + e + `.subject_kind = 'initiative' THEN ` + initiativeEvents + `
 		WHEN ` + e + `.subject_kind = 'view' AND ` + e + `.visibility_scope = '` + VisibilityPerson + `' THEN ` + gate(has("projects:read", "items:read"), func() string { return "true" }) + `
 		WHEN ` + e + `.subject_kind = 'view' THEN ` + viewEvents + `
 		WHEN ` + e + `.subject_kind = 'item' THEN ` + itemEvents + `

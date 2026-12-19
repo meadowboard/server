@@ -52,7 +52,7 @@ func TestConfigSchema(t *testing.T) {
 			}
 		}
 	}
-	if got := strings.Join(kinds, ","); got != "project,team,status,label,cycle,release,field,view,automation,item_template,settings" {
+	if got := strings.Join(kinds, ","); got != "project,team,status,label,cycle,release,field,view,automation,item_template,initiative,settings" {
 		t.Fatalf("kinds = %s", got)
 	}
 	// Every configuration mutation is listed, and nothing else.
