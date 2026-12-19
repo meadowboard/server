@@ -85,6 +85,9 @@ Consumers skip event types they do not know: new types are added in minor specs 
 | `release.deleted` | release | `ReleaseDeletedPayload` | Implies clearing the release on every item. |
 | `project_update.posted` | project_update | `ProjectUpdatePostedPayload` | Carries the whole update. |
 | `project_update.deleted` | project_update | `ProjectUpdateDeletedPayload` |  |
+| `item_template.created` | item_template | `ItemTemplateCreatedPayload` | Carries the whole template. |
+| `item_template.updated` | item_template | `ItemTemplateUpdatedPayload` |  |
+| `item_template.deleted` | item_template | `ItemTemplateDeletedPayload` |  |
 | `team.created` | team | `TeamCreatedPayload` | Carries the team with its first members. |
 | `team.updated` | team | `TeamUpdatedPayload` |  |
 | `team.deleted` | team | `TeamDeletedPayload` | Only teams without projects are deleted. |

@@ -1,6 +1,6 @@
 # Data model (draft)
 
-Status: draft for maintainer review. All IDs are UUIDv7. All timestamps are UTC `timestamptz`. Every table carries `created_at`, except `custom_field_values` and `outbox`. The tables of entities that clients sync or that mutations change (`actors`, `agents`, `apps`, `teams`, `views`, `projects`, `statuses`, `labels`, `fields`, `automations`, `cycles`, `releases`, `items`, `comments`, `proposals`) also carry `updated_at` and `version` (an integer, incremented on every change, used for optimistic concurrency and three-way merge). Credential and delivery tables (`account_credentials`, `sessions`, `oauth_clients`, `tokens`, `outbox`) change only through their own timestamps (`last_used_at`, `revoked_at`, `delivered_at`) and have no `version`. `custom_field_values` has `updated_at` but no `version`; a change to one is detected through the item's events (see `setCustomFieldValue`).
+Status: draft for maintainer review. All IDs are UUIDv7. All timestamps are UTC `timestamptz`. Every table carries `created_at`, except `custom_field_values` and `outbox`. The tables of entities that clients sync or that mutations change (`actors`, `agents`, `apps`, `teams`, `views`, `projects`, `statuses`, `labels`, `fields`, `automations`, `item_templates`, `cycles`, `releases`, `items`, `comments`, `proposals`) also carry `updated_at` and `version` (an integer, incremented on every change, used for optimistic concurrency and three-way merge). Credential and delivery tables (`account_credentials`, `sessions`, `oauth_clients`, `tokens`, `outbox`) change only through their own timestamps (`last_used_at`, `revoked_at`, `delivered_at`) and have no `version`. `custom_field_values` has `updated_at` but no `version`; a change to one is detected through the item's events (see `setCustomFieldValue`).
 
 ## Control-plane database (one per deployment)
 
@@ -52,6 +52,8 @@ The control-plane and workspace schemas are applied by forward-only migrations i
 | `item_links` | Relations | from_item_id, to_item_id, kind (`blocks` \| `relates` \| `duplicates`) |
 | `cycles` | Time boxes | id, project_id, name, starts_on, ends_on |
 | `releases` | Named deliveries of a project, such as versions (see Rules) | id, project_id, name (unique per project, case-insensitive), description_md, starts_on, target_on, released_at (null while unreleased) |
+| `item_templates` | Starting points for new items of a project (`specs/item-templates.md`) | id, project_id, name (unique per project, case-insensitive), title, body_md, priority, estimate. Deleted, not archived |
+| `item_template_labels` | Labels a template gives new items | template_id, label_id (deleting the label removes the row) |
 | `project_updates` | Posts on how a project is going | id, project_id, author_actor_id, on_behalf_of_actor_id, health (`on_track`, `at_risk` or `off_track`), body_md |
 | `comments` | Discussion | id, item_id, author_actor_id, on_behalf_of_actor_id, body_md, edited_at |
 | `attachments` | Links to external files, never the files themselves | id, item_id, source_app_actor_id, url, name, mime_type, preview_url, created_by, created_at |

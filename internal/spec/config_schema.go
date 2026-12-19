@@ -16,11 +16,11 @@ import (
 // kindOrder lists configured kinds in the order they can be built: a
 // project before what belongs to it, statuses and labels before views that
 // use them. Kinds not listed follow in alphabetical order.
-var kindOrder = []string{"project", "team", "status", "label", "cycle", "release", "field", "view", "automation", "settings"}
+var kindOrder = []string{"project", "team", "status", "label", "cycle", "release", "field", "view", "automation", "item_template", "settings"}
 
 // entitySchemas names the schema of kinds whose schema is not named after
 // the kind.
-var entitySchemas = map[string]string{"settings": "WorkspaceSettings"}
+var entitySchemas = map[string]string{"settings": "WorkspaceSettings", "item_template": "ItemTemplate"}
 
 // ConfigSchema returns the configuration schema document
 // (specs/config.md, Schema) as JSON.
