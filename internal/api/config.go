@@ -13,12 +13,13 @@ import (
 // configProjectJSON is a project with its workflow and members in
 // WorkspaceConfig.
 type configProjectJSON struct {
-	Project        wire.Project   `json:"project"`
-	Statuses       []wire.Status  `json:"statuses"`
-	Labels         []wire.Label   `json:"labels"`
-	Cycles         []wire.Cycle   `json:"cycles"`
-	Releases       []wire.Release `json:"releases"`
-	MemberActorIDs []string       `json:"member_actor_ids"`
+	Project        wire.Project        `json:"project"`
+	Statuses       []wire.Status       `json:"statuses"`
+	Labels         []wire.Label        `json:"labels"`
+	Cycles         []wire.Cycle        `json:"cycles"`
+	Releases       []wire.Release      `json:"releases"`
+	ItemTemplates  []wire.ItemTemplate `json:"item_templates"`
+	MemberActorIDs []string            `json:"member_actor_ids"`
 }
 
 // configAppJSON is an installed app in WorkspaceConfig, without secrets.
@@ -89,7 +90,7 @@ func (a *API) getConfig(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			cp := configProjectJSON{Project: wire.FromProject(pr), Statuses: []wire.Status{}, Labels: []wire.Label{},
-				Cycles: []wire.Cycle{}, Releases: []wire.Release{}, MemberActorIDs: members}
+				Cycles: []wire.Cycle{}, Releases: []wire.Release{}, ItemTemplates: []wire.ItemTemplate{}, MemberActorIDs: members}
 			for _, s := range wf.Statuses {
 				cp.Statuses = append(cp.Statuses, wire.FromStatus(s))
 			}
@@ -101,6 +102,14 @@ func (a *API) getConfig(w http.ResponseWriter, r *http.Request) {
 			}
 			for _, rel := range wf.Releases {
 				cp.Releases = append(cp.Releases, wire.FromRelease(rel))
+			}
+			templates, err := ws.DB.ListItemTemplates(ctx, v, pr.ID)
+			if err != nil {
+				a.internalError(w, r, "config: item templates", err)
+				return
+			}
+			for _, t := range templates {
+				cp.ItemTemplates = append(cp.ItemTemplates, wire.FromItemTemplate(t))
 			}
 			out.Projects = append(out.Projects, cp)
 		}

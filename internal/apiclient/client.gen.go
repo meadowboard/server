@@ -1914,6 +1914,36 @@ func (e CreateItemMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for CreateItemTemplateMutationName.
+const (
+	CreateItemTemplateMutationNameCreateItemTemplate CreateItemTemplateMutationName = "createItemTemplate"
+)
+
+// Valid indicates whether the value is a known member of the CreateItemTemplateMutationName enum.
+func (e CreateItemTemplateMutationName) Valid() bool {
+	switch e {
+	case CreateItemTemplateMutationNameCreateItemTemplate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateItemTemplateMutationVersion.
+const (
+	CreateItemTemplateMutationVersionN1 CreateItemTemplateMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the CreateItemTemplateMutationVersion enum.
+func (e CreateItemTemplateMutationVersion) Valid() bool {
+	switch e {
+	case CreateItemTemplateMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CreateLabelArgsColor.
 const (
 	CreateLabelArgsColorBlue   CreateLabelArgsColor = "blue"
@@ -2391,6 +2421,36 @@ func (e DeleteItemMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for DeleteItemTemplateMutationName.
+const (
+	DeleteItemTemplateMutationNameDeleteItemTemplate DeleteItemTemplateMutationName = "deleteItemTemplate"
+)
+
+// Valid indicates whether the value is a known member of the DeleteItemTemplateMutationName enum.
+func (e DeleteItemTemplateMutationName) Valid() bool {
+	switch e {
+	case DeleteItemTemplateMutationNameDeleteItemTemplate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeleteItemTemplateMutationVersion.
+const (
+	DeleteItemTemplateMutationVersionN1 DeleteItemTemplateMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the DeleteItemTemplateMutationVersion enum.
+func (e DeleteItemTemplateMutationVersion) Valid() bool {
+	switch e {
+	case DeleteItemTemplateMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DeleteLabelMutationName.
 const (
 	DeleteLabelMutationNameDeleteLabel DeleteLabelMutationName = "deleteLabel"
@@ -2705,6 +2765,7 @@ const (
 	EventSubjectKindImport        EventSubjectKind = "import"
 	EventSubjectKindInvitation    EventSubjectKind = "invitation"
 	EventSubjectKindItem          EventSubjectKind = "item"
+	EventSubjectKindItemTemplate  EventSubjectKind = "item_template"
 	EventSubjectKindLabel         EventSubjectKind = "label"
 	EventSubjectKindModelProvider EventSubjectKind = "model_provider"
 	EventSubjectKindNotification  EventSubjectKind = "notification"
@@ -2744,6 +2805,8 @@ func (e EventSubjectKind) Valid() bool {
 	case EventSubjectKindInvitation:
 		return true
 	case EventSubjectKindItem:
+		return true
+	case EventSubjectKindItemTemplate:
 		return true
 	case EventSubjectKindLabel:
 		return true
@@ -2825,6 +2888,9 @@ const (
 	EventTypeItemEmbargoEnded               EventType = "item.embargo_ended"
 	EventTypeItemLinkAdded                  EventType = "item.link_added"
 	EventTypeItemLinkRemoved                EventType = "item.link_removed"
+	EventTypeItemTemplateCreated            EventType = "item_template.created"
+	EventTypeItemTemplateDeleted            EventType = "item_template.deleted"
+	EventTypeItemTemplateUpdated            EventType = "item_template.updated"
 	EventTypeItemUpdated                    EventType = "item.updated"
 	EventTypeItemWatchChanged               EventType = "item.watch_changed"
 	EventTypeLabelCreated                   EventType = "label.created"
@@ -2981,6 +3047,12 @@ func (e EventType) Valid() bool {
 	case EventTypeItemLinkAdded:
 		return true
 	case EventTypeItemLinkRemoved:
+		return true
+	case EventTypeItemTemplateCreated:
+		return true
+	case EventTypeItemTemplateDeleted:
+		return true
+	case EventTypeItemTemplateUpdated:
 		return true
 	case EventTypeItemUpdated:
 		return true
@@ -4344,6 +4416,7 @@ const (
 	MutationNameCreateCycle                MutationName = "createCycle"
 	MutationNameCreateField                MutationName = "createField"
 	MutationNameCreateItem                 MutationName = "createItem"
+	MutationNameCreateItemTemplate         MutationName = "createItemTemplate"
 	MutationNameCreateLabel                MutationName = "createLabel"
 	MutationNameCreateProject              MutationName = "createProject"
 	MutationNameCreateProposal             MutationName = "createProposal"
@@ -4355,6 +4428,7 @@ const (
 	MutationNameDeleteComment              MutationName = "deleteComment"
 	MutationNameDeleteCycle                MutationName = "deleteCycle"
 	MutationNameDeleteItem                 MutationName = "deleteItem"
+	MutationNameDeleteItemTemplate         MutationName = "deleteItemTemplate"
 	MutationNameDeleteLabel                MutationName = "deleteLabel"
 	MutationNameDeleteProjectUpdate        MutationName = "deleteProjectUpdate"
 	MutationNameDeleteRelease              MutationName = "deleteRelease"
@@ -4407,6 +4481,7 @@ const (
 	MutationNameUpdateCycle                MutationName = "updateCycle"
 	MutationNameUpdateField                MutationName = "updateField"
 	MutationNameUpdateItemFields           MutationName = "updateItemFields"
+	MutationNameUpdateItemTemplate         MutationName = "updateItemTemplate"
 	MutationNameUpdateLabel                MutationName = "updateLabel"
 	MutationNameUpdateProject              MutationName = "updateProject"
 	MutationNameUpdateRelease              MutationName = "updateRelease"
@@ -4458,6 +4533,8 @@ func (e MutationName) Valid() bool {
 		return true
 	case MutationNameCreateItem:
 		return true
+	case MutationNameCreateItemTemplate:
+		return true
 	case MutationNameCreateLabel:
 		return true
 	case MutationNameCreateProject:
@@ -4479,6 +4556,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameDeleteCycle:
 		return true
 	case MutationNameDeleteItem:
+		return true
+	case MutationNameDeleteItemTemplate:
 		return true
 	case MutationNameDeleteLabel:
 		return true
@@ -4583,6 +4662,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameUpdateField:
 		return true
 	case MutationNameUpdateItemFields:
+		return true
+	case MutationNameUpdateItemTemplate:
 		return true
 	case MutationNameUpdateLabel:
 		return true
@@ -6726,6 +6807,36 @@ const (
 func (e UpdateItemFieldsMutationVersion) Valid() bool {
 	switch e {
 	case UpdateItemFieldsMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateItemTemplateMutationName.
+const (
+	UpdateItemTemplateMutationNameUpdateItemTemplate UpdateItemTemplateMutationName = "updateItemTemplate"
+)
+
+// Valid indicates whether the value is a known member of the UpdateItemTemplateMutationName enum.
+func (e UpdateItemTemplateMutationName) Valid() bool {
+	switch e {
+	case UpdateItemTemplateMutationNameUpdateItemTemplate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateItemTemplateMutationVersion.
+const (
+	UpdateItemTemplateMutationVersionN1 UpdateItemTemplateMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the UpdateItemTemplateMutationVersion enum.
+func (e UpdateItemTemplateMutationVersion) Valid() bool {
+	switch e {
+	case UpdateItemTemplateMutationVersionN1:
 		return true
 	default:
 		return false
@@ -9592,6 +9703,62 @@ type CreateItemMutationName string
 // CreateItemMutationVersion defines model for CreateItemMutation.Version.
 type CreateItemMutationVersion int
 
+// CreateItemTemplateArgs Create an item template in a project. See specs/mutations/createItemTemplate.md.
+type CreateItemTemplateArgs struct {
+	// BodyMd The description new items start with. CommonMark plus GFM tables and task lists. Raw HTML is stripped on write.
+	BodyMd *string `json:"body_md,omitempty"`
+
+	// Estimate Estimate in the project's own units. Default: none.
+	Estimate nullable.Nullable[int] `json:"estimate,omitempty"`
+
+	// ItemTemplateId Id of the new template, a client-generated UUIDv7.
+	ItemTemplateId openapi_types.UUID `json:"item_template_id"`
+
+	// LabelIds Labels of the same project.
+	LabelIds *[]openapi_types.UUID `json:"label_ids,omitempty"`
+
+	// Name What people pick, unique in the project (compared case-insensitively).
+	Name string `json:"name"`
+
+	// Priority 0 none, 1 urgent, 2 high, 3 medium, 4 low.
+	Priority *int `json:"priority,omitempty"`
+
+	// ProjectId The project.
+	ProjectId openapi_types.UUID `json:"project_id"`
+
+	// Title The title new items start with. Plain text, trimmed.
+	Title *string `json:"title,omitempty"`
+}
+
+// CreateItemTemplateMutation defines model for CreateItemTemplateMutation.
+type CreateItemTemplateMutation struct {
+	// Args Create an item template in a project. See specs/mutations/createItemTemplate.md.
+	Args CreateItemTemplateArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                        `json:"issued_at,omitempty"`
+	Name     CreateItemTemplateMutationName    `json:"name"`
+	Version  CreateItemTemplateMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// CreateItemTemplateMutationName defines model for CreateItemTemplateMutation.Name.
+type CreateItemTemplateMutationName string
+
+// CreateItemTemplateMutationVersion defines model for CreateItemTemplateMutation.Version.
+type CreateItemTemplateMutationVersion int
+
 // CreateLabelArgs Create a label in a project. See specs/mutations/createLabel.md.
 type CreateLabelArgs struct {
 	// Color Colour token. Clients map it to theme colours that meet the contrast rules.
@@ -10133,6 +10300,41 @@ type DeleteItemMutationName string
 
 // DeleteItemMutationVersion defines model for DeleteItemMutation.Version.
 type DeleteItemMutationVersion int
+
+// DeleteItemTemplateArgs Delete an item template. See specs/mutations/deleteItemTemplate.md.
+type DeleteItemTemplateArgs struct {
+	// ItemTemplateId The template.
+	ItemTemplateId openapi_types.UUID `json:"item_template_id"`
+}
+
+// DeleteItemTemplateMutation defines model for DeleteItemTemplateMutation.
+type DeleteItemTemplateMutation struct {
+	// Args Delete an item template. See specs/mutations/deleteItemTemplate.md.
+	Args DeleteItemTemplateArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                        `json:"issued_at,omitempty"`
+	Name     DeleteItemTemplateMutationName    `json:"name"`
+	Version  DeleteItemTemplateMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// DeleteItemTemplateMutationName defines model for DeleteItemTemplateMutation.Name.
+type DeleteItemTemplateMutationName string
+
+// DeleteItemTemplateMutationVersion defines model for DeleteItemTemplateMutation.Version.
+type DeleteItemTemplateMutationVersion int
 
 // DeleteLabelArgs Delete a label and remove it from every item. See specs/mutations/deleteLabel.md.
 type DeleteLabelArgs struct {
@@ -11148,6 +11350,39 @@ type ItemQuery struct {
 
 	// Today The caller's current date, for relative dates such as @today+7. Default: the UTC date.
 	Today *openapi_types.Date `json:"today,omitempty"`
+}
+
+// ItemTemplate A project's starting point for new items. See specs/item-templates.md.
+type ItemTemplate struct {
+	BodyMd    string                 `json:"body_md"`
+	CreatedAt time.Time              `json:"created_at"`
+	Estimate  nullable.Nullable[int] `json:"estimate"`
+	Id        openapi_types.UUID     `json:"id"`
+
+	// LabelIds Sorted by id.
+	LabelIds  []openapi_types.UUID `json:"label_ids"`
+	Name      string               `json:"name"`
+	Priority  int                  `json:"priority"`
+	ProjectId openapi_types.UUID   `json:"project_id"`
+	Title     string               `json:"title"`
+	UpdatedAt time.Time            `json:"updated_at"`
+	Version   int64                `json:"version"`
+}
+
+// ItemTemplateCreatedPayload Payload of `item_template.created`.
+type ItemTemplateCreatedPayload struct {
+	// ItemTemplate A project's starting point for new items. See specs/item-templates.md.
+	ItemTemplate ItemTemplate `json:"item_template"`
+}
+
+// ItemTemplateDeletedPayload Payload of `item_template.deleted`.
+type ItemTemplateDeletedPayload = map[string]any
+
+// ItemTemplateUpdatedPayload Payload of `item_template.updated`.
+type ItemTemplateUpdatedPayload struct {
+	// Changes The changed fields (name, title, body_md, priority, estimate, label_ids), `{from, to}` each.
+	Changes map[string]map[string]any `json:"changes"`
+	Version int64                     `json:"version"`
 }
 
 // ItemUpdatedPayload Payload of `item.updated`.
@@ -14034,6 +14269,53 @@ type UpdateItemFieldsMutationName string
 // UpdateItemFieldsMutationVersion defines model for UpdateItemFieldsMutation.Version.
 type UpdateItemFieldsMutationVersion int
 
+// UpdateItemTemplateArgs Change an item template. See specs/mutations/updateItemTemplate.md.
+type UpdateItemTemplateArgs struct {
+	// Fields Only the fields to change.
+	Fields struct {
+		BodyMd   *string                `json:"body_md,omitempty"`
+		Estimate nullable.Nullable[int] `json:"estimate,omitempty"`
+
+		// LabelIds Replaces the template's labels.
+		LabelIds *[]openapi_types.UUID `json:"label_ids,omitempty"`
+		Name     *string               `json:"name,omitempty"`
+		Priority *int                  `json:"priority,omitempty"`
+		Title    *string               `json:"title,omitempty"`
+	} `json:"fields"`
+
+	// ItemTemplateId The template.
+	ItemTemplateId openapi_types.UUID `json:"item_template_id"`
+}
+
+// UpdateItemTemplateMutation defines model for UpdateItemTemplateMutation.
+type UpdateItemTemplateMutation struct {
+	// Args Change an item template. See specs/mutations/updateItemTemplate.md.
+	Args UpdateItemTemplateArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                        `json:"issued_at,omitempty"`
+	Name     UpdateItemTemplateMutationName    `json:"name"`
+	Version  UpdateItemTemplateMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// UpdateItemTemplateMutationName defines model for UpdateItemTemplateMutation.Name.
+type UpdateItemTemplateMutationName string
+
+// UpdateItemTemplateMutationVersion defines model for UpdateItemTemplateMutation.Version.
+type UpdateItemTemplateMutationVersion int
+
 // UpdateLabelArgs Rename or recolour a label. See specs/mutations/updateLabel.md.
 type UpdateLabelArgs struct {
 	// Fields Only the fields to change.
@@ -14596,7 +14878,10 @@ type WorkspaceConfig struct {
 	// Projects Every project the caller can see, archived ones included, ordered by key
 	Projects []struct {
 		Cycles []Cycle `json:"cycles"`
-		Labels []Label `json:"labels"`
+
+		// ItemTemplates Ordered by name, then id; see specs/item-templates.md
+		ItemTemplates []ItemTemplate `json:"item_templates"`
+		Labels        []Label        `json:"labels"`
 
 		// MemberActorIds Explicit project members, sorted by id; see specs/permissions.md
 		MemberActorIds []openapi_types.UUID `json:"member_actor_ids"`
@@ -14709,6 +14994,11 @@ type ItemList struct {
 type ItemSearchResults struct {
 	Items      []Item                    `json:"items"`
 	NextCursor nullable.Nullable[string] `json:"next_cursor"`
+}
+
+// ItemTemplateList defines model for ItemTemplateList.
+type ItemTemplateList struct {
+	Templates []ItemTemplate `json:"templates"`
 }
 
 // OAuthRedirect defines model for OAuthRedirect.
@@ -18101,6 +18391,108 @@ func (t *Mutation) MergeDeleteProjectUpdateMutation(v DeleteProjectUpdateMutatio
 	return err
 }
 
+// AsCreateItemTemplateMutation returns the union data inside the Mutation as a CreateItemTemplateMutation
+func (t Mutation) AsCreateItemTemplateMutation() (CreateItemTemplateMutation, error) {
+	var body CreateItemTemplateMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCreateItemTemplateMutation overwrites any union data inside the Mutation as the provided CreateItemTemplateMutation
+func (t *Mutation) FromCreateItemTemplateMutation(v CreateItemTemplateMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"createItemTemplate"}`))
+	t.union = b
+	return err
+}
+
+// MergeCreateItemTemplateMutation performs a merge with any union data inside the Mutation, using the provided CreateItemTemplateMutation
+func (t *Mutation) MergeCreateItemTemplateMutation(v CreateItemTemplateMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"createItemTemplate"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsUpdateItemTemplateMutation returns the union data inside the Mutation as a UpdateItemTemplateMutation
+func (t Mutation) AsUpdateItemTemplateMutation() (UpdateItemTemplateMutation, error) {
+	var body UpdateItemTemplateMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromUpdateItemTemplateMutation overwrites any union data inside the Mutation as the provided UpdateItemTemplateMutation
+func (t *Mutation) FromUpdateItemTemplateMutation(v UpdateItemTemplateMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"updateItemTemplate"}`))
+	t.union = b
+	return err
+}
+
+// MergeUpdateItemTemplateMutation performs a merge with any union data inside the Mutation, using the provided UpdateItemTemplateMutation
+func (t *Mutation) MergeUpdateItemTemplateMutation(v UpdateItemTemplateMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"updateItemTemplate"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsDeleteItemTemplateMutation returns the union data inside the Mutation as a DeleteItemTemplateMutation
+func (t Mutation) AsDeleteItemTemplateMutation() (DeleteItemTemplateMutation, error) {
+	var body DeleteItemTemplateMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromDeleteItemTemplateMutation overwrites any union data inside the Mutation as the provided DeleteItemTemplateMutation
+func (t *Mutation) FromDeleteItemTemplateMutation(v DeleteItemTemplateMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"deleteItemTemplate"}`))
+	t.union = b
+	return err
+}
+
+// MergeDeleteItemTemplateMutation performs a merge with any union data inside the Mutation, using the provided DeleteItemTemplateMutation
+func (t *Mutation) MergeDeleteItemTemplateMutation(v DeleteItemTemplateMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"deleteItemTemplate"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsCreateProposalMutation returns the union data inside the Mutation as a CreateProposalMutation
 func (t Mutation) AsCreateProposalMutation() (CreateProposalMutation, error) {
 	var body CreateProposalMutation
@@ -19479,6 +19871,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsCreateFieldMutation()
 	case "createItem":
 		return t.AsCreateItemMutation()
+	case "createItemTemplate":
+		return t.AsCreateItemTemplateMutation()
 	case "createLabel":
 		return t.AsCreateLabelMutation()
 	case "createProject":
@@ -19501,6 +19895,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsDeleteCycleMutation()
 	case "deleteItem":
 		return t.AsDeleteItemMutation()
+	case "deleteItemTemplate":
+		return t.AsDeleteItemTemplateMutation()
 	case "deleteLabel":
 		return t.AsDeleteLabelMutation()
 	case "deleteProjectUpdate":
@@ -19605,6 +20001,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsUpdateFieldMutation()
 	case "updateItemFields":
 		return t.AsUpdateItemFieldsMutation()
+	case "updateItemTemplate":
+		return t.AsUpdateItemTemplateMutation()
 	case "updateLabel":
 		return t.AsUpdateLabelMutation()
 	case "updateProject":
@@ -21018,6 +21416,13 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /projects/{projectId}/items (the `ListItems` operationId).
 	ListItems(ctx context.Context, projectId ProjectId, params *ListItemsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListItemTemplates List the item templates of a project
+	//
+	// Starting points for new items, ordered by name and then id. Not paged: a project has at most 100. project.not_found when the caller cannot see the project. See specs/item-templates.md.
+	//
+	// Corresponds with GET /projects/{projectId}/templates (the `ListItemTemplates` operationId).
+	ListItemTemplates(ctx context.Context, projectId ProjectId, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListProjectUpdates List the updates of a project, newest first
 	//
@@ -23014,6 +23419,23 @@ func (c *Client) GetProject(ctx context.Context, projectId ProjectId, reqEditors
 // Corresponds with GET /projects/{projectId}/items (the `ListItems` operationId).
 func (c *Client) ListItems(ctx context.Context, projectId ProjectId, params *ListItemsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListItemsRequest(c.Server, projectId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListItemTemplates List the item templates of a project
+//
+// Starting points for new items, ordered by name and then id. Not paged: a project has at most 100. project.not_found when the caller cannot see the project. See specs/item-templates.md.
+//
+// Corresponds with GET /projects/{projectId}/templates (the `ListItemTemplates` operationId).
+func (c *Client) ListItemTemplates(ctx context.Context, projectId ProjectId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListItemTemplatesRequest(c.Server, projectId)
 	if err != nil {
 		return nil, err
 	}
@@ -26816,6 +27238,40 @@ func NewListItemsRequest(server string, projectId ProjectId, params *ListItemsPa
 	return req, nil
 }
 
+// NewListItemTemplatesRequest constructs an http.Request for the ListItemTemplates method
+func NewListItemTemplatesRequest(server string, projectId ProjectId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "projectId", projectId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/projects/" + pathParam0 + "/templates"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListProjectUpdatesRequest constructs an http.Request for the ListProjectUpdates method
 func NewListProjectUpdatesRequest(server string, projectId ProjectId, params *ListProjectUpdatesParams) (*http.Request, error) {
 	var err error
@@ -28743,6 +29199,15 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /projects/{projectId}/items (the `ListItems` operationId).
 	ListItemsWithResponse(ctx context.Context, projectId ProjectId, params *ListItemsParams, reqEditors ...RequestEditorFn) (*ListItemsResponse, error)
+
+	// ListItemTemplatesWithResponse List the item templates of a project
+	//
+	// Starting points for new items, ordered by name and then id. Not paged: a project has at most 100. project.not_found when the caller cannot see the project. See specs/item-templates.md.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /projects/{projectId}/templates (the `ListItemTemplates` operationId).
+	ListItemTemplatesWithResponse(ctx context.Context, projectId ProjectId, reqEditors ...RequestEditorFn) (*ListItemTemplatesResponse, error)
 
 	// ListProjectUpdatesWithResponse List the updates of a project, newest first
 	//
@@ -33239,6 +33704,61 @@ func (r ListItemsResponse) ContentType() string {
 	return ""
 }
 
+type ListItemTemplatesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ItemTemplateList
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListItemTemplatesResponse) GetJSON200() *ItemTemplateList {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ListItemTemplatesResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r ListItemTemplatesResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r ListItemTemplatesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListItemTemplatesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListItemTemplatesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListItemTemplatesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListProjectUpdatesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -35732,6 +36252,21 @@ func (c *ClientWithResponses) ListItemsWithResponse(ctx context.Context, project
 		return nil, err
 	}
 	return ParseListItemsResponse(rsp)
+}
+
+// ListItemTemplatesWithResponse List the item templates of a project
+//
+// Starting points for new items, ordered by name and then id. Not paged: a project has at most 100. project.not_found when the caller cannot see the project. See specs/item-templates.md.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /projects/{projectId}/templates (the `ListItemTemplates` operationId).
+func (c *ClientWithResponses) ListItemTemplatesWithResponse(ctx context.Context, projectId ProjectId, reqEditors ...RequestEditorFn) (*ListItemTemplatesResponse, error) {
+	rsp, err := c.ListItemTemplates(ctx, projectId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListItemTemplatesResponse(rsp)
 }
 
 // ListProjectUpdatesWithResponse List the updates of a project, newest first
@@ -39169,6 +39704,46 @@ func ParseListItemsResponse(rsp *http.Response) (*ListItemsResponse, error) {
 			return nil, err
 		}
 		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListItemTemplatesResponse parses an HTTP response from a ListItemTemplatesWithResponse call
+func ParseListItemTemplatesResponse(rsp *http.Response) (*ListItemTemplatesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListItemTemplatesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ItemTemplateList
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
 		var dest Problem

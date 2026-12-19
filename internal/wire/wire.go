@@ -604,3 +604,28 @@ func FromAutomation(a store.Automation) Automation {
 		RunAsActorID: a.RunAsActorID, DisabledReason: a.DisabledReason, LastFailure: failure, Version: a.Version,
 		CreatedAt: a.CreatedAt.UTC(), UpdatedAt: a.UpdatedAt.UTC()}
 }
+
+// ItemTemplate is the ItemTemplate schema.
+type ItemTemplate struct {
+	ID        string    `json:"id"`
+	ProjectID string    `json:"project_id"`
+	Name      string    `json:"name"`
+	Title     string    `json:"title"`
+	BodyMD    string    `json:"body_md"`
+	Priority  int       `json:"priority"`
+	Estimate  *int      `json:"estimate"`
+	LabelIDs  []string  `json:"label_ids"`
+	Version   int64     `json:"version"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+// FromItemTemplate converts a store item template.
+func FromItemTemplate(t store.ItemTemplate) ItemTemplate {
+	labels := t.LabelIDs
+	if labels == nil {
+		labels = []string{}
+	}
+	return ItemTemplate{ID: t.ID, ProjectID: t.ProjectID, Name: t.Name, Title: t.Title, BodyMD: t.BodyMD, Priority: t.Priority,
+		Estimate: t.Estimate, LabelIDs: labels, Version: t.Version, CreatedAt: t.CreatedAt.UTC(), UpdatedAt: t.UpdatedAt.UTC()}
+}

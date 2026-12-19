@@ -24,7 +24,7 @@ func (e *Executor) inverseOf(ctx context.Context, tx *store.Tx, author Caller, s
 	kind := s.Config.Kind
 	idKey := kind + "_id"
 	id, _ := args[idKey].(string)
-	title := strings.ToUpper(kind[:1]) + kind[1:]
+	title := camelKind(kind)
 	step := func(name string, args map[string]any) changeSetStep {
 		raw, _ := json.Marshal(args)
 		return changeSetStep{Name: name, Version: 1, Args: raw}
@@ -258,6 +258,12 @@ func (e *Executor) configEntity(ctx context.Context, tx *store.Tx, author Caller
 			return nil, err
 		}
 		v = wire.FromAutomation(au)
+	case "item_template":
+		t, err := tx.LockItemTemplate(ctx, author.Viewer, id)
+		if err != nil {
+			return nil, err
+		}
+		v = wire.FromItemTemplate(t)
 	case "view":
 		w, err := tx.LockView(ctx, author.Viewer, id)
 		if err != nil {
@@ -268,6 +274,18 @@ func (e *Executor) configEntity(ctx context.Context, tx *store.Tx, author Caller
 		return nil, store.ErrNotFound
 	}
 	return asMap(v)
+}
+
+// camelKind turns a configured kind into the part of its mutations' names
+// after the verb: "item_template" becomes "ItemTemplate".
+func camelKind(kind string) string {
+	var b strings.Builder
+	for _, part := range strings.Split(kind, "_") {
+		if part != "" {
+			b.WriteString(strings.ToUpper(part[:1]) + part[1:])
+		}
+	}
+	return b.String()
 }
 
 func asMap(v any) (map[string]any, error) {
