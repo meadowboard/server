@@ -152,6 +152,11 @@ func (e *Executor) inverseOf(ctx context.Context, tx *store.Tx, author Caller, s
 			for _, m := range members {
 				out = append(out, step("addTeamMember", map[string]any{"team_id": id, "actor_id": m}))
 			}
+		case "initiative":
+			projects, _ := before["project_ids"].([]any)
+			for _, pr := range projects {
+				out = append(out, step("addInitiativeProject", map[string]any{"initiative_id": id, "project_id": pr}))
+			}
 		case "release":
 			if before["released_at"] != nil {
 				out = append(out, step("shipRelease", map[string]any{"release_id": id}))
@@ -258,6 +263,12 @@ func (e *Executor) configEntity(ctx context.Context, tx *store.Tx, author Caller
 			return nil, err
 		}
 		v = wire.FromAutomation(au)
+	case "initiative":
+		in, err := tx.LockInitiative(ctx, author.Viewer, id)
+		if err != nil {
+			return nil, err
+		}
+		v = wire.FromInitiative(in)
 	case "item_template":
 		t, err := tx.LockItemTemplate(ctx, author.Viewer, id)
 		if err != nil {

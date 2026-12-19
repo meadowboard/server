@@ -88,6 +88,11 @@ Consumers skip event types they do not know: new types are added in minor specs 
 | `item_template.created` | item_template | `ItemTemplateCreatedPayload` | Carries the whole template. |
 | `item_template.updated` | item_template | `ItemTemplateUpdatedPayload` |  |
 | `item_template.deleted` | item_template | `ItemTemplateDeletedPayload` |  |
+| `initiative.created` | initiative | `InitiativeCreatedPayload` | Carries the initiative, without projects. |
+| `initiative.updated` | initiative | `InitiativeUpdatedPayload` |  |
+| `initiative.deleted` | initiative | `InitiativeDeletedPayload` | Its projects are not changed. |
+| `initiative.project_added` | initiative | `InitiativeProjectPayload` | The subject's `project_id` is the project, so only readers who can see it receive the event. |
+| `initiative.project_removed` | initiative | `InitiativeProjectPayload` | As `initiative.project_added`. |
 | `team.created` | team | `TeamCreatedPayload` | Carries the team with its first members. |
 | `team.updated` | team | `TeamUpdatedPayload` |  |
 | `team.deleted` | team | `TeamDeletedPayload` | Only teams without projects are deleted. |

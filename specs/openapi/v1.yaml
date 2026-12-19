@@ -171,6 +171,8 @@ paths:
         '200': { description: The view, content: { application/json: { schema: { $ref: '#/components/schemas/View' } } } }
         '403': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
+  /initiatives:
+    get: { operationId: listInitiatives, x-meadowboard-scopes: [projects:read], x-meadowboard-mcp-tool: list_initiatives, summary: 'List the initiatives of the workspace', description: 'Workspace-wide goals that group projects, ordered by name and then id, each with the projects in it that the caller can see. Not paged: a workspace has at most 500. Guests get an empty list. See specs/initiatives.md.', tags: [projects], responses: { '200': { $ref: '#/components/responses/InitiativeList' }, '403': { $ref: '#/components/responses/Problem' } } }
   /teams:
     get:
       operationId: listTeams
@@ -1669,6 +1671,11 @@ components:
       - createItemTemplate
       - updateItemTemplate
       - deleteItemTemplate
+      - createInitiative
+      - updateInitiative
+      - deleteInitiative
+      - addInitiativeProject
+      - removeInitiativeProject
       - createProposal
       - approveProposal
       - rejectProposal
@@ -2897,6 +2904,122 @@ components:
           type: string
           format: uuid
           description: The template.
+    CreateInitiativeArgs:
+      type: object
+      description: Create an initiative. See specs/mutations/createInitiative.md.
+      additionalProperties: false
+      required:
+      - initiative_id
+      - name
+      properties:
+        initiative_id:
+          type: string
+          format: uuid
+          description: Id of the new initiative, a client-generated UUIDv7.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: Unique in the workspace (compared case-insensitively).
+        description_md:
+          type: string
+          maxLength: 20000
+          default: ''
+          description: What the initiative is for. CommonMark plus GFM tables and task lists. Raw HTML is stripped on write.
+        status:
+          $ref: '#/components/schemas/InitiativeStatus'
+        lead_actor_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: 'An active actor of the workspace. Default: none.'
+        target_on:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: 'The day it should be done. Default: none.'
+    UpdateInitiativeArgs:
+      type: object
+      description: Change an initiative. See specs/mutations/updateInitiative.md.
+      additionalProperties: false
+      required:
+      - initiative_id
+      - fields
+      properties:
+        initiative_id:
+          type: string
+          format: uuid
+          description: The initiative.
+        fields:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          description: Only the fields to change.
+          properties:
+            name:
+              type: string
+              minLength: 1
+              maxLength: 100
+            description_md:
+              type: string
+              maxLength: 20000
+            status:
+              $ref: '#/components/schemas/InitiativeStatus'
+            lead_actor_id:
+              type:
+              - string
+              - 'null'
+              format: uuid
+            target_on:
+              type:
+              - string
+              - 'null'
+              format: date
+    DeleteInitiativeArgs:
+      type: object
+      description: Delete an initiative. See specs/mutations/deleteInitiative.md.
+      additionalProperties: false
+      required:
+      - initiative_id
+      properties:
+        initiative_id:
+          type: string
+          format: uuid
+          description: The initiative.
+    AddInitiativeProjectArgs:
+      type: object
+      description: Put a project in an initiative. See specs/mutations/addInitiativeProject.md.
+      additionalProperties: false
+      required:
+      - initiative_id
+      - project_id
+      properties:
+        initiative_id:
+          type: string
+          format: uuid
+          description: The initiative.
+        project_id:
+          type: string
+          format: uuid
+          description: The project.
+    RemoveInitiativeProjectArgs:
+      type: object
+      description: Take a project out of an initiative. See specs/mutations/removeInitiativeProject.md.
+      additionalProperties: false
+      required:
+      - initiative_id
+      - project_id
+      properties:
+        initiative_id:
+          type: string
+          format: uuid
+          description: The initiative.
+        project_id:
+          type: string
+          format: uuid
+          description: The project.
     CreateTeamArgs:
       type: object
       description: Create a team. See specs/mutations/createTeam.md.
@@ -5650,6 +5773,184 @@ components:
         - human
         - agent
         - app
+    CreateInitiativeMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - createInitiative
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/CreateInitiativeArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - initiative.created
+        risk: low
+        commutative: false
+        config: { kind: initiative, op: create, reversible: true }
+        reasons:
+          initiative.name_taken: 422
+          initiative.limit_reached: 422
+          initiative.lead_not_member: 422
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    UpdateInitiativeMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - updateInitiative
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/UpdateInitiativeArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - initiative.updated
+        risk: low
+        commutative: false
+        config: { kind: initiative, op: update, reversible: true }
+        reasons:
+          initiative.not_found: 404
+          initiative.name_taken: 422
+          initiative.lead_not_member: 422
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    DeleteInitiativeMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - deleteInitiative
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/DeleteInitiativeArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - initiative.deleted
+        risk: low
+        commutative: true
+        config: { kind: initiative, op: delete, reversible: true }
+        reasons:
+          initiative.not_found: 404
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    AddInitiativeProjectMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - addInitiativeProject
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/AddInitiativeProjectArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - initiative.project_added
+        risk: low
+        commutative: true
+        config: { kind: initiative, op: member, reversible: true }
+        reasons:
+          initiative.not_found: 404
+          project.not_found: 404
+          project.archived: 400
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    RemoveInitiativeProjectMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - removeInitiativeProject
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/RemoveInitiativeProjectArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - initiative.project_removed
+        risk: low
+        commutative: true
+        config: { kind: initiative, op: member, reversible: true }
+        reasons:
+          initiative.not_found: 404
+          project.not_found: 404
+          project.archived: 400
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
     CreateTeamMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -7474,6 +7775,11 @@ components:
       - $ref: '#/components/schemas/CreateItemTemplateMutation'
       - $ref: '#/components/schemas/UpdateItemTemplateMutation'
       - $ref: '#/components/schemas/DeleteItemTemplateMutation'
+      - $ref: '#/components/schemas/CreateInitiativeMutation'
+      - $ref: '#/components/schemas/UpdateInitiativeMutation'
+      - $ref: '#/components/schemas/DeleteInitiativeMutation'
+      - $ref: '#/components/schemas/AddInitiativeProjectMutation'
+      - $ref: '#/components/schemas/RemoveInitiativeProjectMutation'
       - $ref: '#/components/schemas/CreateProposalMutation'
       - $ref: '#/components/schemas/ApproveProposalMutation'
       - $ref: '#/components/schemas/RejectProposalMutation'
@@ -7570,6 +7876,11 @@ components:
           createItemTemplate: '#/components/schemas/CreateItemTemplateMutation'
           updateItemTemplate: '#/components/schemas/UpdateItemTemplateMutation'
           deleteItemTemplate: '#/components/schemas/DeleteItemTemplateMutation'
+          createInitiative: '#/components/schemas/CreateInitiativeMutation'
+          updateInitiative: '#/components/schemas/UpdateInitiativeMutation'
+          deleteInitiative: '#/components/schemas/DeleteInitiativeMutation'
+          addInitiativeProject: '#/components/schemas/AddInitiativeProjectMutation'
+          removeInitiativeProject: '#/components/schemas/RemoveInitiativeProjectMutation'
           createProposal: '#/components/schemas/CreateProposalMutation'
           approveProposal: '#/components/schemas/ApproveProposalMutation'
           rejectProposal: '#/components/schemas/RejectProposalMutation'
@@ -8026,7 +8337,7 @@ components:
     WorkspaceConfig:
       type: object
       description: The workspace configuration the caller may see. See specs/config.md.
-      required: [config_version, settings, projects, teams, views, fields, automations, apps]
+      required: [config_version, settings, projects, teams, views, fields, automations, initiatives, apps]
       properties:
         settings: { $ref: '#/components/schemas/WorkspaceSettings' }
         config_version: { type: integer, format: int64, minimum: 0, description: 'How many configuration changes the workspace has had. Goes up by one with every applied mutation whose x-meadowboard-mutation.config is not null and that changed something. See specs/config.md, Version.' }
@@ -8048,6 +8359,7 @@ components:
         views: { type: array, items: { $ref: '#/components/schemas/View' }, description: 'Shared views the caller can see, oldest first. Personal views are left out.' }
         fields: { type: array, items: { $ref: '#/components/schemas/Field' }, description: 'Workspace-wide fields, then the fields of the projects in projects, each ordered by position and id; archived ones included' }
         automations: { type: array, items: { $ref: '#/components/schemas/Automation' }, description: 'Workspace-wide automations, then those of the projects in projects, each ordered by id (creation order); disabled ones included' }
+        initiatives: { type: array, items: { $ref: '#/components/schemas/Initiative' }, description: 'Every initiative, by name then id, each with the projects in it that the caller can see; empty for guests. See specs/initiatives.md.' }
         apps:
           type: array
           description: 'Installed apps, ordered by manifest id'
@@ -8221,6 +8533,65 @@ components:
             type: string
             format: uuid
           description: Sorted by id.
+        version:
+          type: integer
+          format: int64
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    InitiativeStatus:
+      type: string
+      enum:
+      - planned
+      - active
+      - completed
+      default: planned
+      description: Where an initiative stands.
+    Initiative:
+      type: object
+      description: A workspace-wide goal that groups projects. See specs/initiatives.md.
+      required:
+      - id
+      - name
+      - description_md
+      - status
+      - lead_actor_id
+      - target_on
+      - project_ids
+      - version
+      - created_at
+      - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description_md:
+          type: string
+        status:
+          $ref: '#/components/schemas/InitiativeStatus'
+        lead_actor_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        target_on:
+          type:
+          - string
+          - 'null'
+          format: date
+        project_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: The projects in it that the reader can see, sorted by id.
         version:
           type: integer
           format: int64
@@ -8571,6 +8942,11 @@ components:
       - item_template.created
       - item_template.updated
       - item_template.deleted
+      - initiative.created
+      - initiative.updated
+      - initiative.deleted
+      - initiative.project_added
+      - initiative.project_removed
       - team.created
       - team.updated
       - team.deleted
@@ -9265,6 +9641,40 @@ components:
       description: Payload of `item_template.deleted`.
       additionalProperties: false
       properties: {}
+    InitiativeCreatedPayload:
+      type: object
+      description: Payload of `initiative.created`. The initiative has no projects yet.
+      required:
+      - initiative
+      additionalProperties: false
+      properties:
+        initiative:
+          $ref: '#/components/schemas/Initiative'
+    InitiativeUpdatedPayload:
+      type: object
+      description: Payload of `initiative.updated`.
+      required: [changes, version]
+      additionalProperties: false
+      properties:
+        changes:
+          type: object
+          additionalProperties:
+            type: object
+            required: [from, to]
+          description: 'The changed fields (name, description_md, status, lead_actor_id, target_on), `{from, to}` each.'
+        version: { type: integer, format: int64, minimum: 1 }
+    InitiativeDeletedPayload:
+      type: object
+      description: Payload of `initiative.deleted`.
+      additionalProperties: false
+      properties: {}
+    InitiativeProjectPayload:
+      type: object
+      description: Payload of `initiative.project_added` and `initiative.project_removed`. The event's subject carries the project too, so only readers who can see it receive the event.
+      required: [project_id]
+      additionalProperties: false
+      properties:
+        project_id: { type: string, format: uuid }
     CycleDeletedPayload:
       type: object
       description: Payload of `cycle.deleted`. Implies clearing the cycle on every item.
@@ -10618,6 +11028,7 @@ components:
           - release
           - project_update
           - item_template
+          - initiative
           - team
           - view
           - item
@@ -10736,6 +11147,11 @@ components:
         item_template.created: '#/components/schemas/ItemTemplateCreatedPayload'
         item_template.updated: '#/components/schemas/ItemTemplateUpdatedPayload'
         item_template.deleted: '#/components/schemas/ItemTemplateDeletedPayload'
+        initiative.created: '#/components/schemas/InitiativeCreatedPayload'
+        initiative.updated: '#/components/schemas/InitiativeUpdatedPayload'
+        initiative.deleted: '#/components/schemas/InitiativeDeletedPayload'
+        initiative.project_added: '#/components/schemas/InitiativeProjectPayload'
+        initiative.project_removed: '#/components/schemas/InitiativeProjectPayload'
         team.created: '#/components/schemas/TeamCreatedPayload'
         team.updated: '#/components/schemas/TeamUpdatedPayload'
         team.deleted: '#/components/schemas/TeamDeletedPayload'
@@ -11463,6 +11879,7 @@ components:
     ItemSearchResults: { description: 'Items in the order searchItems describes', content: { application/json: { schema: { type: object, required: [items, next_cursor], properties: { items: { type: array, items: { $ref: '#/components/schemas/Item' } }, next_cursor: { type: [string, 'null'] } } } } } }
     ProjectUpdateList: { description: 'Project updates, newest first', content: { application/json: { schema: { type: object, required: [updates, next_cursor], properties: { updates: { type: array, items: { $ref: '#/components/schemas/ProjectUpdate' } }, next_cursor: { type: [string, 'null'] } } } } } }
     ItemTemplateList: { description: 'Item templates, by name', content: { application/json: { schema: { type: object, required: [templates], properties: { templates: { type: array, items: { $ref: '#/components/schemas/ItemTemplate' } } } } } } }
+    InitiativeList: { description: 'Initiatives, by name', content: { application/json: { schema: { type: object, required: [initiatives], properties: { initiatives: { type: array, items: { $ref: '#/components/schemas/Initiative' } } } } } } }
     CommentList: { description: Comments, content: { application/json: { schema: { type: object, required: [comments, next_cursor], properties: { comments: { type: array, items: { $ref: '#/components/schemas/Comment' } }, next_cursor: { type: [string, 'null'] } } } } } }
     EventList: { description: Events in seq order, content: { application/json: { schema: { type: object, required: [events, next_after], properties: { events: { type: array, items: { $ref: '#/components/schemas/Event' } }, next_after: { type: integer, format: int64, description: 'Pass as after to continue. The last event''s seq on a full page; otherwise the head of the log, which can be past the last returned event.' } } } } } }
     Timeline: { description: 'Events about the item, newest first', content: { application/json: { schema: { type: object, required: [events, next_cursor], properties: { events: { type: array, items: { $ref: '#/components/schemas/Event' } }, next_cursor: { type: [string, 'null'] } } } } } }
