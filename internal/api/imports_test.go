@@ -105,7 +105,8 @@ func (e *proposalsEnv) exportDocument(t *testing.T, withEvents ...bool) []byte {
 var volatileFields = regexp.MustCompile(`"(exported_at|seq)":[^,]*,|"source":\{[^}]*\},`)
 
 // sourceData builds a workspace with links, comments, a label, a cycle, a
-// child item, a confidential item and a pending proposal.
+// child item, a confidential item, a pending proposal, a project update
+// and an item template.
 func sourceData(t *testing.T) *proposalsEnv {
 	t.Helper()
 	env := newProposalsEnv(t)
@@ -122,6 +123,7 @@ func sourceData(t *testing.T) *proposalsEnv {
 		{"linkItems", map[string]any{"from_item_id": item1, "to_item_id": item2, "kind": "blocks"}},
 		{"addComment", map[string]any{"comment_id": "0193a5e0-0000-7000-8000-00000000f903", "item_id": item1, "body_md": "Looks good"}},
 		{"postProjectUpdate", map[string]any{"update_id": "0193a5e0-0000-7000-8000-00000000f904", "project_id": newProject, "health": "at_risk", "body_md": "Sign-in slips a week."}},
+		{"createItemTemplate", map[string]any{"item_template_id": "0193a5e0-0000-7000-8000-00000000f905", "project_id": newProject, "name": "Bug report", "title": "Bug:", "priority": 2, "estimate": 3, "label_ids": []string{label}}},
 	} {
 		decodeResult(t, env.send(t, m.name, m.args))
 	}
@@ -151,7 +153,7 @@ func TestImports_RoundTrip(t *testing.T) {
 	dry := dst.startImport(t, "?dry_run=true", doc, nil)
 	dst.runImports(t)
 	if got := dst.importJob(t, dry.ID); got.Status != "done" || !got.DryRun || got.Counts["items"] != 3 || got.Counts["comments"] != 1 ||
-		got.Counts["proposals"] != 1 || got.Counts["project_updates"] != 1 || got.Counts["actors"] != 0 || got.FinishedAt == nil {
+		got.Counts["proposals"] != 1 || got.Counts["project_updates"] != 1 || got.Counts["item_templates"] != 1 || got.Counts["actors"] != 0 || got.FinishedAt == nil {
 		t.Fatalf("dry run = %+v", got)
 	}
 	if _, err := dst.db.GetProject(t.Context(), store.Viewer{ActorID: testHumanID, Role: "owner", AllScopes: true, Now: dst.clock.Now()}, newProject); err == nil {
@@ -191,7 +193,7 @@ func TestImports_RoundTrip(t *testing.T) {
 			t.Fatalf("%s payload %s: %v", e.Type, e.Payload, err)
 		}
 	}
-	for _, typ := range []string{"project.created", "label.created", "cycle.created", "item.created", "comment.created", "item.link_added", "proposal.created"} {
+	for _, typ := range []string{"project.created", "label.created", "cycle.created", "item.created", "comment.created", "item.link_added", "proposal.created", "project_update.posted", "item_template.created"} {
 		if !slices.Contains(types, typ) {
 			t.Fatalf("no %s in %v", typ, types)
 		}

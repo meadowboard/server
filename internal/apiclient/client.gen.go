@@ -10806,9 +10806,12 @@ type ExportDocument struct {
 		ActorId openapi_types.UUID `json:"actor_id"`
 		ItemId  openapi_types.UUID `json:"item_id"`
 	} `json:"item_access"`
-	ItemLinks      []ItemLink `json:"item_links"`
-	Items          []Item     `json:"items"`
-	Labels         []Label    `json:"labels"`
+	ItemLinks []ItemLink `json:"item_links"`
+
+	// ItemTemplates Absent in documents from before item templates existed
+	ItemTemplates  *[]ItemTemplate `json:"item_templates,omitempty"`
+	Items          []Item          `json:"items"`
+	Labels         []Label         `json:"labels"`
 	ProjectMembers []struct {
 		ActorId   openapi_types.UUID `json:"actor_id"`
 		ProjectId openapi_types.UUID `json:"project_id"`

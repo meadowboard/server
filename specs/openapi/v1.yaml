@@ -11371,6 +11371,7 @@ components:
         item_access: { type: array, items: { type: object, required: [item_id, actor_id], properties: { item_id: { type: string, format: uuid }, actor_id: { type: string, format: uuid } } } }
         proposals: { type: array, items: { $ref: '#/components/schemas/Proposal' } }
         project_updates: { type: array, items: { $ref: '#/components/schemas/ProjectUpdate' }, description: 'Absent in documents from before project updates existed' }
+        item_templates: { type: array, items: { $ref: '#/components/schemas/ItemTemplate' }, description: 'Absent in documents from before item templates existed' }
         actors:
           type: array
           description: Every actor the document refers to. Never emails, credentials or secrets.

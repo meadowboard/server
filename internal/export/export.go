@@ -67,6 +67,7 @@ type Document struct {
 	ItemAccess     []ItemAccess         `json:"item_access"`
 	Proposals      []wire.Proposal      `json:"proposals"`
 	ProjectUpdates []wire.ProjectUpdate `json:"project_updates"`
+	ItemTemplates  []wire.ItemTemplate  `json:"item_templates"`
 	Actors         []Actor              `json:"actors"`
 	Events         *[]wire.Event        `json:"events,omitempty"`
 }
@@ -96,6 +97,7 @@ func New(workspaceID, serverVersion string, d store.ExportData, includeEvents bo
 		Attachments:    mapSorted(d.Attachments, wire.FromAttachment, func(a wire.Attachment) string { return a.ID }),
 		Proposals:      mapSorted(d.Proposals, wire.FromProposal, func(p wire.Proposal) string { return p.ID }),
 		ProjectUpdates: mapSorted(d.ProjectUpdates, wire.FromProjectUpdate, func(u wire.ProjectUpdate) string { return u.ID }),
+		ItemTemplates:  mapSorted(d.ItemTemplates, wire.FromItemTemplate, func(t wire.ItemTemplate) string { return t.ID }),
 		ItemLinks: mapSorted(d.ItemLinks, func(l store.ItemLink) wire.ItemLink { return wire.ItemLink(l) },
 			func(l wire.ItemLink) string { return l.FromItemID + l.ToItemID + l.Kind }),
 		ProjectMembers: mapSorted(d.ProjectMembers, func(m store.ProjectMember) ProjectMember { return ProjectMember(m) },
@@ -121,7 +123,7 @@ func New(workspaceID, serverVersion string, d store.ExportData, includeEvents bo
 func (d Document) Counts() map[string]int {
 	c := map[string]int{"projects": len(d.Projects), "statuses": len(d.Statuses), "labels": len(d.Labels), "cycles": len(d.Cycles), "releases": len(d.Releases), "teams": len(d.Teams),
 		"items": len(d.Items), "item_links": len(d.ItemLinks), "comments": len(d.Comments), "attachments": len(d.Attachments),
-		"project_members": len(d.ProjectMembers), "item_access": len(d.ItemAccess), "proposals": len(d.Proposals), "project_updates": len(d.ProjectUpdates), "actors": len(d.Actors)}
+		"project_members": len(d.ProjectMembers), "item_access": len(d.ItemAccess), "proposals": len(d.Proposals), "project_updates": len(d.ProjectUpdates), "item_templates": len(d.ItemTemplates), "actors": len(d.Actors)}
 	if d.Events != nil {
 		c["events"] = len(*d.Events)
 	}

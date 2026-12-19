@@ -149,6 +149,7 @@ func entities(doc export.Document) []entity {
 	add("attachments", len(doc.Attachments), func(i int) string { return doc.Attachments[i].ID })
 	add("proposals", len(doc.Proposals), func(i int) string { return doc.Proposals[i].ID })
 	add("project_updates", len(doc.ProjectUpdates), func(i int) string { return doc.ProjectUpdates[i].ID })
+	add("item_templates", len(doc.ItemTemplates), func(i int) string { return doc.ItemTemplates[i].ID })
 	return out
 }
 
@@ -291,6 +292,15 @@ func Check(doc export.Document, opts Options, ex Existing) []Problem {
 		r.entity(ptrf("project_updates", i, "project_id"), u.ProjectID, "projects")
 		r.actor(ptrf("project_updates", i, "author_actor_id"), u.AuthorActorID)
 		r.optActor(ptrf("project_updates", i, "on_behalf_of_actor_id"), u.OnBehalfOfActorID)
+	}
+	for i, t := range doc.ItemTemplates {
+		r.entity(ptrf("item_templates", i, "project_id"), t.ProjectID, "projects")
+		for j, l := range t.LabelIDs {
+			r.entity(ptrf("item_templates", i, "label_ids")+"/"+strconv.Itoa(j), l, "labels")
+			if p, ok := projectOf[l]; ok && p != t.ProjectID {
+				c.add(ReasonInvalid, ptrf("item_templates", i, "label_ids")+"/"+strconv.Itoa(j), "belongs to another project")
+			}
+		}
 	}
 	for i, cm := range doc.Comments {
 		r.entity(ptrf("comments", i, "item_id"), cm.ItemID, "items")

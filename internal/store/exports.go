@@ -163,6 +163,7 @@ type ExportData struct {
 	Teams          []Team // the teams of the projects
 	Proposals      []Proposal
 	ProjectUpdates []ProjectUpdate
+	ItemTemplates  []ItemTemplate
 	Events         []Event // only with events
 }
 
@@ -222,6 +223,10 @@ func (db *DB) ReadExport(ctx context.Context, v Viewer, projectIDs []string, eve
 		WHERE u.project_id = ANY($1::uuid[]) ORDER BY u.id`, projects); err != nil {
 		return ExportData{}, fmt.Errorf("store: export project updates: %w", err)
 	}
+	if d.ItemTemplates, err = collect(ctx, tx, scanItemTemplate, `SELECT `+itemTemplateColumns+` FROM item_templates t
+		WHERE t.project_id = ANY($1::uuid[]) ORDER BY t.id`, projects); err != nil {
+		return ExportData{}, fmt.Errorf("store: export item templates: %w", err)
+	}
 	if events {
 		subjects := slices.Concat(projects, items)
 		for _, c := range d.Comments {
@@ -247,6 +252,9 @@ func (db *DB) ReadExport(ctx context.Context, v Viewer, projectIDs []string, eve
 		}
 		for _, u := range d.ProjectUpdates {
 			subjects = append(subjects, u.ID)
+		}
+		for _, t := range d.ItemTemplates {
+			subjects = append(subjects, t.ID)
 		}
 		q := newVisibility(v, subjects, d.Seq)
 		if d.Events, err = collect(ctx, tx, func(r pgx.Row) (Event, error) {

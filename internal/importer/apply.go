@@ -314,6 +314,15 @@ func (w writer) project(ctx context.Context, doc export.Document, p wire.Project
 			return err
 		}
 	}
+	for _, t := range filter(doc.ItemTemplates, func(t wire.ItemTemplate) bool { return inProject(t.ProjectID) }) {
+		if err := tx.ImportItemTemplate(ctx, store.ItemTemplate{ID: t.ID, ProjectID: t.ProjectID, Name: t.Name, Title: t.Title, BodyMD: t.BodyMD,
+			Priority: t.Priority, Estimate: t.Estimate, LabelIDs: t.LabelIDs, CreatedAt: t.CreatedAt, UpdatedAt: t.UpdatedAt, Version: t.Version}); err != nil {
+			return err
+		}
+		if err := w.event(ctx, "item_template.created", store.Subject{Kind: "item_template", ID: t.ID, ProjectID: p.ID}, map[string]any{"item_template": t}); err != nil {
+			return err
+		}
+	}
 	for _, m := range filter(doc.ProjectMembers, func(m export.ProjectMember) bool { return inProject(m.ProjectID) }) {
 		if err := tx.AddProjectMember(ctx, m.ProjectID, m.ActorID, w.job.ActorID, w.now); err != nil {
 			return err
