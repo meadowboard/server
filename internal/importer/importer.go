@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/meadowboard/server/internal/export"
 	"github.com/meadowboard/server/internal/spec"
@@ -21,14 +22,15 @@ const MaxProblems = 1000
 
 // Reasons (specs/export.md, Import reasons).
 const (
-	ReasonFormatUnknown    = "import.format_unknown"
-	ReasonInvalid          = "import.invalid"
-	ReasonReferenceMissing = "import.reference_missing"
-	ReasonIDConflict       = "import.id_conflict"
-	ReasonProjectKeyTaken  = "import.project_key_taken"
-	ReasonTeamKeyTaken     = "import.team_key_taken"
-	ReasonActorMapInvalid  = "import.actor_map_invalid"
-	ReasonTooLarge         = "import.too_large"
+	ReasonFormatUnknown       = "import.format_unknown"
+	ReasonInvalid             = "import.invalid"
+	ReasonReferenceMissing    = "import.reference_missing"
+	ReasonIDConflict          = "import.id_conflict"
+	ReasonProjectKeyTaken     = "import.project_key_taken"
+	ReasonTeamKeyTaken        = "import.team_key_taken"
+	ReasonInitiativeNameTaken = "import.initiative_name_taken"
+	ReasonActorMapInvalid     = "import.actor_map_invalid"
+	ReasonTooLarge            = "import.too_large"
 )
 
 // Problem is one ImportProblem: what is wrong, and where in the document.
@@ -90,6 +92,9 @@ type Existing struct {
 	// ProjectKeys and TeamKeys are the document's keys already in use.
 	ProjectKeys map[string]bool
 	TeamKeys    map[string]bool
+	// InitiativeNames are the document's initiative names already in use,
+	// lower-cased.
+	InitiativeNames map[string]bool
 	// Actors are the workspace actors among the actor map's targets and
 	// the document's actor ids, by id, with their kind.
 	Actors map[string]string
@@ -97,10 +102,11 @@ type Existing struct {
 
 // Lookups lists what Check needs to know about the workspace.
 type Lookups struct {
-	EntityIDs   []string // every entity id in the document
-	ProjectKeys []string
-	TeamKeys    []string
-	ActorIDs    []string // the document's actors and the actor map's targets
+	EntityIDs       []string // every entity id in the document
+	ProjectKeys     []string
+	TeamKeys        []string
+	InitiativeNames []string // lower-cased
+	ActorIDs        []string // the document's actors and the actor map's targets
 }
 
 // Lookups returns what to look up in the workspace for Check.
@@ -114,6 +120,9 @@ func (o Options) Lookups(doc export.Document) Lookups {
 	}
 	for _, t := range doc.Teams {
 		l.TeamKeys = append(l.TeamKeys, t.Key)
+	}
+	for _, in := range doc.Initiatives {
+		l.InitiativeNames = append(l.InitiativeNames, strings.ToLower(in.Name))
 	}
 	for _, a := range doc.Actors {
 		l.ActorIDs = append(l.ActorIDs, a.ID)
@@ -150,6 +159,7 @@ func entities(doc export.Document) []entity {
 	add("proposals", len(doc.Proposals), func(i int) string { return doc.Proposals[i].ID })
 	add("project_updates", len(doc.ProjectUpdates), func(i int) string { return doc.ProjectUpdates[i].ID })
 	add("item_templates", len(doc.ItemTemplates), func(i int) string { return doc.ItemTemplates[i].ID })
+	add("initiatives", len(doc.Initiatives), func(i int) string { return doc.Initiatives[i].ID })
 	return out
 }
 
@@ -202,6 +212,18 @@ func Check(doc export.Document, opts Options, ex Existing) []Problem {
 			c.add(ReasonTeamKeyTaken, ptr, "")
 		}
 		teamKeys[t.Key] = true
+	}
+	initiativeNames := map[string]bool{}
+	for i, in := range doc.Initiatives {
+		ptr := "/initiatives/" + strconv.Itoa(i) + "/name"
+		name := strings.ToLower(in.Name)
+		switch {
+		case initiativeNames[name]:
+			c.add(ReasonInvalid, ptr, "duplicate name")
+		case ex.InitiativeNames[name]:
+			c.add(ReasonInitiativeNameTaken, ptr, "")
+		}
+		initiativeNames[name] = true
 	}
 
 	actors := map[string]string{} // source actor id -> kind
@@ -300,6 +322,12 @@ func Check(doc export.Document, opts Options, ex Existing) []Problem {
 			if p, ok := projectOf[l]; ok && p != t.ProjectID {
 				c.add(ReasonInvalid, ptrf("item_templates", i, "label_ids")+"/"+strconv.Itoa(j), "belongs to another project")
 			}
+		}
+	}
+	for i, in := range doc.Initiatives {
+		r.optActor(ptrf("initiatives", i, "lead_actor_id"), in.LeadActorID)
+		for j, p := range in.ProjectIDs {
+			r.entity(ptrf("initiatives", i, "project_ids")+"/"+strconv.Itoa(j), p, "projects")
 		}
 	}
 	for i, cm := range doc.Comments {

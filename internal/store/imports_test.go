@@ -238,13 +238,18 @@ func TestImportWrites(t *testing.T) {
 	}
 
 	// Lookups find what is already there.
+	if err := db.InTx(ctx, func(tx *Tx) error {
+		return tx.InsertInitiative(ctx, Initiative{ID: "0193a5e0-0000-7000-8000-0000000f3ffd", Name: "Launch", Status: "planned", CreatedAt: now, UpdatedAt: now})
+	}); err != nil {
+		t.Fatal(err)
+	}
 	ex, err := db.LookUpImport(ctx, []string{project, comment, "0193a5e0-0000-7000-8000-0000000f3fff"}, []string{"OLD", "NEW"}, []string{"CORE", "X"},
-		[]string{person, agentID, "0193a5e0-0000-7000-8000-0000000f3ffe"})
+		[]string{"launch", "mobile"}, []string{person, agentID, "0193a5e0-0000-7000-8000-0000000f3ffe"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(ex.IDs) != 2 || !ex.IDs[project] || !ex.IDs[comment] || len(ex.ProjectKeys) != 1 || !ex.ProjectKeys["OLD"] || len(ex.TeamKeys) != 1 ||
-		len(ex.Actors) != 2 || ex.Actors[person] != "human" || ex.Actors[agentID] != "agent" {
+		len(ex.InitiativeNames) != 1 || !ex.InitiativeNames["launch"] || len(ex.Actors) != 2 || ex.Actors[person] != "human" || ex.Actors[agentID] != "agent" {
 		t.Fatalf("lookups = %+v", ex)
 	}
 }
