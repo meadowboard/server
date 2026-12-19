@@ -158,7 +158,7 @@ func (q *visibility) eventVisibleTo(e string, notifications bool) string {
 		WHEN ` + e + `.visibility_scope = '` + VisibilityPerson + `' AND NOT ` + person + ` THEN false
 		WHEN ` + e + `.visibility_scope IS NOT NULL AND ` + e + `.visibility_scope <> '` + VisibilityPerson + `' THEN false
 		WHEN ` + e + `.subject_kind = 'project' THEN ` + gate(has("projects:read", "items:read"), func() string { return projectOf(e + ".subject_id") }) + `
-		WHEN ` + e + `.subject_kind IN ('status', 'label', 'cycle', 'release') THEN ` + projectEvents + `
+		WHEN ` + e + `.subject_kind IN ('status', 'label', 'cycle', 'release', 'project_update') THEN ` + projectEvents + `
 		WHEN ` + e + `.subject_kind = 'team' THEN ` + teamEvents + `
 		WHEN ` + e + `.subject_kind = 'view' AND ` + e + `.visibility_scope = '` + VisibilityPerson + `' THEN ` + gate(has("projects:read", "items:read"), func() string { return "true" }) + `
 		WHEN ` + e + `.subject_kind = 'view' THEN ` + viewEvents + `

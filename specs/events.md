@@ -83,6 +83,8 @@ Consumers skip event types they do not know: new types are added in minor specs 
 | `release.created` | release | `ReleaseCreatedPayload` |  |
 | `release.updated` | release | `ReleaseUpdatedPayload` | Also shipping and reopening, as a change of `released_at`. |
 | `release.deleted` | release | `ReleaseDeletedPayload` | Implies clearing the release on every item. |
+| `project_update.posted` | project_update | `ProjectUpdatePostedPayload` | Carries the whole update. |
+| `project_update.deleted` | project_update | `ProjectUpdateDeletedPayload` |  |
 | `team.created` | team | `TeamCreatedPayload` | Carries the team with its first members. |
 | `team.updated` | team | `TeamUpdatedPayload` |  |
 | `team.deleted` | team | `TeamDeletedPayload` | Only teams without projects are deleted. |

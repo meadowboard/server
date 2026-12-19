@@ -338,6 +338,27 @@ type Comment struct {
 	EditedAt          *time.Time `json:"edited_at"`
 }
 
+// ProjectUpdate is a post on how a project is going
+// (specs/openapi/v1.yaml ProjectUpdate).
+type ProjectUpdate struct {
+	ID                string    `json:"id"`
+	ProjectID         string    `json:"project_id"`
+	AuthorActorID     string    `json:"author_actor_id"`
+	OnBehalfOfActorID *string   `json:"on_behalf_of_actor_id"`
+	Health            string    `json:"health"`
+	BodyMD            string    `json:"body_md"`
+	CreatedAt         time.Time `json:"created_at"`
+}
+
+// FromProjectUpdate converts a store project update.
+func FromProjectUpdate(u store.ProjectUpdate) ProjectUpdate {
+	w := ProjectUpdate{ID: u.ID, ProjectID: u.ProjectID, AuthorActorID: u.AuthorID, Health: u.Health, BodyMD: u.BodyMD, CreatedAt: u.CreatedAt.UTC()}
+	if u.OnBehalfOfID != u.AuthorID {
+		w.OnBehalfOfActorID = &u.OnBehalfOfID
+	}
+	return w
+}
+
 // FromComment converts a store comment.
 func FromComment(c store.Comment) Comment {
 	w := Comment{ID: c.ID, ItemID: c.ItemID, AuthorActorID: c.AuthorID, BodyMD: c.BodyMD, CreatedAt: c.CreatedAt.UTC(), EditedAt: utcPtr(c.EditedAt)}

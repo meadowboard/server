@@ -49,6 +49,8 @@ func Handlers() map[string]Handler {
 		"shipRelease":                shipRelease,
 		"reopenRelease":              reopenRelease,
 		"deleteRelease":              deleteRelease,
+		"postProjectUpdate":          postProjectUpdate,
+		"deleteProjectUpdate":        deleteProjectUpdate,
 		"createItem":                 createItem,
 		"setStatus":                  setStatus,
 		"assign":                     assign,

@@ -88,6 +88,8 @@
   "release.dates_invalid": "A release can't be due before it starts.",
   "release.name_taken": "Another release in this project already has this name.",
   "release.not_found": "This release doesn't exist or you can't see it.",
+  "project_update.not_found": "This project update doesn't exist or you can't see it.",
+  "project_update.not_allowed": "Only the author or a workspace admin can delete this project update.",
   "release.not_in_project": "This release belongs to a different project.",
   "release.target_invalid": "Unfinished items can only move to another unreleased release of the same project.",
   "team.has_projects": "Move this team's projects to another team or out of the team before deleting it.",
