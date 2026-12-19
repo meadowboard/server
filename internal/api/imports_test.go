@@ -121,6 +121,7 @@ func sourceData(t *testing.T) *proposalsEnv {
 		{"createItem", map[string]any{"item_id": exportHiddenItem, "project_id": newProject, "title": "Secret", "confidential": true}},
 		{"linkItems", map[string]any{"from_item_id": item1, "to_item_id": item2, "kind": "blocks"}},
 		{"addComment", map[string]any{"comment_id": "0193a5e0-0000-7000-8000-00000000f903", "item_id": item1, "body_md": "Looks good"}},
+		{"postProjectUpdate", map[string]any{"update_id": "0193a5e0-0000-7000-8000-00000000f904", "project_id": newProject, "health": "at_risk", "body_md": "Sign-in slips a week."}},
 	} {
 		decodeResult(t, env.send(t, m.name, m.args))
 	}
@@ -150,7 +151,7 @@ func TestImports_RoundTrip(t *testing.T) {
 	dry := dst.startImport(t, "?dry_run=true", doc, nil)
 	dst.runImports(t)
 	if got := dst.importJob(t, dry.ID); got.Status != "done" || !got.DryRun || got.Counts["items"] != 3 || got.Counts["comments"] != 1 ||
-		got.Counts["proposals"] != 1 || got.Counts["actors"] != 0 || got.FinishedAt == nil {
+		got.Counts["proposals"] != 1 || got.Counts["project_updates"] != 1 || got.Counts["actors"] != 0 || got.FinishedAt == nil {
 		t.Fatalf("dry run = %+v", got)
 	}
 	if _, err := dst.db.GetProject(t.Context(), store.Viewer{ActorID: testHumanID, Role: "owner", AllScopes: true, Now: dst.clock.Now()}, newProject); err == nil {
