@@ -114,6 +114,8 @@ Consumers skip event types they do not know: new types are added in minor specs 
 | `actor.disabled` | actor | `ActorDisabledPayload` |  |
 | `actor.enabled` | actor | `ActorEnabledPayload` |  |
 | `agent.updated` | actor | `AgentUpdatedPayload` |  |
+| `agent.paused` | actor | `AgentPausedPayload` |  |
+| `agent.resumed` | actor | `AgentResumedPayload` |  |
 | `agent.client_secret_created` | actor | `AgentClientSecretCreatedPayload` | Never contains the secret. Visible to the owner and admins only. |
 | `member.added` | actor | `MemberAddedPayload` |  |
 | `member.role_changed` | actor | `MemberRoleChangedPayload` |  |

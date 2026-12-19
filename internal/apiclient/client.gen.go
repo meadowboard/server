@@ -2747,6 +2747,8 @@ const (
 	EventTypeActorDisabled                  EventType = "actor.disabled"
 	EventTypeActorEnabled                   EventType = "actor.enabled"
 	EventTypeAgentClientSecretCreated       EventType = "agent.client_secret_created"
+	EventTypeAgentPaused                    EventType = "agent.paused"
+	EventTypeAgentResumed                   EventType = "agent.resumed"
 	EventTypeAgentUpdated                   EventType = "agent.updated"
 	EventTypeAppInstalled                   EventType = "app.installed"
 	EventTypeAppScopesChanged               EventType = "app.scopes_changed"
@@ -2854,6 +2856,10 @@ func (e EventType) Valid() bool {
 	case EventTypeActorEnabled:
 		return true
 	case EventTypeAgentClientSecretCreated:
+		return true
+	case EventTypeAgentPaused:
+		return true
+	case EventTypeAgentResumed:
 		return true
 	case EventTypeAgentUpdated:
 		return true
@@ -4325,6 +4331,7 @@ const (
 	MutationNameMarkNotificationsRead      MutationName = "markNotificationsRead"
 	MutationNameMarkNotificationsUnread    MutationName = "markNotificationsUnread"
 	MutationNameMoveItem                   MutationName = "moveItem"
+	MutationNamePauseAgent                 MutationName = "pauseAgent"
 	MutationNameRejectProposal             MutationName = "rejectProposal"
 	MutationNameRemoveAttachment           MutationName = "removeAttachment"
 	MutationNameRemoveLabel                MutationName = "removeLabel"
@@ -4334,6 +4341,7 @@ const (
 	MutationNameReopenProposal             MutationName = "reopenProposal"
 	MutationNameReopenRelease              MutationName = "reopenRelease"
 	MutationNameReorderFields              MutationName = "reorderFields"
+	MutationNameResumeAgent                MutationName = "resumeAgent"
 	MutationNameRevertChangeSet            MutationName = "revertChangeSet"
 	MutationNameRevokeInvitation           MutationName = "revokeInvitation"
 	MutationNameRevokeItemAccess           MutationName = "revokeItemAccess"
@@ -4461,6 +4469,8 @@ func (e MutationName) Valid() bool {
 		return true
 	case MutationNameMoveItem:
 		return true
+	case MutationNamePauseAgent:
+		return true
 	case MutationNameRejectProposal:
 		return true
 	case MutationNameRemoveAttachment:
@@ -4478,6 +4488,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameReopenRelease:
 		return true
 	case MutationNameReorderFields:
+		return true
+	case MutationNameResumeAgent:
 		return true
 	case MutationNameRevertChangeSet:
 		return true
@@ -4749,6 +4761,36 @@ func (e OidcProviderSource) Valid() bool {
 	case OidcProviderSourceDeployment:
 		return true
 	case OidcProviderSourceWorkspace:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PauseAgentMutationName.
+const (
+	PauseAgentMutationNamePauseAgent PauseAgentMutationName = "pauseAgent"
+)
+
+// Valid indicates whether the value is a known member of the PauseAgentMutationName enum.
+func (e PauseAgentMutationName) Valid() bool {
+	switch e {
+	case PauseAgentMutationNamePauseAgent:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PauseAgentMutationVersion.
+const (
+	PauseAgentMutationVersionN1 PauseAgentMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the PauseAgentMutationVersion enum.
+func (e PauseAgentMutationVersion) Valid() bool {
+	switch e {
+	case PauseAgentMutationVersionN1:
 		return true
 	default:
 		return false
@@ -5445,6 +5487,36 @@ const (
 func (e ReorderFieldsMutationVersion) Valid() bool {
 	switch e {
 	case ReorderFieldsMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ResumeAgentMutationName.
+const (
+	ResumeAgentMutationNameResumeAgent ResumeAgentMutationName = "resumeAgent"
+)
+
+// Valid indicates whether the value is a known member of the ResumeAgentMutationName enum.
+func (e ResumeAgentMutationName) Valid() bool {
+	switch e {
+	case ResumeAgentMutationNameResumeAgent:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ResumeAgentMutationVersion.
+const (
+	ResumeAgentMutationVersionN1 ResumeAgentMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the ResumeAgentMutationVersion enum.
+func (e ResumeAgentMutationVersion) Valid() bool {
+	switch e {
+	case ResumeAgentMutationVersionN1:
 		return true
 	default:
 		return false
@@ -7638,7 +7710,10 @@ type Agent struct {
 	// ClientId The current OAuth client, if credentials exist
 	ClientId nullable.Nullable[openapi_types.UUID] `json:"client_id,omitempty"`
 	Details  AgentDetails                          `json:"details"`
-	Status   AgentStatus                           `json:"status"`
+
+	// PausedAt When a person paused the agent (pauseAgent); null while it may work. A paused agent keeps its credentials and can read, but every mutation it sends is rejected with agent.paused.
+	PausedAt nullable.Nullable[time.Time] `json:"paused_at,omitempty"`
+	Status   AgentStatus                  `json:"status"`
 }
 
 // AgentStatus defines model for Agent.Status.
@@ -7675,6 +7750,14 @@ type AgentDetailsAutonomyLevel string
 
 // AgentDetailsBuiltin Present only for an agent the server creates and runs itself, such as a person's setup assistant (specs/assistant.md) or Automations agent (specs/automations.md). A built-in agent can't be changed with updateAgent or get client credentials, but can be disabled and enabled.
 type AgentDetailsBuiltin string
+
+// AgentPausedPayload Payload of `agent.paused`.
+type AgentPausedPayload struct {
+	PausedAt time.Time `json:"paused_at"`
+}
+
+// AgentResumedPayload Payload of `agent.resumed`.
+type AgentResumedPayload = map[string]any
 
 // AgentStats defines model for AgentStats.
 type AgentStats struct {
@@ -11617,6 +11700,41 @@ type Passkey struct {
 	Name       string                       `json:"name"`
 }
 
+// PauseAgentArgs Pause an agent; the server rejects its mutations until it is resumed. See specs/mutations/pauseAgent.md.
+type PauseAgentArgs struct {
+	// AgentId The agent's actor id.
+	AgentId openapi_types.UUID `json:"agent_id"`
+}
+
+// PauseAgentMutation defines model for PauseAgentMutation.
+type PauseAgentMutation struct {
+	// Args Pause an agent; the server rejects its mutations until it is resumed. See specs/mutations/pauseAgent.md.
+	Args PauseAgentArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                `json:"issued_at,omitempty"`
+	Name     PauseAgentMutationName    `json:"name"`
+	Version  PauseAgentMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// PauseAgentMutationName defines model for PauseAgentMutation.Name.
+type PauseAgentMutationName string
+
+// PauseAgentMutationVersion defines model for PauseAgentMutation.Version.
+type PauseAgentMutationVersion int
+
 // Playbook A setup playbook as the server embeds it. Text is given as message keys. See specs/playbooks.md.
 type Playbook struct {
 	DescriptionKey string `json:"description_key"`
@@ -12356,6 +12474,41 @@ type ReorderFieldsMutationName string
 
 // ReorderFieldsMutationVersion defines model for ReorderFieldsMutation.Version.
 type ReorderFieldsMutationVersion int
+
+// ResumeAgentArgs Let a paused agent work again. See specs/mutations/resumeAgent.md.
+type ResumeAgentArgs struct {
+	// AgentId The agent's actor id.
+	AgentId openapi_types.UUID `json:"agent_id"`
+}
+
+// ResumeAgentMutation defines model for ResumeAgentMutation.
+type ResumeAgentMutation struct {
+	// Args Let a paused agent work again. See specs/mutations/resumeAgent.md.
+	Args ResumeAgentArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                 `json:"issued_at,omitempty"`
+	Name     ResumeAgentMutationName    `json:"name"`
+	Version  ResumeAgentMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// ResumeAgentMutationName defines model for ResumeAgentMutation.Name.
+type ResumeAgentMutationName string
+
+// ResumeAgentMutationVersion defines model for ResumeAgentMutation.Version.
+type ResumeAgentMutationVersion int
 
 // RevertChangeSetArgs Draft a change set that undoes an applied one. See specs/mutations/revertChangeSet.md.
 type RevertChangeSetArgs struct {
@@ -18410,6 +18563,74 @@ func (t *Mutation) MergeEnableAgentMutation(v EnableAgentMutation) error {
 	return err
 }
 
+// AsPauseAgentMutation returns the union data inside the Mutation as a PauseAgentMutation
+func (t Mutation) AsPauseAgentMutation() (PauseAgentMutation, error) {
+	var body PauseAgentMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPauseAgentMutation overwrites any union data inside the Mutation as the provided PauseAgentMutation
+func (t *Mutation) FromPauseAgentMutation(v PauseAgentMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"pauseAgent"}`))
+	t.union = b
+	return err
+}
+
+// MergePauseAgentMutation performs a merge with any union data inside the Mutation, using the provided PauseAgentMutation
+func (t *Mutation) MergePauseAgentMutation(v PauseAgentMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"pauseAgent"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsResumeAgentMutation returns the union data inside the Mutation as a ResumeAgentMutation
+func (t Mutation) AsResumeAgentMutation() (ResumeAgentMutation, error) {
+	var body ResumeAgentMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromResumeAgentMutation overwrites any union data inside the Mutation as the provided ResumeAgentMutation
+func (t *Mutation) FromResumeAgentMutation(v ResumeAgentMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"resumeAgent"}`))
+	t.union = b
+	return err
+}
+
+// MergeResumeAgentMutation performs a merge with any union data inside the Mutation, using the provided ResumeAgentMutation
+func (t *Mutation) MergeResumeAgentMutation(v ResumeAgentMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"resumeAgent"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsInviteMemberMutation returns the union data inside the Mutation as a InviteMemberMutation
 func (t Mutation) AsInviteMemberMutation() (InviteMemberMutation, error) {
 	var body InviteMemberMutation
@@ -19024,6 +19245,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsMarkNotificationsUnreadMutation()
 	case "moveItem":
 		return t.AsMoveItemMutation()
+	case "pauseAgent":
+		return t.AsPauseAgentMutation()
 	case "rejectProposal":
 		return t.AsRejectProposalMutation()
 	case "removeAttachment":
@@ -19042,6 +19265,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsReopenReleaseMutation()
 	case "reorderFields":
 		return t.AsReorderFieldsMutation()
+	case "resumeAgent":
+		return t.AsResumeAgentMutation()
 	case "revertChangeSet":
 		return t.AsRevertChangeSetMutation()
 	case "revokeInvitation":
@@ -20301,7 +20526,7 @@ type ClientInterface interface {
 	// reason_key: 400 for mutation.unknown, mutation.version_unsupported,
 	// mutation.args_invalid (detail is a JSON pointer to the failing field),
 	// mutation.id_conflict and project.archived; 403 for
-	// permission.scope_missing, permission.denied and the mutation's own
+	// permission.scope_missing, permission.denied, agent.paused and the mutation's own
 	// permission reasons; 404 for <kind>.not_found; 422 for the mutation's
 	// other validation reasons; 501 for mutation.not_implemented. Resending a
 	// mutation returns the same result or problem, except for the transient
@@ -20325,7 +20550,7 @@ type ClientInterface interface {
 	// reason_key: 400 for mutation.unknown, mutation.version_unsupported,
 	// mutation.args_invalid (detail is a JSON pointer to the failing field),
 	// mutation.id_conflict and project.archived; 403 for
-	// permission.scope_missing, permission.denied and the mutation's own
+	// permission.scope_missing, permission.denied, agent.paused and the mutation's own
 	// permission reasons; 404 for <kind>.not_found; 422 for the mutation's
 	// other validation reasons; 501 for mutation.not_implemented. Resending a
 	// mutation returns the same result or problem, except for the transient
@@ -22079,7 +22304,7 @@ func (c *Client) ListMutations(ctx context.Context, reqEditors ...RequestEditorF
 // reason_key: 400 for mutation.unknown, mutation.version_unsupported,
 // mutation.args_invalid (detail is a JSON pointer to the failing field),
 // mutation.id_conflict and project.archived; 403 for
-// permission.scope_missing, permission.denied and the mutation's own
+// permission.scope_missing, permission.denied, agent.paused and the mutation's own
 // permission reasons; 404 for <kind>.not_found; 422 for the mutation's
 // other validation reasons; 501 for mutation.not_implemented. Resending a
 // mutation returns the same result or problem, except for the transient
@@ -22113,7 +22338,7 @@ func (c *Client) SubmitMutationWithBody(ctx context.Context, contentType string,
 // reason_key: 400 for mutation.unknown, mutation.version_unsupported,
 // mutation.args_invalid (detail is a JSON pointer to the failing field),
 // mutation.id_conflict and project.archived; 403 for
-// permission.scope_missing, permission.denied and the mutation's own
+// permission.scope_missing, permission.denied, agent.paused and the mutation's own
 // permission reasons; 404 for <kind>.not_found; 422 for the mutation's
 // other validation reasons; 501 for mutation.not_implemented. Resending a
 // mutation returns the same result or problem, except for the transient
@@ -27905,7 +28130,7 @@ type ClientWithResponsesInterface interface {
 	// reason_key: 400 for mutation.unknown, mutation.version_unsupported,
 	// mutation.args_invalid (detail is a JSON pointer to the failing field),
 	// mutation.id_conflict and project.archived; 403 for
-	// permission.scope_missing, permission.denied and the mutation's own
+	// permission.scope_missing, permission.denied, agent.paused and the mutation's own
 	// permission reasons; 404 for <kind>.not_found; 422 for the mutation's
 	// other validation reasons; 501 for mutation.not_implemented. Resending a
 	// mutation returns the same result or problem, except for the transient
@@ -27929,7 +28154,7 @@ type ClientWithResponsesInterface interface {
 	// reason_key: 400 for mutation.unknown, mutation.version_unsupported,
 	// mutation.args_invalid (detail is a JSON pointer to the failing field),
 	// mutation.id_conflict and project.archived; 403 for
-	// permission.scope_missing, permission.denied and the mutation's own
+	// permission.scope_missing, permission.denied, agent.paused and the mutation's own
 	// permission reasons; 404 for <kind>.not_found; 422 for the mutation's
 	// other validation reasons; 501 for mutation.not_implemented. Resending a
 	// mutation returns the same result or problem, except for the transient
@@ -34692,7 +34917,7 @@ func (c *ClientWithResponses) ListMutationsWithResponse(ctx context.Context, req
 // reason_key: 400 for mutation.unknown, mutation.version_unsupported,
 // mutation.args_invalid (detail is a JSON pointer to the failing field),
 // mutation.id_conflict and project.archived; 403 for
-// permission.scope_missing, permission.denied and the mutation's own
+// permission.scope_missing, permission.denied, agent.paused and the mutation's own
 // permission reasons; 404 for <kind>.not_found; 422 for the mutation's
 // other validation reasons; 501 for mutation.not_implemented. Resending a
 // mutation returns the same result or problem, except for the transient
@@ -34722,7 +34947,7 @@ func (c *ClientWithResponses) SubmitMutationWithBodyWithResponse(ctx context.Con
 // reason_key: 400 for mutation.unknown, mutation.version_unsupported,
 // mutation.args_invalid (detail is a JSON pointer to the failing field),
 // mutation.id_conflict and project.archived; 403 for
-// permission.scope_missing, permission.denied and the mutation's own
+// permission.scope_missing, permission.denied, agent.paused and the mutation's own
 // permission reasons; 404 for <kind>.not_found; 422 for the mutation's
 // other validation reasons; 501 for mutation.not_implemented. Resending a
 // mutation returns the same result or problem, except for the transient

@@ -16,11 +16,12 @@ type agentJSON struct {
 	Status   string            `json:"status"`
 	Details  wire.AgentDetails `json:"details"`
 	ClientID *string           `json:"client_id"`
+	PausedAt *time.Time        `json:"paused_at"`
 }
 
 func fromAgentListing(a store.AgentListing) agentJSON {
 	actor, details := wire.FromAgent(a.AgentRecord)
-	return agentJSON{Actor: actor, Status: a.Status, Details: details, ClientID: a.ClientID}
+	return agentJSON{Actor: actor, Status: a.Status, Details: details, ClientID: a.ClientID, PausedAt: a.PausedAt}
 }
 
 type agentListJSON struct {

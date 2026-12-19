@@ -297,6 +297,9 @@ func (e *Executor) Submit(ctx context.Context, c Caller, req Request) (Result, e
 	}
 
 	m, propose, rej := e.check(c, req)
+	if rej == nil {
+		rej = e.checkPaused(ctx, c)
+	}
 	if rej != nil {
 		return e.storeRejection(ctx, c, req, rej)
 	}
@@ -421,6 +424,19 @@ func hasScope(c Caller, scope string) bool {
 // draftingMutations write change sets, which change nothing until a human
 // applies them.
 var draftingMutations = []string{"createChangeSet", "updateChangeSet", "discardChangeSet"}
+
+// checkPaused rejects every mutation of an agent a person paused, proposals
+// included (specs/mutations/pauseAgent.md).
+func (e *Executor) checkPaused(ctx context.Context, c Caller) *Rejection {
+	if c.Actor.Kind != "agent" {
+		return nil
+	}
+	agent, err := e.DB.GetAgent(ctx, c.Actor.ID)
+	if err == nil && agent.PausedAt != nil {
+		return Reject(http.StatusForbidden, "agent.paused")
+	}
+	return nil
+}
 
 // decideAutonomy applies the autonomy table in specs/mutations/README.md
 // and reports whether the mutation must be proposed. Mutations that can't
