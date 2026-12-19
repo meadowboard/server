@@ -48,26 +48,27 @@ type Actor struct {
 
 // Document is the ExportDocument schema.
 type Document struct {
-	Format         string            `json:"format"`
-	FormatVersion  int               `json:"format_version"`
-	ExportedAt     time.Time         `json:"exported_at"`
-	Seq            int64             `json:"seq"`
-	Source         Source            `json:"source"`
-	Projects       []wire.Project    `json:"projects"`
-	Statuses       []wire.Status     `json:"statuses"`
-	Labels         []wire.Label      `json:"labels"`
-	Cycles         []wire.Cycle      `json:"cycles"`
-	Releases       []wire.Release    `json:"releases"`
-	Teams          []wire.Team       `json:"teams"`
-	Items          []wire.Item       `json:"items"`
-	ItemLinks      []wire.ItemLink   `json:"item_links"`
-	Comments       []wire.Comment    `json:"comments"`
-	Attachments    []wire.Attachment `json:"attachments"`
-	ProjectMembers []ProjectMember   `json:"project_members"`
-	ItemAccess     []ItemAccess      `json:"item_access"`
-	Proposals      []wire.Proposal   `json:"proposals"`
-	Actors         []Actor           `json:"actors"`
-	Events         *[]wire.Event     `json:"events,omitempty"`
+	Format         string               `json:"format"`
+	FormatVersion  int                  `json:"format_version"`
+	ExportedAt     time.Time            `json:"exported_at"`
+	Seq            int64                `json:"seq"`
+	Source         Source               `json:"source"`
+	Projects       []wire.Project       `json:"projects"`
+	Statuses       []wire.Status        `json:"statuses"`
+	Labels         []wire.Label         `json:"labels"`
+	Cycles         []wire.Cycle         `json:"cycles"`
+	Releases       []wire.Release       `json:"releases"`
+	Teams          []wire.Team          `json:"teams"`
+	Items          []wire.Item          `json:"items"`
+	ItemLinks      []wire.ItemLink      `json:"item_links"`
+	Comments       []wire.Comment       `json:"comments"`
+	Attachments    []wire.Attachment    `json:"attachments"`
+	ProjectMembers []ProjectMember      `json:"project_members"`
+	ItemAccess     []ItemAccess         `json:"item_access"`
+	Proposals      []wire.Proposal      `json:"proposals"`
+	ProjectUpdates []wire.ProjectUpdate `json:"project_updates"`
+	Actors         []Actor              `json:"actors"`
+	Events         *[]wire.Event        `json:"events,omitempty"`
 }
 
 func mapSorted[T, U any](in []T, f func(T) U, key func(U) string) []U {
@@ -83,17 +84,18 @@ func mapSorted[T, U any](in []T, f func(T) U, key func(U) string) []U {
 // id (links by their ends and kind, memberships and grants by their ids).
 func New(workspaceID, serverVersion string, d store.ExportData, includeEvents bool, at time.Time) Document {
 	doc := Document{Format: Format, FormatVersion: FormatVersion, ExportedAt: at.UTC(), Seq: d.Seq,
-		Source:      Source{WorkspaceID: workspaceID, ServerVersion: serverVersion},
-		Projects:    mapSorted(d.Projects, wire.FromProject, func(p wire.Project) string { return p.ID }),
-		Statuses:    mapSorted(d.Statuses, wire.FromStatus, func(s wire.Status) string { return s.ID }),
-		Labels:      mapSorted(d.Labels, wire.FromLabel, func(l wire.Label) string { return l.ID }),
-		Cycles:      mapSorted(d.Cycles, wire.FromCycle, func(c wire.Cycle) string { return c.ID }),
-		Releases:    mapSorted(d.Releases, wire.FromRelease, func(r wire.Release) string { return r.ID }),
-		Teams:       mapSorted(d.Teams, wire.FromTeam, func(t wire.Team) string { return t.ID }),
-		Items:       mapSorted(d.Items, wire.FromItem, func(it wire.Item) string { return it.ID }),
-		Comments:    mapSorted(d.Comments, wire.FromComment, func(c wire.Comment) string { return c.ID }),
-		Attachments: mapSorted(d.Attachments, wire.FromAttachment, func(a wire.Attachment) string { return a.ID }),
-		Proposals:   mapSorted(d.Proposals, wire.FromProposal, func(p wire.Proposal) string { return p.ID }),
+		Source:         Source{WorkspaceID: workspaceID, ServerVersion: serverVersion},
+		Projects:       mapSorted(d.Projects, wire.FromProject, func(p wire.Project) string { return p.ID }),
+		Statuses:       mapSorted(d.Statuses, wire.FromStatus, func(s wire.Status) string { return s.ID }),
+		Labels:         mapSorted(d.Labels, wire.FromLabel, func(l wire.Label) string { return l.ID }),
+		Cycles:         mapSorted(d.Cycles, wire.FromCycle, func(c wire.Cycle) string { return c.ID }),
+		Releases:       mapSorted(d.Releases, wire.FromRelease, func(r wire.Release) string { return r.ID }),
+		Teams:          mapSorted(d.Teams, wire.FromTeam, func(t wire.Team) string { return t.ID }),
+		Items:          mapSorted(d.Items, wire.FromItem, func(it wire.Item) string { return it.ID }),
+		Comments:       mapSorted(d.Comments, wire.FromComment, func(c wire.Comment) string { return c.ID }),
+		Attachments:    mapSorted(d.Attachments, wire.FromAttachment, func(a wire.Attachment) string { return a.ID }),
+		Proposals:      mapSorted(d.Proposals, wire.FromProposal, func(p wire.Proposal) string { return p.ID }),
+		ProjectUpdates: mapSorted(d.ProjectUpdates, wire.FromProjectUpdate, func(u wire.ProjectUpdate) string { return u.ID }),
 		ItemLinks: mapSorted(d.ItemLinks, func(l store.ItemLink) wire.ItemLink { return wire.ItemLink(l) },
 			func(l wire.ItemLink) string { return l.FromItemID + l.ToItemID + l.Kind }),
 		ProjectMembers: mapSorted(d.ProjectMembers, func(m store.ProjectMember) ProjectMember { return ProjectMember(m) },
@@ -119,7 +121,7 @@ func New(workspaceID, serverVersion string, d store.ExportData, includeEvents bo
 func (d Document) Counts() map[string]int {
 	c := map[string]int{"projects": len(d.Projects), "statuses": len(d.Statuses), "labels": len(d.Labels), "cycles": len(d.Cycles), "releases": len(d.Releases), "teams": len(d.Teams),
 		"items": len(d.Items), "item_links": len(d.ItemLinks), "comments": len(d.Comments), "attachments": len(d.Attachments),
-		"project_members": len(d.ProjectMembers), "item_access": len(d.ItemAccess), "proposals": len(d.Proposals), "actors": len(d.Actors)}
+		"project_members": len(d.ProjectMembers), "item_access": len(d.ItemAccess), "proposals": len(d.Proposals), "project_updates": len(d.ProjectUpdates), "actors": len(d.Actors)}
 	if d.Events != nil {
 		c["events"] = len(*d.Events)
 	}

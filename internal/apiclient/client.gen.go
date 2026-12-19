@@ -10611,8 +10611,11 @@ type ExportDocument struct {
 		ActorId   openapi_types.UUID `json:"actor_id"`
 		ProjectId openapi_types.UUID `json:"project_id"`
 	} `json:"project_members"`
-	Projects  []Project  `json:"projects"`
-	Proposals []Proposal `json:"proposals"`
+
+	// ProjectUpdates Absent in documents from before project updates existed
+	ProjectUpdates *[]ProjectUpdate `json:"project_updates,omitempty"`
+	Projects       []Project        `json:"projects"`
+	Proposals      []Proposal       `json:"proposals"`
 
 	// Releases Absent in documents from before releases existed
 	Releases *[]Release `json:"releases,omitempty"`

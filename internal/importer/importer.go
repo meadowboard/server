@@ -148,6 +148,7 @@ func entities(doc export.Document) []entity {
 	add("comments", len(doc.Comments), func(i int) string { return doc.Comments[i].ID })
 	add("attachments", len(doc.Attachments), func(i int) string { return doc.Attachments[i].ID })
 	add("proposals", len(doc.Proposals), func(i int) string { return doc.Proposals[i].ID })
+	add("project_updates", len(doc.ProjectUpdates), func(i int) string { return doc.ProjectUpdates[i].ID })
 	return out
 }
 
@@ -285,6 +286,11 @@ func Check(doc export.Document, opts Options, ex Existing) []Problem {
 	for i, l := range doc.ItemLinks {
 		r.entity(ptrf("item_links", i, "from_item_id"), l.FromItemID, "items")
 		r.entity(ptrf("item_links", i, "to_item_id"), l.ToItemID, "items")
+	}
+	for i, u := range doc.ProjectUpdates {
+		r.entity(ptrf("project_updates", i, "project_id"), u.ProjectID, "projects")
+		r.actor(ptrf("project_updates", i, "author_actor_id"), u.AuthorActorID)
+		r.optActor(ptrf("project_updates", i, "on_behalf_of_actor_id"), u.OnBehalfOfActorID)
 	}
 	for i, cm := range doc.Comments {
 		r.entity(ptrf("comments", i, "item_id"), cm.ItemID, "items")

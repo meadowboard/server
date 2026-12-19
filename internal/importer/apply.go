@@ -301,6 +301,19 @@ func (w writer) project(ctx context.Context, doc export.Document, p wire.Project
 			return err
 		}
 	}
+	for _, u := range filter(doc.ProjectUpdates, func(u wire.ProjectUpdate) bool { return inProject(u.ProjectID) }) {
+		onBehalf := u.AuthorActorID
+		if u.OnBehalfOfActorID != nil {
+			onBehalf = *u.OnBehalfOfActorID
+		}
+		if err := tx.ImportProjectUpdate(ctx, store.ProjectUpdate{ID: u.ID, ProjectID: u.ProjectID, AuthorID: u.AuthorActorID, OnBehalfOfID: onBehalf,
+			Health: u.Health, BodyMD: u.BodyMD, CreatedAt: u.CreatedAt}); err != nil {
+			return err
+		}
+		if err := w.event(ctx, "project_update.posted", store.Subject{Kind: "project_update", ID: u.ID, ProjectID: p.ID}, map[string]any{"update": u}); err != nil {
+			return err
+		}
+	}
 	for _, m := range filter(doc.ProjectMembers, func(m export.ProjectMember) bool { return inProject(m.ProjectID) }) {
 		if err := tx.AddProjectMember(ctx, m.ProjectID, m.ActorID, w.job.ActorID, w.now); err != nil {
 			return err

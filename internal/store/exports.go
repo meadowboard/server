@@ -162,6 +162,7 @@ type ExportData struct {
 	ItemAccess     []ItemAccessGrant
 	Teams          []Team // the teams of the projects
 	Proposals      []Proposal
+	ProjectUpdates []ProjectUpdate
 	Events         []Event // only with events
 }
 
@@ -217,6 +218,10 @@ func (db *DB) ReadExport(ctx context.Context, v Viewer, projectIDs []string, eve
 			return ExportData{}, fmt.Errorf("store: export proposals: %w", err)
 		}
 	}
+	if d.ProjectUpdates, err = collect(ctx, tx, scanProjectUpdate, `SELECT `+projectUpdateColumns+` FROM project_updates u
+		WHERE u.project_id = ANY($1::uuid[]) ORDER BY u.id`, projects); err != nil {
+		return ExportData{}, fmt.Errorf("store: export project updates: %w", err)
+	}
 	if events {
 		subjects := slices.Concat(projects, items)
 		for _, c := range d.Comments {
@@ -239,6 +244,9 @@ func (db *DB) ReadExport(ctx context.Context, v Viewer, projectIDs []string, eve
 		}
 		for _, r := range d.Releases {
 			subjects = append(subjects, r.ID)
+		}
+		for _, u := range d.ProjectUpdates {
+			subjects = append(subjects, u.ID)
 		}
 		q := newVisibility(v, subjects, d.Seq)
 		if d.Events, err = collect(ctx, tx, func(r pgx.Row) (Event, error) {
@@ -273,6 +281,9 @@ func (db *DB) ReadExport(ctx context.Context, v Viewer, projectIDs []string, eve
 	}
 	for _, p := range d.Proposals {
 		add(p.ProposerID, p.OnBehalfOfID, p.ReviewedBy)
+	}
+	for _, u := range d.ProjectUpdates {
+		add(u.AuthorID, u.OnBehalfOfID)
 	}
 	for _, e := range d.Events {
 		add(e.ActorID, e.OnBehalfOfID)

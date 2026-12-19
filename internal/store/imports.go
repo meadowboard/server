@@ -166,7 +166,7 @@ type ImportExisting struct {
 }
 
 // entityTables are the tables whose ids an import may bring.
-var entityTables = []string{"projects", "statuses", "labels", "cycles", "releases", "teams", "items", "comments", "attachments", "proposals"}
+var entityTables = []string{"projects", "statuses", "labels", "cycles", "releases", "teams", "items", "comments", "attachments", "proposals", "project_updates"}
 
 // LookUpImport finds which of the given entity ids, project keys and team
 // keys the workspace already uses, and the kinds of the given actors it
@@ -335,6 +335,15 @@ func (tx *Tx) ImportItem(ctx context.Context, it Item) error {
 				return fmt.Errorf("store: import custom field value: %w", err)
 			}
 		}
+	}
+	return nil
+}
+
+// ImportProjectUpdate adds a project update.
+func (tx *Tx) ImportProjectUpdate(ctx context.Context, u ProjectUpdate) error {
+	if _, err := tx.tx.Exec(ctx, `INSERT INTO project_updates (id, project_id, author_actor_id, on_behalf_of_actor_id, health, body_md, created_at, updated_at, version)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8)`, u.ID, u.ProjectID, u.AuthorID, u.OnBehalfOfID, u.Health, u.BodyMD, u.CreatedAt, max(u.Version, 1)); err != nil {
+		return fmt.Errorf("store: import project update: %w", err)
 	}
 	return nil
 }

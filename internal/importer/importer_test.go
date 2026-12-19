@@ -24,6 +24,7 @@ const (
 	comment  = "0193a5e0-0000-7000-8000-000000000009"
 	attach   = "0193a5e0-0000-7000-8000-00000000000a"
 	proposal = "0193a5e0-0000-7000-8000-00000000000b"
+	update   = "0193a5e0-0000-7000-8000-00000000000c"
 	human    = "0193a5e0-0000-7000-8000-0000000000a1"
 	agent    = "0193a5e0-0000-7000-8000-0000000000a2"
 	other    = "0193a5e0-0000-7000-8000-0000000000b1" // a workspace actor
@@ -59,8 +60,9 @@ func fixture() export.Document {
 		Proposals: []wire.Proposal{{ID: proposal, ItemID: ptr(item1), ProposerActorID: agent, OnBehalfOfActorID: ptr(human),
 			Mutation: wire.ProposedMutation{Name: "setStatus", Version: 1, Args: json.RawMessage(`{"item_id":"` + item1 + `","status_id":"` + status + `"}`)},
 			Status:   "open", CreatedAt: at}},
-		Actors: []export.Actor{{ID: human, Kind: "human", DisplayName: "Kai", Status: "active"}, {ID: agent, Kind: "agent", DisplayName: "Bot", Status: "active"}},
-		Events: &events,
+		ProjectUpdates: []wire.ProjectUpdate{{ID: update, ProjectID: project, AuthorActorID: agent, OnBehalfOfActorID: ptr(human), Health: "at_risk", BodyMD: "Slipping", CreatedAt: at}},
+		Actors:         []export.Actor{{ID: human, Kind: "human", DisplayName: "Kai", Status: "active"}, {ID: agent, Kind: "agent", DisplayName: "Bot", Status: "active"}},
+		Events:         &events,
 	}
 }
 
@@ -135,9 +137,12 @@ func TestCheck(t *testing.T) {
 		{name: "valid", change: func(*export.Document) {}},
 		{name: "actor from the map", change: func(d *export.Document) {
 			d.Comments[0].AuthorActorID = other
+			d.ProjectUpdates[0].AuthorActorID = other
 			d.Actors = d.Actors[:1]
 			d.Items[0].AssigneeActorID, d.Items[1].AssigneeActorID, d.ItemAccess, d.Proposals = nil, nil, nil, nil
 		}, opts: Options{ActorMap: map[string]string{other: other}}, ex: Existing{Actors: map[string]string{other: "agent"}}},
+		{name: "project update for a missing project", change: func(d *export.Document) { d.ProjectUpdates[0].ProjectID = other },
+			want: []Problem{{ReasonKey: ReasonReferenceMissing, Pointer: "/project_updates/0/project_id"}}},
 		{name: "ids taken", change: func(*export.Document) {}, ex: Existing{IDs: map[string]bool{item2: true, team: true}},
 			want: []Problem{{ReasonKey: ReasonIDConflict, Pointer: "/teams/0/id"}, {ReasonKey: ReasonIDConflict, Pointer: "/items/1/id"}}},
 		{name: "ids taken, remapped", change: func(*export.Document) {}, opts: Options{Remap: true}, ex: Existing{IDs: map[string]bool{item2: true}}},
@@ -216,7 +221,7 @@ func TestCheck_CapsProblems(t *testing.T) {
 
 func TestLookups(t *testing.T) {
 	l := Options{ActorMap: map[string]string{agent: other}}.Lookups(fixture())
-	if len(l.EntityIDs) != 11 || !slices.Equal(l.ProjectKeys, []string{"WEB"}) || !slices.Equal(l.TeamKeys, []string{"CORE"}) ||
+	if len(l.EntityIDs) != 12 || !slices.Equal(l.ProjectKeys, []string{"WEB"}) || !slices.Equal(l.TeamKeys, []string{"CORE"}) ||
 		!slices.Equal(l.ActorIDs, []string{human, agent, other}) {
 		t.Fatalf("lookups = %+v", l)
 	}
