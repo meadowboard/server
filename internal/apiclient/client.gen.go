@@ -2421,6 +2421,36 @@ func (e DeleteLabelMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for DeleteProjectUpdateMutationName.
+const (
+	DeleteProjectUpdateMutationNameDeleteProjectUpdate DeleteProjectUpdateMutationName = "deleteProjectUpdate"
+)
+
+// Valid indicates whether the value is a known member of the DeleteProjectUpdateMutationName enum.
+func (e DeleteProjectUpdateMutationName) Valid() bool {
+	switch e {
+	case DeleteProjectUpdateMutationNameDeleteProjectUpdate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeleteProjectUpdateMutationVersion.
+const (
+	DeleteProjectUpdateMutationVersionN1 DeleteProjectUpdateMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the DeleteProjectUpdateMutationVersion enum.
+func (e DeleteProjectUpdateMutationVersion) Valid() bool {
+	switch e {
+	case DeleteProjectUpdateMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DeleteReleaseMutationName.
 const (
 	DeleteReleaseMutationNameDeleteRelease DeleteReleaseMutationName = "deleteRelease"
@@ -2679,6 +2709,7 @@ const (
 	EventSubjectKindModelProvider EventSubjectKind = "model_provider"
 	EventSubjectKindNotification  EventSubjectKind = "notification"
 	EventSubjectKindProject       EventSubjectKind = "project"
+	EventSubjectKindProjectUpdate EventSubjectKind = "project_update"
 	EventSubjectKindProposal      EventSubjectKind = "proposal"
 	EventSubjectKindRelease       EventSubjectKind = "release"
 	EventSubjectKindSettings      EventSubjectKind = "settings"
@@ -2721,6 +2752,8 @@ func (e EventSubjectKind) Valid() bool {
 	case EventSubjectKindNotification:
 		return true
 	case EventSubjectKindProject:
+		return true
+	case EventSubjectKindProjectUpdate:
 		return true
 	case EventSubjectKindProposal:
 		return true
@@ -2816,6 +2849,8 @@ const (
 	EventTypeProjectMemberAdded             EventType = "project.member_added"
 	EventTypeProjectMemberRemoved           EventType = "project.member_removed"
 	EventTypeProjectUnarchived              EventType = "project.unarchived"
+	EventTypeProjectUpdateDeleted           EventType = "project_update.deleted"
+	EventTypeProjectUpdatePosted            EventType = "project_update.posted"
 	EventTypeProjectUpdated                 EventType = "project.updated"
 	EventTypeProposalApproved               EventType = "proposal.approved"
 	EventTypeProposalConflict               EventType = "proposal.conflict"
@@ -2994,6 +3029,10 @@ func (e EventType) Valid() bool {
 	case EventTypeProjectMemberRemoved:
 		return true
 	case EventTypeProjectUnarchived:
+		return true
+	case EventTypeProjectUpdateDeleted:
+		return true
+	case EventTypeProjectUpdatePosted:
 		return true
 	case EventTypeProjectUpdated:
 		return true
@@ -4317,6 +4356,7 @@ const (
 	MutationNameDeleteCycle                MutationName = "deleteCycle"
 	MutationNameDeleteItem                 MutationName = "deleteItem"
 	MutationNameDeleteLabel                MutationName = "deleteLabel"
+	MutationNameDeleteProjectUpdate        MutationName = "deleteProjectUpdate"
 	MutationNameDeleteRelease              MutationName = "deleteRelease"
 	MutationNameDeleteStatus               MutationName = "deleteStatus"
 	MutationNameDeleteTeam                 MutationName = "deleteTeam"
@@ -4332,6 +4372,7 @@ const (
 	MutationNameMarkNotificationsUnread    MutationName = "markNotificationsUnread"
 	MutationNameMoveItem                   MutationName = "moveItem"
 	MutationNamePauseAgent                 MutationName = "pauseAgent"
+	MutationNamePostProjectUpdate          MutationName = "postProjectUpdate"
 	MutationNameRejectProposal             MutationName = "rejectProposal"
 	MutationNameRemoveAttachment           MutationName = "removeAttachment"
 	MutationNameRemoveLabel                MutationName = "removeLabel"
@@ -4441,6 +4482,8 @@ func (e MutationName) Valid() bool {
 		return true
 	case MutationNameDeleteLabel:
 		return true
+	case MutationNameDeleteProjectUpdate:
+		return true
 	case MutationNameDeleteRelease:
 		return true
 	case MutationNameDeleteStatus:
@@ -4470,6 +4513,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameMoveItem:
 		return true
 	case MutationNamePauseAgent:
+		return true
+	case MutationNamePostProjectUpdate:
 		return true
 	case MutationNameRejectProposal:
 		return true
@@ -4860,6 +4905,36 @@ func (e PlaybookSummaryQuestionsType) Valid() bool {
 	}
 }
 
+// Defines values for PostProjectUpdateMutationName.
+const (
+	PostProjectUpdateMutationNamePostProjectUpdate PostProjectUpdateMutationName = "postProjectUpdate"
+)
+
+// Valid indicates whether the value is a known member of the PostProjectUpdateMutationName enum.
+func (e PostProjectUpdateMutationName) Valid() bool {
+	switch e {
+	case PostProjectUpdateMutationNamePostProjectUpdate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PostProjectUpdateMutationVersion.
+const (
+	PostProjectUpdateMutationVersionN1 PostProjectUpdateMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the PostProjectUpdateMutationVersion enum.
+func (e PostProjectUpdateMutationVersion) Valid() bool {
+	switch e {
+	case PostProjectUpdateMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PreferenceContrast.
 const (
 	PreferenceContrastMore     PreferenceContrast = "more"
@@ -5064,6 +5139,27 @@ func (e ProjectVisibility) Valid() bool {
 	case ProjectVisibilityPublic:
 		return true
 	case ProjectVisibilityWorkspace:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ProjectHealth.
+const (
+	AtRisk   ProjectHealth = "at_risk"
+	OffTrack ProjectHealth = "off_track"
+	OnTrack  ProjectHealth = "on_track"
+)
+
+// Valid indicates whether the value is a known member of the ProjectHealth enum.
+func (e ProjectHealth) Valid() bool {
+	switch e {
+	case AtRisk:
+		return true
+	case OffTrack:
+		return true
+	case OnTrack:
 		return true
 	default:
 		return false
@@ -10073,6 +10169,41 @@ type DeleteLabelMutationName string
 // DeleteLabelMutationVersion defines model for DeleteLabelMutation.Version.
 type DeleteLabelMutationVersion int
 
+// DeleteProjectUpdateArgs Delete a project update. See specs/mutations/deleteProjectUpdate.md.
+type DeleteProjectUpdateArgs struct {
+	// UpdateId The update.
+	UpdateId openapi_types.UUID `json:"update_id"`
+}
+
+// DeleteProjectUpdateMutation defines model for DeleteProjectUpdateMutation.
+type DeleteProjectUpdateMutation struct {
+	// Args Delete a project update. See specs/mutations/deleteProjectUpdate.md.
+	Args DeleteProjectUpdateArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                         `json:"issued_at,omitempty"`
+	Name     DeleteProjectUpdateMutationName    `json:"name"`
+	Version  DeleteProjectUpdateMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// DeleteProjectUpdateMutationName defines model for DeleteProjectUpdateMutation.Name.
+type DeleteProjectUpdateMutationName string
+
+// DeleteProjectUpdateMutationVersion defines model for DeleteProjectUpdateMutation.Version.
+type DeleteProjectUpdateMutationVersion int
+
 // DeleteReleaseArgs Delete a release and take its items out of it. See specs/mutations/deleteRelease.md.
 type DeleteReleaseArgs struct {
 	// ReleaseId The release.
@@ -11814,6 +11945,50 @@ type PlaybookSummary struct {
 // PlaybookSummaryQuestionsType defines model for PlaybookSummary.Questions.Type.
 type PlaybookSummaryQuestionsType string
 
+// PostProjectUpdateArgs Post an update on how a project is going. See specs/mutations/postProjectUpdate.md.
+type PostProjectUpdateArgs struct {
+	// BodyMd What happened and what comes next. CommonMark plus GFM tables and task lists. Raw HTML is stripped on write.
+	BodyMd string `json:"body_md"`
+
+	// Health How a project is going, as its update says.
+	Health ProjectHealth `json:"health"`
+
+	// ProjectId The project.
+	ProjectId openapi_types.UUID `json:"project_id"`
+
+	// UpdateId Id of the new update, a client-generated UUIDv7.
+	UpdateId openapi_types.UUID `json:"update_id"`
+}
+
+// PostProjectUpdateMutation defines model for PostProjectUpdateMutation.
+type PostProjectUpdateMutation struct {
+	// Args Post an update on how a project is going. See specs/mutations/postProjectUpdate.md.
+	Args PostProjectUpdateArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                       `json:"issued_at,omitempty"`
+	Name     PostProjectUpdateMutationName    `json:"name"`
+	Version  PostProjectUpdateMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// PostProjectUpdateMutationName defines model for PostProjectUpdateMutation.Name.
+type PostProjectUpdateMutationName string
+
+// PostProjectUpdateMutationVersion defines model for PostProjectUpdateMutation.Version.
+type PostProjectUpdateMutationVersion int
+
 // PreferenceContrast defines model for PreferenceContrast.
 type PreferenceContrast string
 
@@ -11928,6 +12103,9 @@ type ProjectCreatedPayload struct {
 	Statuses []Status `json:"statuses"`
 }
 
+// ProjectHealth How a project is going, as its update says.
+type ProjectHealth string
+
 // ProjectMemberAddedPayload Payload of `project.member_added`.
 type ProjectMemberAddedPayload struct {
 	ActorId openapi_types.UUID `json:"actor_id"`
@@ -11942,6 +12120,30 @@ type ProjectMemberRemovedPayload struct {
 type ProjectUnarchivedPayload struct {
 	// Version The project version after this change.
 	Version int `json:"version"`
+}
+
+// ProjectUpdate A post on how a project is going. See specs/mutations/postProjectUpdate.md.
+type ProjectUpdate struct {
+	AuthorActorId openapi_types.UUID `json:"author_actor_id"`
+	BodyMd        string             `json:"body_md"`
+	CreatedAt     time.Time          `json:"created_at"`
+
+	// Health How a project is going, as its update says.
+	Health ProjectHealth      `json:"health"`
+	Id     openapi_types.UUID `json:"id"`
+
+	// OnBehalfOfActorId The principal an agent or app posted for; null when the author posted for itself.
+	OnBehalfOfActorId nullable.Nullable[openapi_types.UUID] `json:"on_behalf_of_actor_id"`
+	ProjectId         openapi_types.UUID                    `json:"project_id"`
+}
+
+// ProjectUpdateDeletedPayload Payload of `project_update.deleted`.
+type ProjectUpdateDeletedPayload = map[string]any
+
+// ProjectUpdatePostedPayload Payload of `project_update.posted`.
+type ProjectUpdatePostedPayload struct {
+	// Update A post on how a project is going. See specs/mutations/postProjectUpdate.md.
+	Update ProjectUpdate `json:"update"`
 }
 
 // ProjectUpdatedPayload Payload of `project.updated`.
@@ -14530,6 +14732,12 @@ type ProjectList struct {
 	Projects   []Project                 `json:"projects"`
 }
 
+// ProjectUpdateList defines model for ProjectUpdateList.
+type ProjectUpdateList struct {
+	NextCursor nullable.Nullable[string] `json:"next_cursor"`
+	Updates    []ProjectUpdate           `json:"updates"`
+}
+
 // ProposalList defines model for ProposalList.
 type ProposalList struct {
 	NextCursor nullable.Nullable[string] `json:"next_cursor"`
@@ -14831,6 +15039,13 @@ type ListItemsParams struct {
 
 // ListItemsParamsStatusCategory defines parameters for ListItems.
 type ListItemsParamsStatusCategory string
+
+// ListProjectUpdatesParams defines parameters for ListProjectUpdates.
+type ListProjectUpdatesParams struct {
+	// Cursor Opaque cursor from a previous next_cursor
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
 
 // ListProposalsParams defines parameters for ListProposals.
 type ListProposalsParams struct {
@@ -17815,6 +18030,74 @@ func (t *Mutation) MergeDeleteReleaseMutation(v DeleteReleaseMutation) error {
 	return err
 }
 
+// AsPostProjectUpdateMutation returns the union data inside the Mutation as a PostProjectUpdateMutation
+func (t Mutation) AsPostProjectUpdateMutation() (PostProjectUpdateMutation, error) {
+	var body PostProjectUpdateMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPostProjectUpdateMutation overwrites any union data inside the Mutation as the provided PostProjectUpdateMutation
+func (t *Mutation) FromPostProjectUpdateMutation(v PostProjectUpdateMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"postProjectUpdate"}`))
+	t.union = b
+	return err
+}
+
+// MergePostProjectUpdateMutation performs a merge with any union data inside the Mutation, using the provided PostProjectUpdateMutation
+func (t *Mutation) MergePostProjectUpdateMutation(v PostProjectUpdateMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"postProjectUpdate"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsDeleteProjectUpdateMutation returns the union data inside the Mutation as a DeleteProjectUpdateMutation
+func (t Mutation) AsDeleteProjectUpdateMutation() (DeleteProjectUpdateMutation, error) {
+	var body DeleteProjectUpdateMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromDeleteProjectUpdateMutation overwrites any union data inside the Mutation as the provided DeleteProjectUpdateMutation
+func (t *Mutation) FromDeleteProjectUpdateMutation(v DeleteProjectUpdateMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"deleteProjectUpdate"}`))
+	t.union = b
+	return err
+}
+
+// MergeDeleteProjectUpdateMutation performs a merge with any union data inside the Mutation, using the provided DeleteProjectUpdateMutation
+func (t *Mutation) MergeDeleteProjectUpdateMutation(v DeleteProjectUpdateMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"deleteProjectUpdate"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsCreateProposalMutation returns the union data inside the Mutation as a CreateProposalMutation
 func (t Mutation) AsCreateProposalMutation() (CreateProposalMutation, error) {
 	var body CreateProposalMutation
@@ -19217,6 +19500,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsDeleteItemMutation()
 	case "deleteLabel":
 		return t.AsDeleteLabelMutation()
+	case "deleteProjectUpdate":
+		return t.AsDeleteProjectUpdateMutation()
 	case "deleteRelease":
 		return t.AsDeleteReleaseMutation()
 	case "deleteStatus":
@@ -19247,6 +19532,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsMoveItemMutation()
 	case "pauseAgent":
 		return t.AsPauseAgentMutation()
+	case "postProjectUpdate":
+		return t.AsPostProjectUpdateMutation()
 	case "rejectProposal":
 		return t.AsRejectProposalMutation()
 	case "removeAttachment":
@@ -20728,6 +21015,13 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /projects/{projectId}/items (the `ListItems` operationId).
 	ListItems(ctx context.Context, projectId ProjectId, params *ListItemsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListProjectUpdates List the updates of a project, newest first
+	//
+	// Posts on how the project is going, each with a health. Ordered by created_at, newest first, then by id, descending. project.not_found when the caller cannot see the project. See specs/mutations/postProjectUpdate.md.
+	//
+	// Corresponds with GET /projects/{projectId}/updates (the `ListProjectUpdates` operationId).
+	ListProjectUpdates(ctx context.Context, projectId ProjectId, params *ListProjectUpdatesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListProposals List proposals, newest first
 	//
@@ -22717,6 +23011,23 @@ func (c *Client) GetProject(ctx context.Context, projectId ProjectId, reqEditors
 // Corresponds with GET /projects/{projectId}/items (the `ListItems` operationId).
 func (c *Client) ListItems(ctx context.Context, projectId ProjectId, params *ListItemsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListItemsRequest(c.Server, projectId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListProjectUpdates List the updates of a project, newest first
+//
+// Posts on how the project is going, each with a health. Ordered by created_at, newest first, then by id, descending. project.not_found when the caller cannot see the project. See specs/mutations/postProjectUpdate.md.
+//
+// Corresponds with GET /projects/{projectId}/updates (the `ListProjectUpdates` operationId).
+func (c *Client) ListProjectUpdates(ctx context.Context, projectId ProjectId, params *ListProjectUpdatesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListProjectUpdatesRequest(c.Server, projectId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -26502,6 +26813,79 @@ func NewListItemsRequest(server string, projectId ProjectId, params *ListItemsPa
 	return req, nil
 }
 
+// NewListProjectUpdatesRequest constructs an http.Request for the ListProjectUpdates method
+func NewListProjectUpdatesRequest(server string, projectId ProjectId, params *ListProjectUpdatesParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "projectId", projectId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/projects/" + pathParam0 + "/updates"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListProposalsRequest constructs an http.Request for the ListProposals method
 func NewListProposalsRequest(server string, params *ListProposalsParams) (*http.Request, error) {
 	var err error
@@ -28356,6 +28740,15 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /projects/{projectId}/items (the `ListItems` operationId).
 	ListItemsWithResponse(ctx context.Context, projectId ProjectId, params *ListItemsParams, reqEditors ...RequestEditorFn) (*ListItemsResponse, error)
+
+	// ListProjectUpdatesWithResponse List the updates of a project, newest first
+	//
+	// Posts on how the project is going, each with a health. Ordered by created_at, newest first, then by id, descending. project.not_found when the caller cannot see the project. See specs/mutations/postProjectUpdate.md.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /projects/{projectId}/updates (the `ListProjectUpdates` operationId).
+	ListProjectUpdatesWithResponse(ctx context.Context, projectId ProjectId, params *ListProjectUpdatesParams, reqEditors ...RequestEditorFn) (*ListProjectUpdatesResponse, error)
 
 	// ListProposalsWithResponse List proposals, newest first
 	//
@@ -32843,6 +33236,68 @@ func (r ListItemsResponse) ContentType() string {
 	return ""
 }
 
+type ListProjectUpdatesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ProjectUpdateList
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListProjectUpdatesResponse) GetJSON200() *ProjectUpdateList {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r ListProjectUpdatesResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ListProjectUpdatesResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r ListProjectUpdatesResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r ListProjectUpdatesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListProjectUpdatesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListProjectUpdatesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListProjectUpdatesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListProposalsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -35274,6 +35729,21 @@ func (c *ClientWithResponses) ListItemsWithResponse(ctx context.Context, project
 		return nil, err
 	}
 	return ParseListItemsResponse(rsp)
+}
+
+// ListProjectUpdatesWithResponse List the updates of a project, newest first
+//
+// Posts on how the project is going, each with a health. Ordered by created_at, newest first, then by id, descending. project.not_found when the caller cannot see the project. See specs/mutations/postProjectUpdate.md.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /projects/{projectId}/updates (the `ListProjectUpdates` operationId).
+func (c *ClientWithResponses) ListProjectUpdatesWithResponse(ctx context.Context, projectId ProjectId, params *ListProjectUpdatesParams, reqEditors ...RequestEditorFn) (*ListProjectUpdatesResponse, error) {
+	rsp, err := c.ListProjectUpdates(ctx, projectId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListProjectUpdatesResponse(rsp)
 }
 
 // ListProposalsWithResponse List proposals, newest first
@@ -38685,6 +39155,53 @@ func ParseListItemsResponse(rsp *http.Response) (*ListItemsResponse, error) {
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest ItemList
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListProjectUpdatesResponse parses an HTTP response from a ListProjectUpdatesWithResponse call
+func ParseListProjectUpdatesResponse(rsp *http.Response) (*ListProjectUpdatesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListProjectUpdatesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ProjectUpdateList
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

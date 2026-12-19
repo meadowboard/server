@@ -200,6 +200,8 @@ paths:
         '404': { $ref: '#/components/responses/Problem' }
   /projects/{projectId}:
     get: { operationId: getProject, security: [ {}, { oauth2: [] }, { session: [] } ], x-meadowboard-scopes: [projects:read], x-meadowboard-mcp-tool: get_project, summary: 'Get a project with its statuses, labels and cycles', tags: [projects], parameters: [ { $ref: '#/components/parameters/projectId' } ], responses: { '200': { $ref: '#/components/responses/ProjectDetail' }, '403': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } } }
+  /projects/{projectId}/updates:
+    get: { operationId: listProjectUpdates, x-meadowboard-scopes: [projects:read], x-meadowboard-mcp-tool: list_project_updates, summary: 'List the updates of a project, newest first', description: 'Posts on how the project is going, each with a health. Ordered by created_at, newest first, then by id, descending. project.not_found when the caller cannot see the project. See specs/mutations/postProjectUpdate.md.', tags: [projects], parameters: [ { $ref: '#/components/parameters/projectId' }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/ProjectUpdateList' }, '400': { $ref: '#/components/responses/Problem' }, '403': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } } }
   /projects/{projectId}/items:
     get:
       operationId: listItems
@@ -1660,6 +1662,8 @@ components:
       - shipRelease
       - reopenRelease
       - deleteRelease
+      - postProjectUpdate
+      - deleteProjectUpdate
       - createProposal
       - approveProposal
       - rejectProposal
@@ -2742,6 +2746,42 @@ components:
           type: string
           format: uuid
           description: The release.
+    PostProjectUpdateArgs:
+      type: object
+      description: Post an update on how a project is going. See specs/mutations/postProjectUpdate.md.
+      additionalProperties: false
+      required:
+      - update_id
+      - project_id
+      - health
+      - body_md
+      properties:
+        update_id:
+          type: string
+          format: uuid
+          description: Id of the new update, a client-generated UUIDv7.
+        project_id:
+          type: string
+          format: uuid
+          description: The project.
+        health:
+          $ref: '#/components/schemas/ProjectHealth'
+        body_md:
+          type: string
+          minLength: 1
+          maxLength: 20000
+          description: What happened and what comes next. CommonMark plus GFM tables and task lists. Raw HTML is stripped on write.
+    DeleteProjectUpdateArgs:
+      type: object
+      description: Delete a project update. See specs/mutations/deleteProjectUpdate.md.
+      additionalProperties: false
+      required:
+      - update_id
+      properties:
+        update_id:
+          type: string
+          format: uuid
+          description: The update.
     CreateTeamArgs:
       type: object
       description: Create a team. See specs/mutations/createTeam.md.
@@ -5314,6 +5354,77 @@ components:
         - human
         - agent
         - app
+    PostProjectUpdateMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - postProjectUpdate
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/PostProjectUpdateArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - project_update.posted
+        risk: low
+        commutative: false
+        config: null
+        reasons:
+          project.not_found: 404
+          project.archived: 400
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    DeleteProjectUpdateMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - deleteProjectUpdate
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/DeleteProjectUpdateArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - project_update.deleted
+        risk: low
+        commutative: true
+        config: null
+        reasons:
+          project_update.not_found: 404
+          project_update.not_allowed: 403
+          project.archived: 400
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
     CreateTeamMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -7133,6 +7244,8 @@ components:
       - $ref: '#/components/schemas/ShipReleaseMutation'
       - $ref: '#/components/schemas/ReopenReleaseMutation'
       - $ref: '#/components/schemas/DeleteReleaseMutation'
+      - $ref: '#/components/schemas/PostProjectUpdateMutation'
+      - $ref: '#/components/schemas/DeleteProjectUpdateMutation'
       - $ref: '#/components/schemas/CreateProposalMutation'
       - $ref: '#/components/schemas/ApproveProposalMutation'
       - $ref: '#/components/schemas/RejectProposalMutation'
@@ -7224,6 +7337,8 @@ components:
           shipRelease: '#/components/schemas/ShipReleaseMutation'
           reopenRelease: '#/components/schemas/ReopenReleaseMutation'
           deleteRelease: '#/components/schemas/DeleteReleaseMutation'
+          postProjectUpdate: '#/components/schemas/PostProjectUpdateMutation'
+          deleteProjectUpdate: '#/components/schemas/DeleteProjectUpdateMutation'
           createProposal: '#/components/schemas/CreateProposalMutation'
           approveProposal: '#/components/schemas/ApproveProposalMutation'
           rejectProposal: '#/components/schemas/RejectProposalMutation'
@@ -7786,6 +7901,47 @@ components:
           - blocks
           - relates
           - duplicates
+    ProjectHealth:
+      type: string
+      enum:
+      - on_track
+      - at_risk
+      - off_track
+      description: How a project is going, as its update says.
+    ProjectUpdate:
+      type: object
+      description: A post on how a project is going. See specs/mutations/postProjectUpdate.md.
+      required:
+      - id
+      - project_id
+      - author_actor_id
+      - on_behalf_of_actor_id
+      - health
+      - body_md
+      - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        project_id:
+          type: string
+          format: uuid
+        author_actor_id:
+          type: string
+          format: uuid
+        on_behalf_of_actor_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: The principal an agent or app posted for; null when the author posted for itself.
+        health:
+          $ref: '#/components/schemas/ProjectHealth'
+        body_md:
+          type: string
+        created_at:
+          type: string
+          format: date-time
     Comment:
       type: object
       required:
@@ -8122,6 +8278,8 @@ components:
       - release.created
       - release.updated
       - release.deleted
+      - project_update.posted
+      - project_update.deleted
       - team.created
       - team.updated
       - team.deleted
@@ -8771,6 +8929,20 @@ components:
     ReleaseDeletedPayload:
       type: object
       description: Payload of `release.deleted`. Implies clearing the release on every item.
+      additionalProperties: false
+      properties: {}
+    ProjectUpdatePostedPayload:
+      type: object
+      description: Payload of `project_update.posted`.
+      required:
+      - update
+      additionalProperties: false
+      properties:
+        update:
+          $ref: '#/components/schemas/ProjectUpdate'
+    ProjectUpdateDeletedPayload:
+      type: object
+      description: Payload of `project_update.deleted`.
       additionalProperties: false
       properties: {}
     CycleDeletedPayload:
@@ -10124,6 +10296,7 @@ components:
           - label
           - cycle
           - release
+          - project_update
           - team
           - view
           - item
@@ -10237,6 +10410,8 @@ components:
         release.created: '#/components/schemas/ReleaseCreatedPayload'
         release.updated: '#/components/schemas/ReleaseUpdatedPayload'
         release.deleted: '#/components/schemas/ReleaseDeletedPayload'
+        project_update.posted: '#/components/schemas/ProjectUpdatePostedPayload'
+        project_update.deleted: '#/components/schemas/ProjectUpdateDeletedPayload'
         team.created: '#/components/schemas/TeamCreatedPayload'
         team.updated: '#/components/schemas/TeamUpdatedPayload'
         team.deleted: '#/components/schemas/TeamDeletedPayload'
@@ -10960,6 +11135,7 @@ components:
               watching: { type: boolean, description: 'Whether the caller watches the item (specs/notifications.md). Present for humans only.' }
     ItemList: { description: 'Items, ordered by rank', content: { application/json: { schema: { type: object, required: [items, next_cursor], properties: { items: { type: array, items: { $ref: '#/components/schemas/Item' } }, next_cursor: { type: [string, 'null'] } } } } } }
     ItemSearchResults: { description: 'Items in the order searchItems describes', content: { application/json: { schema: { type: object, required: [items, next_cursor], properties: { items: { type: array, items: { $ref: '#/components/schemas/Item' } }, next_cursor: { type: [string, 'null'] } } } } } }
+    ProjectUpdateList: { description: 'Project updates, newest first', content: { application/json: { schema: { type: object, required: [updates, next_cursor], properties: { updates: { type: array, items: { $ref: '#/components/schemas/ProjectUpdate' } }, next_cursor: { type: [string, 'null'] } } } } } }
     CommentList: { description: Comments, content: { application/json: { schema: { type: object, required: [comments, next_cursor], properties: { comments: { type: array, items: { $ref: '#/components/schemas/Comment' } }, next_cursor: { type: [string, 'null'] } } } } } }
     EventList: { description: Events in seq order, content: { application/json: { schema: { type: object, required: [events, next_after], properties: { events: { type: array, items: { $ref: '#/components/schemas/Event' } }, next_after: { type: integer, format: int64, description: 'Pass as after to continue. The last event''s seq on a full page; otherwise the head of the log, which can be past the last returned event.' } } } } } }
     Timeline: { description: 'Events about the item, newest first', content: { application/json: { schema: { type: object, required: [events, next_cursor], properties: { events: { type: array, items: { $ref: '#/components/schemas/Event' } }, next_cursor: { type: [string, 'null'] } } } } } }

@@ -61,6 +61,8 @@ Each mutation also has a page here (`<name>.md`) with its permissions, validatio
 | [`updateRelease`](updateRelease.md) | `projects:write` | `release.updated` | last writer wins |
 | [`shipRelease`](shipRelease.md) / [`reopenRelease`](reopenRelease.md) | `projects:write` | `release.updated`, `item.updated` / `release.updated` | last writer wins |
 | [`deleteRelease`](deleteRelease.md) | `projects:write` | `release.deleted` | yes |
+| [`postProjectUpdate`](postProjectUpdate.md) | `projects:write` | `project_update.posted` | (creates) |
+| [`deleteProjectUpdate`](deleteProjectUpdate.md) | `projects:write` | `project_update.deleted` | yes |
 | [`createAgent`](createAgent.md) | humans only | `actor.created` | (creates) |
 | [`updateAgent`](updateAgent.md) | humans only | `agent.updated`, `token.revoked` | last writer wins |
 | [`disableAgent`](disableAgent.md) / [`enableAgent`](enableAgent.md) | humans only | `actor.disabled`, `token.revoked`, `proposal.superseded` / `actor.enabled` | yes |
