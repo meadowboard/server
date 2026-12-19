@@ -153,6 +153,29 @@ func TestPushDelivery_SendsWhatPreferencesAllow(t *testing.T) {
 	}
 }
 
+func TestPushDelivery_NothingWhilePaused(t *testing.T) {
+	env := newPushDeliveryEnv(t)
+	decodeResult(t, env.as(t, env.reviewer, "setNotificationPreferences", map[string]any{"push_paused_until": env.clock.Now().Add(time.Hour)}))
+	decodeResult(t, env.send(t, "assign", map[string]any{"item_id": item1, "assignee_actor_id": reviewerID}))
+	if got := env.deliver(t); len(got) != 0 {
+		t.Fatalf("pushed while paused: %+v", got)
+	}
+	// The notification still reaches the inbox.
+	if n := env.unread(t, env.reviewer); n != 1 {
+		t.Fatalf("unread = %d", n)
+	}
+	// Notifications from the pause are not pushed later; new ones are once it ends.
+	env.clock.Advance(2 * time.Hour)
+	env.token = env.issue(t, testHumanID, "", "projects:read", "items:read", "items:write", "comments:write", "confidential:read")
+	if got := env.deliver(t); len(got) != 0 {
+		t.Fatalf("pushed after the pause: %+v", got)
+	}
+	decodeResult(t, env.send(t, "addComment", map[string]any{"comment_id": pushComment1, "item_id": item1, "body_md": "Hi " + mention("Grace", reviewerID)}))
+	if got := env.deliver(t); len(got) != 1 || got[0].Reason != "mentioned" {
+		t.Fatalf("pushed after the pause ended: %+v", got)
+	}
+}
+
 func TestPushDelivery_ChangeSets(t *testing.T) {
 	env := newPushDeliveryEnv(t)
 	dir := env.api.opts.Directory.(fakeDirectory)

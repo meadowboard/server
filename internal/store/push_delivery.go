@@ -16,14 +16,21 @@ import (
 const PushTargetPrefix = "push:"
 
 // PushTargets returns the outbox targets for pushing a notification with
-// the given reason to the person: one per device, or none when their
-// preferences don't push that reason.
-func (tx *Tx) PushTargets(ctx context.Context, actorID, reason string) ([]string, error) {
+// the given reason to the person at now: one per device, or none when their
+// preferences don't push that reason or they have paused pushes.
+func (tx *Tx) PushTargets(ctx context.Context, actorID, reason string, now time.Time) ([]string, error) {
 	prefs, err := pushPreferences(ctx, tx.tx, actorID)
 	if err != nil {
 		return nil, err
 	}
 	if !prefs[reason] {
+		return nil, nil
+	}
+	paused, err := pushPausedUntil(ctx, tx.tx, actorID, now)
+	if err != nil {
+		return nil, err
+	}
+	if paused != nil {
 		return nil, nil
 	}
 	rows, err := tx.tx.Query(ctx, `SELECT id::text FROM push_subscriptions WHERE actor_id = $1 ORDER BY created_at, id`, actorID)

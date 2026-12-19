@@ -335,3 +335,52 @@ func (tx *Tx) SetPushPreferences(ctx context.Context, actorID string, push map[s
 	}
 	return before, changed, nil
 }
+
+// PushPausedUntil returns until when the person has paused all pushes, or
+// nil when pushes are not paused at now.
+func (db *DB) PushPausedUntil(ctx context.Context, actorID string, now time.Time) (*time.Time, error) {
+	return pushPausedUntil(ctx, db.pool, actorID, now)
+}
+
+// PushPausedUntil is DB.PushPausedUntil inside the transaction.
+func (tx *Tx) PushPausedUntil(ctx context.Context, actorID string, now time.Time) (*time.Time, error) {
+	return pushPausedUntil(ctx, tx.tx, actorID, now)
+}
+
+func pushPausedUntil(ctx context.Context, q querier, actorID string, now time.Time) (*time.Time, error) {
+	rows, err := q.Query(ctx, `SELECT paused_until FROM notification_push_pauses WHERE actor_id = $1 AND paused_until > $2`, actorID, now)
+	if err != nil {
+		return nil, fmt.Errorf("store: read push pause: %w", err)
+	}
+	until, err := pgx.CollectRows(rows, pgx.RowTo[time.Time])
+	if err != nil {
+		return nil, fmt.Errorf("store: read push pause: %w", err)
+	}
+	if len(until) == 0 {
+		return nil, nil
+	}
+	t := until[0].UTC()
+	return &t, nil
+}
+
+// SetPushPause pauses all pushes to the person's devices until the given
+// time, or resumes them when it is nil or not after at. It returns the
+// pause after the change, and whether it changed.
+func (tx *Tx) SetPushPause(ctx context.Context, actorID string, until *time.Time, at time.Time) (*time.Time, bool, error) {
+	before, err := pushPausedUntil(ctx, tx.tx, actorID, at)
+	if err != nil {
+		return nil, false, err
+	}
+	if until == nil || !until.After(at) {
+		if _, err := tx.tx.Exec(ctx, `DELETE FROM notification_push_pauses WHERE actor_id = $1`, actorID); err != nil {
+			return nil, false, fmt.Errorf("store: resume pushes: %w", err)
+		}
+		return nil, before != nil, nil
+	}
+	after := until.UTC()
+	if _, err := tx.tx.Exec(ctx, `INSERT INTO notification_push_pauses (actor_id, paused_until, updated_at) VALUES ($1, $2, $3)
+		ON CONFLICT (actor_id) DO UPDATE SET paused_until = excluded.paused_until, updated_at = excluded.updated_at`, actorID, after, at); err != nil {
+		return nil, false, fmt.Errorf("store: pause pushes: %w", err)
+	}
+	return &after, before == nil || !before.Equal(after), nil
+}

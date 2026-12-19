@@ -3789,11 +3789,14 @@ components:
       description: Payload of `preferences.changed`, with every key after the change. Delivered only to the person.
     SetNotificationPreferencesArgs:
       type: object
-      description: Choose which notifications are also pushed to the caller's devices. See specs/mutations/setNotificationPreferences.md.
+      description: Choose which notifications are also pushed to the caller's devices, and pause pushes for a while. See specs/mutations/setNotificationPreferences.md.
       additionalProperties: false
-      required:
-      - push
+      minProperties: 1
       properties:
+        push_paused_until:
+          type: [string, 'null']
+          format: date-time
+          description: Pause pushes until this time; null resumes them. Left out, the pause stays as it is.
         push:
           type: object
           additionalProperties: false
@@ -9903,11 +9906,16 @@ components:
       description: Payload of `notification.unsnoozed`. Delivered only to the recipient. The subject is the first notification in the list.
     NotificationPreferences:
       type: object
-      description: Whether each kind of notification is also pushed to the person's devices. In-app notifications can't be turned off.
+      description: Whether each kind of notification is also pushed to the person's devices, and until when pushes are paused. In-app notifications can't be turned off.
       required:
       - push
+      - push_paused_until
       additionalProperties: false
       properties:
+        push_paused_until:
+          type: [string, 'null']
+          format: date-time
+          description: While this time is in the future, no notification is pushed to the person's devices. Notifications still reach the inbox. Null when pushes are not paused.
         push:
           type: object
           required: [mentioned, assigned, review_requested, proposal_decided, commented, status_changed, change_set_waiting, change_set_decided]
@@ -9925,6 +9933,7 @@ components:
       type: object
       required:
       - push
+      - push_paused_until
       additionalProperties: false
       properties:
         push:
@@ -9932,6 +9941,10 @@ components:
           additionalProperties:
             type: boolean
           description: The full push setting per reason after the change.
+        push_paused_until:
+          type: [string, 'null']
+          format: date-time
+          description: Until when pushes are paused after the change, or null.
       description: Payload of `notification.preferences_changed`. Delivered only to the person.
     AccessRevokedPayload:
       type: object

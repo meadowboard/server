@@ -11463,7 +11463,7 @@ type NotificationCreatedPayload struct {
 	Notification Notification `json:"notification"`
 }
 
-// NotificationPreferences Whether each kind of notification is also pushed to the person's devices. In-app notifications can't be turned off.
+// NotificationPreferences Whether each kind of notification is also pushed to the person's devices, and until when pushes are paused. In-app notifications can't be turned off.
 type NotificationPreferences struct {
 	Push struct {
 		Assigned         bool `json:"assigned"`
@@ -11475,12 +11475,18 @@ type NotificationPreferences struct {
 		ReviewRequested  bool `json:"review_requested"`
 		StatusChanged    bool `json:"status_changed"`
 	} `json:"push"`
+
+	// PushPausedUntil While this time is in the future, no notification is pushed to the person's devices. Notifications still reach the inbox. Null when pushes are not paused.
+	PushPausedUntil nullable.Nullable[time.Time] `json:"push_paused_until"`
 }
 
 // NotificationPreferencesChangedPayload Payload of `notification.preferences_changed`. Delivered only to the person.
 type NotificationPreferencesChangedPayload struct {
 	// Push The full push setting per reason after the change.
 	Push map[string]bool `json:"push"`
+
+	// PushPausedUntil Until when pushes are paused after the change, or null.
+	PushPausedUntil nullable.Nullable[time.Time] `json:"push_paused_until"`
 }
 
 // NotificationReadPayload Payload of `notification.read`. Delivered only to the recipient. The subject is the first notification in the list.
@@ -12584,10 +12590,10 @@ type SetFavoritesMutationName string
 // SetFavoritesMutationVersion defines model for SetFavoritesMutation.Version.
 type SetFavoritesMutationVersion int
 
-// SetNotificationPreferencesArgs Choose which notifications are also pushed to the caller's devices. See specs/mutations/setNotificationPreferences.md.
+// SetNotificationPreferencesArgs Choose which notifications are also pushed to the caller's devices, and pause pushes for a while. See specs/mutations/setNotificationPreferences.md.
 type SetNotificationPreferencesArgs struct {
 	// Push Per reason, whether to push. Reasons not given keep their current setting.
-	Push struct {
+	Push *struct {
 		Assigned         *bool `json:"assigned,omitempty"`
 		ChangeSetDecided *bool `json:"change_set_decided,omitempty"`
 		ChangeSetWaiting *bool `json:"change_set_waiting,omitempty"`
@@ -12596,12 +12602,15 @@ type SetNotificationPreferencesArgs struct {
 		ProposalDecided  *bool `json:"proposal_decided,omitempty"`
 		ReviewRequested  *bool `json:"review_requested,omitempty"`
 		StatusChanged    *bool `json:"status_changed,omitempty"`
-	} `json:"push"`
+	} `json:"push,omitempty"`
+
+	// PushPausedUntil Pause pushes until this time; null resumes them. Left out, the pause stays as it is.
+	PushPausedUntil nullable.Nullable[time.Time] `json:"push_paused_until,omitempty"`
 }
 
 // SetNotificationPreferencesMutation defines model for SetNotificationPreferencesMutation.
 type SetNotificationPreferencesMutation struct {
-	// Args Choose which notifications are also pushed to the caller's devices. See specs/mutations/setNotificationPreferences.md.
+	// Args Choose which notifications are also pushed to the caller's devices, and pause pushes for a while. See specs/mutations/setNotificationPreferences.md.
 	Args SetNotificationPreferencesArgs `json:"args"`
 
 	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.

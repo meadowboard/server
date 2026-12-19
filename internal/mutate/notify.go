@@ -75,7 +75,7 @@ func notify(ctx context.Context, m *Mutation, seq int64, eventType string, subje
 		n.Event = *source
 		var outbox []string
 		if m.exec.Push {
-			if outbox, err = m.Tx.PushTargets(ctx, r.actorID, r.reason); err != nil {
+			if outbox, err = m.Tx.PushTargets(ctx, r.actorID, r.reason, m.Now); err != nil {
 				return err
 			}
 		}
