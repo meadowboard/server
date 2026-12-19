@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/meadowboard/server/internal/mutate"
 	"github.com/meadowboard/server/internal/spec"
@@ -241,5 +242,58 @@ func TestAgents_Builtin(t *testing.T) {
 	}
 	if ok, err := env.api.ownsActiveAgent(context.Background(), Workspace{DB: env.db}, p, testAgentID); err != nil || !ok {
 		t.Fatalf("the consent screen refuses the person's own agent: %v %v", ok, err)
+	}
+}
+
+func TestAgents_PauseRejectsWritesUntilResumed(t *testing.T) {
+	env := newProposalsEnv(t)
+	first := decodeResult(t, env.as(t, env.agent, "setStatus", map[string]any{"item_id": item1, "status_id": env.statuses["done"]}, 1))
+	if first.Status != "proposed" {
+		t.Fatalf("result = %+v", first)
+	}
+
+	wantRejected(t, env.asSession(t, reviewerID, "member", "pauseAgent", map[string]any{"agent_id": testAgentID}), "agent.not_allowed")
+	wantRejected(t, env.asSession(t, testHumanID, "member", "pauseAgent", map[string]any{"agent_id": "0193a5e0-0000-7000-8000-00000000f999"}), "agent.not_found")
+	assertProblem(t, env.as(t, env.agent, "pauseAgent", map[string]any{"agent_id": testAgentID}), http.StatusForbidden, "permission.denied")
+	wantApplied(t, env.asSession(t, testHumanID, "member", "pauseAgent", map[string]any{"agent_id": testAgentID}))
+	paused := env.lastEvent(t, "agent.paused")
+	if paused.Subject.ID != testAgentID {
+		t.Fatalf("agent.paused = %+v", paused)
+	}
+
+	// Every write is refused, proposals included; reads and tokens keep working.
+	assertProblem(t, env.as(t, env.agent, "setStatus", map[string]any{"item_id": item1, "status_id": env.statuses["done"]}, 1), http.StatusForbidden, "agent.paused")
+	if rec := env.get("/v1/me", "Bearer "+env.agent); rec.Code != http.StatusOK {
+		t.Fatalf("read while paused = %d", rec.Code)
+	}
+	// Its open proposals stay for people to decide.
+	if env.proposal(t, first.ProposalID).Status != "open" {
+		t.Fatal("pausing changed an open proposal")
+	}
+	var got struct {
+		PausedAt *time.Time `json:"paused_at"`
+	}
+	if code := env.getJSON(t, "/v1/agents/"+testAgentID, env.issue(t, testHumanID, "", "members:read"), &got); code != http.StatusOK || got.PausedAt == nil {
+		t.Fatalf("agent while paused = %d %+v", code, got)
+	}
+
+	// Pausing again changes nothing.
+	wantApplied(t, env.asSession(t, testHumanID, "member", "pauseAgent", map[string]any{"agent_id": testAgentID}))
+	if env.lastEvent(t, "agent.paused").Seq != paused.Seq {
+		t.Fatal("pausing again emitted an event")
+	}
+
+	wantApplied(t, env.asSession(t, testHumanID, "member", "resumeAgent", map[string]any{"agent_id": testAgentID}))
+	resumed := env.lastEvent(t, "agent.resumed")
+	wantApplied(t, env.asSession(t, testHumanID, "member", "resumeAgent", map[string]any{"agent_id": testAgentID}))
+	if env.lastEvent(t, "agent.resumed").Seq != resumed.Seq {
+		t.Fatal("resuming again emitted an event")
+	}
+	if res := decodeResult(t, env.as(t, env.agent, "setStatus", map[string]any{"item_id": item1, "status_id": env.statuses["done"]}, 1)); res.Status != "proposed" {
+		t.Fatalf("after resume = %+v", res)
+	}
+	got.PausedAt = nil
+	if env.getJSON(t, "/v1/agents/"+testAgentID, env.issue(t, testHumanID, "", "members:read"), &got); got.PausedAt != nil {
+		t.Fatalf("paused_at after resume = %v", got.PausedAt)
 	}
 }

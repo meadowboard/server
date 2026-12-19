@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"time"
 
 	"github.com/meadowboard/server/internal/domain"
 	"github.com/meadowboard/server/internal/store"
@@ -376,4 +377,47 @@ func enableAgent(ctx context.Context, m *Mutation) error {
 		return err
 	}
 	return m.Emit(ctx, "actor.enabled", agentSubject(rec.ActorID), struct{}{})
+}
+
+// pauseAgent implements specs/mutations/pauseAgent.md.
+func pauseAgent(ctx context.Context, m *Mutation) error {
+	var a agentArgs
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	rec, err := lockManagedAgent(ctx, m, a.AgentID)
+	if err != nil {
+		return err
+	}
+	if rec.PausedAt != nil {
+		return nil
+	}
+	now := m.Now
+	if err := m.Tx.SetAgentPause(ctx, rec.ActorID, &now); err != nil {
+		return err
+	}
+	return m.Emit(ctx, "agent.paused", agentSubject(rec.ActorID), agentPausedPayload{PausedAt: now})
+}
+
+type agentPausedPayload struct {
+	PausedAt time.Time `json:"paused_at"`
+}
+
+// resumeAgent implements specs/mutations/resumeAgent.md.
+func resumeAgent(ctx context.Context, m *Mutation) error {
+	var a agentArgs
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	rec, err := lockManagedAgent(ctx, m, a.AgentID)
+	if err != nil {
+		return err
+	}
+	if rec.PausedAt == nil {
+		return nil
+	}
+	if err := m.Tx.SetAgentPause(ctx, rec.ActorID, nil); err != nil {
+		return err
+	}
+	return m.Emit(ctx, "agent.resumed", agentSubject(rec.ActorID), struct{}{})
 }

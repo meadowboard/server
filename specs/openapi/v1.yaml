@@ -392,7 +392,7 @@ paths:
         reason_key: 400 for mutation.unknown, mutation.version_unsupported,
         mutation.args_invalid (detail is a JSON pointer to the failing field),
         mutation.id_conflict and project.archived; 403 for
-        permission.scope_missing, permission.denied and the mutation's own
+        permission.scope_missing, permission.denied, agent.paused and the mutation's own
         permission reasons; 404 for <kind>.not_found; 422 for the mutation's
         other validation reasons; 501 for mutation.not_implemented. Resending a
         mutation returns the same result or problem, except for the transient
@@ -1682,6 +1682,8 @@ components:
       - updateAgent
       - disableAgent
       - enableAgent
+      - pauseAgent
+      - resumeAgent
       - inviteMember
       - revokeInvitation
       - changeMemberRole
@@ -3500,6 +3502,28 @@ components:
     EnableAgentArgs:
       type: object
       description: Enable a disabled agent. See specs/mutations/enableAgent.md.
+      additionalProperties: false
+      required:
+      - agent_id
+      properties:
+        agent_id:
+          type: string
+          format: uuid
+          description: The agent's actor id.
+    PauseAgentArgs:
+      type: object
+      description: Pause an agent; the server rejects its mutations until it is resumed. See specs/mutations/pauseAgent.md.
+      additionalProperties: false
+      required:
+      - agent_id
+      properties:
+        agent_id:
+          type: string
+          format: uuid
+          description: The agent's actor id.
+    ResumeAgentArgs:
+      type: object
+      description: Let a paused agent work again. See specs/mutations/resumeAgent.md.
       additionalProperties: false
       required:
       - agent_id
@@ -6340,6 +6364,70 @@ components:
         proposable: false
         actors:
         - human
+    PauseAgentMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - pauseAgent
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/PauseAgentArgs'
+      x-meadowboard-mutation:
+        scopes: []
+        events:
+        - agent.paused
+        risk: high
+        commutative: true
+        config: null
+        reasons:
+          agent.not_found: 404
+          agent.not_allowed: 403
+        proposable: false
+        actors:
+        - human
+    ResumeAgentMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - resumeAgent
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/ResumeAgentArgs'
+      x-meadowboard-mutation:
+        scopes: []
+        events:
+        - agent.resumed
+        risk: high
+        commutative: true
+        config: null
+        reasons:
+          agent.not_found: 404
+          agent.not_allowed: 403
+        proposable: false
+        actors:
+        - human
     InviteMemberMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -7067,6 +7155,8 @@ components:
       - $ref: '#/components/schemas/UpdateAgentMutation'
       - $ref: '#/components/schemas/DisableAgentMutation'
       - $ref: '#/components/schemas/EnableAgentMutation'
+      - $ref: '#/components/schemas/PauseAgentMutation'
+      - $ref: '#/components/schemas/ResumeAgentMutation'
       - $ref: '#/components/schemas/InviteMemberMutation'
       - $ref: '#/components/schemas/RevokeInvitationMutation'
       - $ref: '#/components/schemas/ChangeMemberRoleMutation'
@@ -7156,6 +7246,8 @@ components:
           updateAgent: '#/components/schemas/UpdateAgentMutation'
           disableAgent: '#/components/schemas/DisableAgentMutation'
           enableAgent: '#/components/schemas/EnableAgentMutation'
+          pauseAgent: '#/components/schemas/PauseAgentMutation'
+          resumeAgent: '#/components/schemas/ResumeAgentMutation'
           inviteMember: '#/components/schemas/InviteMemberMutation'
           revokeInvitation: '#/components/schemas/RevokeInvitationMutation'
           changeMemberRole: '#/components/schemas/ChangeMemberRoleMutation'
@@ -8061,6 +8153,8 @@ components:
       - actor.disabled
       - actor.enabled
       - agent.updated
+      - agent.paused
+      - agent.resumed
       - agent.client_secret_created
       - member.added
       - member.role_changed
@@ -9244,6 +9338,21 @@ components:
       description: Payload of `actor.enabled`.
       additionalProperties: false
       properties: {}
+    AgentPausedPayload:
+      type: object
+      description: Payload of `agent.paused`.
+      required:
+      - paused_at
+      additionalProperties: false
+      properties:
+        paused_at:
+          type: string
+          format: date-time
+    AgentResumedPayload:
+      type: object
+      description: Payload of `agent.resumed`.
+      additionalProperties: false
+      properties: {}
     AgentUpdatedPayload:
       type: object
       required:
@@ -10159,6 +10268,8 @@ components:
         actor.disabled: '#/components/schemas/ActorDisabledPayload'
         actor.enabled: '#/components/schemas/ActorEnabledPayload'
         agent.updated: '#/components/schemas/AgentUpdatedPayload'
+        agent.paused: '#/components/schemas/AgentPausedPayload'
+        agent.resumed: '#/components/schemas/AgentResumedPayload'
         agent.client_secret_created: '#/components/schemas/AgentClientSecretCreatedPayload'
         member.added: '#/components/schemas/MemberAddedPayload'
         member.role_changed: '#/components/schemas/MemberRoleChangedPayload'
@@ -10215,6 +10326,7 @@ components:
         status: { type: string, enum: [active, disabled] }
         details: { $ref: '#/components/schemas/AgentDetails' }
         client_id: { type: [string, 'null'], format: uuid, description: 'The current OAuth client, if credentials exist' }
+        paused_at: { type: [string, 'null'], format: date-time, description: 'When a person paused the agent (pauseAgent); null while it may work. A paused agent keeps its credentials and can read, but every mutation it sends is rejected with agent.paused.' }
     AgentStats:
       type: object
       required: [agent_id, since, until, proposals, approval_rate, mutations_applied, median_review_seconds]

@@ -16,15 +16,16 @@ type Agent struct {
 	Description   string
 	AutonomyLevel string // propose, auto_low_risk or auto
 	GrantedScopes []string
-	Builtin       *string // the kind of built-in agent, such as setup_assistant; nil for others
+	Builtin       *string    // the kind of built-in agent, such as setup_assistant; nil for others
+	PausedAt      *time.Time // when a person paused it (pauseAgent); nil while it may work
 }
 
 // GetAgent returns the agent with the given actor id, or ErrNotFound.
 func (db *DB) GetAgent(ctx context.Context, actorID string) (Agent, error) {
 	var a Agent
-	err := db.pool.QueryRow(ctx, `SELECT actor_id::text, owner_actor_id::text, description, autonomy_level, granted_scopes, builtin
+	err := db.pool.QueryRow(ctx, `SELECT actor_id::text, owner_actor_id::text, description, autonomy_level, granted_scopes, builtin, paused_at
 		FROM agents WHERE actor_id = $1`, actorID).
-		Scan(&a.ActorID, &a.OwnerActorID, &a.Description, &a.AutonomyLevel, &a.GrantedScopes, &a.Builtin)
+		Scan(&a.ActorID, &a.OwnerActorID, &a.Description, &a.AutonomyLevel, &a.GrantedScopes, &a.Builtin, &a.PausedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Agent{}, ErrNotFound
 	}

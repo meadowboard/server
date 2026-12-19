@@ -91,6 +91,8 @@ func Handlers() map[string]Handler {
 		"deleteAutomation":           deleteAutomation,
 		"updateAgent":                updateAgent,
 		"disableAgent":               disableAgent,
+		"pauseAgent":                 pauseAgent,
+		"resumeAgent":                resumeAgent,
 		"enableAgent":                enableAgent,
 		"watchItem":                  watchItem,
 		"unwatchItem":                unwatchItem,

@@ -65,6 +65,7 @@
   "agent.builtin": "This agent is built into Meadowboard. You can turn it off or on, but not change it or give it credentials.",
   "agent.not_allowed": "Only the agent's owner or a workspace admin can change this agent.",
   "agent.not_found": "This agent doesn't exist.",
+  "agent.paused": "This agent is paused. A person can resume it from the Agents page.",
   "agent.owner_not_human": "An agent's owner must be an active person in this workspace.",
   "app.not_found": "This app isn't installed.",
   "app.no_webhook": "This app doesn't receive webhooks.",

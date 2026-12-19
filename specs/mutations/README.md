@@ -64,6 +64,7 @@ Each mutation also has a page here (`<name>.md`) with its permissions, validatio
 | [`createAgent`](createAgent.md) | humans only | `actor.created` | (creates) |
 | [`updateAgent`](updateAgent.md) | humans only | `agent.updated`, `token.revoked` | last writer wins |
 | [`disableAgent`](disableAgent.md) / [`enableAgent`](enableAgent.md) | humans only | `actor.disabled`, `token.revoked`, `proposal.superseded` / `actor.enabled` | yes |
+| [`pauseAgent`](pauseAgent.md) / [`resumeAgent`](resumeAgent.md) | humans only | `agent.paused` / `agent.resumed` | yes |
 | [`createProposal`](createProposal.md) | `items:propose` | `proposal.created`, `proposal.superseded` | (creates) |
 | [`approveProposal`](approveProposal.md) / [`rejectProposal`](rejectProposal.md) | `items:write`, humans only | `proposal.approved` / `proposal.rejected` | no |
 | [`reopenProposal`](reopenProposal.md) | `items:write`, only the human who rejected it | `proposal.reopened` | no |
@@ -160,6 +161,7 @@ Every mutation can be rejected with these `reason_key`s, in addition to the ones
 | `mutation.too_old` | The `client_mutation_id` was created more than 90 days ago and the server no longer has its result. The client drops the mutation. |
 | `permission.scope_missing` | The token lacks a required scope. |
 | `permission.denied` | The actor has the scopes but not the permission for this entity (for example a guest on a private project). |
+| `agent.paused` | The actor is an agent that a person paused ([`pauseAgent`](pauseAgent.md)). Answered with `403`. |
 | `project.archived` | The mutation would change an archived project or anything in it (only `unarchiveProject` is allowed). |
 | `<kind>.not_found` | A referenced entity (`item`, `project`, `team`, `view`, `status`, `label`, `cycle`, `release`, `comment`, `attachment`, `proposal`) does not exist or is not visible to the actor. A status, label, cycle or release that must belong to the item's project is reported as `<kind>.not_in_project` instead when the mutation declares that reason, whether it is missing or in another project. |
 
