@@ -689,6 +689,8 @@ paths:
         '200': { description: Actors, content: { application/json: { schema: { type: object, required: [actors, next_cursor], properties: { actors: { type: array, items: { $ref: '#/components/schemas/ActorListEntry' } }, next_cursor: { type: [string, 'null'] } } } } } }
         '403': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
+  /actors/{actorId}/events:
+    get: { operationId: getActorActivity, x-meadowboard-scopes: [items:read], x-meadowboard-mcp-tool: get_actor_activity, summary: 'Get what a person, agent or app did', description: 'The events the actor made (as the event''s actor, not those made on its behalf), newest first: the audit view of one actor across items and projects. Each event is included only if the caller may receive it in the pull feed (specs/permissions.md and specs/events.md), so events about items the caller cannot see, or that were deleted, are left out. Disabled actors are included. 404 actor.not_found when the caller cannot see the actor (specs/permissions.md, Actors), and project.not_found when `project` names a project the caller cannot see.', tags: [audit], parameters: [ { $ref: '#/components/parameters/actorId' }, { name: project, in: query, description: 'Only events about this project and what is in it', schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/ActorActivity' }, '400': { $ref: '#/components/responses/Problem' }, '403': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } } }
   /agents:
     get:
       operationId: listAgents
@@ -1298,6 +1300,7 @@ components:
     projectId: { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
     teamId: { name: teamId, in: path, required: true, schema: { type: string, format: uuid } }
     itemId: { name: itemId, in: path, required: true, schema: { type: string, format: uuid } }
+    actorId: { name: actorId, in: path, required: true, schema: { type: string, format: uuid } }
     appId: { name: appId, in: path, required: true, description: 'The app actor id (App.id)', schema: { type: string, format: uuid } }
     requestId: { name: requestId, in: path, required: true, schema: { type: string, format: uuid } }
     cursor: { name: cursor, in: query, description: 'Opaque cursor from a previous next_cursor', schema: { type: string } }
@@ -10848,5 +10851,6 @@ components:
     CommentList: { description: Comments, content: { application/json: { schema: { type: object, required: [comments, next_cursor], properties: { comments: { type: array, items: { $ref: '#/components/schemas/Comment' } }, next_cursor: { type: [string, 'null'] } } } } } }
     EventList: { description: Events in seq order, content: { application/json: { schema: { type: object, required: [events, next_after], properties: { events: { type: array, items: { $ref: '#/components/schemas/Event' } }, next_after: { type: integer, format: int64, description: 'Pass as after to continue. The last event''s seq on a full page; otherwise the head of the log, which can be past the last returned event.' } } } } } }
     Timeline: { description: 'Events about the item, newest first', content: { application/json: { schema: { type: object, required: [events, next_cursor], properties: { events: { type: array, items: { $ref: '#/components/schemas/Event' } }, next_cursor: { type: [string, 'null'] } } } } } }
+    ActorActivity: { description: 'Events the actor made, newest first', content: { application/json: { schema: { type: object, required: [events, next_cursor], properties: { events: { type: array, items: { $ref: '#/components/schemas/Event' } }, next_cursor: { type: [string, 'null'] } } } } } }
     ChangeSetList: { description: Change sets, content: { application/json: { schema: { type: object, required: [change_sets, next_cursor], properties: { change_sets: { type: array, items: { $ref: '#/components/schemas/ChangeSet' } }, next_cursor: { type: [string, 'null'] } } } } } }
     ProposalList: { description: Proposals, content: { application/json: { schema: { type: object, required: [proposals, next_cursor], properties: { proposals: { type: array, items: { $ref: '#/components/schemas/Proposal' } }, next_cursor: { type: [string, 'null'] } } } } } }

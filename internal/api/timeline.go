@@ -183,3 +183,57 @@ func (a *API) getProposal(w http.ResponseWriter, r *http.Request) {
 		Proposal wire.Proposal `json:"proposal"`
 	}{wire.FromProposal(pr)})
 }
+
+type activityCursor struct {
+	Seq int64 `json:"s"`
+}
+
+// getActorActivity is GET /v1/actors/{actorId}/events: the events an actor
+// made that the caller may see, newest first, optionally only those about
+// one project.
+func (a *API) getActorActivity(w http.ResponseWriter, r *http.Request) {
+	p, ok := a.requireScope(w, r, "items:read")
+	if !ok {
+		return
+	}
+	actorID := r.PathValue("actorId")
+	if !isUUID(actorID) {
+		writeProblem(w, r, a.opts.Messages, http.StatusNotFound, "actor.not_found")
+		return
+	}
+	projectID := r.URL.Query().Get("project")
+	var before activityCursor
+	limit, hasCursor, err := paging(r, &before)
+	if err == nil && hasCursor && before.Seq < 1 {
+		err = errBadCursor
+	}
+	if err == nil && projectID != "" && !isUUID(projectID) {
+		err = errBadPaging
+	}
+	if err != nil {
+		a.pagingProblem(w, r, err)
+		return
+	}
+	ws, _ := WorkspaceFrom(r.Context())
+	events, err := ws.DB.ActorActivity(r.Context(), p.Viewer(a.opts.Clock.Now()), actorID, projectID, before.Seq, limit+1)
+	switch {
+	case errors.Is(err, store.ErrNotFound):
+		writeProblem(w, r, a.opts.Messages, http.StatusNotFound, "actor.not_found")
+		return
+	case errors.Is(err, store.ErrProjectNotFound):
+		writeProblem(w, r, a.opts.Messages, http.StatusNotFound, "project.not_found")
+		return
+	case err != nil:
+		a.internalError(w, r, "actor activity", err)
+		return
+	}
+	out := timelineJSON{Events: []wire.Event{}}
+	if len(events) > limit {
+		events = events[:limit]
+		out.NextCursor = encodeCursor(r, activityCursor{Seq: events[limit-1].Seq})
+	}
+	for _, e := range events {
+		out.Events = append(out.Events, wire.FromEvent(ws.ID, e))
+	}
+	writeJSON(w, http.StatusOK, out)
+}

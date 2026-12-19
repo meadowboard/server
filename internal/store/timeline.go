@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -126,4 +127,54 @@ func (db *DB) ListProposals(ctx context.Context, v Viewer, f ProposalFilter, aft
 		return nil, fmt.Errorf("store: list proposals: %w", err)
 	}
 	return proposals, nil
+}
+
+// ErrProjectNotFound is returned when a filter names a project the viewer
+// can't see.
+var ErrProjectNotFound = errors.New("store: project not found")
+
+// ActorActivity returns up to limit events the actor made (as the event's
+// actor, not on someone's behalf), newest first, with seq below before (0
+// for the newest). projectID, when set, keeps only events about that
+// project and what is in it. Each event must be one the viewer may
+// receive in the event feed (eventVisible), so events about items the
+// viewer can't see, or that were deleted, are left out. It returns
+// ErrNotFound when the viewer can't see the actor, disabled actors
+// included, and ErrProjectNotFound when it can't see the project.
+func (db *DB) ActorActivity(ctx context.Context, v Viewer, actorID, projectID string, before int64, limit int) ([]Event, error) {
+	q := newVisibility(v, actorID)
+	var ok bool
+	if err := db.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM actors a WHERE a.id = $1 AND `+q.actor("a")+`)`, q.args...).Scan(&ok); err != nil {
+		return nil, fmt.Errorf("store: actor activity: %w", err)
+	}
+	if !ok {
+		return nil, ErrNotFound
+	}
+	if projectID != "" {
+		p := newVisibility(v, projectID)
+		if err := db.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM projects p WHERE p.id = $1 AND `+p.project("p")+`)`, p.args...).Scan(&ok); err != nil {
+			return nil, fmt.Errorf("store: actor activity: %w", err)
+		}
+		if !ok {
+			return nil, ErrProjectNotFound
+		}
+	}
+	q = newVisibility(v, actorID)
+	where := `e.actor_id = $1::uuid`
+	if projectID != "" {
+		where += ` AND e.subject_project_id = ` + q.arg(projectID) + `::uuid`
+	}
+	if before > 0 {
+		where += ` AND e.seq < ` + q.arg(before)
+	}
+	where += ` AND ` + q.eventVisible("e")
+	rows, err := db.pool.Query(ctx, `SELECT `+eventColumns+` FROM events e WHERE `+where+` ORDER BY e.seq DESC LIMIT `+q.arg(limit), q.args...)
+	if err != nil {
+		return nil, fmt.Errorf("store: actor activity: %w", err)
+	}
+	events, err := pgx.CollectRows(rows, scanEvent)
+	if err != nil {
+		return nil, fmt.Errorf("store: actor activity: %w", err)
+	}
+	return events, nil
 }

@@ -218,3 +218,89 @@ func TestItemTimeline_AccessEventsNeedExplicitAccess(t *testing.T) {
 		t.Fatalf("the creator got %d access events, want 2: %+v", access, own.Events)
 	}
 }
+
+func TestActorActivity_OwnEventsTheCallerMaySee(t *testing.T) {
+	env := newItemsEnv(t)
+	env.token = env.issue(t, testHumanID, "", "projects:write", "projects:read", "items:write", "items:read", "confidential:read")
+	grace := env.colleague(t)
+	decodeResult(t, env.send(t, "createItem", map[string]any{"item_id": item1, "project_id": newProject, "title": "open"}))
+	decodeResult(t, env.send(t, "createItem", map[string]any{"item_id": item2, "project_id": newProject, "title": "secret", "confidential": true}))
+	decodeResult(t, env.send(t, "createItem", map[string]any{"item_id": item3, "project_id": newProject, "title": "gone"}))
+	decodeResult(t, env.send(t, "deleteItem", map[string]any{"item_id": item3}))
+	decodeResult(t, env.send(t, "createProject", map[string]any{"project_id": otherProject, "key": "OPS", "name": "Ops", "visibility": "workspace"}))
+	decodeResult(t, env.send(t, "createItem", map[string]any{"item_id": item4, "project_id": otherProject, "title": "ops"}))
+	decodeResult(t, env.sendAs(t, grace, "updateItemFields", map[string]any{"item_id": item1, "fields": map[string]any{"title": "Open"}}))
+
+	about := func(tl timelineResponse, id, typ string) bool {
+		for _, e := range tl.Events {
+			if e.Subject.ID == id && (typ == "" || e.Type == typ) {
+				return true
+			}
+		}
+		return false
+	}
+	var own timelineResponse
+	if code := env.getJSON(t, "/v1/actors/"+testHumanID+"/events", env.token, &own); code != http.StatusOK {
+		t.Fatalf("status = %d", code)
+	}
+	for i, e := range own.Events {
+		if e.Actor.ID != testHumanID {
+			t.Fatalf("someone else's event: %+v", e)
+		}
+		if i > 0 && e.Seq >= own.Events[i-1].Seq {
+			t.Fatalf("not newest first: %+v", own.Events)
+		}
+	}
+	if own.Events[0].Type != "item.created" || own.Events[0].Subject.ID != item4 {
+		t.Fatalf("newest = %+v", own.Events[0])
+	}
+	if !about(own, item2, "item.created") || !about(own, item1, "item.created") {
+		t.Fatalf("missing items: %+v", own.Events)
+	}
+	// A deleted item's history is not served; only its tombstone is.
+	if about(own, item3, "item.created") || !about(own, item3, "item.deleted") {
+		t.Fatalf("deleted item: %+v", own.Events)
+	}
+
+	// Someone without access to the confidential item doesn't see it.
+	var seen timelineResponse
+	if code := env.getJSON(t, "/v1/actors/"+testHumanID+"/events", grace, &seen); code != http.StatusOK {
+		t.Fatalf("colleague status = %d", code)
+	}
+	if about(seen, item2, "") || !about(seen, item1, "item.created") {
+		t.Fatalf("colleague sees %+v", seen.Events)
+	}
+	var theirs timelineResponse
+	env.getJSON(t, "/v1/actors/"+reviewerID+"/events", env.token, &theirs)
+	if len(theirs.Events) != 1 || theirs.Events[0].Type != "item.updated" || theirs.Events[0].Actor.ID != reviewerID {
+		t.Fatalf("colleague's activity = %+v", theirs.Events)
+	}
+
+	// One project only.
+	var ops timelineResponse
+	env.getJSON(t, "/v1/actors/"+testHumanID+"/events?project="+otherProject, env.token, &ops)
+	if !about(ops, item4, "item.created") || about(ops, item1, "") || about(ops, item2, "") {
+		t.Fatalf("project filter = %+v", ops.Events)
+	}
+
+	// Paging.
+	var page, rest timelineResponse
+	env.getJSON(t, "/v1/actors/"+testHumanID+"/events?limit=2", env.token, &page)
+	if len(page.Events) != 2 || page.NextCursor == nil {
+		t.Fatalf("page = %+v", page)
+	}
+	env.getJSON(t, "/v1/actors/"+testHumanID+"/events?limit=100&cursor="+*page.NextCursor, env.token, &rest)
+	if len(rest.Events) != len(own.Events)-2 || rest.Events[0].Seq != own.Events[2].Seq || rest.NextCursor != nil {
+		t.Fatalf("rest = %+v", rest)
+	}
+
+	assertProblem(t, env.get("/v1/actors/0193a5e0-0000-7000-8000-00000000f999/events", "Bearer "+env.token), http.StatusNotFound, "actor.not_found")
+	assertProblem(t, env.get("/v1/actors/not-a-uuid/events", "Bearer "+env.token), http.StatusNotFound, "actor.not_found")
+	assertProblem(t, env.get("/v1/actors/"+testHumanID+"/events?project=0193a5e0-0000-7000-8000-00000000f998", "Bearer "+env.token), http.StatusNotFound, "project.not_found")
+	if rec := env.get("/v1/actors/"+testHumanID+"/events?project=x", "Bearer "+env.token); rec.Code != http.StatusBadRequest {
+		t.Fatalf("bad project = %d", rec.Code)
+	}
+	if rec := env.get("/v1/actors/"+testHumanID+"/events", "Bearer "+env.issue(t, testHumanID, "", "projects:read")); rec.Code != http.StatusForbidden {
+		t.Fatalf("without items:read = %d", rec.Code)
+	}
+}

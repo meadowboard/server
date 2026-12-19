@@ -14279,6 +14279,9 @@ type WorkspaceSettings struct {
 // WorkspaceSettingsWeekStartsOn Default monday.
 type WorkspaceSettingsWeekStartsOn string
 
+// ActorId defines model for actorId.
+type ActorId = openapi_types.UUID
+
 // AppId defines model for appId.
 type AppId = openapi_types.UUID
 
@@ -14299,6 +14302,12 @@ type RequestId = openapi_types.UUID
 
 // TeamId defines model for teamId.
 type TeamId = openapi_types.UUID
+
+// ActorActivity defines model for ActorActivity.
+type ActorActivity struct {
+	Events     []Event                   `json:"events"`
+	NextCursor nullable.Nullable[string] `json:"next_cursor"`
+}
 
 // ChangeSetList defines model for ChangeSetList.
 type ChangeSetList struct {
@@ -14409,6 +14418,16 @@ type ListActorsParams struct {
 
 // ListActorsParamsKind defines parameters for ListActors.
 type ListActorsParamsKind string
+
+// GetActorActivityParams defines parameters for GetActorActivity.
+type GetActorActivityParams struct {
+	// Project Only events about this project and what is in it
+	Project *openapi_types.UUID `form:"project,omitempty" json:"project,omitempty"`
+
+	// Cursor Opaque cursor from a previous next_cursor
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
 
 // ListAgentsParams defines parameters for ListAgents.
 type ListAgentsParams struct {
@@ -19627,6 +19646,13 @@ type ClientInterface interface {
 	// Corresponds with GET /actors (the `ListActors` operationId).
 	ListActors(ctx context.Context, params *ListActorsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetActorActivity Get what a person, agent or app did
+	//
+	// The events the actor made (as the event's actor, not those made on its behalf), newest first: the audit view of one actor across items and projects. Each event is included only if the caller may receive it in the pull feed (specs/permissions.md and specs/events.md), so events about items the caller cannot see, or that were deleted, are left out. Disabled actors are included. 404 actor.not_found when the caller cannot see the actor (specs/permissions.md, Actors), and project.not_found when `project` names a project the caller cannot see.
+	//
+	// Corresponds with GET /actors/{actorId}/events (the `GetActorActivity` operationId).
+	GetActorActivity(ctx context.Context, actorId ActorId, params *GetActorActivityParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListAgents List the workspace's agents
 	//
 	// Ordered by when the agent was created, oldest first, then by id.
@@ -20638,6 +20664,23 @@ type ClientInterface interface {
 // Corresponds with GET /actors (the `ListActors` operationId).
 func (c *Client) ListActors(ctx context.Context, params *ListActorsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListActorsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetActorActivity Get what a person, agent or app did
+//
+// The events the actor made (as the event's actor, not those made on its behalf), newest first: the audit view of one actor across items and projects. Each event is included only if the caller may receive it in the pull feed (specs/permissions.md and specs/events.md), so events about items the caller cannot see, or that were deleted, are left out. Disabled actors are included. 404 actor.not_found when the caller cannot see the actor (specs/permissions.md, Actors), and project.not_found when `project` names a project the caller cannot see.
+//
+// Corresponds with GET /actors/{actorId}/events (the `GetActorActivity` operationId).
+func (c *Client) GetActorActivity(ctx context.Context, actorId ActorId, params *GetActorActivityParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetActorActivityRequest(c.Server, actorId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -22866,6 +22909,91 @@ func NewListActorsRequest(server string, params *ListActorsParams) (*http.Reques
 		if params.Id != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", false, "id", *params.Id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetActorActivityRequest constructs an http.Request for the GetActorActivity method
+func NewGetActorActivityRequest(server string, actorId ActorId, params *GetActorActivityParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "actorId", actorId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/actors/" + pathParam0 + "/events"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Project != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "project", *params.Project, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -27040,6 +27168,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /actors (the `ListActors` operationId).
 	ListActorsWithResponse(ctx context.Context, params *ListActorsParams, reqEditors ...RequestEditorFn) (*ListActorsResponse, error)
 
+	// GetActorActivityWithResponse Get what a person, agent or app did
+	//
+	// The events the actor made (as the event's actor, not those made on its behalf), newest first: the audit view of one actor across items and projects. Each event is included only if the caller may receive it in the pull feed (specs/permissions.md and specs/events.md), so events about items the caller cannot see, or that were deleted, are left out. Disabled actors are included. 404 actor.not_found when the caller cannot see the actor (specs/permissions.md, Actors), and project.not_found when `project` names a project the caller cannot see.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /actors/{actorId}/events (the `GetActorActivity` operationId).
+	GetActorActivityWithResponse(ctx context.Context, actorId ActorId, params *GetActorActivityParams, reqEditors ...RequestEditorFn) (*GetActorActivityResponse, error)
+
 	// ListAgentsWithResponse List the workspace's agents
 	//
 	// Ordered by when the agent was created, oldest first, then by id.
@@ -28223,6 +28360,68 @@ func (r ListActorsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r ListActorsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetActorActivityResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ActorActivity
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetActorActivityResponse) GetJSON200() *ActorActivity {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r GetActorActivityResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r GetActorActivityResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r GetActorActivityResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetActorActivityResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetActorActivityResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetActorActivityResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetActorActivityResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -33306,6 +33505,21 @@ func (c *ClientWithResponses) ListActorsWithResponse(ctx context.Context, params
 	return ParseListActorsResponse(rsp)
 }
 
+// GetActorActivityWithResponse Get what a person, agent or app did
+//
+// The events the actor made (as the event's actor, not those made on its behalf), newest first: the audit view of one actor across items and projects. Each event is included only if the caller may receive it in the pull feed (specs/permissions.md and specs/events.md), so events about items the caller cannot see, or that were deleted, are left out. Disabled actors are included. 404 actor.not_found when the caller cannot see the actor (specs/permissions.md, Actors), and project.not_found when `project` names a project the caller cannot see.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /actors/{actorId}/events (the `GetActorActivity` operationId).
+func (c *ClientWithResponses) GetActorActivityWithResponse(ctx context.Context, actorId ActorId, params *GetActorActivityParams, reqEditors ...RequestEditorFn) (*GetActorActivityResponse, error) {
+	rsp, err := c.GetActorActivity(ctx, actorId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetActorActivityResponse(rsp)
+}
+
 // ListAgentsWithResponse List the workspace's agents
 //
 // Ordered by when the agent was created, oldest first, then by id.
@@ -35134,6 +35348,53 @@ func ParseListActorsResponse(rsp *http.Response) (*ListActorsResponse, error) {
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetActorActivityResponse parses an HTTP response from a GetActorActivityWithResponse call
+func ParseGetActorActivityResponse(rsp *http.Response) (*GetActorActivityResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetActorActivityResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ActorActivity
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
 		var dest Problem

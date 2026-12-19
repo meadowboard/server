@@ -152,6 +152,7 @@ func New(opts Options) *API {
 	a.HandleAuthenticated("GET /v1/item-refs/{ref}", http.HandlerFunc(a.getItemByRef))
 	a.HandleAuthenticated("GET /v1/items/{itemId}/comments", http.HandlerFunc(a.listComments))
 	a.HandleAuthenticated("GET /v1/items/{itemId}/events", http.HandlerFunc(a.getItemTimeline))
+	a.HandleAuthenticated("GET /v1/actors/{actorId}/events", http.HandlerFunc(a.getActorActivity))
 	a.HandleAuthenticated("GET /v1/change-sets", http.HandlerFunc(a.listChangeSets))
 	a.HandleAuthenticated("GET /v1/change-sets/{changeSetId}", http.HandlerFunc(a.getChangeSet))
 	a.HandleAuthenticated("POST /v1/change-sets/{changeSetId}/preview", http.HandlerFunc(a.previewChangeSet))
