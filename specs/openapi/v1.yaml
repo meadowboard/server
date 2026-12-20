@@ -209,6 +209,8 @@ paths:
     get: { operationId: listDocuments, x-meadowboard-scopes: [projects:read], x-meadowboard-mcp-tool: list_documents, summary: 'List the documents of a project, most recently changed first', description: 'Long-form pages of the project, such as specs, plans and meeting notes, with their bodies. Ordered by updated_at, newest first, then by id, descending. project.not_found when the caller cannot see the project. See specs/mutations/createDocument.md.', tags: [projects], parameters: [ { $ref: '#/components/parameters/projectId' }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/DocumentList' }, '400': { $ref: '#/components/responses/Problem' }, '403': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } } }
   /documents/{documentId}:
     get: { operationId: getDocument, x-meadowboard-scopes: [projects:read], x-meadowboard-mcp-tool: get_document, summary: 'Get a document', description: 'A document is visible exactly when its project is; one the caller cannot see is document.not_found.', tags: [projects], parameters: [ { name: documentId, in: path, required: true, schema: { type: string, format: uuid } } ], responses: { '200': { description: The document, content: { application/json: { schema: { $ref: '#/components/schemas/Document' } } } }, '403': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } } }
+  /projects/{projectId}/links:
+    get: { operationId: listProjectLinks, x-meadowboard-scopes: [projects:read], x-meadowboard-mcp-tool: list_project_links, summary: 'List the links of a project, oldest first', description: 'Web pages the project points to, such as a design file, a dashboard or a chat channel. Ordered by created_at, then id. Not paged: a project has at most 50. project.not_found when the caller cannot see the project. See specs/mutations/addProjectLink.md.', tags: [projects], parameters: [ { $ref: '#/components/parameters/projectId' } ], responses: { '200': { description: 'The links', content: { application/json: { schema: { type: object, required: [links], properties: { links: { type: array, items: { $ref: '#/components/schemas/ProjectLink' } } } } } } }, '403': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } } }
   /projects/{projectId}/templates:
     get: { operationId: listItemTemplates, x-meadowboard-scopes: [projects:read], x-meadowboard-mcp-tool: list_item_templates, summary: 'List the item templates of a project', description: 'Starting points for new items, ordered by name and then id. Not paged: a project has at most 100. project.not_found when the caller cannot see the project. See specs/item-templates.md.', tags: [projects], parameters: [ { $ref: '#/components/parameters/projectId' } ], responses: { '200': { $ref: '#/components/responses/ItemTemplateList' }, '403': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } } }
   /projects/{projectId}/items:
@@ -1684,6 +1686,8 @@ components:
       - deleteDocument
       - logWork
       - deleteWorklog
+      - addProjectLink
+      - removeProjectLink
       - createItemTemplate
       - updateItemTemplate
       - deleteItemTemplate
@@ -3051,6 +3055,44 @@ components:
           type: string
           format: uuid
           description: The worklog.
+    AddProjectLinkArgs:
+      type: object
+      description: Add a link to a project. See specs/mutations/addProjectLink.md.
+      additionalProperties: false
+      required:
+      - link_id
+      - project_id
+      - url
+      - title
+      properties:
+        link_id:
+          type: string
+          format: uuid
+          description: Id of the new link, a client-generated UUIDv7.
+        project_id:
+          type: string
+          format: uuid
+          description: The project.
+        url:
+          type: string
+          format: uri
+          maxLength: 2048
+          description: An absolute https URL without user info.
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+    RemoveProjectLinkArgs:
+      type: object
+      description: Remove a link from a project. See specs/mutations/removeProjectLink.md.
+      additionalProperties: false
+      required:
+      - link_id
+      properties:
+        link_id:
+          type: string
+          format: uuid
+          description: The link.
     CreateItemTemplateArgs:
       type: object
       description: Create an item template in a project. See specs/mutations/createItemTemplate.md.
@@ -6274,6 +6316,77 @@ components:
         - human
         - agent
         - app
+    AddProjectLinkMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - addProjectLink
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/AddProjectLinkArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - project_link.added
+        risk: low
+        commutative: false
+        config: null
+        reasons:
+          project.not_found: 404
+          project.archived: 400
+          project.links_full: 422
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    RemoveProjectLinkMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - removeProjectLink
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/RemoveProjectLinkArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - project_link.removed
+        risk: low
+        commutative: true
+        config: null
+        reasons:
+          project_link.not_found: 404
+          project.archived: 400
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
     CreateItemTemplateMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -8462,6 +8575,8 @@ components:
       - $ref: '#/components/schemas/DeleteDocumentMutation'
       - $ref: '#/components/schemas/LogWorkMutation'
       - $ref: '#/components/schemas/DeleteWorklogMutation'
+      - $ref: '#/components/schemas/AddProjectLinkMutation'
+      - $ref: '#/components/schemas/RemoveProjectLinkMutation'
       - $ref: '#/components/schemas/CreateItemTemplateMutation'
       - $ref: '#/components/schemas/UpdateItemTemplateMutation'
       - $ref: '#/components/schemas/DeleteItemTemplateMutation'
@@ -8574,6 +8689,8 @@ components:
           deleteDocument: '#/components/schemas/DeleteDocumentMutation'
           logWork: '#/components/schemas/LogWorkMutation'
           deleteWorklog: '#/components/schemas/DeleteWorklogMutation'
+          addProjectLink: '#/components/schemas/AddProjectLinkMutation'
+          removeProjectLink: '#/components/schemas/RemoveProjectLinkMutation'
           createItemTemplate: '#/components/schemas/CreateItemTemplateMutation'
           updateItemTemplate: '#/components/schemas/UpdateItemTemplateMutation'
           deleteItemTemplate: '#/components/schemas/DeleteItemTemplateMutation'
@@ -9240,6 +9357,34 @@ components:
         created_at:
           type: string
           format: date-time
+    ProjectLink:
+      type: object
+      description: A web page a project points to. See specs/mutations/addProjectLink.md.
+      required:
+      - id
+      - project_id
+      - url
+      - title
+      - created_by_actor_id
+      - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        project_id:
+          type: string
+          format: uuid
+        url:
+          type: string
+          format: uri
+        title:
+          type: string
+        created_by_actor_id:
+          type: string
+          format: uuid
+        created_at:
+          type: string
+          format: date-time
     Document:
       type: object
       description: A long-form page that belongs to a project, such as a spec, a plan or meeting notes. See specs/mutations/createDocument.md.
@@ -9822,6 +9967,8 @@ components:
       - document.created
       - document.updated
       - document.deleted
+      - project_link.added
+      - project_link.removed
       - item_template.created
       - item_template.updated
       - item_template.deleted
@@ -10559,6 +10706,20 @@ components:
     ProjectUpdateDeletedPayload:
       type: object
       description: Payload of `project_update.deleted`.
+      additionalProperties: false
+      properties: {}
+    ProjectLinkAddedPayload:
+      type: object
+      description: Payload of `project_link.added`.
+      required:
+      - link
+      additionalProperties: false
+      properties:
+        link:
+          $ref: '#/components/schemas/ProjectLink'
+    ProjectLinkRemovedPayload:
+      type: object
+      description: Payload of `project_link.removed`.
       additionalProperties: false
       properties: {}
     DocumentCreatedPayload:
@@ -12085,6 +12246,7 @@ components:
           - project_update
           - item_template
           - document
+          - project_link
           - initiative
           - team
           - view
@@ -12205,6 +12367,8 @@ components:
         document.created: '#/components/schemas/DocumentCreatedPayload'
         document.updated: '#/components/schemas/DocumentUpdatedPayload'
         document.deleted: '#/components/schemas/DocumentDeletedPayload'
+        project_link.added: '#/components/schemas/ProjectLinkAddedPayload'
+        project_link.removed: '#/components/schemas/ProjectLinkRemovedPayload'
         item_template.created: '#/components/schemas/ItemTemplateCreatedPayload'
         item_template.updated: '#/components/schemas/ItemTemplateUpdatedPayload'
         item_template.deleted: '#/components/schemas/ItemTemplateDeletedPayload'
@@ -12859,6 +13023,7 @@ components:
         initiatives: { type: array, items: { $ref: '#/components/schemas/Initiative' }, description: 'Initiatives with at least one exported project, listing only exported projects. Absent in documents from before initiatives existed' }
         documents: { type: array, items: { $ref: '#/components/schemas/Document' }, description: 'Absent in documents from before project documents existed' }
         worklogs: { type: array, items: { $ref: '#/components/schemas/Worklog' }, description: 'Worklogs of the exported items. Absent in documents from before worklogs existed' }
+        project_links: { type: array, items: { $ref: '#/components/schemas/ProjectLink' }, description: 'Absent in documents from before project links existed' }
         actors:
           type: array
           description: Every actor the document refers to. Never emails, credentials or secrets.

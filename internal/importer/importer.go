@@ -165,6 +165,7 @@ func entities(doc export.Document) []entity {
 	add("initiatives", len(doc.Initiatives), func(i int) string { return doc.Initiatives[i].ID })
 	add("documents", len(doc.Documents), func(i int) string { return doc.Documents[i].ID })
 	add("worklogs", len(doc.Worklogs), func(i int) string { return doc.Worklogs[i].ID })
+	add("project_links", len(doc.ProjectLinks), func(i int) string { return doc.ProjectLinks[i].ID })
 	return out
 }
 
@@ -396,6 +397,13 @@ func Check(doc export.Document, opts Options, ex Existing) []Problem {
 				seen[a] = true
 				r.actor(fmt.Sprintf("%s/actor_ids/%d", at, k), a)
 			}
+		}
+	}
+	for i, l := range doc.ProjectLinks {
+		r.entity(ptrf("project_links", i, "project_id"), l.ProjectID, "projects")
+		r.actor(ptrf("project_links", i, "created_by_actor_id"), l.CreatedByActorID)
+		if !strings.HasPrefix(l.URL, "https://") {
+			c.add(ReasonInvalid, ptrf("project_links", i, "url"), "not https")
 		}
 	}
 	for i, wl := range doc.Worklogs {

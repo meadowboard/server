@@ -413,6 +413,22 @@ func FromWorklog(w store.Worklog) Worklog {
 	return out
 }
 
+// ProjectLink is a web page a project points to
+// (specs/openapi/v1.yaml ProjectLink).
+type ProjectLink struct {
+	ID               string    `json:"id"`
+	ProjectID        string    `json:"project_id"`
+	URL              string    `json:"url"`
+	Title            string    `json:"title"`
+	CreatedByActorID string    `json:"created_by_actor_id"`
+	CreatedAt        time.Time `json:"created_at"`
+}
+
+// FromProjectLink converts a store project link.
+func FromProjectLink(l store.ProjectLink) ProjectLink {
+	return ProjectLink{ID: l.ID, ProjectID: l.ProjectID, URL: l.URL, Title: l.Title, CreatedByActorID: l.CreatedByID, CreatedAt: l.CreatedAt.UTC()}
+}
+
 // FromDocument converts a store document.
 func FromDocument(d store.Document) Document {
 	return Document{ID: d.ID, ProjectID: d.ProjectID, Title: d.Title, BodyMD: d.BodyMD, CreatedByActorID: d.CreatedByID,

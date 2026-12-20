@@ -43,6 +43,7 @@ Each operation with an `x-meadowboard-mcp-tool` extension is one read tool:
 | `list_project_updates` | `listProjectUpdates` |
 | `list_documents` | `listDocuments` |
 | `get_document` | `getDocument` |
+| `list_project_links` | `listProjectLinks` |
 | `list_worklogs` | `listWorklogs` |
 | `list_item_templates` | `listItemTemplates` |
 | `get_item_timeline` | `getItemTimeline` |

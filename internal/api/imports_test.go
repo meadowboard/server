@@ -106,7 +106,7 @@ var volatileFields = regexp.MustCompile(`"(exported_at|seq)":[^,]*,|"source":\{[
 
 // sourceData builds a workspace with a project icon, dates and state, links, comments, a label, a cycle, a
 // child item, a confidential item, comment reactions, a reply, a pending proposal, a project update,
-// an item template, an initiative, an edited document and a worklog.
+// an item template, an initiative, an edited document, a worklog and a project link.
 func sourceData(t *testing.T) *proposalsEnv {
 	t.Helper()
 	env := newProposalsEnv(t)
@@ -135,6 +135,7 @@ func sourceData(t *testing.T) *proposalsEnv {
 		{"addInitiativeProject", map[string]any{"initiative_id": "0193a5e0-0000-7000-8000-00000000f906", "project_id": newProject}},
 		{"createDocument", map[string]any{"document_id": "0193a5e0-0000-7000-8000-00000000f908", "project_id": newProject, "title": "Launch plan", "body_md": "Beta first."}},
 		{"updateDocument", map[string]any{"document_id": "0193a5e0-0000-7000-8000-00000000f908", "fields": map[string]any{"body_md": "Beta first, then GA."}}},
+		{"addProjectLink", map[string]any{"link_id": "0193a5e0-0000-7000-8000-00000000f90a", "project_id": newProject, "url": "https://example.com/designs", "title": "Designs"}},
 		{"logWork", map[string]any{"worklog_id": "0193a5e0-0000-7000-8000-00000000f909", "item_id": item1, "minutes": 95, "spent_on": "2027-01-05", "note": "Review"}},
 	} {
 		decodeResult(t, env.send(t, m.name, m.args))
@@ -165,7 +166,7 @@ func TestImports_RoundTrip(t *testing.T) {
 	dry := dst.startImport(t, "?dry_run=true", doc, nil)
 	dst.runImports(t)
 	if got := dst.importJob(t, dry.ID); got.Status != "done" || !got.DryRun || got.Counts["items"] != 3 || got.Counts["comments"] != 2 ||
-		got.Counts["proposals"] != 1 || got.Counts["project_updates"] != 1 || got.Counts["item_templates"] != 1 || got.Counts["initiatives"] != 1 || got.Counts["documents"] != 1 || got.Counts["worklogs"] != 1 || got.Counts["actors"] != 0 || got.FinishedAt == nil {
+		got.Counts["proposals"] != 1 || got.Counts["project_updates"] != 1 || got.Counts["item_templates"] != 1 || got.Counts["initiatives"] != 1 || got.Counts["documents"] != 1 || got.Counts["worklogs"] != 1 || got.Counts["project_links"] != 1 || got.Counts["actors"] != 0 || got.FinishedAt == nil {
 		t.Fatalf("dry run = %+v", got)
 	}
 	if _, err := dst.db.GetProject(t.Context(), store.Viewer{ActorID: testHumanID, Role: "owner", AllScopes: true, Now: dst.clock.Now()}, newProject); err == nil {

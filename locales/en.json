@@ -96,6 +96,8 @@
   "worklog.not_allowed": "Only the person who logged this time or a workspace admin can delete it.",
   "worklog.not_found": "This worklog doesn't exist or you can't see it.",
   "document.not_found": "This document doesn't exist or you can't see it.",
+  "project.links_full": "A project can have at most 50 links. Remove one first.",
+  "project_link.not_found": "This link doesn't exist or you can't see it.",
   "project_update.not_found": "This project update doesn't exist or you can't see it.",
   "project_update.not_allowed": "Only the author or a workspace admin can delete this project update.",
   "initiative.not_found": "This initiative doesn't exist or you can't see it.",

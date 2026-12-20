@@ -88,6 +88,8 @@ Consumers skip event types they do not know: new types are added in minor specs 
 | `document.created` | document | `DocumentCreatedPayload` | Carries the whole document. |
 | `document.updated` | document | `DocumentUpdatedPayload` |  |
 | `document.deleted` | document | `DocumentDeletedPayload` |  |
+| `project_link.added` | project_link | `ProjectLinkAddedPayload` | Carries the whole link. |
+| `project_link.removed` | project_link | `ProjectLinkRemovedPayload` |  |
 | `item_template.created` | item_template | `ItemTemplateCreatedPayload` | Carries the whole template. |
 | `item_template.updated` | item_template | `ItemTemplateUpdatedPayload` |  |
 | `item_template.deleted` | item_template | `ItemTemplateDeletedPayload` |  |

@@ -279,6 +279,36 @@ func (e AddLabelMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for AddProjectLinkMutationName.
+const (
+	AddProjectLinkMutationNameAddProjectLink AddProjectLinkMutationName = "addProjectLink"
+)
+
+// Valid indicates whether the value is a known member of the AddProjectLinkMutationName enum.
+func (e AddProjectLinkMutationName) Valid() bool {
+	switch e {
+	case AddProjectLinkMutationNameAddProjectLink:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AddProjectLinkMutationVersion.
+const (
+	AddProjectLinkMutationVersionN1 AddProjectLinkMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the AddProjectLinkMutationVersion enum.
+func (e AddProjectLinkMutationVersion) Valid() bool {
+	switch e {
+	case AddProjectLinkMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AddProjectMemberMutationName.
 const (
 	AddProjectMemberMutationNameAddProjectMember AddProjectMemberMutationName = "addProjectMember"
@@ -3006,6 +3036,7 @@ const (
 	EventSubjectKindModelProvider EventSubjectKind = "model_provider"
 	EventSubjectKindNotification  EventSubjectKind = "notification"
 	EventSubjectKindProject       EventSubjectKind = "project"
+	EventSubjectKindProjectLink   EventSubjectKind = "project_link"
 	EventSubjectKindProjectUpdate EventSubjectKind = "project_update"
 	EventSubjectKindProposal      EventSubjectKind = "proposal"
 	EventSubjectKindRelease       EventSubjectKind = "release"
@@ -3056,6 +3087,8 @@ func (e EventSubjectKind) Valid() bool {
 	case EventSubjectKindNotification:
 		return true
 	case EventSubjectKindProject:
+		return true
+	case EventSubjectKindProjectLink:
 		return true
 	case EventSubjectKindProjectUpdate:
 		return true
@@ -3168,6 +3201,8 @@ const (
 	EventTypeProjectArchived                EventType = "project.archived"
 	EventTypeProjectCreated                 EventType = "project.created"
 	EventTypeProjectFollowChanged           EventType = "project.follow_changed"
+	EventTypeProjectLinkAdded               EventType = "project_link.added"
+	EventTypeProjectLinkRemoved             EventType = "project_link.removed"
 	EventTypeProjectMemberAdded             EventType = "project.member_added"
 	EventTypeProjectMemberRemoved           EventType = "project.member_removed"
 	EventTypeProjectUnarchived              EventType = "project.unarchived"
@@ -3379,6 +3414,10 @@ func (e EventType) Valid() bool {
 	case EventTypeProjectCreated:
 		return true
 	case EventTypeProjectFollowChanged:
+		return true
+	case EventTypeProjectLinkAdded:
+		return true
+	case EventTypeProjectLinkRemoved:
 		return true
 	case EventTypeProjectMemberAdded:
 		return true
@@ -4770,6 +4809,7 @@ const (
 	MutationNameAddComment                 MutationName = "addComment"
 	MutationNameAddInitiativeProject       MutationName = "addInitiativeProject"
 	MutationNameAddLabel                   MutationName = "addLabel"
+	MutationNameAddProjectLink             MutationName = "addProjectLink"
 	MutationNameAddProjectMember           MutationName = "addProjectMember"
 	MutationNameAddReaction                MutationName = "addReaction"
 	MutationNameAddTeamMember              MutationName = "addTeamMember"
@@ -4830,6 +4870,7 @@ const (
 	MutationNameRemoveInitiativeProject    MutationName = "removeInitiativeProject"
 	MutationNameRemoveLabel                MutationName = "removeLabel"
 	MutationNameRemoveMember               MutationName = "removeMember"
+	MutationNameRemoveProjectLink          MutationName = "removeProjectLink"
 	MutationNameRemoveProjectMember        MutationName = "removeProjectMember"
 	MutationNameRemoveReaction             MutationName = "removeReaction"
 	MutationNameRemoveTeamMember           MutationName = "removeTeamMember"
@@ -4887,6 +4928,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameAddInitiativeProject:
 		return true
 	case MutationNameAddLabel:
+		return true
+	case MutationNameAddProjectLink:
 		return true
 	case MutationNameAddProjectMember:
 		return true
@@ -5007,6 +5050,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameRemoveLabel:
 		return true
 	case MutationNameRemoveMember:
+		return true
+	case MutationNameRemoveProjectLink:
 		return true
 	case MutationNameRemoveProjectMember:
 		return true
@@ -5994,6 +6039,36 @@ const (
 func (e RemoveMemberMutationVersion) Valid() bool {
 	switch e {
 	case RemoveMemberMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RemoveProjectLinkMutationName.
+const (
+	RemoveProjectLinkMutationNameRemoveProjectLink RemoveProjectLinkMutationName = "removeProjectLink"
+)
+
+// Valid indicates whether the value is a known member of the RemoveProjectLinkMutationName enum.
+func (e RemoveProjectLinkMutationName) Valid() bool {
+	switch e {
+	case RemoveProjectLinkMutationNameRemoveProjectLink:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RemoveProjectLinkMutationVersion.
+const (
+	RemoveProjectLinkMutationVersionN1 RemoveProjectLinkMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the RemoveProjectLinkMutationVersion enum.
+func (e RemoveProjectLinkMutationVersion) Valid() bool {
+	switch e {
+	case RemoveProjectLinkMutationVersionN1:
 		return true
 	default:
 		return false
@@ -8534,6 +8609,48 @@ type AddLabelMutationName string
 
 // AddLabelMutationVersion defines model for AddLabelMutation.Version.
 type AddLabelMutationVersion int
+
+// AddProjectLinkArgs Add a link to a project. See specs/mutations/addProjectLink.md.
+type AddProjectLinkArgs struct {
+	// LinkId Id of the new link, a client-generated UUIDv7.
+	LinkId openapi_types.UUID `json:"link_id"`
+
+	// ProjectId The project.
+	ProjectId openapi_types.UUID `json:"project_id"`
+	Title     string             `json:"title"`
+
+	// Url An absolute https URL without user info.
+	Url string `json:"url"`
+}
+
+// AddProjectLinkMutation defines model for AddProjectLinkMutation.
+type AddProjectLinkMutation struct {
+	// Args Add a link to a project. See specs/mutations/addProjectLink.md.
+	Args AddProjectLinkArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                    `json:"issued_at,omitempty"`
+	Name     AddProjectLinkMutationName    `json:"name"`
+	Version  AddProjectLinkMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// AddProjectLinkMutationName defines model for AddProjectLinkMutation.Name.
+type AddProjectLinkMutationName string
+
+// AddProjectLinkMutationVersion defines model for AddProjectLinkMutation.Version.
+type AddProjectLinkMutationVersion int
 
 // AddProjectMemberArgs Add an actor to a project's members. See specs/mutations/addProjectMember.md.
 type AddProjectMemberArgs struct {
@@ -11846,9 +11963,12 @@ type ExportDocument struct {
 	ItemLinks []ItemLink `json:"item_links"`
 
 	// ItemTemplates Absent in documents from before item templates existed
-	ItemTemplates  *[]ItemTemplate `json:"item_templates,omitempty"`
-	Items          []Item          `json:"items"`
-	Labels         []Label         `json:"labels"`
+	ItemTemplates *[]ItemTemplate `json:"item_templates,omitempty"`
+	Items         []Item          `json:"items"`
+	Labels        []Label         `json:"labels"`
+
+	// ProjectLinks Absent in documents from before project links existed
+	ProjectLinks   *[]ProjectLink `json:"project_links,omitempty"`
 	ProjectMembers []struct {
 		ActorId   openapi_types.UUID `json:"actor_id"`
 		ProjectId openapi_types.UUID `json:"project_id"`
@@ -13547,6 +13667,25 @@ type ProjectFollowChangedPayload struct {
 // ProjectHealth How a project is going, as its update says.
 type ProjectHealth string
 
+// ProjectLink A web page a project points to. See specs/mutations/addProjectLink.md.
+type ProjectLink struct {
+	CreatedAt        time.Time          `json:"created_at"`
+	CreatedByActorId openapi_types.UUID `json:"created_by_actor_id"`
+	Id               openapi_types.UUID `json:"id"`
+	ProjectId        openapi_types.UUID `json:"project_id"`
+	Title            string             `json:"title"`
+	Url              string             `json:"url"`
+}
+
+// ProjectLinkAddedPayload Payload of `project_link.added`.
+type ProjectLinkAddedPayload struct {
+	// Link A web page a project points to. See specs/mutations/addProjectLink.md.
+	Link ProjectLink `json:"link"`
+}
+
+// ProjectLinkRemovedPayload Payload of `project_link.removed`.
+type ProjectLinkRemovedPayload = map[string]any
+
 // ProjectMemberAddedPayload Payload of `project.member_added`.
 type ProjectMemberAddedPayload struct {
 	ActorId openapi_types.UUID `json:"actor_id"`
@@ -13997,6 +14136,41 @@ type RemoveMemberMutationName string
 
 // RemoveMemberMutationVersion defines model for RemoveMemberMutation.Version.
 type RemoveMemberMutationVersion int
+
+// RemoveProjectLinkArgs Remove a link from a project. See specs/mutations/removeProjectLink.md.
+type RemoveProjectLinkArgs struct {
+	// LinkId The link.
+	LinkId openapi_types.UUID `json:"link_id"`
+}
+
+// RemoveProjectLinkMutation defines model for RemoveProjectLinkMutation.
+type RemoveProjectLinkMutation struct {
+	// Args Remove a link from a project. See specs/mutations/removeProjectLink.md.
+	Args RemoveProjectLinkArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                       `json:"issued_at,omitempty"`
+	Name     RemoveProjectLinkMutationName    `json:"name"`
+	Version  RemoveProjectLinkMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// RemoveProjectLinkMutationName defines model for RemoveProjectLinkMutation.Name.
+type RemoveProjectLinkMutationName string
+
+// RemoveProjectLinkMutationVersion defines model for RemoveProjectLinkMutation.Version.
+type RemoveProjectLinkMutationVersion int
 
 // RemoveProjectMemberArgs Remove an actor from a project's members. See specs/mutations/removeProjectMember.md.
 type RemoveProjectMemberArgs struct {
@@ -20297,6 +20471,74 @@ func (t *Mutation) MergeDeleteWorklogMutation(v DeleteWorklogMutation) error {
 	return err
 }
 
+// AsAddProjectLinkMutation returns the union data inside the Mutation as a AddProjectLinkMutation
+func (t Mutation) AsAddProjectLinkMutation() (AddProjectLinkMutation, error) {
+	var body AddProjectLinkMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAddProjectLinkMutation overwrites any union data inside the Mutation as the provided AddProjectLinkMutation
+func (t *Mutation) FromAddProjectLinkMutation(v AddProjectLinkMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"addProjectLink"}`))
+	t.union = b
+	return err
+}
+
+// MergeAddProjectLinkMutation performs a merge with any union data inside the Mutation, using the provided AddProjectLinkMutation
+func (t *Mutation) MergeAddProjectLinkMutation(v AddProjectLinkMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"addProjectLink"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsRemoveProjectLinkMutation returns the union data inside the Mutation as a RemoveProjectLinkMutation
+func (t Mutation) AsRemoveProjectLinkMutation() (RemoveProjectLinkMutation, error) {
+	var body RemoveProjectLinkMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromRemoveProjectLinkMutation overwrites any union data inside the Mutation as the provided RemoveProjectLinkMutation
+func (t *Mutation) FromRemoveProjectLinkMutation(v RemoveProjectLinkMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"removeProjectLink"}`))
+	t.union = b
+	return err
+}
+
+// MergeRemoveProjectLinkMutation performs a merge with any union data inside the Mutation, using the provided RemoveProjectLinkMutation
+func (t *Mutation) MergeRemoveProjectLinkMutation(v RemoveProjectLinkMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"removeProjectLink"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsCreateItemTemplateMutation returns the union data inside the Mutation as a CreateItemTemplateMutation
 func (t Mutation) AsCreateItemTemplateMutation() (CreateItemTemplateMutation, error) {
 	var body CreateItemTemplateMutation
@@ -21985,6 +22227,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsAddInitiativeProjectMutation()
 	case "addLabel":
 		return t.AsAddLabelMutation()
+	case "addProjectLink":
+		return t.AsAddProjectLinkMutation()
 	case "addProjectMember":
 		return t.AsAddProjectMemberMutation()
 	case "addReaction":
@@ -22105,6 +22349,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsRemoveLabelMutation()
 	case "removeMember":
 		return t.AsRemoveMemberMutation()
+	case "removeProjectLink":
+		return t.AsRemoveProjectLinkMutation()
 	case "removeProjectMember":
 		return t.AsRemoveProjectMemberMutation()
 	case "removeReaction":
@@ -23620,6 +23866,13 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /projects/{projectId}/items (the `ListItems` operationId).
 	ListItems(ctx context.Context, projectId ProjectId, params *ListItemsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListProjectLinks List the links of a project, oldest first
+	//
+	// Web pages the project points to, such as a design file, a dashboard or a chat channel. Ordered by created_at, then id. Not paged: a project has at most 50. project.not_found when the caller cannot see the project. See specs/mutations/addProjectLink.md.
+	//
+	// Corresponds with GET /projects/{projectId}/links (the `ListProjectLinks` operationId).
+	ListProjectLinks(ctx context.Context, projectId ProjectId, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListItemTemplates List the item templates of a project
 	//
@@ -25691,6 +25944,23 @@ func (c *Client) ListDocuments(ctx context.Context, projectId ProjectId, params 
 // Corresponds with GET /projects/{projectId}/items (the `ListItems` operationId).
 func (c *Client) ListItems(ctx context.Context, projectId ProjectId, params *ListItemsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListItemsRequest(c.Server, projectId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListProjectLinks List the links of a project, oldest first
+//
+// Web pages the project points to, such as a design file, a dashboard or a chat channel. Ordered by created_at, then id. Not paged: a project has at most 50. project.not_found when the caller cannot see the project. See specs/mutations/addProjectLink.md.
+//
+// Corresponds with GET /projects/{projectId}/links (the `ListProjectLinks` operationId).
+func (c *Client) ListProjectLinks(ctx context.Context, projectId ProjectId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListProjectLinksRequest(c.Server, projectId)
 	if err != nil {
 		return nil, err
 	}
@@ -29729,6 +29999,40 @@ func NewListItemsRequest(server string, projectId ProjectId, params *ListItemsPa
 	return req, nil
 }
 
+// NewListProjectLinksRequest constructs an http.Request for the ListProjectLinks method
+func NewListProjectLinksRequest(server string, projectId ProjectId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "projectId", projectId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/projects/" + pathParam0 + "/links"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListItemTemplatesRequest constructs an http.Request for the ListItemTemplates method
 func NewListItemTemplatesRequest(server string, projectId ProjectId) (*http.Request, error) {
 	var err error
@@ -31726,6 +32030,15 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /projects/{projectId}/items (the `ListItems` operationId).
 	ListItemsWithResponse(ctx context.Context, projectId ProjectId, params *ListItemsParams, reqEditors ...RequestEditorFn) (*ListItemsResponse, error)
+
+	// ListProjectLinksWithResponse List the links of a project, oldest first
+	//
+	// Web pages the project points to, such as a design file, a dashboard or a chat channel. Ordered by created_at, then id. Not paged: a project has at most 50. project.not_found when the caller cannot see the project. See specs/mutations/addProjectLink.md.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /projects/{projectId}/links (the `ListProjectLinks` operationId).
+	ListProjectLinksWithResponse(ctx context.Context, projectId ProjectId, reqEditors ...RequestEditorFn) (*ListProjectLinksResponse, error)
 
 	// ListItemTemplatesWithResponse List the item templates of a project
 	//
@@ -36458,6 +36771,65 @@ func (r ListItemsResponse) ContentType() string {
 	return ""
 }
 
+type ListProjectLinksResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Links []ProjectLink `json:"links"`
+	}
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListProjectLinksResponse) GetJSON200() *struct {
+	Links []ProjectLink `json:"links"`
+} {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ListProjectLinksResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r ListProjectLinksResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r ListProjectLinksResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListProjectLinksResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListProjectLinksResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListProjectLinksResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListItemTemplatesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -39066,6 +39438,21 @@ func (c *ClientWithResponses) ListItemsWithResponse(ctx context.Context, project
 		return nil, err
 	}
 	return ParseListItemsResponse(rsp)
+}
+
+// ListProjectLinksWithResponse List the links of a project, oldest first
+//
+// Web pages the project points to, such as a design file, a dashboard or a chat channel. Ordered by created_at, then id. Not paged: a project has at most 50. project.not_found when the caller cannot see the project. See specs/mutations/addProjectLink.md.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /projects/{projectId}/links (the `ListProjectLinks` operationId).
+func (c *ClientWithResponses) ListProjectLinksWithResponse(ctx context.Context, projectId ProjectId, reqEditors ...RequestEditorFn) (*ListProjectLinksResponse, error) {
+	rsp, err := c.ListProjectLinks(ctx, projectId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListProjectLinksResponse(rsp)
 }
 
 // ListItemTemplatesWithResponse List the item templates of a project
@@ -42685,6 +43072,48 @@ func ParseListItemsResponse(rsp *http.Response) (*ListItemsResponse, error) {
 			return nil, err
 		}
 		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListProjectLinksResponse parses an HTTP response from a ListProjectLinksWithResponse call
+func ParseListProjectLinksResponse(rsp *http.Response) (*ListProjectLinksResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListProjectLinksResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Links []ProjectLink `json:"links"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
 		var dest Problem

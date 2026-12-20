@@ -169,7 +169,7 @@ type ImportExisting struct {
 }
 
 // entityTables are the tables whose ids an import may bring.
-var entityTables = []string{"projects", "statuses", "labels", "cycles", "releases", "teams", "items", "comments", "attachments", "proposals", "project_updates", "item_templates", "initiatives", "documents", "worklogs"}
+var entityTables = []string{"projects", "statuses", "labels", "cycles", "releases", "teams", "items", "comments", "attachments", "proposals", "project_updates", "item_templates", "initiatives", "documents", "worklogs", "project_links"}
 
 // LookUpImport finds which of the given entity ids, project keys and team
 // keys the workspace already uses, and the kinds of the given actors it

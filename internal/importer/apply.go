@@ -375,6 +375,15 @@ func (w writer) project(ctx context.Context, doc export.Document, p wire.Project
 			return err
 		}
 	}
+	for _, l := range filter(doc.ProjectLinks, func(l wire.ProjectLink) bool { return inProject(l.ProjectID) }) {
+		if err := tx.InsertProjectLink(ctx, store.ProjectLink{ID: l.ID, ProjectID: l.ProjectID, URL: l.URL, Title: l.Title,
+			CreatedByID: l.CreatedByActorID, CreatedAt: l.CreatedAt}); err != nil {
+			return err
+		}
+		if err := w.event(ctx, "project_link.added", store.Subject{Kind: "project_link", ID: l.ID, ProjectID: p.ID}, map[string]any{"link": l}); err != nil {
+			return err
+		}
+	}
 	for _, d := range filter(doc.Documents, func(d wire.Document) bool { return inProject(d.ProjectID) }) {
 		if err := tx.InsertDocument(ctx, store.Document{ID: d.ID, ProjectID: d.ProjectID, Title: d.Title, BodyMD: d.BodyMD, CreatedByID: d.CreatedByActorID,
 			UpdatedByID: d.UpdatedByActorID, CreatedAt: d.CreatedAt, UpdatedAt: d.UpdatedAt, Version: d.Version}); err != nil {
