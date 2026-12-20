@@ -15,11 +15,12 @@ type projectListJSON struct {
 }
 
 type projectDetailJSON struct {
-	Project  wire.Project   `json:"project"`
-	Statuses []wire.Status  `json:"statuses"`
-	Labels   []wire.Label   `json:"labels"`
-	Cycles   []wire.Cycle   `json:"cycles"`
-	Releases []wire.Release `json:"releases"`
+	Project   wire.Project   `json:"project"`
+	Statuses  []wire.Status  `json:"statuses"`
+	Labels    []wire.Label   `json:"labels"`
+	Cycles    []wire.Cycle   `json:"cycles"`
+	Releases  []wire.Release `json:"releases"`
+	Following *bool          `json:"following,omitempty"`
 }
 
 type projectCursor struct {
@@ -114,6 +115,14 @@ func (a *API) getProject(w http.ResponseWriter, r *http.Request) {
 	}
 	for _, rel := range wf.Releases {
 		out.Releases = append(out.Releases, wire.FromRelease(rel))
+	}
+	if p.Actor.Kind == "human" {
+		following, err := ws.DB.IsFollowingProject(r.Context(), id, p.Actor.ID)
+		if err != nil {
+			a.internalError(w, r, "read project follow", err)
+			return
+		}
+		out.Following = &following
 	}
 	writeJSON(w, http.StatusOK, out)
 }

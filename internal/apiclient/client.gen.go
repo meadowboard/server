@@ -3044,6 +3044,7 @@ const (
 	EventTypePreferencesChanged             EventType = "preferences.changed"
 	EventTypeProjectArchived                EventType = "project.archived"
 	EventTypeProjectCreated                 EventType = "project.created"
+	EventTypeProjectFollowChanged           EventType = "project.follow_changed"
 	EventTypeProjectMemberAdded             EventType = "project.member_added"
 	EventTypeProjectMemberRemoved           EventType = "project.member_removed"
 	EventTypeProjectUnarchived              EventType = "project.unarchived"
@@ -3245,6 +3246,8 @@ func (e EventType) Valid() bool {
 	case EventTypeProjectArchived:
 		return true
 	case EventTypeProjectCreated:
+		return true
+	case EventTypeProjectFollowChanged:
 		return true
 	case EventTypeProjectMemberAdded:
 		return true
@@ -3540,6 +3543,36 @@ func (e FieldType) Valid() bool {
 	case FieldTypeText:
 		return true
 	case FieldTypeUrl:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FollowProjectMutationName.
+const (
+	FollowProjectMutationNameFollowProject FollowProjectMutationName = "followProject"
+)
+
+// Valid indicates whether the value is a known member of the FollowProjectMutationName enum.
+func (e FollowProjectMutationName) Valid() bool {
+	switch e {
+	case FollowProjectMutationNameFollowProject:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FollowProjectMutationVersion.
+const (
+	FollowProjectMutationVersionN1 FollowProjectMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the FollowProjectMutationVersion enum.
+func (e FollowProjectMutationVersion) Valid() bool {
+	switch e {
+	case FollowProjectMutationVersionN1:
 		return true
 	default:
 		return false
@@ -4614,6 +4647,7 @@ const (
 	MutationNameDiscardChangeSet           MutationName = "discardChangeSet"
 	MutationNameEditComment                MutationName = "editComment"
 	MutationNameEnableAgent                MutationName = "enableAgent"
+	MutationNameFollowProject              MutationName = "followProject"
 	MutationNameGrantItemAccess            MutationName = "grantItemAccess"
 	MutationNameInviteMember               MutationName = "inviteMember"
 	MutationNameLinkItems                  MutationName = "linkItems"
@@ -4650,6 +4684,7 @@ const (
 	MutationNameUnarchiveItem              MutationName = "unarchiveItem"
 	MutationNameUnarchiveNotifications     MutationName = "unarchiveNotifications"
 	MutationNameUnarchiveProject           MutationName = "unarchiveProject"
+	MutationNameUnfollowProject            MutationName = "unfollowProject"
 	MutationNameUnlinkItems                MutationName = "unlinkItems"
 	MutationNameUnresolveComment           MutationName = "unresolveComment"
 	MutationNameUnsnoozeNotifications      MutationName = "unsnoozeNotifications"
@@ -4767,6 +4802,8 @@ func (e MutationName) Valid() bool {
 		return true
 	case MutationNameEnableAgent:
 		return true
+	case MutationNameFollowProject:
+		return true
 	case MutationNameGrantItemAccess:
 		return true
 	case MutationNameInviteMember:
@@ -4838,6 +4875,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameUnarchiveNotifications:
 		return true
 	case MutationNameUnarchiveProject:
+		return true
+	case MutationNameUnfollowProject:
 		return true
 	case MutationNameUnlinkItems:
 		return true
@@ -6777,6 +6816,36 @@ const (
 func (e UnarchiveProjectMutationVersion) Valid() bool {
 	switch e {
 	case UnarchiveProjectMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UnfollowProjectMutationName.
+const (
+	UnfollowProjectMutationNameUnfollowProject UnfollowProjectMutationName = "unfollowProject"
+)
+
+// Valid indicates whether the value is a known member of the UnfollowProjectMutationName enum.
+func (e UnfollowProjectMutationName) Valid() bool {
+	switch e {
+	case UnfollowProjectMutationNameUnfollowProject:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UnfollowProjectMutationVersion.
+const (
+	UnfollowProjectMutationVersionN1 UnfollowProjectMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the UnfollowProjectMutationVersion enum.
+func (e UnfollowProjectMutationVersion) Valid() bool {
+	switch e {
+	case UnfollowProjectMutationVersionN1:
 		return true
 	default:
 		return false
@@ -11539,6 +11608,41 @@ type FieldUpdatedPayload struct {
 	Version int64                     `json:"version"`
 }
 
+// FollowProjectArgs Follow a project to be notified about its updates. See specs/mutations/followProject.md.
+type FollowProjectArgs struct {
+	// ProjectId The project.
+	ProjectId openapi_types.UUID `json:"project_id"`
+}
+
+// FollowProjectMutation defines model for FollowProjectMutation.
+type FollowProjectMutation struct {
+	// Args Follow a project to be notified about its updates. See specs/mutations/followProject.md.
+	Args FollowProjectArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                   `json:"issued_at,omitempty"`
+	Name     FollowProjectMutationName    `json:"name"`
+	Version  FollowProjectMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// FollowProjectMutationName defines model for FollowProjectMutation.Name.
+type FollowProjectMutationName string
+
+// FollowProjectMutationVersion defines model for FollowProjectMutation.Version.
+type FollowProjectMutationVersion int
+
 // GrantItemAccessArgs Give an actor explicit access to a restricted item. See specs/mutations/grantItemAccess.md.
 type GrantItemAccessArgs struct {
 	// ActorId A human, agent or app of the workspace.
@@ -13006,6 +13110,11 @@ type ProjectArchivedPayload struct {
 type ProjectCreatedPayload struct {
 	Project  Project  `json:"project"`
 	Statuses []Status `json:"statuses"`
+}
+
+// ProjectFollowChangedPayload Payload of `project.follow_changed`. Delivered only to the person who chose.
+type ProjectFollowChangedPayload struct {
+	Following bool `json:"following"`
 }
 
 // ProjectHealth How a project is going, as its update says.
@@ -14661,6 +14770,41 @@ type UnarchiveProjectMutationName string
 // UnarchiveProjectMutationVersion defines model for UnarchiveProjectMutation.Version.
 type UnarchiveProjectMutationVersion int
 
+// UnfollowProjectArgs Stop following a project's updates. See specs/mutations/unfollowProject.md.
+type UnfollowProjectArgs struct {
+	// ProjectId The project.
+	ProjectId openapi_types.UUID `json:"project_id"`
+}
+
+// UnfollowProjectMutation defines model for UnfollowProjectMutation.
+type UnfollowProjectMutation struct {
+	// Args Stop following a project's updates. See specs/mutations/unfollowProject.md.
+	Args UnfollowProjectArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                     `json:"issued_at,omitempty"`
+	Name     UnfollowProjectMutationName    `json:"name"`
+	Version  UnfollowProjectMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// UnfollowProjectMutationName defines model for UnfollowProjectMutation.Name.
+type UnfollowProjectMutationName string
+
+// UnfollowProjectMutationVersion defines model for UnfollowProjectMutation.Version.
+type UnfollowProjectMutationVersion int
+
 // UnlinkItemsArgs Remove a link between two items. See specs/mutations/unlinkItems.md.
 type UnlinkItemsArgs struct {
 	// FromItemId The item the link starts from. `base.item_version` refers to this item.
@@ -15921,9 +16065,12 @@ type OAuthRedirect struct {
 
 // ProjectDetail defines model for ProjectDetail.
 type ProjectDetail struct {
-	Cycles  []Cycle `json:"cycles"`
-	Labels  []Label `json:"labels"`
-	Project Project `json:"project"`
+	Cycles []Cycle `json:"cycles"`
+
+	// Following Whether the caller follows the project's updates (specs/notifications.md). Present for humans only.
+	Following *bool   `json:"following,omitempty"`
+	Labels    []Label `json:"labels"`
+	Project   Project `json:"project"`
 
 	// Releases Unreleased first, by target day, then released ones, newest first
 	Releases []Release `json:"releases"`
@@ -20735,6 +20882,74 @@ func (t *Mutation) MergeUnwatchItemMutation(v UnwatchItemMutation) error {
 	return err
 }
 
+// AsFollowProjectMutation returns the union data inside the Mutation as a FollowProjectMutation
+func (t Mutation) AsFollowProjectMutation() (FollowProjectMutation, error) {
+	var body FollowProjectMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromFollowProjectMutation overwrites any union data inside the Mutation as the provided FollowProjectMutation
+func (t *Mutation) FromFollowProjectMutation(v FollowProjectMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"followProject"}`))
+	t.union = b
+	return err
+}
+
+// MergeFollowProjectMutation performs a merge with any union data inside the Mutation, using the provided FollowProjectMutation
+func (t *Mutation) MergeFollowProjectMutation(v FollowProjectMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"followProject"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsUnfollowProjectMutation returns the union data inside the Mutation as a UnfollowProjectMutation
+func (t Mutation) AsUnfollowProjectMutation() (UnfollowProjectMutation, error) {
+	var body UnfollowProjectMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromUnfollowProjectMutation overwrites any union data inside the Mutation as the provided UnfollowProjectMutation
+func (t *Mutation) FromUnfollowProjectMutation(v UnfollowProjectMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"unfollowProject"}`))
+	t.union = b
+	return err
+}
+
+// MergeUnfollowProjectMutation performs a merge with any union data inside the Mutation, using the provided UnfollowProjectMutation
+func (t *Mutation) MergeUnfollowProjectMutation(v UnfollowProjectMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"unfollowProject"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsMarkNotificationsReadMutation returns the union data inside the Mutation as a MarkNotificationsReadMutation
 func (t Mutation) AsMarkNotificationsReadMutation() (MarkNotificationsReadMutation, error) {
 	var body MarkNotificationsReadMutation
@@ -21147,6 +21362,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsEditCommentMutation()
 	case "enableAgent":
 		return t.AsEnableAgentMutation()
+	case "followProject":
+		return t.AsFollowProjectMutation()
 	case "grantItemAccess":
 		return t.AsGrantItemAccessMutation()
 	case "inviteMember":
@@ -21219,6 +21436,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsUnarchiveNotificationsMutation()
 	case "unarchiveProject":
 		return t.AsUnarchiveProjectMutation()
+	case "unfollowProject":
+		return t.AsUnfollowProjectMutation()
 	case "unlinkItems":
 		return t.AsUnlinkItemsMutation()
 	case "unresolveComment":

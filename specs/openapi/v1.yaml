@@ -1711,6 +1711,8 @@ components:
       - removeMember
       - watchItem
       - unwatchItem
+      - followProject
+      - unfollowProject
       - markNotificationsRead
       - markNotificationsUnread
       - archiveNotifications
@@ -3994,6 +3996,28 @@ components:
           type: string
           format: uuid
           description: The human actor.
+    FollowProjectArgs:
+      type: object
+      description: Follow a project to be notified about its updates. See specs/mutations/followProject.md.
+      additionalProperties: false
+      required:
+      - project_id
+      properties:
+        project_id:
+          type: string
+          format: uuid
+          description: The project.
+    UnfollowProjectArgs:
+      type: object
+      description: Stop following a project's updates. See specs/mutations/unfollowProject.md.
+      additionalProperties: false
+      required:
+      - project_id
+      properties:
+        project_id:
+          type: string
+          format: uuid
+          description: The project.
     WatchItemArgs:
       type: object
       description: Watch an item to be notified about its comments and status changes. See specs/mutations/watchItem.md.
@@ -7459,6 +7483,70 @@ components:
         proposable: false
         actors:
         - human
+    FollowProjectMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - followProject
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/FollowProjectArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:read'
+        events:
+        - project.follow_changed
+        risk: high
+        commutative: true
+        config: null
+        reasons:
+          project.not_found: 404
+        proposable: false
+        actors:
+        - human
+    UnfollowProjectMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - unfollowProject
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/UnfollowProjectArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:read'
+        events:
+        - project.follow_changed
+        risk: high
+        commutative: true
+        config: null
+        reasons:
+          project.not_found: 404
+        proposable: false
+        actors:
+        - human
     WatchItemMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -8079,6 +8167,8 @@ components:
       - $ref: '#/components/schemas/RemoveMemberMutation'
       - $ref: '#/components/schemas/WatchItemMutation'
       - $ref: '#/components/schemas/UnwatchItemMutation'
+      - $ref: '#/components/schemas/FollowProjectMutation'
+      - $ref: '#/components/schemas/UnfollowProjectMutation'
       - $ref: '#/components/schemas/MarkNotificationsReadMutation'
       - $ref: '#/components/schemas/MarkNotificationsUnreadMutation'
       - $ref: '#/components/schemas/ArchiveNotificationsMutation'
@@ -8184,6 +8274,8 @@ components:
           removeMember: '#/components/schemas/RemoveMemberMutation'
           watchItem: '#/components/schemas/WatchItemMutation'
           unwatchItem: '#/components/schemas/UnwatchItemMutation'
+          followProject: '#/components/schemas/FollowProjectMutation'
+          unfollowProject: '#/components/schemas/UnfollowProjectMutation'
           markNotificationsRead: '#/components/schemas/MarkNotificationsReadMutation'
           markNotificationsUnread: '#/components/schemas/MarkNotificationsUnreadMutation'
           archiveNotifications: '#/components/schemas/ArchiveNotificationsMutation'
@@ -9368,6 +9460,7 @@ components:
       - model_provider.updated
       - model_provider.removed
       - item.watch_changed
+      - project.follow_changed
       - notification.created
       - notification.read
       - notification.unread
@@ -11271,6 +11364,15 @@ components:
         watching:
           type: boolean
       description: Payload of `item.watch_changed`. Delivered only to the person whose watch state changed.
+    ProjectFollowChangedPayload:
+      type: object
+      required:
+      - following
+      additionalProperties: false
+      properties:
+        following:
+          type: boolean
+      description: Payload of `project.follow_changed`. Delivered only to the person who chose.
     NotificationCreatedPayload:
       type: object
       required:
@@ -11668,6 +11770,7 @@ components:
         model_provider.updated: '#/components/schemas/ModelProviderUpdatedPayload'
         model_provider.removed: '#/components/schemas/ModelProviderRemovedPayload'
         item.watch_changed: '#/components/schemas/ItemWatchChangedPayload'
+        project.follow_changed: '#/components/schemas/ProjectFollowChangedPayload'
         notification.created: '#/components/schemas/NotificationCreatedPayload'
         notification.read: '#/components/schemas/NotificationReadPayload'
         notification.unread: '#/components/schemas/NotificationUnreadPayload'
@@ -12311,6 +12414,7 @@ components:
               labels: { type: array, items: { $ref: '#/components/schemas/Label' } }
               cycles: { type: array, items: { $ref: '#/components/schemas/Cycle' } }
               releases: { type: array, items: { $ref: '#/components/schemas/Release' }, description: 'Unreleased first, by target day, then released ones, newest first' }
+              following: { type: boolean, description: 'Whether the caller follows the project''s updates (specs/notifications.md). Present for humans only.' }
     ProjectList: { description: Projects, content: { application/json: { schema: { type: object, required: [projects, next_cursor], properties: { projects: { type: array, items: { $ref: '#/components/schemas/Project' } }, next_cursor: { type: [string, 'null'] } } } } } }
     ItemDetail:
       description: An item with its links and attachments

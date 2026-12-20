@@ -64,11 +64,17 @@ func (tx *Tx) ProjectMemberCount(ctx context.Context, projectID string) (int, er
 	return n, nil
 }
 
-// ProjectFollowers returns the project's lead and members, the people
-// told about its updates (specs/notifications.md).
+// projectFollowers is the SQL set of actors who follow project $1: its
+// lead and members and whoever chose to follow it, except those who
+// chose not to (specs/notifications.md, Following projects).
+const projectFollowers = `(SELECT lead_actor_id AS actor_id FROM projects WHERE id = $1 AND lead_actor_id IS NOT NULL
+	UNION SELECT actor_id FROM project_members WHERE project_id = $1
+	UNION SELECT actor_id FROM project_follows WHERE project_id = $1 AND following
+	EXCEPT SELECT actor_id FROM project_follows WHERE project_id = $1 AND NOT following)`
+
+// ProjectFollowers returns the actors told about a project's updates.
 func (tx *Tx) ProjectFollowers(ctx context.Context, projectID string) ([]string, error) {
-	rows, err := tx.tx.Query(ctx, `SELECT lead_actor_id::text FROM projects WHERE id = $1 AND lead_actor_id IS NOT NULL
-		UNION SELECT actor_id::text FROM project_members WHERE project_id = $1 ORDER BY 1`, projectID)
+	rows, err := tx.tx.Query(ctx, `SELECT actor_id::text FROM `+projectFollowers+` f ORDER BY 1`, projectID)
 	if err != nil {
 		return nil, fmt.Errorf("store: read project followers: %w", err)
 	}
@@ -77,6 +83,29 @@ func (tx *Tx) ProjectFollowers(ctx context.Context, projectID string) ([]string,
 		return nil, fmt.Errorf("store: read project followers: %w", err)
 	}
 	return ids, nil
+}
+
+// IsFollowingProject reports whether the actor follows the project.
+func (db *DB) IsFollowingProject(ctx context.Context, projectID, actorID string) (bool, error) {
+	var following bool
+	err := db.pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM `+projectFollowers+` f WHERE f.actor_id = $2)`, projectID, actorID).Scan(&following)
+	if err != nil {
+		return false, fmt.Errorf("store: read project follow: %w", err)
+	}
+	return following, nil
+}
+
+// SetProjectFollow records a person's explicit choice to follow a project
+// or not, and reports whether it changed: making the same explicit
+// choice again changes nothing.
+func (tx *Tx) SetProjectFollow(ctx context.Context, projectID, actorID string, following bool, at time.Time) (bool, error) {
+	tag, err := tx.tx.Exec(ctx, `INSERT INTO project_follows (project_id, actor_id, following, created_at, updated_at) VALUES ($1, $2, $3, $4, $4)
+		ON CONFLICT (project_id, actor_id) DO UPDATE SET following = excluded.following, updated_at = excluded.updated_at
+		WHERE project_follows.following <> excluded.following`, projectID, actorID, following, at)
+	if err != nil {
+		return false, fmt.Errorf("store: set project follow: %w", err)
+	}
+	return tag.RowsAffected() == 1, nil
 }
 
 // ProjectOfUpdate returns the id and name of the project a project

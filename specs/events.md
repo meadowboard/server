@@ -166,6 +166,7 @@ Consumers skip event types they do not know: new types are added in minor specs 
 | `model_provider.updated` | model_provider | `ModelProviderUpdatedPayload` | Never contains the API key. Visible to owners and admins only. See `specs/model-providers.md`. |
 | `model_provider.removed` | model_provider | `ModelProviderRemovedPayload` | Visible to owners and admins only. |
 | `item.watch_changed` | item | `ItemWatchChangedPayload` | Delivered only to the person whose watch state changed. See `specs/notifications.md`. |
+| `project.follow_changed` | project | `ProjectFollowChangedPayload` | Delivered only to the person who chose to follow the project or not. See `specs/notifications.md`. |
 | `notification.created` | notification | `NotificationCreatedPayload` | Delivered only to the recipient. Never sent to apps or webhooks. |
 | `notification.read` | notification | `NotificationReadPayload` | Delivered only to the recipient. The subject is the first notification in the list. |
 | `notification.unread` | notification | `NotificationUnreadPayload` | Delivered only to the recipient. The subject is the first notification in the list. |

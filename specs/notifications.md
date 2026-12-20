@@ -15,7 +15,7 @@ When the server stores an event, it works out the recipients for each rule below
 | `replied` | `comment.created` of a reply (`parent_comment_id` set) | The authors of the comment replied to and of its earlier replies |
 | `commented` | `comment.created` | Watchers of the item |
 | `status_changed` | `item.updated` of `status_id` | Watchers of the item |
-| `project_update_posted` | `project_update.posted` | The project's lead and its members |
+| `project_update_posted` | `project_update.posted` | The project's followers (see Following projects) |
 | `change_set_waiting` | `change_set.created`, when the request acts with a role other than `owner` or `admin` | Every active human owner and admin |
 | `change_set_decided` | `change_set.applied`, `change_set.discarded` | The person the change set was drafted for (its author when a person drafted it), when that is a human |
 
@@ -26,6 +26,10 @@ A person is never notified about a change they made themselves, or one made on t
 ## Watching
 
 A person watches an item when they created it, are or were its assignee, commented on it, or were mentioned in it, unless they explicitly unwatched it. `watchItem` and `unwatchItem` set the choice explicitly. An explicit choice wins over the automatic rules. `Item` doesn't carry watchers. A person's own watch state is in `ItemDetail.watching`.
+
+## Following projects
+
+A person follows a project when they lead it or are one of its members, unless they explicitly unfollowed it. Anyone who can see a project can follow it with `followProject`, and stop with `unfollowProject`; an explicit choice wins over the automatic rule. Followers are told about the project's updates. `ProjectDetail.following` holds the caller's own state.
 
 ## Mentions
 

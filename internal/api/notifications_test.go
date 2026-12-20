@@ -475,3 +475,61 @@ func TestNotifications_ProjectUpdatesReachLeadAndMembers(t *testing.T) {
 		t.Fatalf("Grace's inbox = %v", got)
 	}
 }
+
+func TestNotifications_FollowingProjects(t *testing.T) {
+	env := newWatchEnv(t)
+	env.token = env.issue(t, testHumanID, "", "projects:read", "projects:write", "items:read", "items:write", "comments:write", "confidential:read")
+	graceSession := env.issue(t, reviewerID, "", "projects:read", "items:read")
+	grace := env.inboxReader(t, reviewerID)
+	following := func(token string) bool {
+		t.Helper()
+		var d projectDetailJSON
+		if code := env.getJSON(t, "/v1/projects/"+newProject, token, &d); code != http.StatusOK || d.Following == nil {
+			t.Fatalf("GET project = %d, following = %v", code, d.Following)
+		}
+		return *d.Following
+	}
+	post := func(id string) {
+		t.Helper()
+		decodeResult(t, env.send(t, "postProjectUpdate", map[string]any{"update_id": id, "project_id": newProject, "health": "on_track", "body_md": "Fine."}))
+	}
+
+	// Grace neither leads nor belongs to the project, but follows it.
+	if following(graceSession) {
+		t.Fatal("Grace follows before choosing to")
+	}
+	res := decodeResult(t, env.as(t, graceSession, "followProject", map[string]any{"project_id": newProject}))
+	ev := env.lastEvent(t, "project.follow_changed")
+	if ev.Seq != res.Seq || ev.Visibility != store.VisibilityPerson || ev.Subject.ID != newProject || string(ev.Payload) != `{"following": true}` {
+		t.Fatalf("project.follow_changed = %+v %s", ev, ev.Payload)
+	}
+	if again := decodeResult(t, env.as(t, graceSession, "followProject", map[string]any{"project_id": newProject})); again.Seq != res.Seq {
+		t.Fatalf("repeat = %+v", again)
+	}
+	if !following(graceSession) {
+		t.Fatal("Grace doesn't follow after followProject")
+	}
+	post(update1)
+	if got := env.inbox(t, grace, ""); !slices.Equal(got, []string{"project_update_posted project_update.posted"}) {
+		t.Fatalf("Grace's inbox = %v", got)
+	}
+
+	// As the lead she follows automatically, unless she unfollowed.
+	decodeResult(t, env.send(t, "updateProject", map[string]any{"project_id": newProject, "fields": map[string]any{"lead_actor_id": reviewerID}}))
+	decodeResult(t, env.as(t, graceSession, "unfollowProject", map[string]any{"project_id": newProject}))
+	if following(graceSession) {
+		t.Fatal("the lead still follows after unfollowProject")
+	}
+	post(update2)
+	if got := env.inbox(t, grace, ""); len(got) != 1 {
+		t.Fatalf("Grace's inbox after unfollowing = %v", got)
+	}
+
+	// Agents can't follow, and a missing project is not found.
+	env.n++
+	if rec := env.mutate(t, env.issue(t, testAgentID, testHumanID, "projects:read"), map[string]any{"client_mutation_id": mutationID(env.n),
+		"name": "followProject", "version": 1, "args": map[string]any{"project_id": newProject}}); rec.Code != http.StatusForbidden {
+		t.Fatalf("agent follow = %d %s", rec.Code, rec.Body)
+	}
+	assertProblem(t, env.as(t, graceSession, "followProject", map[string]any{"project_id": otherProj}), 404, "project.not_found")
+}
