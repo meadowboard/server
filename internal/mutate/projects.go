@@ -110,6 +110,8 @@ func Handlers() map[string]Handler {
 		"enableAgent":                enableAgent,
 		"watchItem":                  watchItem,
 		"unwatchItem":                unwatchItem,
+		"followProject":              followProject,
+		"unfollowProject":            unfollowProject,
 		"markNotificationsRead":      markNotificationsRead,
 		"markNotificationsUnread":    markNotificationsUnread,
 		"archiveNotifications":       archiveNotifications,

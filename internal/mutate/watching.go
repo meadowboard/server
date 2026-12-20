@@ -138,3 +138,37 @@ func personSeesItem(ctx context.Context, m *Mutation, actorID, itemID string) (b
 	}
 	return m.Tx.CanSeeItem(ctx, v, itemID)
 }
+
+type projectFollowArgs struct {
+	ProjectID string `json:"project_id"`
+}
+
+type projectFollowChangedPayload struct {
+	Following bool `json:"following"`
+}
+
+// followProject implements specs/mutations/followProject.md.
+func followProject(ctx context.Context, m *Mutation) error { return setProjectFollow(ctx, m, true) }
+
+// unfollowProject implements specs/mutations/unfollowProject.md.
+func unfollowProject(ctx context.Context, m *Mutation) error { return setProjectFollow(ctx, m, false) }
+
+func setProjectFollow(ctx context.Context, m *Mutation, following bool) error {
+	var a projectFollowArgs
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	p, err := m.Tx.LockProject(ctx, m.Caller.Viewer, a.ProjectID)
+	if errors.Is(err, store.ErrNotFound) {
+		return m.Reject("project.not_found")
+	}
+	if err != nil {
+		return err
+	}
+	changed, err := m.Tx.SetProjectFollow(ctx, p.ID, m.Caller.Actor.ID, following, m.Now)
+	if err != nil || !changed {
+		return err
+	}
+	return m.EmitToPerson(ctx, "project.follow_changed", store.Subject{Kind: "project", ID: p.ID, ProjectID: p.ID}, m.Caller.Actor.ID,
+		projectFollowChangedPayload{Following: following})
+}
