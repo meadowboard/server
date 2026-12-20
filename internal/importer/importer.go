@@ -16,6 +16,7 @@ import (
 	"github.com/meadowboard/server/internal/domain"
 	"github.com/meadowboard/server/internal/export"
 	"github.com/meadowboard/server/internal/spec"
+	"github.com/meadowboard/server/internal/wire"
 )
 
 // MaxProblems is the most problems a job reports (ImportJob.problems).
@@ -331,8 +332,18 @@ func Check(doc export.Document, opts Options, ex Existing) []Problem {
 			r.entity(ptrf("initiatives", i, "project_ids")+"/"+strconv.Itoa(j), p, "projects")
 		}
 	}
+	comments := map[string]wire.Comment{}
+	for _, cm := range doc.Comments {
+		comments[cm.ID] = cm
+	}
 	for i, cm := range doc.Comments {
 		r.entity(ptrf("comments", i, "item_id"), cm.ItemID, "items")
+		if cm.ParentCommentID != nil {
+			r.entity(ptrf("comments", i, "parent_comment_id"), *cm.ParentCommentID, "comments")
+			if p, ok := comments[*cm.ParentCommentID]; ok && (p.ItemID != cm.ItemID || p.ParentCommentID != nil) {
+				c.add(ReasonInvalid, ptrf("comments", i, "parent_comment_id"), "not a top-level comment on the same item")
+			}
+		}
 		r.actor(ptrf("comments", i, "author_actor_id"), cm.AuthorActorID)
 		r.optActor(ptrf("comments", i, "on_behalf_of_actor_id"), cm.OnBehalfOfActorID)
 		emoji := map[string]bool{}

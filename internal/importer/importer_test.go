@@ -155,6 +155,13 @@ func TestCheck(t *testing.T) {
 		}, want: []Problem{{ReasonKey: ReasonInvalid, Pointer: "/initiatives/1/name", Detail: "duplicate name"}}},
 		{name: "initiative with a missing project", change: func(d *export.Document) { d.Initiatives[0].ProjectIDs = []string{other} },
 			want: []Problem{{ReasonKey: ReasonReferenceMissing, Pointer: "/initiatives/0/project_ids/0"}}},
+		{name: "reply to a missing comment", change: func(d *export.Document) { d.Comments[0].ParentCommentID = ptr(other) },
+			want: []Problem{{ReasonKey: ReasonReferenceMissing, Pointer: "/comments/0/parent_comment_id"}}},
+		{name: "reply to a reply", change: func(d *export.Document) {
+			d.Comments = append(d.Comments, d.Comments[0], d.Comments[0])
+			d.Comments[1].ID, d.Comments[1].ParentCommentID = "0193a5e0-0000-7000-8000-00000000001e", ptr(comment)
+			d.Comments[2].ID, d.Comments[2].ParentCommentID = "0193a5e0-0000-7000-8000-00000000001f", ptr("0193a5e0-0000-7000-8000-00000000001e")
+		}, want: []Problem{{ReasonKey: ReasonInvalid, Pointer: "/comments/2/parent_comment_id", Detail: "not a top-level comment on the same item"}}},
 		{name: "bad reactions", change: func(d *export.Document) {
 			d.Comments[0].Reactions = []wire.Reaction{
 				{Emoji: "lol", ActorIDs: []string{human}},

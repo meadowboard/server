@@ -279,12 +279,17 @@ func (w writer) project(ctx context.Context, doc export.Document, p wire.Project
 			return err
 		}
 	}
-	for _, c := range filter(doc.Comments, func(c wire.Comment) bool { return inItems[c.ItemID] }) {
+	// Top-level comments first, so every reply's parent exists.
+	comments := filter(doc.Comments, func(c wire.Comment) bool { return inItems[c.ItemID] })
+	slices.SortStableFunc(comments, func(a, b wire.Comment) int {
+		return cmp.Compare(boolInt(a.ParentCommentID != nil), boolInt(b.ParentCommentID != nil))
+	})
+	for _, c := range comments {
 		onBehalf := c.AuthorActorID
 		if c.OnBehalfOfActorID != nil {
 			onBehalf = *c.OnBehalfOfActorID
 		}
-		if err := tx.ImportComment(ctx, store.Comment{ID: c.ID, ItemID: c.ItemID, ProjectID: p.ID, AuthorID: c.AuthorActorID, OnBehalfOfID: onBehalf,
+		if err := tx.ImportComment(ctx, store.Comment{ID: c.ID, ItemID: c.ItemID, ParentID: c.ParentCommentID, ProjectID: p.ID, AuthorID: c.AuthorActorID, OnBehalfOfID: onBehalf,
 			BodyMD: c.BodyMD, EditedAt: c.EditedAt, CreatedAt: c.CreatedAt}); err != nil {
 			return err
 		}
@@ -547,4 +552,11 @@ func toProposal(p wire.Proposal, projectID string) store.Proposal {
 		out.BaseItemVersion = p.Mutation.Base.ItemVersion
 	}
 	return out
+}
+
+func boolInt(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }

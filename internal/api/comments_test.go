@@ -137,3 +137,61 @@ func TestComments_OnlyAuthorsEditAndAdminsDelete(t *testing.T) {
 	env.api.opts.Directory.(fakeDirectory)["role:"+reviewerAccount] = store.WorkspaceBySlug{Status: "admin"}
 	decodeResult(t, env.as(t, reviewer, "deleteComment", map[string]any{"comment_id": comment1}))
 }
+
+func TestComments_Replies(t *testing.T) {
+	env := newItemsEnv(t)
+	env.token = env.issue(t, testHumanID, "", "projects:write", "items:write", "items:read", "comments:write", "comments:read")
+	decodeResult(t, env.send(t, "createItem", map[string]any{"item_id": item1, "project_id": newProject, "title": "x"}))
+	decodeResult(t, env.send(t, "createItem", map[string]any{"item_id": item2, "project_id": newProject, "title": "y"}))
+	decodeResult(t, env.send(t, "addComment", map[string]any{"comment_id": comment1, "item_id": item1, "body_md": "Question?"}))
+	decodeResult(t, env.send(t, "addComment", map[string]any{"comment_id": comment2, "item_id": item1, "parent_comment_id": comment1, "body_md": "Answer."}))
+
+	created := env.lastEvent(t, "comment.created")
+	var payload struct {
+		Comment struct {
+			ParentCommentID *string `json:"parent_comment_id"`
+		} `json:"comment"`
+	}
+	if err := json.Unmarshal(created.Payload, &payload); err != nil || payload.Comment.ParentCommentID == nil || *payload.Comment.ParentCommentID != comment1 {
+		t.Fatalf("comment.created = %s", created.Payload)
+	}
+	rec := env.get("/v1/items/"+item1+"/comments", "Bearer "+env.token)
+	var list struct {
+		Comments []struct {
+			ID              string  `json:"id"`
+			ParentCommentID *string `json:"parent_comment_id"`
+		} `json:"comments"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &list); err != nil || len(list.Comments) != 2 || list.Comments[0].ParentCommentID != nil ||
+		list.Comments[1].ParentCommentID == nil || *list.Comments[1].ParentCommentID != comment1 {
+		t.Fatalf("comments = %s", rec.Body)
+	}
+
+	// Replies are one level deep, on the same item.
+	assertProblem(t, env.send(t, "addComment", map[string]any{"comment_id": comment3, "item_id": item1, "parent_comment_id": comment2, "body_md": "Deeper"}), 422, "comment.parent_invalid")
+	assertProblem(t, env.send(t, "addComment", map[string]any{"comment_id": comment3, "item_id": item2, "parent_comment_id": comment1, "body_md": "Elsewhere"}), 422, "comment.parent_invalid")
+	assertProblem(t, env.send(t, "addComment", map[string]any{"comment_id": comment3, "item_id": item1, "parent_comment_id": "0193a5e0-0000-7000-8000-00000000f5ff", "body_md": "?"}), 404, "comment.not_found")
+
+	// Deleting the comment deletes its reply, with an event for each.
+	res := decodeResult(t, env.send(t, "deleteComment", map[string]any{"comment_id": comment1}))
+	if n := len(env.comments(t, "/v1/items/"+item1+"/comments").Comments); n != 0 {
+		t.Fatalf("comments = %d, want 0", n)
+	}
+	evs, err := env.db.EventsAfter(t.Context(), 0, 1000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var deleted []string
+	for _, e := range evs {
+		if e.Type == "comment.deleted" {
+			deleted = append(deleted, e.Subject.ID)
+		}
+	}
+	if len(deleted) != 2 || deleted[0] != comment2 || deleted[1] != comment1 || evs[len(evs)-1].Seq != res.Seq {
+		t.Fatalf("deleted = %v", deleted)
+	}
+	// Deleting the reply afterwards is applied without an event.
+	if again := decodeResult(t, env.send(t, "deleteComment", map[string]any{"comment_id": comment2})); again.Seq != res.Seq {
+		t.Fatalf("delete reply again = %+v", again)
+	}
+}

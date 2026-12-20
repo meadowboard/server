@@ -29,7 +29,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 
 Events: `comment.deleted`.
 
-The author or a workspace admin may delete a comment. Deleting an already deleted comment, or one whose item was deleted, is applied without an event.
+The author or a workspace admin may delete a comment. Deleting a comment also deletes its replies, whoever wrote them: each reply gets its own `comment.deleted`, oldest first, before the comment's. Deleting an already deleted comment, or one whose item was deleted, is applied without an event.
 
 ## Concurrency
 
@@ -37,4 +37,4 @@ Commutative: applied regardless of `base`, never returns `conflict`.
 
 ## Optimistic client effect
 
-Remove the comment locally.
+Remove the comment and its replies locally.

@@ -14,7 +14,8 @@ import (
 type Comment struct {
 	ID           string
 	ItemID       string
-	ProjectID    string // the item's project, for event subjects
+	ParentID     *string // the comment this one replies to
+	ProjectID    string  // the item's project, for event subjects
 	AuthorID     string
 	OnBehalfOfID string
 	BodyMD       string
@@ -34,7 +35,7 @@ type Reaction struct {
 // commentColumns reads a comment with its reactions, grouped by emoji in
 // the order each emoji was first used.
 const commentColumns = `c.id::text, c.item_id::text, i.project_id::text, c.author_actor_id::text, c.on_behalf_of_actor_id::text,
-	c.body_md, c.edited_at, c.created_at, c.version,
+	c.body_md, c.edited_at, c.created_at, c.version, c.parent_comment_id::text,
 	COALESCE((SELECT jsonb_agg(jsonb_build_object('emoji', g.emoji, 'actor_ids', g.actor_ids) ORDER BY g.first_at, g.emoji)
 		FROM (SELECT r.emoji, min(r.created_at) AS first_at, jsonb_agg(r.actor_id::text ORDER BY r.created_at, r.actor_id) AS actor_ids
 			FROM comment_reactions r WHERE r.comment_id = c.id GROUP BY r.emoji) g), '[]'::jsonb)`
@@ -42,7 +43,7 @@ const commentColumns = `c.id::text, c.item_id::text, i.project_id::text, c.autho
 func scanComment(row pgx.Row) (Comment, error) {
 	var c Comment
 	var reactions []byte
-	if err := row.Scan(&c.ID, &c.ItemID, &c.ProjectID, &c.AuthorID, &c.OnBehalfOfID, &c.BodyMD, &c.EditedAt, &c.CreatedAt, &c.Version, &reactions); err != nil {
+	if err := row.Scan(&c.ID, &c.ItemID, &c.ProjectID, &c.AuthorID, &c.OnBehalfOfID, &c.BodyMD, &c.EditedAt, &c.CreatedAt, &c.Version, &c.ParentID, &reactions); err != nil {
 		return c, err
 	}
 	if err := json.Unmarshal(reactions, &c.Reactions); err != nil {
@@ -77,8 +78,8 @@ func (tx *Tx) RemoveReaction(ctx context.Context, commentID, actorID, emoji stri
 
 // InsertComment stores a new comment.
 func (tx *Tx) InsertComment(ctx context.Context, c Comment) error {
-	_, err := tx.tx.Exec(ctx, `INSERT INTO comments (id, item_id, author_actor_id, on_behalf_of_actor_id, body_md, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $6)`, c.ID, c.ItemID, c.AuthorID, c.OnBehalfOfID, c.BodyMD, c.CreatedAt)
+	_, err := tx.tx.Exec(ctx, `INSERT INTO comments (id, item_id, parent_comment_id, author_actor_id, on_behalf_of_actor_id, body_md, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $7)`, c.ID, c.ItemID, c.ParentID, c.AuthorID, c.OnBehalfOfID, c.BodyMD, c.CreatedAt)
 	if err != nil {
 		return fmt.Errorf("store: insert comment: %w", err)
 	}
@@ -109,7 +110,18 @@ func (tx *Tx) EditComment(ctx context.Context, id, body string, at time.Time) er
 	return nil
 }
 
-// DeleteComment deletes a comment.
+// CommentReplies returns the replies to a comment, oldest first. Every
+// reply is on the same item, so whoever sees the comment sees them.
+func (tx *Tx) CommentReplies(ctx context.Context, id string) ([]Comment, error) {
+	replies, err := collect(ctx, tx.tx, scanComment, `SELECT `+commentColumns+` FROM comments c JOIN items i ON i.id = c.item_id
+		WHERE c.parent_comment_id = $1 ORDER BY c.created_at, c.id`, id)
+	if err != nil {
+		return nil, fmt.Errorf("store: comment replies: %w", err)
+	}
+	return replies, nil
+}
+
+// DeleteComment deletes a comment and its replies.
 func (tx *Tx) DeleteComment(ctx context.Context, id string) error {
 	if _, err := tx.tx.Exec(ctx, `DELETE FROM comments WHERE id = $1`, id); err != nil {
 		return fmt.Errorf("store: delete comment: %w", err)

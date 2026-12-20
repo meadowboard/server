@@ -2101,6 +2101,12 @@ components:
           type: string
           format: uuid
           description: The item.
+        parent_comment_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: The comment this one replies to. It must be a top-level comment on the same item; replies are one level deep.
         body_md:
           type: string
           minLength: 1
@@ -4665,6 +4671,8 @@ components:
         config: null
         reasons:
           item.not_found: 404
+          comment.not_found: 404
+          comment.parent_invalid: 422
         proposable: true
         actors:
         - human
@@ -8725,6 +8733,12 @@ components:
         item_id:
           type: string
           format: uuid
+        parent_comment_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: The top-level comment this one replies to, or null for a top-level comment. Always present in responses and events; export documents written before replies existed leave it out.
         author_actor_id:
           type: string
           format: uuid
