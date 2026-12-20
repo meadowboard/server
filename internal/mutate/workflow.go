@@ -350,11 +350,44 @@ func labelSubject(l store.Label) store.Subject {
 }
 
 type createLabelArgs struct {
-	LabelID     string `json:"label_id"`
-	ProjectID   string `json:"project_id"`
-	Name        string `json:"name"`
-	Color       string `json:"color"`
-	Description string `json:"description"`
+	LabelID       string  `json:"label_id"`
+	ProjectID     string  `json:"project_id"`
+	Name          string  `json:"name"`
+	Color         string  `json:"color"`
+	Description   string  `json:"description"`
+	ParentLabelID *string `json:"parent_label_id"`
+}
+
+// checkLabelParent checks that parent can be the group of label: a
+// top-level label of the same project that no item carries. label is
+// empty for a new label.
+func checkLabelParent(ctx context.Context, m *Mutation, projectID, label, parent string) error {
+	if parent == label {
+		return m.Reject("label.parent_invalid")
+	}
+	p, err := m.Tx.LockLabel(ctx, parent)
+	if errors.Is(err, store.ErrNotFound) {
+		return m.Reject("label.not_found")
+	} else if err != nil {
+		return err
+	}
+	if p.ProjectID != projectID || p.ParentLabelID != nil {
+		return m.Reject("label.parent_invalid")
+	}
+	if _, applied, err := m.Tx.LabelGroupUse(ctx, parent); err != nil {
+		return err
+	} else if applied {
+		return m.Reject("label.parent_invalid")
+	}
+	if label == "" {
+		return nil
+	}
+	if hasChildren, _, err := m.Tx.LabelGroupUse(ctx, label); err != nil {
+		return err
+	} else if hasChildren {
+		return m.Reject("label.parent_invalid")
+	}
+	return nil
 }
 
 // labelDescription normalizes a label description and checks its length.
@@ -394,7 +427,12 @@ func createLabel(ctx context.Context, m *Mutation) error {
 	} else if taken {
 		return m.Reject("label.name_taken")
 	}
-	l := store.Label{ID: a.LabelID, ProjectID: p.ID, Name: name, ColorToken: a.Color, Description: description, Version: 1}
+	if a.ParentLabelID != nil {
+		if err := checkLabelParent(ctx, m, p.ID, "", *a.ParentLabelID); err != nil {
+			return err
+		}
+	}
+	l := store.Label{ID: a.LabelID, ProjectID: p.ID, Name: name, ColorToken: a.Color, Description: description, ParentLabelID: a.ParentLabelID, Version: 1}
 	if err := m.Tx.InsertLabel(ctx, l, m.Now); err != nil {
 		return err
 	}
@@ -417,9 +455,10 @@ func lockManagedLabel(ctx context.Context, m *Mutation, id string) (store.Label,
 type updateLabelArgs struct {
 	LabelID string `json:"label_id"`
 	Fields  struct {
-		Name        *string `json:"name"`
-		Color       *string `json:"color"`
-		Description *string `json:"description"`
+		Name          *string         `json:"name"`
+		Color         *string         `json:"color"`
+		Description   *string         `json:"description"`
+		ParentLabelID json.RawMessage `json:"parent_label_id"`
 	} `json:"fields"`
 }
 
@@ -462,12 +501,33 @@ func updateLabel(ctx context.Context, m *Mutation) error {
 			description, changes["description"] = &v, fieldChange{From: l.Description, To: v}
 		}
 	}
+	parent, err := nullableID(a.Fields.ParentLabelID)
+	if err != nil {
+		return InvalidArg("/fields/parent_label_id")
+	}
+	if parent != nil && !sameID(*parent, l.ParentLabelID) {
+		if *parent != nil {
+			if err := checkLabelParent(ctx, m, l.ProjectID, l.ID, **parent); err != nil {
+				return err
+			}
+		}
+		changes["parent_label_id"] = fieldChange{From: l.ParentLabelID, To: *parent}
+	} else {
+		parent = nil
+	}
 	if len(changes) == 0 {
 		return nil
 	}
-	version, err := m.Tx.UpdateLabel(ctx, l.ID, name, color, description, m.Now)
-	if err != nil {
-		return err
+	var version int64
+	if name != nil || color != nil || description != nil {
+		if version, err = m.Tx.UpdateLabel(ctx, l.ID, name, color, description, m.Now); err != nil {
+			return err
+		}
+	}
+	if parent != nil {
+		if version, err = m.Tx.SetLabelParent(ctx, l.ID, *parent, m.Now); err != nil {
+			return err
+		}
 	}
 	return m.Emit(ctx, "label.updated", labelSubject(l), versionedChanges{Changes: changes, Version: version})
 }
@@ -492,6 +552,11 @@ func deleteLabel(ctx context.Context, m *Mutation) error {
 	}
 	if err != nil {
 		return err
+	}
+	if hasChildren, _, err := m.Tx.LabelGroupUse(ctx, l.ID); err != nil {
+		return err
+	} else if hasChildren {
+		return m.Reject("label.group_not_empty")
 	}
 	if err := m.Tx.DeleteLabel(ctx, l.ID); err != nil {
 		return err

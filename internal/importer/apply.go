@@ -242,8 +242,14 @@ func (w writer) project(ctx context.Context, doc export.Document, p wire.Project
 	if err := w.event(ctx, "project.created", subject, map[string]any{"project": p, "statuses": statuses}); err != nil {
 		return err
 	}
-	for _, l := range filter(doc.Labels, func(l wire.Label) bool { return inProject(l.ProjectID) }) {
-		if err := tx.ImportLabel(ctx, store.Label{ID: l.ID, ProjectID: l.ProjectID, Name: l.Name, ColorToken: l.Color, Description: l.Description, Version: l.Version}, w.now); err != nil {
+	// Groups first, so every label's group exists.
+	labels := filter(doc.Labels, func(l wire.Label) bool { return inProject(l.ProjectID) })
+	slices.SortStableFunc(labels, func(a, b wire.Label) int {
+		return cmp.Compare(boolInt(a.ParentLabelID != nil), boolInt(b.ParentLabelID != nil))
+	})
+	for _, l := range labels {
+		if err := tx.ImportLabel(ctx, store.Label{ID: l.ID, ProjectID: l.ProjectID, Name: l.Name, ColorToken: l.Color, Description: l.Description,
+			ParentLabelID: l.ParentLabelID, Version: l.Version}, w.now); err != nil {
 			return err
 		}
 		if err := w.event(ctx, "label.created", store.Subject{Kind: "label", ID: l.ID, ProjectID: p.ID}, map[string]any{"label": l}); err != nil {

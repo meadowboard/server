@@ -74,9 +74,7 @@ func (tx *Tx) DeleteStatus(ctx context.Context, id string) error {
 // LockLabel returns a label and locks it until the transaction ends, or
 // ErrNotFound.
 func (tx *Tx) LockLabel(ctx context.Context, id string) (Label, error) {
-	var l Label
-	err := tx.tx.QueryRow(ctx, `SELECT id::text, project_id::text, name, color_token, description, version FROM labels WHERE id = $1 FOR UPDATE`, id).
-		Scan(&l.ID, &l.ProjectID, &l.Name, &l.ColorToken, &l.Description, &l.Version)
+	l, err := scanLabel(tx.tx.QueryRow(ctx, `SELECT `+labelColumns+` FROM labels WHERE id = $1 FOR UPDATE`, id))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Label{}, ErrNotFound
 	}
@@ -108,6 +106,69 @@ func (tx *Tx) UpdateLabel(ctx context.Context, id string, name, color, descripti
 		return 0, fmt.Errorf("store: update label: %w", err)
 	}
 	return version, nil
+}
+
+// SetLabelParent moves a label into a group, or out of one with nil, and
+// bumps its version.
+func (tx *Tx) SetLabelParent(ctx context.Context, id string, parent *string, at time.Time) (int64, error) {
+	var version int64
+	err := tx.tx.QueryRow(ctx, `UPDATE labels SET parent_label_id = $2, updated_at = $3, version = version + 1 WHERE id = $1 RETURNING version`,
+		id, parent, at).Scan(&version)
+	if err != nil {
+		return 0, fmt.Errorf("store: set label parent: %w", err)
+	}
+	return version, nil
+}
+
+// LabelGroupUse reports whether a label has labels in its group, and
+// whether any item carries it.
+func (tx *Tx) LabelGroupUse(ctx context.Context, id string) (hasChildren, applied bool, err error) {
+	err = tx.tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM labels WHERE parent_label_id = $1),
+		EXISTS (SELECT 1 FROM item_labels WHERE label_id = $1)`, id).Scan(&hasChildren, &applied)
+	if err != nil {
+		return false, false, fmt.Errorf("store: read label group use: %w", err)
+	}
+	return hasChildren, applied, nil
+}
+
+// LabelParents returns the group of each given label that is in one,
+// and the ids of the given labels that are groups themselves.
+func (tx *Tx) LabelParents(ctx context.Context, ids []string) (parents map[string]string, groups []string, err error) {
+	parents = map[string]string{}
+	rows, err := tx.tx.Query(ctx, `SELECT l.id::text, coalesce(l.parent_label_id::text, ''), EXISTS (SELECT 1 FROM labels c WHERE c.parent_label_id = l.id)
+		FROM labels l WHERE l.id = ANY($1::uuid[]) ORDER BY l.id`, ids)
+	if err != nil {
+		return nil, nil, fmt.Errorf("store: read label parents: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id, parent string
+		var group bool
+		if err := rows.Scan(&id, &parent, &group); err != nil {
+			return nil, nil, fmt.Errorf("store: read label parents: %w", err)
+		}
+		if parent != "" {
+			parents[id] = parent
+		}
+		if group {
+			groups = append(groups, id)
+		}
+	}
+	return parents, groups, rows.Err()
+}
+
+// ItemLabelsInGroup returns the labels of a group that an item carries.
+func (tx *Tx) ItemLabelsInGroup(ctx context.Context, itemID, groupID string) ([]string, error) {
+	rows, err := tx.tx.Query(ctx, `SELECT il.label_id::text FROM item_labels il JOIN labels l ON l.id = il.label_id
+		WHERE il.item_id = $1 AND l.parent_label_id = $2 ORDER BY il.label_id`, itemID, groupID)
+	if err != nil {
+		return nil, fmt.Errorf("store: read item labels in group: %w", err)
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("store: read item labels in group: %w", err)
+	}
+	return ids, nil
 }
 
 // DeleteLabel deletes a label and removes it from every item.

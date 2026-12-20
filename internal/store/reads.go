@@ -293,7 +293,18 @@ type Label struct {
 	ColorToken string
 	// Description says what the label means; empty when not described.
 	Description string
-	Version     int64
+	// ParentLabelID is the label group this label belongs to; nil for a
+	// top-level label.
+	ParentLabelID *string
+	Version       int64
+}
+
+// labelColumns reads a label for scanLabel.
+const labelColumns = `id::text, project_id::text, name, color_token, description, parent_label_id::text, version`
+
+func scanLabel(r pgx.Row) (Label, error) {
+	var l Label
+	return l, r.Scan(&l.ID, &l.ProjectID, &l.Name, &l.ColorToken, &l.Description, &l.ParentLabelID, &l.Version)
 }
 
 // Cycle is a time box of a project. Dates are calendar dates.
@@ -356,14 +367,9 @@ func (db *DB) GetProjectWorkflow(ctx context.Context, v Viewer, projectID string
 	if err != nil {
 		return ProjectWorkflow{}, fmt.Errorf("store: list statuses: %w", err)
 	}
-	rows, err = db.pool.Query(ctx, `SELECT id::text, project_id::text, name, color_token, description, version
-		FROM labels WHERE project_id = $1 ORDER BY lower(name), id`, projectID)
+	rows, err = db.pool.Query(ctx, `SELECT `+labelColumns+` FROM labels WHERE project_id = $1 ORDER BY lower(name), id`, projectID)
 	if err == nil {
-		wf.Labels, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (Label, error) {
-			var l Label
-			err := r.Scan(&l.ID, &l.ProjectID, &l.Name, &l.ColorToken, &l.Description, &l.Version)
-			return l, err
-		})
+		wf.Labels, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (Label, error) { return scanLabel(r) })
 	}
 	if err != nil {
 		return ProjectWorkflow{}, fmt.Errorf("store: list labels: %w", err)

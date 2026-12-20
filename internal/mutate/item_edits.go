@@ -293,8 +293,38 @@ func changeLabel(ctx context.Context, m *Mutation, add bool) error {
 	var changed bool
 	var change labelSetChange
 	if add {
+		parents, groups, err := m.Tx.LabelParents(ctx, []string{a.LabelID})
+		if err != nil {
+			return err
+		}
+		if len(groups) > 0 {
+			return m.Reject("label.is_group")
+		}
+		// An item carries at most one label of a group: adding one takes
+		// the others off.
+		if parent, ok := parents[a.LabelID]; ok {
+			siblings, err := m.Tx.ItemLabelsInGroup(ctx, it.ID, parent)
+			if err != nil {
+				return err
+			}
+			for _, s := range siblings {
+				if s == a.LabelID {
+					continue
+				}
+				if _, err := m.Tx.RemoveItemLabel(ctx, it.ID, s); err != nil {
+					return err
+				}
+				change.Removed = append(change.Removed, s)
+			}
+		}
 		changed, err = m.Tx.AddItemLabel(ctx, it.ID, a.LabelID, m.Now)
-		change.Added = []string{a.LabelID}
+		if err != nil {
+			return err
+		}
+		if changed {
+			change.Added = []string{a.LabelID}
+		}
+		changed = changed || len(change.Removed) > 0
 	} else {
 		changed, err = m.Tx.RemoveItemLabel(ctx, it.ID, a.LabelID)
 		change.Removed = []string{a.LabelID}

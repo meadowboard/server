@@ -253,9 +253,21 @@ func Check(doc export.Document, opts Options, ex Existing) []Problem {
 		r.entity(ptrf("statuses", i, "project_id"), s.ProjectID, "projects")
 		projectOf[s.ID] = s.ProjectID
 	}
+	labelParent := map[string]*string{}
 	for i, l := range doc.Labels {
 		r.entity(ptrf("labels", i, "project_id"), l.ProjectID, "projects")
 		projectOf[l.ID] = l.ProjectID
+		labelParent[l.ID] = l.ParentLabelID
+	}
+	for i, l := range doc.Labels {
+		if l.ParentLabelID == nil {
+			continue
+		}
+		at := ptrf("labels", i, "parent_label_id")
+		r.entity(at, *l.ParentLabelID, "labels")
+		if parent, ok := labelParent[*l.ParentLabelID]; ok && (parent != nil || projectOf[*l.ParentLabelID] != l.ProjectID || *l.ParentLabelID == l.ID) {
+			c.add(ReasonInvalid, at, "not a top-level label of the same project")
+		}
 	}
 	for i, cy := range doc.Cycles {
 		r.entity(ptrf("cycles", i, "project_id"), cy.ProjectID, "projects")

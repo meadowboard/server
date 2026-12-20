@@ -26,6 +26,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 | `item.not_found` | The item does not exist or the actor cannot see it. |
 | `label.not_in_project` | The label belongs to another project. |
 | `label.not_found` | The label does not exist. |
+| `label.is_group` | The label is a group; pick a label in it. |
 
 ## Effects
 
@@ -33,10 +34,12 @@ Events: `item.updated`.
 
 Adding a label the item already has, or removing one it does not have, is applied without an event. The event records the set change as `payload.changes.label_ids: { "added": [...] }` or `{ "removed": [...] }`.
 
+An item carries at most one label of a group: adding a label that is in a group takes the item's other labels of that group off, and the same event lists them under `removed`.
+
 ## Concurrency
 
 Commutative: applied regardless of `base`, never returns `conflict`.
 
 ## Optimistic client effect
 
-Add `label_id` to the item's labels.
+Add `label_id` to the item's labels, and remove the item's other labels with the same `parent_label_id`, if it has one.

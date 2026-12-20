@@ -23,6 +23,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 | `reason_key` | When |
 |---|---|
 | `label.not_found` | The label does not exist or the actor cannot see its project. |
+| `label.group_not_empty` | The label is a group with labels in it. Move or delete them first. |
 
 ## Effects
 

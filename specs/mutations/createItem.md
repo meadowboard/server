@@ -41,6 +41,8 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 | `project.archived` | The project is archived. |
 | `status.not_in_project` | `status_id` does not exist or belongs to another project. |
 | `label.not_in_project` | A label does not exist or belongs to another project. |
+| `label.is_group` | A label is a group; pick a label in it. |
+| `label.group_conflict` | Two labels are in the same group. |
 | `cycle.not_in_project` | `cycle_id` does not exist or belongs to another project. |
 | `release.not_in_project` | `release_id` does not exist or belongs to another project. |
 | `item.due_before_start` | `due_on` is before `start_on`. |
