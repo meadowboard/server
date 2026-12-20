@@ -75,3 +75,41 @@ func TestProjectDetails_CreateWithLead(t *testing.T) {
 	}
 	assertProblem(t, env.send(t, "createProject", map[string]any{"project_id": "0193a5e0-0000-7000-8000-00000000f003", "key": "BAD", "name": "x", "lead_actor_id": "0193a5e0-0000-7000-8000-00000000ffff"}), 422, "project.lead_invalid")
 }
+
+func TestProjectDetails_Icon(t *testing.T) {
+	env := newItemsEnv(t)
+	if p := env.workflow(t).Project; p.Icon != nil {
+		t.Fatalf("new project icon = %v", *p.Icon)
+	}
+	decodeResult(t, env.send(t, "updateProject", map[string]any{"project_id": newProject, "fields": map[string]any{"icon": "🚀"}}))
+	if p := env.workflow(t).Project; p.Icon == nil || *p.Icon != "🚀" {
+		t.Fatalf("project = %+v", p)
+	}
+	var payload struct {
+		Changes map[string]struct{ From, To any } `json:"changes"`
+	}
+	_ = json.Unmarshal(env.lastEvent(t, "project.updated").Payload, &payload)
+	if len(payload.Changes) != 1 || payload.Changes["icon"].From != nil || payload.Changes["icon"].To != "🚀" {
+		t.Fatalf("payload = %+v", payload)
+	}
+	// Setting the same icon changes nothing; null clears it.
+	decodeResult(t, env.send(t, "updateProject", map[string]any{"project_id": newProject, "fields": map[string]any{"icon": "🚀"}}))
+	if v := env.workflow(t).Project.Version; v != 2 {
+		t.Fatalf("unchanged icon bumped the version to %d", v)
+	}
+	decodeResult(t, env.send(t, "updateProject", map[string]any{"project_id": newProject, "fields": map[string]any{"icon": nil}}))
+	if p := env.workflow(t).Project; p.Icon != nil || p.Version != 3 {
+		t.Fatalf("project = %+v", p)
+	}
+
+	for _, icon := range []any{"", "WEB", "🚀🚀 ", 3} {
+		assertProblem(t, env.send(t, "updateProject", map[string]any{"project_id": newProject, "fields": map[string]any{"icon": icon}}), 400, "mutation.args_invalid")
+	}
+	decodeResult(t, env.send(t, "createProject", map[string]any{"project_id": otherProj, "key": "APP", "name": "App", "icon": "🇨🇿"}))
+	var d projectDetailJSON
+	_ = json.Unmarshal(env.get("/v1/projects/"+otherProj, "Bearer "+env.token).Body.Bytes(), &d)
+	if d.Project.Icon == nil || *d.Project.Icon != "🇨🇿" {
+		t.Fatalf("created project = %+v", d.Project)
+	}
+	assertProblem(t, env.send(t, "createProject", map[string]any{"project_id": "0193a5e0-0000-7000-8000-00000000f003", "key": "BAD", "name": "x", "icon": "x"}), 400, "mutation.args_invalid")
+}

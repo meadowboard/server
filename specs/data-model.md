@@ -41,7 +41,7 @@ The control-plane and workspace schemas are applied by forward-only migrations i
 
 | Table | Purpose | Key columns |
 |---|---|---|
-| `projects` | Containers of items | id, key (e.g. `MDW`; 2–10 upper-case letters or digits, starting with a letter), name, visibility (`workspace` \| `private` \| `public`), description_md, lead_actor_id, features (see Rules), team_id (at most one team, see Rules), next_item_number (taken under the project row lock), archived_at |
+| `projects` | Containers of items | id, key (e.g. `MDW`; 2–10 upper-case letters or digits, starting with a letter), name, visibility (`workspace` \| `private` \| `public`), icon (one emoji, or null for the default icon), description_md, lead_actor_id, features (see Rules), team_id (at most one team, see Rules), next_item_number (taken under the project row lock), archived_at |
 | `items` | Tasks, bugs, etc. | id, project_id, number (per-project sequence), title, body_md, status_id, priority (0–4, see Rules), assignee_actor_id, cycle_id, release_id, parent_item_id, start_on and due_on (dates, see Rules), estimate (see Rules), rank (ordering within the project, see Rules), confidential (bool), embargo_until, archived_at (see Rules), created_by, version |
 | `statuses` | Workflow states, owned by one project | id, project_id, name_key (default statuses, translated), name (custom name; exactly one of name_key and name is set), category (`backlog` \| `todo` \| `in_progress` \| `done` \| `cancelled`), position |
 | `labels`, `item_labels` | Labels | id, project_id, name (unique per project, case-insensitive), color_token (`gray` \| `red` \| `orange` \| `yellow` \| `green` \| `teal` \| `blue` \| `purple` \| `pink`) |

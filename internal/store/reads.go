@@ -16,6 +16,7 @@ type Project struct {
 	Key        string
 	Name       string
 	Visibility string // workspace, private or public
+	Icon       string // one emoji; empty for the default icon
 	// DescriptionMD says what the project is for.
 	DescriptionMD string
 	LeadActorID   string   // empty without a lead
@@ -28,11 +29,12 @@ type Project struct {
 }
 
 const projectColumns = `p.id::text, p.key, p.name, p.visibility, p.description_md, coalesce(p.lead_actor_id::text, ''),
-	(SELECT coalesce(array_agg(f ORDER BY f), '{}') FROM unnest(p.features) f), coalesce(p.team_id::text, ''), p.archived_at, p.created_at, p.updated_at, p.version`
+	(SELECT coalesce(array_agg(f ORDER BY f), '{}') FROM unnest(p.features) f), coalesce(p.team_id::text, ''), p.archived_at, p.created_at, p.updated_at, p.version,
+	coalesce(p.icon, '')`
 
 func scanProject(row pgx.Row) (Project, error) {
 	var p Project
-	err := row.Scan(&p.ID, &p.Key, &p.Name, &p.Visibility, &p.DescriptionMD, &p.LeadActorID, &p.Features, &p.TeamID, &p.ArchivedAt, &p.CreatedAt, &p.UpdatedAt, &p.Version)
+	err := row.Scan(&p.ID, &p.Key, &p.Name, &p.Visibility, &p.DescriptionMD, &p.LeadActorID, &p.Features, &p.TeamID, &p.ArchivedAt, &p.CreatedAt, &p.UpdatedAt, &p.Version, &p.Icon)
 	return p, err
 }
 

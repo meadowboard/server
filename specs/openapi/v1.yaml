@@ -2304,6 +2304,13 @@ components:
           - public
           description: '`workspace`: every member. `private`: members added to the project. `public`: also readable without signing in.'
           default: workspace
+        icon:
+          type:
+          - string
+          - 'null'
+          minLength: 1
+          maxLength: 64
+          description: One emoji shown next to the project name, possibly a sequence such as a flag or a skin-tone variant; null for the default icon. Plain text is rejected.
         description_md:
           type: string
           maxLength: 20000
@@ -2369,6 +2376,13 @@ components:
               - private
               - public
               description: '`workspace`: every member. `private`: members added to the project. `public`: also readable without signing in.'
+            icon:
+              type:
+              - string
+              - 'null'
+              minLength: 1
+              maxLength: 64
+              description: One emoji shown next to the project name, possibly a sequence such as a flag or a skin-tone variant; null for the default icon. Plain text is rejected.
             description_md:
               type: string
               maxLength: 20000
@@ -8069,6 +8083,13 @@ components:
         key:
           type: string
           pattern: '^[A-Z][A-Z0-9]{1,9}$'
+        icon:
+          type:
+          - string
+          - 'null'
+          minLength: 1
+          maxLength: 64
+          description: One emoji shown next to the name, or null for the default icon. Always present in responses and events; export documents written before icons existed leave it out.
         description_md:
           type: string
         lead_actor_id:
@@ -9230,6 +9251,13 @@ components:
               properties:
                 from: { type: array, items: { type: string } }
                 to: { type: array, items: { type: string } }
+            icon:
+              type: object
+              required: [from, to]
+              additionalProperties: false
+              properties:
+                from: { type: [string, 'null'] }
+                to: { type: [string, 'null'] }
             name:
               type: object
               required:

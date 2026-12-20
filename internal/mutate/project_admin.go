@@ -45,6 +45,7 @@ type updateProjectArgs struct {
 	Fields    struct {
 		Name          *string         `json:"name"`
 		Visibility    *string         `json:"visibility"`
+		Icon          json.RawMessage `json:"icon"`
 		DescriptionMD *string         `json:"description_md"`
 		LeadActorID   json.RawMessage `json:"lead_actor_id"`
 		Features      []string        `json:"features"`
@@ -80,6 +81,10 @@ func updateProject(ctx context.Context, m *Mutation) error {
 	if err != nil {
 		return InvalidArg("/fields/team_id")
 	}
+	icon, err := nullableID(a.Fields.Icon)
+	if err != nil || (icon != nil && *icon != nil && !domain.IsReactionEmoji(**icon)) {
+		return InvalidArg("/fields/icon")
+	}
 	next := p
 	changes := map[string]fieldChange{}
 	if n := a.Fields.Name; n != nil && *n != p.Name {
@@ -89,6 +94,11 @@ func updateProject(ctx context.Context, m *Mutation) error {
 		next.Visibility, changes["visibility"] = *v, fieldChange{From: p.Visibility, To: *v}
 	} else {
 		a.Fields.Visibility = nil
+	}
+	if icon != nil {
+		if v := deref(*icon); v != p.Icon {
+			next.Icon, changes["icon"] = v, fieldChange{From: wire.Nullable(p.Icon), To: wire.Nullable(v)}
+		}
 	}
 	if d := a.Fields.DescriptionMD; d != nil {
 		if !domain.TextLengthBetween(*d, 0, 20000) {

@@ -10233,6 +10233,9 @@ type CreateProjectArgs struct {
 	// Features Optional parts of the project that clients show. They never limit what the API accepts. See specs/data-model.md.
 	Features *[]CreateProjectArgsFeatures `json:"features,omitempty"`
 
+	// Icon One emoji shown next to the project name, possibly a sequence such as a flag or a skin-tone variant; null for the default icon. Plain text is rejected.
+	Icon nullable.Nullable[string] `json:"icon,omitempty"`
+
 	// Key Short project key used in item references such as `MDW-12`: 2–10 upper-case letters or digits, starting with a letter. Unique in the workspace.
 	Key string `json:"key"`
 
@@ -12812,7 +12815,10 @@ type Project struct {
 	DescriptionMd string                       `json:"description_md"`
 
 	// Features Optional parts of the project that clients show: cycles, releases, estimates.
-	Features    []ProjectFeatures                     `json:"features"`
+	Features []ProjectFeatures `json:"features"`
+
+	// Icon One emoji shown next to the name, or null for the default icon. Always present in responses and events; export documents written before icons existed leave it out.
+	Icon        nullable.Nullable[string]             `json:"icon,omitempty"`
 	Id          openapi_types.UUID                    `json:"id"`
 	Key         string                                `json:"key"`
 	LeadActorId nullable.Nullable[openapi_types.UUID] `json:"lead_actor_id"`
@@ -12900,6 +12906,10 @@ type ProjectUpdatedPayload struct {
 			From []string `json:"from"`
 			To   []string `json:"to"`
 		} `json:"features,omitempty"`
+		Icon *struct {
+			From nullable.Nullable[string] `json:"from"`
+			To   nullable.Nullable[string] `json:"to"`
+		} `json:"icon,omitempty"`
 		LeadActorId *struct {
 			From nullable.Nullable[openapi_types.UUID] `json:"from"`
 			To   nullable.Nullable[openapi_types.UUID] `json:"to"`
@@ -15003,6 +15013,9 @@ type UpdateProjectArgs struct {
 
 		// Features Optional parts of the project that clients show. They never limit what the API accepts. See specs/data-model.md.
 		Features *[]UpdateProjectArgsFieldsFeatures `json:"features,omitempty"`
+
+		// Icon One emoji shown next to the project name, possibly a sequence such as a flag or a skin-tone variant; null for the default icon. Plain text is rejected.
+		Icon nullable.Nullable[string] `json:"icon,omitempty"`
 
 		// LeadActorId The person or agent who leads the project. Must be an active member of the workspace who can see the project.
 		LeadActorId nullable.Nullable[openapi_types.UUID] `json:"lead_actor_id,omitempty"`
