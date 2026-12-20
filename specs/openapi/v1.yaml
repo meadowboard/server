@@ -3146,6 +3146,12 @@ components:
           minimum: 0
           maximum: 1000
           description: 'Estimate in the project''s own units. Default: none.'
+        status_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: 'The status new items start in, of the same project. Default: none, so new items start in the project''s default status.'
         label_ids:
           type: array
           items:
@@ -3192,6 +3198,12 @@ components:
               - 'null'
               minimum: 0
               maximum: 1000
+            status_id:
+              type:
+              - string
+              - 'null'
+              format: uuid
+              description: A status of the same project, or null for the project's default.
             label_ids:
               type: array
               items:
@@ -6429,6 +6441,7 @@ components:
           item_template.name_taken: 422
           item_template.limit_reached: 422
           label.not_in_project: 422
+          status.not_in_project: 422
           label.is_group: 422
           label.group_conflict: 422
         proposable: false
@@ -6469,6 +6482,7 @@ components:
           project.archived: 400
           item_template.name_taken: 422
           label.not_in_project: 422
+          status.not_in_project: 422
           label.is_group: 422
           label.group_conflict: 422
         proposable: false
@@ -9481,6 +9495,12 @@ components:
           - 'null'
           minimum: 0
           maximum: 1000
+        status_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: 'The status new items start in; null for the project''s default. Optional in export documents written before templates had a status.'
         label_ids:
           type: array
           items:
@@ -10794,7 +10814,7 @@ components:
           additionalProperties:
             type: object
             required: [from, to]
-          description: 'The changed fields (name, title, body_md, priority, estimate, label_ids), `{from, to}` each.'
+          description: 'The changed fields (name, title, body_md, priority, estimate, status_id, label_ids), `{from, to}` each.'
         version: { type: integer, format: int64, minimum: 1 }
     ItemTemplateDeletedPayload:
       type: object

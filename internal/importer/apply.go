@@ -368,7 +368,7 @@ func (w writer) project(ctx context.Context, doc export.Document, p wire.Project
 	}
 	for _, t := range filter(doc.ItemTemplates, func(t wire.ItemTemplate) bool { return inProject(t.ProjectID) }) {
 		if err := tx.ImportItemTemplate(ctx, store.ItemTemplate{ID: t.ID, ProjectID: t.ProjectID, Name: t.Name, Title: t.Title, BodyMD: t.BodyMD,
-			Priority: t.Priority, Estimate: t.Estimate, LabelIDs: t.LabelIDs, CreatedAt: t.CreatedAt, UpdatedAt: t.UpdatedAt, Version: t.Version}); err != nil {
+			Priority: t.Priority, Estimate: t.Estimate, StatusID: t.StatusID, LabelIDs: t.LabelIDs, CreatedAt: t.CreatedAt, UpdatedAt: t.UpdatedAt, Version: t.Version}); err != nil {
 			return err
 		}
 		if err := w.event(ctx, "item_template.created", store.Subject{Kind: "item_template", ID: t.ID, ProjectID: p.ID}, map[string]any{"item_template": t}); err != nil {

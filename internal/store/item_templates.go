@@ -19,27 +19,30 @@ type ItemTemplate struct {
 	BodyMD    string
 	Priority  int
 	Estimate  *int
+	// StatusID is the status new items start in; nil for the project's
+	// default.
+	StatusID  *string
 	LabelIDs  []string // sorted
 	CreatedAt time.Time
 	UpdatedAt time.Time
 	Version   int64
 }
 
-const itemTemplateColumns = `t.id::text, t.project_id::text, t.name, t.title, t.body_md, t.priority, t.estimate,
+const itemTemplateColumns = `t.id::text, t.project_id::text, t.name, t.title, t.body_md, t.priority, t.estimate, t.status_id::text,
 	(SELECT coalesce(array_agg(tl.label_id::text ORDER BY tl.label_id::text), '{}') FROM item_template_labels tl WHERE tl.template_id = t.id),
 	t.created_at, t.updated_at, t.version`
 
 func scanItemTemplate(row pgx.Row) (ItemTemplate, error) {
 	var t ItemTemplate
-	err := row.Scan(&t.ID, &t.ProjectID, &t.Name, &t.Title, &t.BodyMD, &t.Priority, &t.Estimate, &t.LabelIDs, &t.CreatedAt, &t.UpdatedAt, &t.Version)
+	err := row.Scan(&t.ID, &t.ProjectID, &t.Name, &t.Title, &t.BodyMD, &t.Priority, &t.Estimate, &t.StatusID, &t.LabelIDs, &t.CreatedAt, &t.UpdatedAt, &t.Version)
 	return t, err
 }
 
 // InsertItemTemplate stores a new item template with its labels.
 func (tx *Tx) InsertItemTemplate(ctx context.Context, t ItemTemplate) error {
-	_, err := tx.tx.Exec(ctx, `INSERT INTO item_templates (id, project_id, name, title, body_md, priority, estimate, created_at, updated_at, version)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`, t.ID, t.ProjectID, t.Name, t.Title, t.BodyMD, t.Priority, t.Estimate,
-		t.CreatedAt, t.UpdatedAt, max(t.Version, 1))
+	_, err := tx.tx.Exec(ctx, `INSERT INTO item_templates (id, project_id, name, title, body_md, priority, estimate, status_id, created_at, updated_at, version)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $11, $8, $9, $10)`, t.ID, t.ProjectID, t.Name, t.Title, t.BodyMD, t.Priority, t.Estimate,
+		t.CreatedAt, t.UpdatedAt, max(t.Version, 1), t.StatusID)
 	if err != nil {
 		return fmt.Errorf("store: insert item template: %w", err)
 	}
@@ -59,12 +62,12 @@ func (tx *Tx) setItemTemplateLabels(ctx context.Context, id string, labels []str
 }
 
 // UpdateItemTemplate stores a template's name, title, body, priority,
-// estimate and labels, and returns its new version.
+// estimate, status and labels, and returns its new version.
 func (tx *Tx) UpdateItemTemplate(ctx context.Context, t ItemTemplate, at time.Time) (int64, error) {
 	var version int64
-	err := tx.tx.QueryRow(ctx, `UPDATE item_templates SET name = $2, title = $3, body_md = $4, priority = $5, estimate = $6,
+	err := tx.tx.QueryRow(ctx, `UPDATE item_templates SET name = $2, title = $3, body_md = $4, priority = $5, estimate = $6, status_id = $8,
 		updated_at = $7, version = version + 1 WHERE id = $1 RETURNING version`,
-		t.ID, t.Name, t.Title, t.BodyMD, t.Priority, t.Estimate, at).Scan(&version)
+		t.ID, t.Name, t.Title, t.BodyMD, t.Priority, t.Estimate, at, t.StatusID).Scan(&version)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return 0, ErrNotFound
 	}

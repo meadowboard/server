@@ -346,6 +346,12 @@ func Check(doc export.Document, opts Options, ex Existing) []Problem {
 	}
 	for i, t := range doc.ItemTemplates {
 		r.entity(ptrf("item_templates", i, "project_id"), t.ProjectID, "projects")
+		if t.StatusID != nil {
+			r.entity(ptrf("item_templates", i, "status_id"), *t.StatusID, "statuses")
+			if p, ok := projectOf[*t.StatusID]; ok && p != t.ProjectID {
+				c.add(ReasonInvalid, ptrf("item_templates", i, "status_id"), "belongs to another project")
+			}
+		}
 		for j, l := range t.LabelIDs {
 			r.entity(ptrf("item_templates", i, "label_ids")+"/"+strconv.Itoa(j), l, "labels")
 			if p, ok := projectOf[l]; ok && p != t.ProjectID {

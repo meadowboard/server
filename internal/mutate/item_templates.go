@@ -95,7 +95,22 @@ type createItemTemplateArgs struct {
 	BodyMD         string   `json:"body_md"`
 	Priority       int      `json:"priority"`
 	Estimate       *int     `json:"estimate"`
+	StatusID       *string  `json:"status_id"`
 	LabelIDs       []string `json:"label_ids"`
+}
+
+// checkTemplateStatus checks that a template's status, if any, belongs to
+// the project.
+func checkTemplateStatus(ctx context.Context, m *Mutation, projectID string, id *string) error {
+	if id == nil {
+		return nil
+	}
+	if p, ok, err := m.Tx.StatusProject(ctx, *id); err != nil {
+		return err
+	} else if !ok || p != projectID {
+		return m.Reject("status.not_in_project")
+	}
+	return nil
 }
 
 // createItemTemplate implements specs/mutations/createItemTemplate.md.
@@ -136,8 +151,11 @@ func createItemTemplate(ctx context.Context, m *Mutation) error {
 	if err != nil {
 		return err
 	}
+	if err := checkTemplateStatus(ctx, m, p.ID, a.StatusID); err != nil {
+		return err
+	}
 	t := store.ItemTemplate{ID: a.ItemTemplateID, ProjectID: p.ID, Name: a.Name, Title: a.Title, BodyMD: a.BodyMD, Priority: a.Priority,
-		Estimate: a.Estimate, LabelIDs: labels, CreatedAt: m.Now, UpdatedAt: m.Now, Version: 1}
+		Estimate: a.Estimate, StatusID: a.StatusID, LabelIDs: labels, CreatedAt: m.Now, UpdatedAt: m.Now, Version: 1}
 	if err := m.Tx.InsertItemTemplate(ctx, t); err != nil {
 		return err
 	}
@@ -166,6 +184,7 @@ type updateItemTemplateArgs struct {
 		BodyMD   *string         `json:"body_md"`
 		Priority *int            `json:"priority"`
 		Estimate json.RawMessage `json:"estimate"`
+		StatusID json.RawMessage `json:"status_id"`
 		LabelIDs *[]string       `json:"label_ids"`
 	} `json:"fields"`
 }
@@ -183,6 +202,10 @@ func updateItemTemplate(ctx context.Context, m *Mutation) error {
 	estimate, err := nullableEstimate(f.Estimate)
 	if err != nil {
 		return InvalidArg("/fields/estimate")
+	}
+	status, err := nullableID(f.StatusID)
+	if err != nil {
+		return InvalidArg("/fields/status_id")
 	}
 	was, err := lockManagedItemTemplate(ctx, m, a.ItemTemplateID)
 	if err != nil {
@@ -212,6 +235,12 @@ func updateItemTemplate(ctx context.Context, m *Mutation) error {
 			return err
 		}
 		next.Estimate, changes["estimate"] = *estimate, fieldChange{From: was.Estimate, To: *estimate}
+	}
+	if status != nil && !sameID(*status, was.StatusID) {
+		if err := checkTemplateStatus(ctx, m, was.ProjectID, *status); err != nil {
+			return err
+		}
+		next.StatusID, changes["status_id"] = *status, fieldChange{From: was.StatusID, To: *status}
 	}
 	if f.LabelIDs != nil {
 		labels, err := checkTemplateLabels(ctx, m, was.ProjectID, *f.LabelIDs)
