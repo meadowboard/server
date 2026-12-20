@@ -2811,6 +2811,36 @@ func (e DeleteViewMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for DeleteWorklogMutationName.
+const (
+	DeleteWorklogMutationNameDeleteWorklog DeleteWorklogMutationName = "deleteWorklog"
+)
+
+// Valid indicates whether the value is a known member of the DeleteWorklogMutationName enum.
+func (e DeleteWorklogMutationName) Valid() bool {
+	switch e {
+	case DeleteWorklogMutationNameDeleteWorklog:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeleteWorklogMutationVersion.
+const (
+	DeleteWorklogMutationVersionN1 DeleteWorklogMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the DeleteWorklogMutationVersion enum.
+func (e DeleteWorklogMutationVersion) Valid() bool {
+	switch e {
+	case DeleteWorklogMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DisableAgentMutationName.
 const (
 	DisableAgentMutationNameDisableAgent DisableAgentMutationName = "disableAgent"
@@ -2959,6 +2989,7 @@ const (
 	EventSubjectKindStatus        EventSubjectKind = "status"
 	EventSubjectKindTeam          EventSubjectKind = "team"
 	EventSubjectKindView          EventSubjectKind = "view"
+	EventSubjectKindWorklog       EventSubjectKind = "worklog"
 )
 
 // Valid indicates whether the value is a known member of the EventSubjectKind enum.
@@ -3015,6 +3046,8 @@ func (e EventSubjectKind) Valid() bool {
 	case EventSubjectKindTeam:
 		return true
 	case EventSubjectKindView:
+		return true
+	case EventSubjectKindWorklog:
 		return true
 	default:
 		return false
@@ -3140,6 +3173,8 @@ const (
 	EventTypeViewCreated                    EventType = "view.created"
 	EventTypeViewDeleted                    EventType = "view.deleted"
 	EventTypeViewUpdated                    EventType = "view.updated"
+	EventTypeWorklogDeleted                 EventType = "worklog.deleted"
+	EventTypeWorklogLogged                  EventType = "worklog.logged"
 )
 
 // Valid indicates whether the value is a known member of the EventType enum.
@@ -3378,6 +3413,10 @@ func (e EventType) Valid() bool {
 	case EventTypeViewDeleted:
 		return true
 	case EventTypeViewUpdated:
+		return true
+	case EventTypeWorklogDeleted:
+		return true
+	case EventTypeWorklogLogged:
 		return true
 	default:
 		return false
@@ -4332,6 +4371,36 @@ func (e LinkItemsMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for LogWorkMutationName.
+const (
+	LogWorkMutationNameLogWork LogWorkMutationName = "logWork"
+)
+
+// Valid indicates whether the value is a known member of the LogWorkMutationName enum.
+func (e LogWorkMutationName) Valid() bool {
+	switch e {
+	case LogWorkMutationNameLogWork:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LogWorkMutationVersion.
+const (
+	LogWorkMutationVersionN1 LogWorkMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the LogWorkMutationVersion enum.
+func (e LogWorkMutationVersion) Valid() bool {
+	switch e {
+	case LogWorkMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for MarkNotificationsReadMutationName.
 const (
 	MarkNotificationsReadMutationNameMarkNotificationsRead MarkNotificationsReadMutationName = "markNotificationsRead"
@@ -4717,6 +4786,7 @@ const (
 	MutationNameDeleteStatus               MutationName = "deleteStatus"
 	MutationNameDeleteTeam                 MutationName = "deleteTeam"
 	MutationNameDeleteView                 MutationName = "deleteView"
+	MutationNameDeleteWorklog              MutationName = "deleteWorklog"
 	MutationNameDisableAgent               MutationName = "disableAgent"
 	MutationNameDiscardChangeSet           MutationName = "discardChangeSet"
 	MutationNameEditComment                MutationName = "editComment"
@@ -4725,6 +4795,7 @@ const (
 	MutationNameGrantItemAccess            MutationName = "grantItemAccess"
 	MutationNameInviteMember               MutationName = "inviteMember"
 	MutationNameLinkItems                  MutationName = "linkItems"
+	MutationNameLogWork                    MutationName = "logWork"
 	MutationNameMarkNotificationsRead      MutationName = "markNotificationsRead"
 	MutationNameMarkNotificationsUnread    MutationName = "markNotificationsUnread"
 	MutationNameMoveItem                   MutationName = "moveItem"
@@ -4873,6 +4944,8 @@ func (e MutationName) Valid() bool {
 		return true
 	case MutationNameDeleteView:
 		return true
+	case MutationNameDeleteWorklog:
+		return true
 	case MutationNameDisableAgent:
 		return true
 	case MutationNameDiscardChangeSet:
@@ -4888,6 +4961,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameInviteMember:
 		return true
 	case MutationNameLinkItems:
+		return true
+	case MutationNameLogWork:
 		return true
 	case MutationNameMarkNotificationsRead:
 		return true
@@ -11407,6 +11482,41 @@ type DeleteViewMutationName string
 // DeleteViewMutationVersion defines model for DeleteViewMutation.Version.
 type DeleteViewMutationVersion int
 
+// DeleteWorklogArgs Delete a worklog. See specs/mutations/deleteWorklog.md.
+type DeleteWorklogArgs struct {
+	// WorklogId The worklog.
+	WorklogId openapi_types.UUID `json:"worklog_id"`
+}
+
+// DeleteWorklogMutation defines model for DeleteWorklogMutation.
+type DeleteWorklogMutation struct {
+	// Args Delete a worklog. See specs/mutations/deleteWorklog.md.
+	Args DeleteWorklogArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                   `json:"issued_at,omitempty"`
+	Name     DeleteWorklogMutationName    `json:"name"`
+	Version  DeleteWorklogMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// DeleteWorklogMutationName defines model for DeleteWorklogMutation.Name.
+type DeleteWorklogMutationName string
+
+// DeleteWorklogMutationVersion defines model for DeleteWorklogMutation.Version.
+type DeleteWorklogMutationVersion int
+
 // DisableAgentArgs Disable an agent and revoke its credentials. See specs/mutations/disableAgent.md.
 type DisableAgentArgs struct {
 	// AgentId The agent's actor id.
@@ -12551,6 +12661,53 @@ type LinkItemsMutationName string
 
 // LinkItemsMutationVersion defines model for LinkItemsMutation.Version.
 type LinkItemsMutationVersion int
+
+// LogWorkArgs Log time spent on an item. See specs/mutations/logWork.md.
+type LogWorkArgs struct {
+	// ItemId The item.
+	ItemId openapi_types.UUID `json:"item_id"`
+
+	// Minutes Time spent, in minutes; at most one day.
+	Minutes int `json:"minutes"`
+
+	// Note Plain text on what the time went into.
+	Note *string `json:"note,omitempty"`
+
+	// SpentOn The day the time was spent, in the workspace's calendar.
+	SpentOn openapi_types.Date `json:"spent_on"`
+
+	// WorklogId Id of the new worklog, a client-generated UUIDv7.
+	WorklogId openapi_types.UUID `json:"worklog_id"`
+}
+
+// LogWorkMutation defines model for LogWorkMutation.
+type LogWorkMutation struct {
+	// Args Log time spent on an item. See specs/mutations/logWork.md.
+	Args LogWorkArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time             `json:"issued_at,omitempty"`
+	Name     LogWorkMutationName    `json:"name"`
+	Version  LogWorkMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// LogWorkMutationName defines model for LogWorkMutation.Name.
+type LogWorkMutationName string
+
+// LogWorkMutationVersion defines model for LogWorkMutation.Version.
+type LogWorkMutationVersion int
 
 // MarkNotificationsReadArgs Mark the caller's notifications as read. See specs/mutations/markNotificationsRead.md.
 type MarkNotificationsReadArgs struct {
@@ -16181,6 +16338,32 @@ type WebhookSecret struct {
 	Secret string `json:"secret"`
 }
 
+// Worklog Time an actor spent on an item on one day. See specs/mutations/logWork.md.
+type Worklog struct {
+	// ActorId Who spent the time and logged it.
+	ActorId   openapi_types.UUID `json:"actor_id"`
+	CreatedAt time.Time          `json:"created_at"`
+	Id        openapi_types.UUID `json:"id"`
+	ItemId    openapi_types.UUID `json:"item_id"`
+	Minutes   int                `json:"minutes"`
+	Note      string             `json:"note"`
+
+	// OnBehalfOfActorId The principal an agent or app logged the time for; null when the actor logged it for itself.
+	OnBehalfOfActorId nullable.Nullable[openapi_types.UUID] `json:"on_behalf_of_actor_id"`
+	SpentOn           openapi_types.Date                    `json:"spent_on"`
+}
+
+// WorklogDeletedPayload Payload of `worklog.deleted`.
+type WorklogDeletedPayload struct {
+	ItemId openapi_types.UUID `json:"item_id"`
+}
+
+// WorklogLoggedPayload Payload of `worklog.logged`.
+type WorklogLoggedPayload struct {
+	// Worklog Time an actor spent on an item on one day. See specs/mutations/logWork.md.
+	Worklog Worklog `json:"worklog"`
+}
+
 // WorkspaceConfig The workspace configuration the caller may see. See specs/config.md.
 type WorkspaceConfig struct {
 	// Apps Installed apps, ordered by manifest id
@@ -16391,6 +16574,15 @@ type Timeline struct {
 	NextCursor nullable.Nullable[string] `json:"next_cursor"`
 }
 
+// WorklogList defines model for WorklogList.
+type WorklogList struct {
+	NextCursor nullable.Nullable[string] `json:"next_cursor"`
+
+	// TotalMinutes Minutes logged on the item in total
+	TotalMinutes int64     `json:"total_minutes"`
+	Worklogs     []Worklog `json:"worklogs"`
+}
+
 // ListActorsParams defines parameters for ListActors.
 type ListActorsParams struct {
 	Kind *ListActorsParamsKind `form:"kind,omitempty" json:"kind,omitempty"`
@@ -16583,6 +16775,13 @@ type ListCommentsParams struct {
 
 // GetItemTimelineParams defines parameters for GetItemTimeline.
 type GetItemTimelineParams struct {
+	// Cursor Opaque cursor from a previous next_cursor
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListWorklogsParams defines parameters for ListWorklogs.
+type ListWorklogsParams struct {
 	// Cursor Opaque cursor from a previous next_cursor
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
@@ -19984,6 +20183,74 @@ func (t *Mutation) MergeDeleteDocumentMutation(v DeleteDocumentMutation) error {
 	return err
 }
 
+// AsLogWorkMutation returns the union data inside the Mutation as a LogWorkMutation
+func (t Mutation) AsLogWorkMutation() (LogWorkMutation, error) {
+	var body LogWorkMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromLogWorkMutation overwrites any union data inside the Mutation as the provided LogWorkMutation
+func (t *Mutation) FromLogWorkMutation(v LogWorkMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"logWork"}`))
+	t.union = b
+	return err
+}
+
+// MergeLogWorkMutation performs a merge with any union data inside the Mutation, using the provided LogWorkMutation
+func (t *Mutation) MergeLogWorkMutation(v LogWorkMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"logWork"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsDeleteWorklogMutation returns the union data inside the Mutation as a DeleteWorklogMutation
+func (t Mutation) AsDeleteWorklogMutation() (DeleteWorklogMutation, error) {
+	var body DeleteWorklogMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromDeleteWorklogMutation overwrites any union data inside the Mutation as the provided DeleteWorklogMutation
+func (t *Mutation) FromDeleteWorklogMutation(v DeleteWorklogMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"deleteWorklog"}`))
+	t.union = b
+	return err
+}
+
+// MergeDeleteWorklogMutation performs a merge with any union data inside the Mutation, using the provided DeleteWorklogMutation
+func (t *Mutation) MergeDeleteWorklogMutation(v DeleteWorklogMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"deleteWorklog"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsCreateItemTemplateMutation returns the union data inside the Mutation as a CreateItemTemplateMutation
 func (t Mutation) AsCreateItemTemplateMutation() (CreateItemTemplateMutation, error) {
 	var body CreateItemTemplateMutation
@@ -21752,6 +22019,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsDeleteTeamMutation()
 	case "deleteView":
 		return t.AsDeleteViewMutation()
+	case "deleteWorklog":
+		return t.AsDeleteWorklogMutation()
 	case "disableAgent":
 		return t.AsDisableAgentMutation()
 	case "discardChangeSet":
@@ -21768,6 +22037,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsInviteMemberMutation()
 	case "linkItems":
 		return t.AsLinkItemsMutation()
+	case "logWork":
+		return t.AsLogWorkMutation()
 	case "markNotificationsRead":
 		return t.AsMarkNotificationsReadMutation()
 	case "markNotificationsUnread":
@@ -22960,6 +23231,13 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /items/{itemId}/events (the `GetItemTimeline` operationId).
 	GetItemTimeline(ctx context.Context, itemId ItemId, params *GetItemTimelineParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListWorklogs List the time logged on an item, latest day first
+	//
+	// Ordered by spent_on, latest first, then by created_at and id, descending. total_minutes adds up every worklog of the item, not only this page. item.not_found when the caller cannot see the item. See specs/mutations/logWork.md.
+	//
+	// Corresponds with GET /items/{itemId}/worklogs (the `ListWorklogs` operationId).
+	ListWorklogs(ctx context.Context, itemId ItemId, params *ListWorklogsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetMe Get the current actor
 	//
@@ -24614,6 +24892,23 @@ func (c *Client) ListComments(ctx context.Context, itemId ItemId, params *ListCo
 // Corresponds with GET /items/{itemId}/events (the `GetItemTimeline` operationId).
 func (c *Client) GetItemTimeline(ctx context.Context, itemId ItemId, params *GetItemTimelineParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetItemTimelineRequest(c.Server, itemId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListWorklogs List the time logged on an item, latest day first
+//
+// Ordered by spent_on, latest first, then by created_at and id, descending. total_minutes adds up every worklog of the item, not only this page. item.not_found when the caller cannot see the item. See specs/mutations/logWork.md.
+//
+// Corresponds with GET /items/{itemId}/worklogs (the `ListWorklogs` operationId).
+func (c *Client) ListWorklogs(ctx context.Context, itemId ItemId, params *ListWorklogsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListWorklogsRequest(c.Server, itemId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -27908,6 +28203,79 @@ func NewGetItemTimelineRequest(server string, itemId ItemId, params *GetItemTime
 	return req, nil
 }
 
+// NewListWorklogsRequest constructs an http.Request for the ListWorklogs method
+func NewListWorklogsRequest(server string, itemId ItemId, params *ListWorklogsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "itemId", itemId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/items/" + pathParam0 + "/worklogs"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewGetMeRequest constructs an http.Request for the GetMe method
 func NewGetMeRequest(server string) (*http.Request, error) {
 	var err error
@@ -30915,6 +31283,15 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /items/{itemId}/events (the `GetItemTimeline` operationId).
 	GetItemTimelineWithResponse(ctx context.Context, itemId ItemId, params *GetItemTimelineParams, reqEditors ...RequestEditorFn) (*GetItemTimelineResponse, error)
+
+	// ListWorklogsWithResponse List the time logged on an item, latest day first
+	//
+	// Ordered by spent_on, latest first, then by created_at and id, descending. total_minutes adds up every worklog of the item, not only this page. item.not_found when the caller cannot see the item. See specs/mutations/logWork.md.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /items/{itemId}/worklogs (the `ListWorklogs` operationId).
+	ListWorklogsWithResponse(ctx context.Context, itemId ItemId, params *ListWorklogsParams, reqEditors ...RequestEditorFn) (*ListWorklogsResponse, error)
 
 	// GetMeWithResponse Get the current actor
 	//
@@ -34072,6 +34449,68 @@ func (r GetItemTimelineResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetItemTimelineResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListWorklogsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *WorklogList
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListWorklogsResponse) GetJSON200() *WorklogList {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r ListWorklogsResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ListWorklogsResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r ListWorklogsResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r ListWorklogsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListWorklogsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListWorklogsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListWorklogsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -37940,6 +38379,21 @@ func (c *ClientWithResponses) GetItemTimelineWithResponse(ctx context.Context, i
 	return ParseGetItemTimelineResponse(rsp)
 }
 
+// ListWorklogsWithResponse List the time logged on an item, latest day first
+//
+// Ordered by spent_on, latest first, then by created_at and id, descending. total_minutes adds up every worklog of the item, not only this page. item.not_found when the caller cannot see the item. See specs/mutations/logWork.md.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /items/{itemId}/worklogs (the `ListWorklogs` operationId).
+func (c *ClientWithResponses) ListWorklogsWithResponse(ctx context.Context, itemId ItemId, params *ListWorklogsParams, reqEditors ...RequestEditorFn) (*ListWorklogsResponse, error) {
+	rsp, err := c.ListWorklogs(ctx, itemId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListWorklogsResponse(rsp)
+}
+
 // GetMeWithResponse Get the current actor
 //
 // The actor the request's credentials belong to, the actor it acts on
@@ -40735,6 +41189,53 @@ func ParseGetItemTimelineResponse(rsp *http.Response) (*GetItemTimelineResponse,
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest Timeline
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListWorklogsResponse parses an HTTP response from a ListWorklogsWithResponse call
+func ParseListWorklogsResponse(rsp *http.Response) (*ListWorklogsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListWorklogsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest WorklogList
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}

@@ -72,6 +72,8 @@ Each mutation also has a page here (`<name>.md`) with its permissions, validatio
 | [`createDocument`](createDocument.md) | `projects:write` | `document.created` | (creates) |
 | [`updateDocument`](updateDocument.md) | `projects:write` | `document.updated` | conflicts on `expected_version`, else last writer wins |
 | [`deleteDocument`](deleteDocument.md) | `projects:write` | `document.deleted` | yes |
+| [`logWork`](logWork.md) | `items:write` | `worklog.logged` | (creates) |
+| [`deleteWorklog`](deleteWorklog.md) | `items:write` | `worklog.deleted` | yes |
 | [`createItemTemplate`](createItemTemplate.md) | `projects:write` | `item_template.created` | (creates) |
 | [`updateItemTemplate`](updateItemTemplate.md) | `projects:write` | `item_template.updated` | last writer wins |
 | [`deleteItemTemplate`](deleteItemTemplate.md) | `projects:write` | `item_template.deleted` | yes |

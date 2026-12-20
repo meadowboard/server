@@ -121,6 +121,8 @@ Consumers skip event types they do not know: new types are added in minor specs 
 | `comment.unresolved` | comment | `CommentUnresolvedPayload` | The thread is open again. |
 | `attachment.added` | attachment | `AttachmentAddedPayload` |  |
 | `attachment.removed` | attachment | `AttachmentRemovedPayload` |  |
+| `worklog.logged` | worklog | `WorklogLoggedPayload` | Carries the whole worklog. Seen by whoever can see the item. |
+| `worklog.deleted` | worklog | `WorklogDeletedPayload` |  |
 | `proposal.created` | proposal | `ProposalCreatedPayload` |  |
 | `proposal.approved` | proposal | `ProposalApprovedPayload` | Followed by the events of the applied mutation. |
 | `proposal.rejected` | proposal | `ProposalRejectedPayload` |  |
