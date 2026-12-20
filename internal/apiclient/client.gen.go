@@ -1839,6 +1839,36 @@ func (e CreateCycleMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for CreateDocumentMutationName.
+const (
+	CreateDocumentMutationNameCreateDocument CreateDocumentMutationName = "createDocument"
+)
+
+// Valid indicates whether the value is a known member of the CreateDocumentMutationName enum.
+func (e CreateDocumentMutationName) Valid() bool {
+	switch e {
+	case CreateDocumentMutationNameCreateDocument:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateDocumentMutationVersion.
+const (
+	CreateDocumentMutationVersionN1 CreateDocumentMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the CreateDocumentMutationVersion enum.
+func (e CreateDocumentMutationVersion) Valid() bool {
+	switch e {
+	case CreateDocumentMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CreateFieldArgsOptionsColor.
 const (
 	CreateFieldArgsOptionsColorBlue   CreateFieldArgsOptionsColor = "blue"
@@ -2481,6 +2511,36 @@ func (e DeleteCycleMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for DeleteDocumentMutationName.
+const (
+	DeleteDocumentMutationNameDeleteDocument DeleteDocumentMutationName = "deleteDocument"
+)
+
+// Valid indicates whether the value is a known member of the DeleteDocumentMutationName enum.
+func (e DeleteDocumentMutationName) Valid() bool {
+	switch e {
+	case DeleteDocumentMutationNameDeleteDocument:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeleteDocumentMutationVersion.
+const (
+	DeleteDocumentMutationVersionN1 DeleteDocumentMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the DeleteDocumentMutationVersion enum.
+func (e DeleteDocumentMutationVersion) Valid() bool {
+	switch e {
+	case DeleteDocumentMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DeleteInitiativeMutationName.
 const (
 	DeleteInitiativeMutationNameDeleteInitiative DeleteInitiativeMutationName = "deleteInitiative"
@@ -2880,6 +2940,7 @@ const (
 	EventSubjectKindChangeSet     EventSubjectKind = "change_set"
 	EventSubjectKindComment       EventSubjectKind = "comment"
 	EventSubjectKindCycle         EventSubjectKind = "cycle"
+	EventSubjectKindDocument      EventSubjectKind = "document"
 	EventSubjectKindExport        EventSubjectKind = "export"
 	EventSubjectKindField         EventSubjectKind = "field"
 	EventSubjectKindImport        EventSubjectKind = "import"
@@ -2916,6 +2977,8 @@ func (e EventSubjectKind) Valid() bool {
 	case EventSubjectKindComment:
 		return true
 	case EventSubjectKindCycle:
+		return true
+	case EventSubjectKindDocument:
 		return true
 	case EventSubjectKindExport:
 		return true
@@ -2996,6 +3059,9 @@ const (
 	EventTypeCycleCreated                   EventType = "cycle.created"
 	EventTypeCycleDeleted                   EventType = "cycle.deleted"
 	EventTypeCycleUpdated                   EventType = "cycle.updated"
+	EventTypeDocumentCreated                EventType = "document.created"
+	EventTypeDocumentDeleted                EventType = "document.deleted"
+	EventTypeDocumentUpdated                EventType = "document.updated"
 	EventTypeExportCreated                  EventType = "export.created"
 	EventTypeExportReady                    EventType = "export.ready"
 	EventTypeFavoritesChanged               EventType = "favorites.changed"
@@ -3150,6 +3216,12 @@ func (e EventType) Valid() bool {
 	case EventTypeCycleDeleted:
 		return true
 	case EventTypeCycleUpdated:
+		return true
+	case EventTypeDocumentCreated:
+		return true
+	case EventTypeDocumentDeleted:
+		return true
+	case EventTypeDocumentUpdated:
 		return true
 	case EventTypeExportCreated:
 		return true
@@ -4620,6 +4692,7 @@ const (
 	MutationNameCreateAutomation           MutationName = "createAutomation"
 	MutationNameCreateChangeSet            MutationName = "createChangeSet"
 	MutationNameCreateCycle                MutationName = "createCycle"
+	MutationNameCreateDocument             MutationName = "createDocument"
 	MutationNameCreateField                MutationName = "createField"
 	MutationNameCreateInitiative           MutationName = "createInitiative"
 	MutationNameCreateItem                 MutationName = "createItem"
@@ -4634,6 +4707,7 @@ const (
 	MutationNameDeleteAutomation           MutationName = "deleteAutomation"
 	MutationNameDeleteComment              MutationName = "deleteComment"
 	MutationNameDeleteCycle                MutationName = "deleteCycle"
+	MutationNameDeleteDocument             MutationName = "deleteDocument"
 	MutationNameDeleteInitiative           MutationName = "deleteInitiative"
 	MutationNameDeleteItem                 MutationName = "deleteItem"
 	MutationNameDeleteItemTemplate         MutationName = "deleteItemTemplate"
@@ -4693,6 +4767,7 @@ const (
 	MutationNameUpdateAutomation           MutationName = "updateAutomation"
 	MutationNameUpdateChangeSet            MutationName = "updateChangeSet"
 	MutationNameUpdateCycle                MutationName = "updateCycle"
+	MutationNameUpdateDocument             MutationName = "updateDocument"
 	MutationNameUpdateField                MutationName = "updateField"
 	MutationNameUpdateInitiative           MutationName = "updateInitiative"
 	MutationNameUpdateItemFields           MutationName = "updateItemFields"
@@ -4748,6 +4823,8 @@ func (e MutationName) Valid() bool {
 		return true
 	case MutationNameCreateCycle:
 		return true
+	case MutationNameCreateDocument:
+		return true
 	case MutationNameCreateField:
 		return true
 	case MutationNameCreateInitiative:
@@ -4775,6 +4852,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameDeleteComment:
 		return true
 	case MutationNameDeleteCycle:
+		return true
+	case MutationNameDeleteDocument:
 		return true
 	case MutationNameDeleteInitiative:
 		return true
@@ -4893,6 +4972,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameUpdateChangeSet:
 		return true
 	case MutationNameUpdateCycle:
+		return true
+	case MutationNameUpdateDocument:
 		return true
 	case MutationNameUpdateField:
 		return true
@@ -7128,6 +7209,36 @@ const (
 func (e UpdateCycleMutationVersion) Valid() bool {
 	switch e {
 	case UpdateCycleMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateDocumentMutationName.
+const (
+	UpdateDocumentMutationNameUpdateDocument UpdateDocumentMutationName = "updateDocument"
+)
+
+// Valid indicates whether the value is a known member of the UpdateDocumentMutationName enum.
+func (e UpdateDocumentMutationName) Valid() bool {
+	switch e {
+	case UpdateDocumentMutationNameUpdateDocument:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateDocumentMutationVersion.
+const (
+	UpdateDocumentMutationVersionN1 UpdateDocumentMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the UpdateDocumentMutationVersion enum.
+func (e UpdateDocumentMutationVersion) Valid() bool {
+	switch e {
+	case UpdateDocumentMutationVersionN1:
 		return true
 	default:
 		return false
@@ -10132,6 +10243,48 @@ type CreateCycleMutationName string
 // CreateCycleMutationVersion defines model for CreateCycleMutation.Version.
 type CreateCycleMutationVersion int
 
+// CreateDocumentArgs Create a document in a project. See specs/mutations/createDocument.md.
+type CreateDocumentArgs struct {
+	// BodyMd CommonMark plus GFM tables and task lists. Raw HTML is stripped on write.
+	BodyMd *string `json:"body_md,omitempty"`
+
+	// DocumentId Id of the new document, a client-generated UUIDv7.
+	DocumentId openapi_types.UUID `json:"document_id"`
+
+	// ProjectId The project.
+	ProjectId openapi_types.UUID `json:"project_id"`
+	Title     string             `json:"title"`
+}
+
+// CreateDocumentMutation defines model for CreateDocumentMutation.
+type CreateDocumentMutation struct {
+	// Args Create a document in a project. See specs/mutations/createDocument.md.
+	Args CreateDocumentArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                    `json:"issued_at,omitempty"`
+	Name     CreateDocumentMutationName    `json:"name"`
+	Version  CreateDocumentMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// CreateDocumentMutationName defines model for CreateDocumentMutation.Name.
+type CreateDocumentMutationName string
+
+// CreateDocumentMutationVersion defines model for CreateDocumentMutation.Version.
+type CreateDocumentMutationVersion int
+
 // CreateFieldArgs Define a custom field for the workspace or one project. See specs/mutations/createField.md.
 type CreateFieldArgs struct {
 	// FieldId Id of the new field, a client-generated UUIDv7.
@@ -10901,6 +11054,41 @@ type DeleteCycleMutationName string
 // DeleteCycleMutationVersion defines model for DeleteCycleMutation.Version.
 type DeleteCycleMutationVersion int
 
+// DeleteDocumentArgs Delete a document. See specs/mutations/deleteDocument.md.
+type DeleteDocumentArgs struct {
+	// DocumentId The document.
+	DocumentId openapi_types.UUID `json:"document_id"`
+}
+
+// DeleteDocumentMutation defines model for DeleteDocumentMutation.
+type DeleteDocumentMutation struct {
+	// Args Delete a document. See specs/mutations/deleteDocument.md.
+	Args DeleteDocumentArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                    `json:"issued_at,omitempty"`
+	Name     DeleteDocumentMutationName    `json:"name"`
+	Version  DeleteDocumentMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// DeleteDocumentMutationName defines model for DeleteDocumentMutation.Name.
+type DeleteDocumentMutationName string
+
+// DeleteDocumentMutationVersion defines model for DeleteDocumentMutation.Version.
+type DeleteDocumentMutationVersion int
+
 // DeleteInitiativeArgs Delete an initiative. See specs/mutations/deleteInitiative.md.
 type DeleteInitiativeArgs struct {
 	// InitiativeId The initiative.
@@ -11288,6 +11476,39 @@ type DiscardChangeSetMutationName string
 
 // DiscardChangeSetMutationVersion defines model for DiscardChangeSetMutation.Version.
 type DiscardChangeSetMutationVersion int
+
+// Document A long-form page that belongs to a project, such as a spec, a plan or meeting notes. See specs/mutations/createDocument.md.
+type Document struct {
+	BodyMd           string             `json:"body_md"`
+	CreatedAt        time.Time          `json:"created_at"`
+	CreatedByActorId openapi_types.UUID `json:"created_by_actor_id"`
+	Id               openapi_types.UUID `json:"id"`
+	ProjectId        openapi_types.UUID `json:"project_id"`
+	Title            string             `json:"title"`
+	UpdatedAt        time.Time          `json:"updated_at"`
+
+	// UpdatedByActorId Who last changed the title or body.
+	UpdatedByActorId openapi_types.UUID `json:"updated_by_actor_id"`
+
+	// Version Goes up by one with every change; pass it as expected_version to updateDocument.
+	Version int64 `json:"version"`
+}
+
+// DocumentCreatedPayload Payload of `document.created`.
+type DocumentCreatedPayload struct {
+	// Document A long-form page that belongs to a project, such as a spec, a plan or meeting notes. See specs/mutations/createDocument.md.
+	Document Document `json:"document"`
+}
+
+// DocumentDeletedPayload Payload of `document.deleted`.
+type DocumentDeletedPayload = map[string]any
+
+// DocumentUpdatedPayload Payload of `document.updated`.
+type DocumentUpdatedPayload struct {
+	// Changes The changed fields (title, body_md), `{from, to}` each.
+	Changes map[string]map[string]any `json:"changes"`
+	Version int64                     `json:"version"`
+}
 
 // EditCommentArgs Replace the body of a comment. See specs/mutations/editComment.md.
 type EditCommentArgs struct {
@@ -15148,6 +15369,48 @@ type UpdateCycleMutationName string
 // UpdateCycleMutationVersion defines model for UpdateCycleMutation.Version.
 type UpdateCycleMutationVersion int
 
+// UpdateDocumentArgs Change a document's title or body. See specs/mutations/updateDocument.md.
+type UpdateDocumentArgs struct {
+	// DocumentId The document.
+	DocumentId openapi_types.UUID `json:"document_id"`
+
+	// ExpectedVersion The document version the change is based on. When given and the document has changed since, the result is a conflict and nothing changes.
+	ExpectedVersion *int64 `json:"expected_version,omitempty"`
+	Fields          struct {
+		BodyMd *string `json:"body_md,omitempty"`
+		Title  *string `json:"title,omitempty"`
+	} `json:"fields"`
+}
+
+// UpdateDocumentMutation defines model for UpdateDocumentMutation.
+type UpdateDocumentMutation struct {
+	// Args Change a document's title or body. See specs/mutations/updateDocument.md.
+	Args UpdateDocumentArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                    `json:"issued_at,omitempty"`
+	Name     UpdateDocumentMutationName    `json:"name"`
+	Version  UpdateDocumentMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// UpdateDocumentMutationName defines model for UpdateDocumentMutation.Name.
+type UpdateDocumentMutationName string
+
+// UpdateDocumentMutationVersion defines model for UpdateDocumentMutation.Version.
+type UpdateDocumentMutationVersion int
+
 // UpdateFieldArgs Rename a field, change its options or move it. See specs/mutations/updateField.md.
 type UpdateFieldArgs struct {
 	FieldId openapi_types.UUID `json:"field_id"`
@@ -16029,6 +16292,12 @@ type CommentList struct {
 	NextCursor nullable.Nullable[string] `json:"next_cursor"`
 }
 
+// DocumentList defines model for DocumentList.
+type DocumentList struct {
+	Documents  []Document                `json:"documents"`
+	NextCursor nullable.Nullable[string] `json:"next_cursor"`
+}
+
 // EventList defines model for EventList.
 type EventList struct {
 	Events []Event `json:"events"`
@@ -16380,6 +16649,13 @@ type ListProjectsParams struct {
 	// State Only projects in this state
 	State *ProjectState `form:"state,omitempty" json:"state,omitempty"`
 
+	// Cursor Opaque cursor from a previous next_cursor
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// ListDocumentsParams defines parameters for ListDocuments.
+type ListDocumentsParams struct {
 	// Cursor Opaque cursor from a previous next_cursor
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
@@ -19603,6 +19879,108 @@ func (t *Mutation) MergeDeleteProjectUpdateMutation(v DeleteProjectUpdateMutatio
 	return err
 }
 
+// AsCreateDocumentMutation returns the union data inside the Mutation as a CreateDocumentMutation
+func (t Mutation) AsCreateDocumentMutation() (CreateDocumentMutation, error) {
+	var body CreateDocumentMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCreateDocumentMutation overwrites any union data inside the Mutation as the provided CreateDocumentMutation
+func (t *Mutation) FromCreateDocumentMutation(v CreateDocumentMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"createDocument"}`))
+	t.union = b
+	return err
+}
+
+// MergeCreateDocumentMutation performs a merge with any union data inside the Mutation, using the provided CreateDocumentMutation
+func (t *Mutation) MergeCreateDocumentMutation(v CreateDocumentMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"createDocument"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsUpdateDocumentMutation returns the union data inside the Mutation as a UpdateDocumentMutation
+func (t Mutation) AsUpdateDocumentMutation() (UpdateDocumentMutation, error) {
+	var body UpdateDocumentMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromUpdateDocumentMutation overwrites any union data inside the Mutation as the provided UpdateDocumentMutation
+func (t *Mutation) FromUpdateDocumentMutation(v UpdateDocumentMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"updateDocument"}`))
+	t.union = b
+	return err
+}
+
+// MergeUpdateDocumentMutation performs a merge with any union data inside the Mutation, using the provided UpdateDocumentMutation
+func (t *Mutation) MergeUpdateDocumentMutation(v UpdateDocumentMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"updateDocument"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsDeleteDocumentMutation returns the union data inside the Mutation as a DeleteDocumentMutation
+func (t Mutation) AsDeleteDocumentMutation() (DeleteDocumentMutation, error) {
+	var body DeleteDocumentMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromDeleteDocumentMutation overwrites any union data inside the Mutation as the provided DeleteDocumentMutation
+func (t *Mutation) FromDeleteDocumentMutation(v DeleteDocumentMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"deleteDocument"}`))
+	t.union = b
+	return err
+}
+
+// MergeDeleteDocumentMutation performs a merge with any union data inside the Mutation, using the provided DeleteDocumentMutation
+func (t *Mutation) MergeDeleteDocumentMutation(v DeleteDocumentMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"deleteDocument"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsCreateItemTemplateMutation returns the union data inside the Mutation as a CreateItemTemplateMutation
 func (t Mutation) AsCreateItemTemplateMutation() (CreateItemTemplateMutation, error) {
 	var body CreateItemTemplateMutation
@@ -21321,6 +21699,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsCreateChangeSetMutation()
 	case "createCycle":
 		return t.AsCreateCycleMutation()
+	case "createDocument":
+		return t.AsCreateDocumentMutation()
 	case "createField":
 		return t.AsCreateFieldMutation()
 	case "createInitiative":
@@ -21349,6 +21729,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsDeleteCommentMutation()
 	case "deleteCycle":
 		return t.AsDeleteCycleMutation()
+	case "deleteDocument":
+		return t.AsDeleteDocumentMutation()
 	case "deleteInitiative":
 		return t.AsDeleteInitiativeMutation()
 	case "deleteItem":
@@ -21467,6 +21849,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsUpdateChangeSetMutation()
 	case "updateCycle":
 		return t.AsUpdateCycleMutation()
+	case "updateDocument":
+		return t.AsUpdateDocumentMutation()
 	case "updateField":
 		return t.AsUpdateFieldMutation()
 	case "updateInitiative":
@@ -22407,6 +22791,13 @@ type ClientInterface interface {
 	// Corresponds with GET /config/schema (the `GetConfigSchema` operationId).
 	GetConfigSchema(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetDocument Get a document
+	//
+	// A document is visible exactly when its project is; one the caller cannot see is document.not_found.
+	//
+	// Corresponds with GET /documents/{documentId} (the `GetDocument` operationId).
+	GetDocument(ctx context.Context, documentId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// CreateExportWithBody Start an export of what the caller can see
 	//
 	// See specs/export.md.
@@ -22888,6 +23279,13 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /projects/{projectId} (the `GetProject` operationId).
 	GetProject(ctx context.Context, projectId ProjectId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListDocuments List the documents of a project, most recently changed first
+	//
+	// Long-form pages of the project, such as specs, plans and meeting notes, with their bodies. Ordered by updated_at, newest first, then by id, descending. project.not_found when the caller cannot see the project. See specs/mutations/createDocument.md.
+	//
+	// Corresponds with GET /projects/{projectId}/documents (the `ListDocuments` operationId).
+	ListDocuments(ctx context.Context, projectId ProjectId, params *ListDocumentsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListItems List items in a project
 	//
@@ -23856,6 +24254,23 @@ func (c *Client) GetConfig(ctx context.Context, reqEditors ...RequestEditorFn) (
 // Corresponds with GET /config/schema (the `GetConfigSchema` operationId).
 func (c *Client) GetConfigSchema(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetConfigSchemaRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetDocument Get a document
+//
+// A document is visible exactly when its project is; one the caller cannot see is document.not_found.
+//
+// Corresponds with GET /documents/{documentId} (the `GetDocument` operationId).
+func (c *Client) GetDocument(ctx context.Context, documentId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetDocumentRequest(c.Server, documentId)
 	if err != nil {
 		return nil, err
 	}
@@ -24898,6 +25313,23 @@ func (c *Client) ListProjects(ctx context.Context, params *ListProjectsParams, r
 // Corresponds with GET /projects/{projectId} (the `GetProject` operationId).
 func (c *Client) GetProject(ctx context.Context, projectId ProjectId, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetProjectRequest(c.Server, projectId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListDocuments List the documents of a project, most recently changed first
+//
+// Long-form pages of the project, such as specs, plans and meeting notes, with their bodies. Ordered by updated_at, newest first, then by id, descending. project.not_found when the caller cannot see the project. See specs/mutations/createDocument.md.
+//
+// Corresponds with GET /projects/{projectId}/documents (the `ListDocuments` operationId).
+func (c *Client) ListDocuments(ctx context.Context, projectId ProjectId, params *ListDocumentsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListDocumentsRequest(c.Server, projectId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -26725,6 +27157,40 @@ func NewGetConfigSchemaRequest(server string) (*http.Request, error) {
 	}
 
 	operationPath := "/config/schema"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetDocumentRequest constructs an http.Request for the GetDocument method
+func NewGetDocumentRequest(server string, documentId openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "documentId", documentId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/documents/" + pathParam0
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -28628,6 +29094,79 @@ func NewGetProjectRequest(server string, projectId ProjectId) (*http.Request, er
 	return req, nil
 }
 
+// NewListDocumentsRequest constructs an http.Request for the ListDocuments method
+func NewListDocumentsRequest(server string, projectId ProjectId, params *ListDocumentsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "projectId", projectId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/projects/" + pathParam0 + "/documents"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListItemsRequest constructs an http.Request for the ListItems method
 func NewListItemsRequest(server string, projectId ProjectId, params *ListItemsParams) (*http.Request, error) {
 	var err error
@@ -30185,6 +30724,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /config/schema (the `GetConfigSchema` operationId).
 	GetConfigSchemaWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetConfigSchemaResponse, error)
 
+	// GetDocumentWithResponse Get a document
+	//
+	// A document is visible exactly when its project is; one the caller cannot see is document.not_found.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /documents/{documentId} (the `GetDocument` operationId).
+	GetDocumentWithResponse(ctx context.Context, documentId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetDocumentResponse, error)
+
 	// CreateExportWithBodyWithResponse Start an export of what the caller can see
 	//
 	// See specs/export.md.
@@ -30734,6 +31282,15 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /projects/{projectId} (the `GetProject` operationId).
 	GetProjectWithResponse(ctx context.Context, projectId ProjectId, reqEditors ...RequestEditorFn) (*GetProjectResponse, error)
+
+	// ListDocumentsWithResponse List the documents of a project, most recently changed first
+	//
+	// Long-form pages of the project, such as specs, plans and meeting notes, with their bodies. Ordered by updated_at, newest first, then by id, descending. project.not_found when the caller cannot see the project. See specs/mutations/createDocument.md.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /projects/{projectId}/documents (the `ListDocuments` operationId).
+	ListDocumentsWithResponse(ctx context.Context, projectId ProjectId, params *ListDocumentsParams, reqEditors ...RequestEditorFn) (*ListDocumentsResponse, error)
 
 	// ListItemsWithResponse List items in a project
 	//
@@ -32678,6 +33235,61 @@ func (r GetConfigSchemaResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetConfigSchemaResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetDocumentResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Document
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetDocumentResponse) GetJSON200() *Document {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r GetDocumentResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r GetDocumentResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetDocumentResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetDocumentResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetDocumentResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetDocumentResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -35234,6 +35846,68 @@ func (r GetProjectResponse) ContentType() string {
 	return ""
 }
 
+type ListDocumentsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *DocumentList
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListDocumentsResponse) GetJSON200() *DocumentList {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r ListDocumentsResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ListDocumentsResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r ListDocumentsResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r ListDocumentsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListDocumentsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListDocumentsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListDocumentsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListItemsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -36960,6 +37634,21 @@ func (c *ClientWithResponses) GetConfigSchemaWithResponse(ctx context.Context, r
 	return ParseGetConfigSchemaResponse(rsp)
 }
 
+// GetDocumentWithResponse Get a document
+//
+// A document is visible exactly when its project is; one the caller cannot see is document.not_found.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /documents/{documentId} (the `GetDocument` operationId).
+func (c *ClientWithResponses) GetDocumentWithResponse(ctx context.Context, documentId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetDocumentResponse, error) {
+	rsp, err := c.GetDocument(ctx, documentId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetDocumentResponse(rsp)
+}
+
 // CreateExportWithBodyWithResponse Start an export of what the caller can see
 //
 // See specs/export.md.
@@ -37844,6 +38533,21 @@ func (c *ClientWithResponses) GetProjectWithResponse(ctx context.Context, projec
 		return nil, err
 	}
 	return ParseGetProjectResponse(rsp)
+}
+
+// ListDocumentsWithResponse List the documents of a project, most recently changed first
+//
+// Long-form pages of the project, such as specs, plans and meeting notes, with their bodies. Ordered by updated_at, newest first, then by id, descending. project.not_found when the caller cannot see the project. See specs/mutations/createDocument.md.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /projects/{projectId}/documents (the `ListDocuments` operationId).
+func (c *ClientWithResponses) ListDocumentsWithResponse(ctx context.Context, projectId ProjectId, params *ListDocumentsParams, reqEditors ...RequestEditorFn) (*ListDocumentsResponse, error) {
+	rsp, err := c.ListDocuments(ctx, projectId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListDocumentsResponse(rsp)
 }
 
 // ListItemsWithResponse List items in a project
@@ -39452,6 +40156,46 @@ func ParseGetConfigSchemaResponse(rsp *http.Response) (*GetConfigSchemaResponse,
 			return nil, err
 		}
 		response.ApplicationproblemJSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetDocumentResponse parses an HTTP response from a GetDocumentWithResponse call
+func ParseGetDocumentResponse(rsp *http.Response) (*GetDocumentResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetDocumentResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Document
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
 
 	}
 
@@ -41297,6 +42041,53 @@ func ParseGetProjectResponse(rsp *http.Response) (*GetProjectResponse, error) {
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListDocumentsResponse parses an HTTP response from a ListDocumentsWithResponse call
+func ParseListDocumentsResponse(rsp *http.Response) (*ListDocumentsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListDocumentsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest DocumentList
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
 		var dest Problem

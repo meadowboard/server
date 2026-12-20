@@ -376,6 +376,26 @@ type ProjectUpdate struct {
 	CreatedAt         time.Time `json:"created_at"`
 }
 
+// Document is a long-form page that belongs to a project
+// (specs/openapi/v1.yaml Document).
+type Document struct {
+	ID               string    `json:"id"`
+	ProjectID        string    `json:"project_id"`
+	Title            string    `json:"title"`
+	BodyMD           string    `json:"body_md"`
+	CreatedByActorID string    `json:"created_by_actor_id"`
+	UpdatedByActorID string    `json:"updated_by_actor_id"`
+	CreatedAt        time.Time `json:"created_at"`
+	UpdatedAt        time.Time `json:"updated_at"`
+	Version          int64     `json:"version"`
+}
+
+// FromDocument converts a store document.
+func FromDocument(d store.Document) Document {
+	return Document{ID: d.ID, ProjectID: d.ProjectID, Title: d.Title, BodyMD: d.BodyMD, CreatedByActorID: d.CreatedByID,
+		UpdatedByActorID: d.UpdatedByID, CreatedAt: d.CreatedAt.UTC(), UpdatedAt: d.UpdatedAt.UTC(), Version: d.Version}
+}
+
 // FromProjectUpdate converts a store project update.
 func FromProjectUpdate(u store.ProjectUpdate) ProjectUpdate {
 	w := ProjectUpdate{ID: u.ID, ProjectID: u.ProjectID, AuthorActorID: u.AuthorID, Health: u.Health, BodyMD: u.BodyMD, CreatedAt: u.CreatedAt.UTC()}

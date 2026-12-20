@@ -92,6 +92,7 @@
   "release.dates_invalid": "A release can't be due before it starts.",
   "release.name_taken": "Another release in this project already has this name.",
   "release.not_found": "This release doesn't exist or you can't see it.",
+  "document.not_found": "This document doesn't exist or you can't see it.",
   "project_update.not_found": "This project update doesn't exist or you can't see it.",
   "project_update.not_allowed": "Only the author or a workspace admin can delete this project update.",
   "initiative.not_found": "This initiative doesn't exist or you can't see it.",

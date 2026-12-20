@@ -205,6 +205,10 @@ paths:
     get: { operationId: getProject, security: [ {}, { oauth2: [] }, { session: [] } ], x-meadowboard-scopes: [projects:read], x-meadowboard-mcp-tool: get_project, summary: 'Get a project with its statuses, labels and cycles', tags: [projects], parameters: [ { $ref: '#/components/parameters/projectId' } ], responses: { '200': { $ref: '#/components/responses/ProjectDetail' }, '403': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } } }
   /projects/{projectId}/updates:
     get: { operationId: listProjectUpdates, x-meadowboard-scopes: [projects:read], x-meadowboard-mcp-tool: list_project_updates, summary: 'List the updates of a project, newest first', description: 'Posts on how the project is going, each with a health. Ordered by created_at, newest first, then by id, descending. project.not_found when the caller cannot see the project. See specs/mutations/postProjectUpdate.md.', tags: [projects], parameters: [ { $ref: '#/components/parameters/projectId' }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/ProjectUpdateList' }, '400': { $ref: '#/components/responses/Problem' }, '403': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } } }
+  /projects/{projectId}/documents:
+    get: { operationId: listDocuments, x-meadowboard-scopes: [projects:read], x-meadowboard-mcp-tool: list_documents, summary: 'List the documents of a project, most recently changed first', description: 'Long-form pages of the project, such as specs, plans and meeting notes, with their bodies. Ordered by updated_at, newest first, then by id, descending. project.not_found when the caller cannot see the project. See specs/mutations/createDocument.md.', tags: [projects], parameters: [ { $ref: '#/components/parameters/projectId' }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/DocumentList' }, '400': { $ref: '#/components/responses/Problem' }, '403': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } } }
+  /documents/{documentId}:
+    get: { operationId: getDocument, x-meadowboard-scopes: [projects:read], x-meadowboard-mcp-tool: get_document, summary: 'Get a document', description: 'A document is visible exactly when its project is; one the caller cannot see is document.not_found.', tags: [projects], parameters: [ { name: documentId, in: path, required: true, schema: { type: string, format: uuid } } ], responses: { '200': { description: The document, content: { application/json: { schema: { $ref: '#/components/schemas/Document' } } } }, '403': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } } }
   /projects/{projectId}/templates:
     get: { operationId: listItemTemplates, x-meadowboard-scopes: [projects:read], x-meadowboard-mcp-tool: list_item_templates, summary: 'List the item templates of a project', description: 'Starting points for new items, ordered by name and then id. Not paged: a project has at most 100. project.not_found when the caller cannot see the project. See specs/item-templates.md.', tags: [projects], parameters: [ { $ref: '#/components/parameters/projectId' } ], responses: { '200': { $ref: '#/components/responses/ItemTemplateList' }, '403': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } } }
   /projects/{projectId}/items:
@@ -1673,6 +1677,9 @@ components:
       - deleteRelease
       - postProjectUpdate
       - deleteProjectUpdate
+      - createDocument
+      - updateDocument
+      - deleteDocument
       - createItemTemplate
       - updateItemTemplate
       - deleteItemTemplate
@@ -2927,6 +2934,72 @@ components:
           type: string
           format: uuid
           description: The update.
+    CreateDocumentArgs:
+      type: object
+      description: Create a document in a project. See specs/mutations/createDocument.md.
+      additionalProperties: false
+      required:
+      - document_id
+      - project_id
+      - title
+      properties:
+        document_id:
+          type: string
+          format: uuid
+          description: Id of the new document, a client-generated UUIDv7.
+        project_id:
+          type: string
+          format: uuid
+          description: The project.
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        body_md:
+          type: string
+          maxLength: 200000
+          default: ''
+          description: CommonMark plus GFM tables and task lists. Raw HTML is stripped on write.
+    UpdateDocumentArgs:
+      type: object
+      description: Change a document's title or body. See specs/mutations/updateDocument.md.
+      additionalProperties: false
+      required:
+      - document_id
+      - fields
+      properties:
+        document_id:
+          type: string
+          format: uuid
+          description: The document.
+        expected_version:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The document version the change is based on. When given and the document has changed since, the result is a conflict and nothing changes.
+        fields:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          properties:
+            title:
+              type: string
+              minLength: 1
+              maxLength: 200
+            body_md:
+              type: string
+              maxLength: 200000
+    DeleteDocumentArgs:
+      type: object
+      description: Delete a document. See specs/mutations/deleteDocument.md.
+      additionalProperties: false
+      required:
+      - document_id
+      properties:
+        document_id:
+          type: string
+          format: uuid
+          description: The document.
     CreateItemTemplateArgs:
       type: object
       description: Create an item template in a project. See specs/mutations/createItemTemplate.md.
@@ -5972,6 +6045,111 @@ components:
         - human
         - agent
         - app
+    CreateDocumentMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - createDocument
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/CreateDocumentArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - document.created
+        risk: low
+        commutative: false
+        config: null
+        reasons:
+          project.not_found: 404
+          project.archived: 400
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    UpdateDocumentMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - updateDocument
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/UpdateDocumentArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - document.updated
+        risk: low
+        commutative: false
+        config: null
+        reasons:
+          document.not_found: 404
+          project.archived: 400
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    DeleteDocumentMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - deleteDocument
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/DeleteDocumentArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - document.deleted
+        risk: low
+        commutative: true
+        config: null
+        reasons:
+          document.not_found: 404
+          project.archived: 400
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
     CreateItemTemplateMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -8153,6 +8331,9 @@ components:
       - $ref: '#/components/schemas/DeleteReleaseMutation'
       - $ref: '#/components/schemas/PostProjectUpdateMutation'
       - $ref: '#/components/schemas/DeleteProjectUpdateMutation'
+      - $ref: '#/components/schemas/CreateDocumentMutation'
+      - $ref: '#/components/schemas/UpdateDocumentMutation'
+      - $ref: '#/components/schemas/DeleteDocumentMutation'
       - $ref: '#/components/schemas/CreateItemTemplateMutation'
       - $ref: '#/components/schemas/UpdateItemTemplateMutation'
       - $ref: '#/components/schemas/DeleteItemTemplateMutation'
@@ -8260,6 +8441,9 @@ components:
           deleteRelease: '#/components/schemas/DeleteReleaseMutation'
           postProjectUpdate: '#/components/schemas/PostProjectUpdateMutation'
           deleteProjectUpdate: '#/components/schemas/DeleteProjectUpdateMutation'
+          createDocument: '#/components/schemas/CreateDocumentMutation'
+          updateDocument: '#/components/schemas/UpdateDocumentMutation'
+          deleteDocument: '#/components/schemas/DeleteDocumentMutation'
           createItemTemplate: '#/components/schemas/CreateItemTemplateMutation'
           updateItemTemplate: '#/components/schemas/UpdateItemTemplateMutation'
           deleteItemTemplate: '#/components/schemas/DeleteItemTemplateMutation'
@@ -8915,6 +9099,49 @@ components:
         created_at:
           type: string
           format: date-time
+    Document:
+      type: object
+      description: A long-form page that belongs to a project, such as a spec, a plan or meeting notes. See specs/mutations/createDocument.md.
+      required:
+      - id
+      - project_id
+      - title
+      - body_md
+      - created_by_actor_id
+      - updated_by_actor_id
+      - created_at
+      - updated_at
+      - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        project_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          maxLength: 200
+        body_md:
+          type: string
+        created_by_actor_id:
+          type: string
+          format: uuid
+        updated_by_actor_id:
+          type: string
+          format: uuid
+          description: Who last changed the title or body.
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Goes up by one with every change; pass it as expected_version to updateDocument.
     ItemTemplate:
       type: object
       description: A project's starting point for new items. See specs/item-templates.md.
@@ -9410,6 +9637,9 @@ components:
       - release.deleted
       - project_update.posted
       - project_update.deleted
+      - document.created
+      - document.updated
+      - document.deleted
       - item_template.created
       - item_template.updated
       - item_template.deleted
@@ -10138,6 +10368,33 @@ components:
     ProjectUpdateDeletedPayload:
       type: object
       description: Payload of `project_update.deleted`.
+      additionalProperties: false
+      properties: {}
+    DocumentCreatedPayload:
+      type: object
+      description: Payload of `document.created`.
+      required:
+      - document
+      additionalProperties: false
+      properties:
+        document:
+          $ref: '#/components/schemas/Document'
+    DocumentUpdatedPayload:
+      type: object
+      description: Payload of `document.updated`.
+      required: [changes, version]
+      additionalProperties: false
+      properties:
+        changes:
+          type: object
+          additionalProperties:
+            type: object
+            required: [from, to]
+          description: 'The changed fields (title, body_md), `{from, to}` each.'
+        version: { type: integer, format: int64, minimum: 1 }
+    DocumentDeletedPayload:
+      type: object
+      description: Payload of `document.deleted`.
       additionalProperties: false
       properties: {}
     ItemTemplateCreatedPayload:
@@ -11617,6 +11874,7 @@ components:
           - release
           - project_update
           - item_template
+          - document
           - initiative
           - team
           - view
@@ -11733,6 +11991,9 @@ components:
         release.deleted: '#/components/schemas/ReleaseDeletedPayload'
         project_update.posted: '#/components/schemas/ProjectUpdatePostedPayload'
         project_update.deleted: '#/components/schemas/ProjectUpdateDeletedPayload'
+        document.created: '#/components/schemas/DocumentCreatedPayload'
+        document.updated: '#/components/schemas/DocumentUpdatedPayload'
+        document.deleted: '#/components/schemas/DocumentDeletedPayload'
         item_template.created: '#/components/schemas/ItemTemplateCreatedPayload'
         item_template.updated: '#/components/schemas/ItemTemplateUpdatedPayload'
         item_template.deleted: '#/components/schemas/ItemTemplateDeletedPayload'
@@ -12474,6 +12735,7 @@ components:
     ItemList: { description: 'Items, ordered by rank', content: { application/json: { schema: { type: object, required: [items, next_cursor], properties: { items: { type: array, items: { $ref: '#/components/schemas/Item' } }, next_cursor: { type: [string, 'null'] } } } } } }
     ItemSearchResults: { description: 'Items in the order searchItems describes', content: { application/json: { schema: { type: object, required: [items, next_cursor], properties: { items: { type: array, items: { $ref: '#/components/schemas/Item' } }, next_cursor: { type: [string, 'null'] } } } } } }
     ProjectUpdateList: { description: 'Project updates, newest first', content: { application/json: { schema: { type: object, required: [updates, next_cursor], properties: { updates: { type: array, items: { $ref: '#/components/schemas/ProjectUpdate' } }, next_cursor: { type: [string, 'null'] } } } } } }
+    DocumentList: { description: 'Documents, most recently changed first', content: { application/json: { schema: { type: object, required: [documents, next_cursor], properties: { documents: { type: array, items: { $ref: '#/components/schemas/Document' } }, next_cursor: { type: [string, 'null'] } } } } } }
     ItemTemplateList: { description: 'Item templates, by name', content: { application/json: { schema: { type: object, required: [templates], properties: { templates: { type: array, items: { $ref: '#/components/schemas/ItemTemplate' } } } } } } }
     InitiativeList: { description: 'Initiatives, by name', content: { application/json: { schema: { type: object, required: [initiatives], properties: { initiatives: { type: array, items: { $ref: '#/components/schemas/Initiative' } } } } } } }
     CommentList: { description: Comments, content: { application/json: { schema: { type: object, required: [comments, next_cursor], properties: { comments: { type: array, items: { $ref: '#/components/schemas/Comment' } }, next_cursor: { type: [string, 'null'] } } } } } }

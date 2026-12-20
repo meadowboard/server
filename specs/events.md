@@ -85,6 +85,9 @@ Consumers skip event types they do not know: new types are added in minor specs 
 | `release.deleted` | release | `ReleaseDeletedPayload` | Implies clearing the release on every item. |
 | `project_update.posted` | project_update | `ProjectUpdatePostedPayload` | Carries the whole update. |
 | `project_update.deleted` | project_update | `ProjectUpdateDeletedPayload` |  |
+| `document.created` | document | `DocumentCreatedPayload` | Carries the whole document. |
+| `document.updated` | document | `DocumentUpdatedPayload` |  |
+| `document.deleted` | document | `DocumentDeletedPayload` |  |
 | `item_template.created` | item_template | `ItemTemplateCreatedPayload` | Carries the whole template. |
 | `item_template.updated` | item_template | `ItemTemplateUpdatedPayload` |  |
 | `item_template.deleted` | item_template | `ItemTemplateDeletedPayload` |  |
