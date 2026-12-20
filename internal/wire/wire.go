@@ -707,11 +707,13 @@ type ItemTemplate struct {
 	Estimate  *int   `json:"estimate"`
 	// StatusID is the status new items start in; null for the project's
 	// default.
-	StatusID  *string   `json:"status_id"`
-	LabelIDs  []string  `json:"label_ids"`
-	Version   int64     `json:"version"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	StatusID *string `json:"status_id"`
+	// AssigneeActorID is who new items are assigned to; null for nobody.
+	AssigneeActorID *string   `json:"assignee_actor_id"`
+	LabelIDs        []string  `json:"label_ids"`
+	Version         int64     `json:"version"`
+	CreatedAt       time.Time `json:"created_at"`
+	UpdatedAt       time.Time `json:"updated_at"`
 }
 
 // FromItemTemplate converts a store item template.
@@ -721,7 +723,7 @@ func FromItemTemplate(t store.ItemTemplate) ItemTemplate {
 		labels = []string{}
 	}
 	return ItemTemplate{ID: t.ID, ProjectID: t.ProjectID, Name: t.Name, Title: t.Title, BodyMD: t.BodyMD, Priority: t.Priority,
-		Estimate: t.Estimate, StatusID: t.StatusID, LabelIDs: labels, Version: t.Version, CreatedAt: t.CreatedAt.UTC(), UpdatedAt: t.UpdatedAt.UTC()}
+		Estimate: t.Estimate, StatusID: t.StatusID, AssigneeActorID: t.AssigneeActorID, LabelIDs: labels, Version: t.Version, CreatedAt: t.CreatedAt.UTC(), UpdatedAt: t.UpdatedAt.UTC()}
 }
 
 // Initiative is the Initiative schema.

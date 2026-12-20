@@ -346,6 +346,7 @@ func Check(doc export.Document, opts Options, ex Existing) []Problem {
 	}
 	for i, t := range doc.ItemTemplates {
 		r.entity(ptrf("item_templates", i, "project_id"), t.ProjectID, "projects")
+		r.optActor(ptrf("item_templates", i, "assignee_actor_id"), t.AssigneeActorID)
 		if t.StatusID != nil {
 			r.entity(ptrf("item_templates", i, "status_id"), *t.StatusID, "statuses")
 			if p, ok := projectOf[*t.StatusID]; ok && p != t.ProjectID {

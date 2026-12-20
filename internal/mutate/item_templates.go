@@ -96,7 +96,19 @@ type createItemTemplateArgs struct {
 	Priority       int      `json:"priority"`
 	Estimate       *int     `json:"estimate"`
 	StatusID       *string  `json:"status_id"`
+	AssigneeID     *string  `json:"assignee_actor_id"`
 	LabelIDs       []string `json:"label_ids"`
+}
+
+// checkTemplateAssignee checks that a template's assignee, if any, could
+// be assigned an item of the project: an active member who can see it.
+// createItem checks again, so a template whose assignee later loses
+// access no longer assigns them.
+func checkTemplateAssignee(ctx context.Context, m *Mutation, projectID string, id *string) error {
+	if id == nil {
+		return nil
+	}
+	return assigneeCheck(ctx, m, *id, store.Project{ID: projectID}, false)
 }
 
 // checkTemplateStatus checks that a template's status, if any, belongs to
@@ -154,8 +166,11 @@ func createItemTemplate(ctx context.Context, m *Mutation) error {
 	if err := checkTemplateStatus(ctx, m, p.ID, a.StatusID); err != nil {
 		return err
 	}
+	if err := checkTemplateAssignee(ctx, m, p.ID, a.AssigneeID); err != nil {
+		return err
+	}
 	t := store.ItemTemplate{ID: a.ItemTemplateID, ProjectID: p.ID, Name: a.Name, Title: a.Title, BodyMD: a.BodyMD, Priority: a.Priority,
-		Estimate: a.Estimate, StatusID: a.StatusID, LabelIDs: labels, CreatedAt: m.Now, UpdatedAt: m.Now, Version: 1}
+		Estimate: a.Estimate, StatusID: a.StatusID, AssigneeActorID: a.AssigneeID, LabelIDs: labels, CreatedAt: m.Now, UpdatedAt: m.Now, Version: 1}
 	if err := m.Tx.InsertItemTemplate(ctx, t); err != nil {
 		return err
 	}
@@ -185,6 +200,7 @@ type updateItemTemplateArgs struct {
 		Priority *int            `json:"priority"`
 		Estimate json.RawMessage `json:"estimate"`
 		StatusID json.RawMessage `json:"status_id"`
+		Assignee json.RawMessage `json:"assignee_actor_id"`
 		LabelIDs *[]string       `json:"label_ids"`
 	} `json:"fields"`
 }
@@ -206,6 +222,10 @@ func updateItemTemplate(ctx context.Context, m *Mutation) error {
 	status, err := nullableID(f.StatusID)
 	if err != nil {
 		return InvalidArg("/fields/status_id")
+	}
+	assignee, err := nullableID(f.Assignee)
+	if err != nil {
+		return InvalidArg("/fields/assignee_actor_id")
 	}
 	was, err := lockManagedItemTemplate(ctx, m, a.ItemTemplateID)
 	if err != nil {
@@ -241,6 +261,12 @@ func updateItemTemplate(ctx context.Context, m *Mutation) error {
 			return err
 		}
 		next.StatusID, changes["status_id"] = *status, fieldChange{From: was.StatusID, To: *status}
+	}
+	if assignee != nil && !sameID(*assignee, was.AssigneeActorID) {
+		if err := checkTemplateAssignee(ctx, m, was.ProjectID, *assignee); err != nil {
+			return err
+		}
+		next.AssigneeActorID, changes["assignee_actor_id"] = *assignee, fieldChange{From: was.AssigneeActorID, To: *assignee}
 	}
 	if f.LabelIDs != nil {
 		labels, err := checkTemplateLabels(ctx, m, was.ProjectID, *f.LabelIDs)

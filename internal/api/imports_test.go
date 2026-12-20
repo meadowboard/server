@@ -130,7 +130,7 @@ func sourceData(t *testing.T) *proposalsEnv {
 		{"addComment", map[string]any{"comment_id": "0193a5e0-0000-7000-8000-00000000f907", "item_id": item1, "parent_comment_id": "0193a5e0-0000-7000-8000-00000000f903", "body_md": "Agreed"}},
 		{"resolveComment", map[string]any{"comment_id": "0193a5e0-0000-7000-8000-00000000f903"}},
 		{"postProjectUpdate", map[string]any{"update_id": "0193a5e0-0000-7000-8000-00000000f904", "project_id": newProject, "health": "at_risk", "body_md": "Sign-in slips a week."}},
-		{"createItemTemplate", map[string]any{"item_template_id": "0193a5e0-0000-7000-8000-00000000f905", "project_id": newProject, "name": "Bug report", "title": "Bug:", "priority": 2, "estimate": 3, "label_ids": []string{label}, "status_id": env.statuses["todo"]}},
+		{"createItemTemplate", map[string]any{"item_template_id": "0193a5e0-0000-7000-8000-00000000f905", "project_id": newProject, "name": "Bug report", "title": "Bug:", "priority": 2, "estimate": 3, "label_ids": []string{label}, "status_id": env.statuses["todo"], "assignee_actor_id": testHumanID}},
 		{"createInitiative", map[string]any{"initiative_id": "0193a5e0-0000-7000-8000-00000000f906", "name": "Launch", "status": "active", "lead_actor_id": testHumanID, "target_on": "2027-06-30"}},
 		{"addInitiativeProject", map[string]any{"initiative_id": "0193a5e0-0000-7000-8000-00000000f906", "project_id": newProject}},
 		{"createDocument", map[string]any{"document_id": "0193a5e0-0000-7000-8000-00000000f908", "project_id": newProject, "title": "Launch plan", "body_md": "Beta first."}},
