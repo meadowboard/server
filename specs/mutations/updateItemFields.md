@@ -18,7 +18,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `fields.parent_item_id` | string \| null (uuid) | no | Parent in the same project, or null to clear. |
 | `fields.start_on` | string \| null (date) | no | Planned start day, or null to clear. |
 | `fields.due_on` | string \| null (date) | no | Due day, or null to clear. Must not be before the item's start day after the change. |
-| `fields.estimate` | integer \| null | no | Estimated size in the project's own units, or null to clear. (0–1000) |
+| `fields.estimate` | integer \| null | no | Estimated size in the project's own units, or null to clear. (0–1000) Must be a value of the project's estimate scale. |
 
 ## Permissions
 
@@ -38,6 +38,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 | `item.parent_not_found` | The parent does not exist, is in another project, or is not visible. |
 | `item.parent_cycle` | The new parent is the item itself or one of its descendants. |
 | `item.due_before_start` | After the change, the item's due day would be before its start day. Setting only one of them is checked against the item's current value of the other. |
+| `item.estimate_not_in_scale` | The estimate is not a value of the project's estimate scale (`specs/data-model.md`, Rules). |
 
 ## Effects
 

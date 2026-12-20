@@ -20,7 +20,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `release_id` | string \| null (uuid) | no | Release of the same project. Default: none. |
 | `start_on` | string \| null (date) | no | Planned start day. Default: none. |
 | `due_on` | string \| null (date) | no | Due day, not before start_on. Default: none. |
-| `estimate` | integer \| null | no | Estimated size in the project's own units. Default: none. (0–1000) |
+| `estimate` | integer \| null | no | Estimated size in the project's own units. Default: none. (0–1000) Must be a value of the project's estimate scale. |
 | `label_ids` | array of string (uuid) | no | Labels of the same project. (at most 50) |
 | `confidential` | boolean | no | (default `false`) |
 | `embargo_until` | string \| null (date-time) | no | Hide the item from actors without explicit access until this time. |
@@ -50,6 +50,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 | `assignee.not_member` | The assignee is not an active actor of the workspace. |
 | `assignee.cannot_see_item` | The assignee may not see the new item (for example a confidential item, and an assignee without `confidential:read`). |
 | `item.confidential_not_allowed` | `confidential` or `embargo_until` is set without the `confidential:read` scope. |
+| `item.estimate_not_in_scale` | The estimate is not a value of the project's estimate scale (`specs/data-model.md`, Rules). |
 
 ## Effects
 

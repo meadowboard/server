@@ -214,6 +214,9 @@ func createItem(ctx context.Context, m *Mutation) error {
 	if err != nil {
 		return err
 	}
+	if err := checkEstimateScale(ctx, m, project.ID, a.Estimate); err != nil {
+		return err
+	}
 	if taken, err := m.Tx.EntityIDTaken(ctx, "items", a.ItemID); err != nil {
 		return err
 	} else if taken {
@@ -412,4 +415,21 @@ func assign(ctx context.Context, m *Mutation) error {
 	return m.Emit(ctx, "item.updated", itemSubject(it), itemUpdatedPayload{
 		Changes: map[string]fieldChange{"assignee_actor_id": {From: wire.Nullable(it.AssigneeActorID), To: a.AssigneeActorID}}, Version: version,
 	})
+}
+
+// checkEstimateScale rejects an estimate that is not a value of the
+// project's estimate scale (specs/data-model.md, Estimates). A nil
+// estimate always fits.
+func checkEstimateScale(ctx context.Context, m *Mutation, projectID string, estimate *int) error {
+	if estimate == nil {
+		return nil
+	}
+	scale, err := m.Tx.ProjectEstimateScale(ctx, projectID)
+	if err != nil {
+		return err
+	}
+	if !domain.EstimateFits(scale, *estimate) {
+		return m.Reject("item.estimate_not_in_scale")
+	}
+	return nil
 }

@@ -14,7 +14,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `title` | string | no | The title new items start with. Plain text, trimmed. (at most 500 characters, default empty) |
 | `body_md` | string | no | The description new items start with. CommonMark plus GFM tables and task lists. Raw HTML is stripped on write. (at most 100000 characters, default empty) |
 | `priority` | integer | no | 0 none, 1 urgent, 2 high, 3 medium, 4 low. (0–4, default `0`) |
-| `estimate` | integer \| null | no | (0–1000, default none) |
+| `estimate` | integer \| null | no | (0–1000, default none) Must be a value of the project's estimate scale. |
 | `label_ids` | array of string (uuid) | no | Labels of the same project, each at most once. (at most 50) |
 
 ## Permissions
@@ -36,6 +36,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 | `label.not_in_project` | A label does not exist or belongs to another project. |
 | `label.is_group` | A label is a group; pick a label in it. |
 | `label.group_conflict` | Two labels are in the same group. |
+| `item.estimate_not_in_scale` | The estimate is not a value of the project's estimate scale (`specs/data-model.md`, Rules). |
 
 ## Effects
 

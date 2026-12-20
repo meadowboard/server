@@ -158,6 +158,9 @@ func updateItemFields(ctx context.Context, m *Mutation) error {
 	if estimate != nil {
 		current["estimate"] = it.Estimate
 		if !sameInt(*estimate, it.Estimate) {
+			if err := checkEstimateScale(ctx, m, it.ProjectID, *estimate); err != nil {
+				return err
+			}
 			c.Estimate, changes["estimate"] = estimate, fieldChange{From: it.Estimate, To: *estimate}
 		}
 	}

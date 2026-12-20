@@ -1563,7 +1563,7 @@ components:
         release_id: { type: [string, 'null'], format: uuid, description: 'The release of the item''s project it is planned for' }
         start_on: { type: [string, 'null'], format: date, description: 'The day work is planned to start, in the workspace''s calendar; null when not planned.' }
         due_on: { type: [string, 'null'], format: date, description: 'The day the item is due; never before start_on. Null when it has no due date.' }
-        estimate: { type: [integer, 'null'], minimum: 0, maximum: 1000, description: 'Estimated size in the project''s own units (such as points); null when not estimated.' }
+        estimate: { type: [integer, 'null'], minimum: 0, maximum: 1000, description: 'Estimated size on the project''s estimate scale (Project.estimate_scale); null when not estimated.' }
         label_ids: { type: array, items: { type: string, format: uuid } }
         custom_fields: { type: object, additionalProperties: { type: object, additionalProperties: { $ref: '#/components/schemas/CustomFieldValue' } }, description: 'Values of custom fields by namespace, then field key: an app''s manifest id (App.manifest_id) for the app''s fields, and workspace for fields defined in the workspace (specs/fields.md). Empty when there are none. Set with setCustomFieldValue.' }
         rank: { type: string, description: 'Position within the project, compared as a byte string. Computed by the server; see moveItem.' }
@@ -2363,6 +2363,8 @@ components:
           description: The planned day to finish; not before `starts_on`. Null for none.
         state:
           $ref: '#/components/schemas/ProjectState'
+        estimate_scale:
+          $ref: '#/components/schemas/EstimateScale'
         description_md:
           type: string
           maxLength: 20000
@@ -2449,6 +2451,8 @@ components:
               description: The planned day to finish; not before `starts_on`. Null for none.
             state:
               $ref: '#/components/schemas/ProjectState'
+            estimate_scale:
+              $ref: '#/components/schemas/EstimateScale'
             description_md:
               type: string
               maxLength: 20000
@@ -4434,6 +4438,7 @@ components:
         commutative: false
         config: null
         reasons:
+          item.estimate_not_in_scale: 422
           project.not_found: 404
           project.archived: 400
           status.not_in_project: 422
@@ -4480,6 +4485,7 @@ components:
         commutative: false
         config: null
         reasons:
+          item.estimate_not_in_scale: 422
           item.not_found: 404
           cycle.not_in_project: 422
           release.not_in_project: 422
@@ -6296,6 +6302,7 @@ components:
         commutative: false
         config: { kind: item_template, op: create, reversible: true }
         reasons:
+          item.estimate_not_in_scale: 422
           project.not_found: 404
           project.archived: 400
           item_template.name_taken: 422
@@ -6336,6 +6343,7 @@ components:
         commutative: false
         config: { kind: item_template, op: update, reversible: true }
         reasons:
+          item.estimate_not_in_scale: 422
           item_template.not_found: 404
           project.archived: 400
           item_template.name_taken: 422
@@ -8625,6 +8633,15 @@ components:
         reason_key: { type: string, description: Localisable reason }
         current: { type: object, additionalProperties: true, description: Current field values on conflict }
         retry_after_seconds: { type: integer, minimum: 1, description: 'Only on the sync socket, with status rejected and reason_key problem.rate_limited: resend the mutation with the same client_mutation_id after this many seconds. Nothing was stored.' }
+    EstimateScale:
+      type: string
+      enum:
+      - points
+      - fibonacci
+      - tshirt
+      - hours
+      default: points
+      description: How a project sizes its items, and so which values an item's `estimate` may take. `points` and `hours` take 0–1000; `fibonacci` takes 0, 1, 2, 3, 5, 8, 13, 21, 34, 55 and 89; `tshirt` takes 1–6, shown as XS, S, M, L, XL and XXL. New estimates outside the scale are rejected with `item.estimate_not_in_scale`; changing the scale keeps existing estimates. Always present in responses and events; export documents written before estimate scales existed leave it out, and those projects import with `points`. See specs/data-model.md.
     ProjectState:
       type: string
       enum:
@@ -8678,6 +8695,8 @@ components:
           description: The planned day to finish, or null. Not before `starts_on`. Always present in responses and events; export documents written before project dates existed leave it out.
         state:
           $ref: '#/components/schemas/ProjectState'
+        estimate_scale:
+          $ref: '#/components/schemas/EstimateScale'
         description_md:
           type: string
         lead_actor_id:
@@ -9982,6 +10001,13 @@ components:
               properties:
                 from: { $ref: '#/components/schemas/ProjectState' }
                 to: { $ref: '#/components/schemas/ProjectState' }
+            estimate_scale:
+              type: object
+              required: [from, to]
+              additionalProperties: false
+              properties:
+                from: { $ref: '#/components/schemas/EstimateScale' }
+                to: { $ref: '#/components/schemas/EstimateScale' }
             name:
               type: object
               required:

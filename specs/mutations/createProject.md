@@ -16,6 +16,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `starts_on` | string \| null (date) | no | The planned start day, or null for none. |
 | `target_on` | string \| null (date) | no | The planned day to finish, or null for none. Not before `starts_on`. |
 | `state` | `planned` \| `active` \| `paused` \| `completed` \| `cancelled` | no | Where the project stands. `planned` hasn't started, `active` is under way, `paused` is on hold, and `completed` and `cancelled` are finished. It is separate from archiving, which hides a project. (default `active`) |
+| `estimate_scale` | `points` \| `fibonacci` \| `tshirt` \| `hours` | no | How the project sizes its items, and so which estimates its items and templates may take (`specs/data-model.md`, Rules). (default `points`) |
 | `description_md` | string | no | What the project is for. Default: empty. (at most 20000 characters) |
 | `lead_actor_id` | string \| null (uuid) | no | The person or agent who leads the project. Default: none. |
 | `team_id` | string \| null (uuid) | no | The team the project belongs to. Default: none. The caller must be a member of the team, unless its role is `owner` or `admin`. |

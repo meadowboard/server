@@ -10,12 +10,13 @@ import (
 )
 
 // UpdateProject replaces a project's name, visibility, description, lead,
-// features, team, icon, dates and state, and bumps its version.
+// features, team, icon, dates, state and estimate scale, and bumps its
+// version.
 func (tx *Tx) UpdateProject(ctx context.Context, p Project, at time.Time) (int64, error) {
 	var version int64
 	err := tx.tx.QueryRow(ctx, `UPDATE projects SET name = $2, visibility = $3, description_md = $4, lead_actor_id = $5, features = $6,
-		team_id = $8, icon = $9, starts_on = $10, target_on = $11, state = $12, updated_at = $7, version = version + 1 WHERE id = $1 RETURNING version`,
-		p.ID, p.Name, p.Visibility, p.DescriptionMD, nullIfEmpty(p.LeadActorID), p.Features, at, nullIfEmpty(p.TeamID), nullIfEmpty(p.Icon), p.StartsOn, p.TargetOn, projectState(p.State)).Scan(&version)
+		team_id = $8, icon = $9, starts_on = $10, target_on = $11, state = $12, estimate_scale = $13, updated_at = $7, version = version + 1 WHERE id = $1 RETURNING version`,
+		p.ID, p.Name, p.Visibility, p.DescriptionMD, nullIfEmpty(p.LeadActorID), p.Features, at, nullIfEmpty(p.TeamID), nullIfEmpty(p.Icon), p.StartsOn, p.TargetOn, projectState(p.State), estimateScale(p.EstimateScale)).Scan(&version)
 	if err != nil {
 		return 0, fmt.Errorf("store: update project: %w", err)
 	}
@@ -120,4 +121,13 @@ func (db *DB) ProjectOfUpdate(ctx context.Context, updateID string) (id, name st
 		return "", "", fmt.Errorf("store: read project of update: %w", err)
 	}
 	return id, name, nil
+}
+
+// ProjectEstimateScale returns the estimate scale of a project.
+func (tx *Tx) ProjectEstimateScale(ctx context.Context, projectID string) (string, error) {
+	var scale string
+	if err := tx.tx.QueryRow(ctx, `SELECT estimate_scale FROM projects WHERE id = $1`, projectID).Scan(&scale); err != nil {
+		return "", fmt.Errorf("store: project estimate scale: %w", err)
+	}
+	return scale, nil
 }

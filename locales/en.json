@@ -27,6 +27,7 @@
   "favorite.not_found": "Something in this list doesn't exist or you can't see it.",
   "insight.too_many_items": "This chart would cover too many items. Narrow the filter and try again.",
   "filter.invalid": "This filter can't be used. Check its fields, operators and values.",
+  "item.estimate_not_in_scale": "This estimate isn't a value of the project's estimate scale.",
   "item.not_found": "This item doesn't exist or you can't see it.",
   "mutation.unknown": "This change isn't supported.",
   "mutation.version_unsupported": "This app is too old for the server. Update it and try again.",

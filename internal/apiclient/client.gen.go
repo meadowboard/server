@@ -2961,6 +2961,30 @@ func (e EnableAgentMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for EstimateScale.
+const (
+	Fibonacci EstimateScale = "fibonacci"
+	Hours     EstimateScale = "hours"
+	Points    EstimateScale = "points"
+	Tshirt    EstimateScale = "tshirt"
+)
+
+// Valid indicates whether the value is a known member of the EstimateScale enum.
+func (e EstimateScale) Valid() bool {
+	switch e {
+	case Fibonacci:
+		return true
+	case Hours:
+		return true
+	case Points:
+		return true
+	case Tshirt:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EventSubjectKind.
 const (
 	EventSubjectKindActor         EventSubjectKind = "actor"
@@ -10660,6 +10684,9 @@ type CreateProjectArgs struct {
 	// DescriptionMd What the project is for. CommonMark plus GFM tables and task lists.
 	DescriptionMd *string `json:"description_md,omitempty"`
 
+	// EstimateScale How a project sizes its items, and so which values an item's `estimate` may take. `points` and `hours` take 0–1000; `fibonacci` takes 0, 1, 2, 3, 5, 8, 13, 21, 34, 55 and 89; `tshirt` takes 1–6, shown as XS, S, M, L, XL and XXL. New estimates outside the scale are rejected with `item.estimate_not_in_scale`; changing the scale keeps existing estimates. Always present in responses and events; export documents written before estimate scales existed leave it out, and those projects import with `points`. See specs/data-model.md.
+	EstimateScale *EstimateScale `json:"estimate_scale,omitempty"`
+
 	// Features Optional parts of the project that clients show. They never limit what the API accepts. See specs/data-model.md.
 	Features *[]CreateProjectArgsFeatures `json:"features,omitempty"`
 
@@ -11693,6 +11720,9 @@ type EnableAgentMutationName string
 // EnableAgentMutationVersion defines model for EnableAgentMutation.Version.
 type EnableAgentMutationVersion int
 
+// EstimateScale How a project sizes its items, and so which values an item's `estimate` may take. `points` and `hours` take 0–1000; `fibonacci` takes 0, 1, 2, 3, 5, 8, 13, 21, 34, 55 and 89; `tshirt` takes 1–6, shown as XS, S, M, L, XL and XXL. New estimates outside the scale are rejected with `item.estimate_not_in_scale`; changing the scale keeps existing estimates. Always present in responses and events; export documents written before estimate scales existed leave it out, and those projects import with `points`. See specs/data-model.md.
+type EstimateScale string
+
 // Event One event. `type` selects the payload schema, listed in x-meadowboard-event-payloads; see specs/events.md. Consumers skip types they do not know.
 type Event struct {
 	Actor ActorRef `json:"actor"`
@@ -12257,7 +12287,7 @@ type Item struct {
 	DueOn        nullable.Nullable[openapi_types.Date] `json:"due_on"`
 	EmbargoUntil nullable.Nullable[time.Time]          `json:"embargo_until"`
 
-	// Estimate Estimated size in the project's own units (such as points); null when not estimated.
+	// Estimate Estimated size on the project's estimate scale (Project.estimate_scale); null when not estimated.
 	Estimate nullable.Nullable[int] `json:"estimate"`
 	Id       openapi_types.UUID     `json:"id"`
 	LabelIds []openapi_types.UUID   `json:"label_ids"`
@@ -13457,6 +13487,9 @@ type Project struct {
 	CreatedAt     time.Time                    `json:"created_at"`
 	DescriptionMd string                       `json:"description_md"`
 
+	// EstimateScale How a project sizes its items, and so which values an item's `estimate` may take. `points` and `hours` take 0–1000; `fibonacci` takes 0, 1, 2, 3, 5, 8, 13, 21, 34, 55 and 89; `tshirt` takes 1–6, shown as XS, S, M, L, XL and XXL. New estimates outside the scale are rejected with `item.estimate_not_in_scale`; changing the scale keeps existing estimates. Always present in responses and events; export documents written before estimate scales existed leave it out, and those projects import with `points`. See specs/data-model.md.
+	EstimateScale *EstimateScale `json:"estimate_scale,omitempty"`
+
 	// Features Optional parts of the project that clients show: cycles, releases, estimates.
 	Features []ProjectFeatures `json:"features"`
 
@@ -13562,6 +13595,13 @@ type ProjectUpdatedPayload struct {
 			From string `json:"from"`
 			To   string `json:"to"`
 		} `json:"description_md,omitempty"`
+		EstimateScale *struct {
+			// From How a project sizes its items, and so which values an item's `estimate` may take. `points` and `hours` take 0–1000; `fibonacci` takes 0, 1, 2, 3, 5, 8, 13, 21, 34, 55 and 89; `tshirt` takes 1–6, shown as XS, S, M, L, XL and XXL. New estimates outside the scale are rejected with `item.estimate_not_in_scale`; changing the scale keeps existing estimates. Always present in responses and events; export documents written before estimate scales existed leave it out, and those projects import with `points`. See specs/data-model.md.
+			From EstimateScale `json:"from"`
+
+			// To How a project sizes its items, and so which values an item's `estimate` may take. `points` and `hours` take 0–1000; `fibonacci` takes 0, 1, 2, 3, 5, 8, 13, 21, 34, 55 and 89; `tshirt` takes 1–6, shown as XS, S, M, L, XL and XXL. New estimates outside the scale are rejected with `item.estimate_not_in_scale`; changing the scale keeps existing estimates. Always present in responses and events; export documents written before estimate scales existed leave it out, and those projects import with `points`. See specs/data-model.md.
+			To EstimateScale `json:"to"`
+		} `json:"estimate_scale,omitempty"`
 		Features *struct {
 			From []string `json:"from"`
 			To   []string `json:"to"`
@@ -15840,6 +15880,9 @@ type UpdateProjectArgs struct {
 	Fields struct {
 		// DescriptionMd What the project is for. CommonMark plus GFM tables and task lists.
 		DescriptionMd *string `json:"description_md,omitempty"`
+
+		// EstimateScale How a project sizes its items, and so which values an item's `estimate` may take. `points` and `hours` take 0–1000; `fibonacci` takes 0, 1, 2, 3, 5, 8, 13, 21, 34, 55 and 89; `tshirt` takes 1–6, shown as XS, S, M, L, XL and XXL. New estimates outside the scale are rejected with `item.estimate_not_in_scale`; changing the scale keeps existing estimates. Always present in responses and events; export documents written before estimate scales existed leave it out, and those projects import with `points`. See specs/data-model.md.
+		EstimateScale *EstimateScale `json:"estimate_scale,omitempty"`
 
 		// Features Optional parts of the project that clients show. They never limit what the API accepts. See specs/data-model.md.
 		Features *[]UpdateProjectArgsFieldsFeatures `json:"features,omitempty"`
