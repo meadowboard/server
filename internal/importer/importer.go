@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/meadowboard/server/internal/domain"
 	"github.com/meadowboard/server/internal/export"
@@ -163,6 +164,7 @@ func entities(doc export.Document) []entity {
 	add("item_templates", len(doc.ItemTemplates), func(i int) string { return doc.ItemTemplates[i].ID })
 	add("initiatives", len(doc.Initiatives), func(i int) string { return doc.Initiatives[i].ID })
 	add("documents", len(doc.Documents), func(i int) string { return doc.Documents[i].ID })
+	add("worklogs", len(doc.Worklogs), func(i int) string { return doc.Worklogs[i].ID })
 	return out
 }
 
@@ -394,6 +396,14 @@ func Check(doc export.Document, opts Options, ex Existing) []Problem {
 				seen[a] = true
 				r.actor(fmt.Sprintf("%s/actor_ids/%d", at, k), a)
 			}
+		}
+	}
+	for i, wl := range doc.Worklogs {
+		r.entity(ptrf("worklogs", i, "item_id"), wl.ItemID, "items")
+		r.actor(ptrf("worklogs", i, "actor_id"), wl.ActorID)
+		r.optActor(ptrf("worklogs", i, "on_behalf_of_actor_id"), wl.OnBehalfOfActorID)
+		if _, err := time.Parse(time.DateOnly, wl.SpentOn); err != nil {
+			c.add(ReasonInvalid, ptrf("worklogs", i, "spent_on"), "not a date")
 		}
 	}
 	for i, a := range doc.Attachments {

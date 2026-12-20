@@ -11842,6 +11842,9 @@ type ExportDocument struct {
 
 	// Teams The teams of the exported projects. Absent in documents from before teams existed
 	Teams *[]Team `json:"teams,omitempty"`
+
+	// Worklogs Worklogs of the exported items. Absent in documents from before worklogs existed
+	Worklogs *[]Worklog `json:"worklogs,omitempty"`
 }
 
 // ExportDocumentActorsKind defines model for ExportDocument.Actors.Kind.

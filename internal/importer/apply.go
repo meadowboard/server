@@ -336,6 +336,23 @@ func (w writer) project(ctx context.Context, doc export.Document, p wire.Project
 			return err
 		}
 	}
+	for _, wl := range filter(doc.Worklogs, func(wl wire.Worklog) bool { return inItems[wl.ItemID] }) {
+		spentOn, err := time.Parse(time.DateOnly, wl.SpentOn)
+		if err != nil {
+			return err
+		}
+		onBehalf := wl.ActorID
+		if wl.OnBehalfOfActorID != nil {
+			onBehalf = *wl.OnBehalfOfActorID
+		}
+		if err := tx.InsertWorklog(ctx, store.Worklog{ID: wl.ID, ItemID: wl.ItemID, ActorID: wl.ActorID, OnBehalfOfID: onBehalf,
+			Minutes: wl.Minutes, SpentOn: spentOn, Note: wl.Note, CreatedAt: wl.CreatedAt}); err != nil {
+			return err
+		}
+		if err := w.event(ctx, "worklog.logged", store.Subject{Kind: "worklog", ID: wl.ID, ProjectID: p.ID}, map[string]any{"worklog": wl}); err != nil {
+			return err
+		}
+	}
 	for _, u := range filter(doc.ProjectUpdates, func(u wire.ProjectUpdate) bool { return inProject(u.ProjectID) }) {
 		onBehalf := u.AuthorActorID
 		if u.OnBehalfOfActorID != nil {

@@ -28,6 +28,7 @@ const (
 	tmpl     = "0193a5e0-0000-7000-8000-00000000000d"
 	goal     = "0193a5e0-0000-7000-8000-00000000000e"
 	page     = "0193a5e0-0000-7000-8000-000000000010"
+	timelog  = "0193a5e0-0000-7000-8000-000000000011"
 	human    = "0193a5e0-0000-7000-8000-0000000000a1"
 	agent    = "0193a5e0-0000-7000-8000-0000000000a2"
 	other    = "0193a5e0-0000-7000-8000-0000000000b1" // a workspace actor
@@ -68,6 +69,7 @@ func fixture() export.Document {
 		ItemTemplates:  []wire.ItemTemplate{{ID: tmpl, ProjectID: project, Name: "Bug", Title: "Bug:", Priority: 2, LabelIDs: []string{label}, Version: 1, CreatedAt: at, UpdatedAt: at}},
 		ProjectUpdates: []wire.ProjectUpdate{{ID: update, ProjectID: project, AuthorActorID: agent, OnBehalfOfActorID: ptr(human), Health: "at_risk", BodyMD: "Slipping", CreatedAt: at}},
 		Documents:      []wire.Document{{ID: page, ProjectID: project, Title: "Plan", BodyMD: "Ship it", CreatedByActorID: human, UpdatedByActorID: agent, Version: 2, CreatedAt: at, UpdatedAt: at}},
+		Worklogs:       []wire.Worklog{{ID: timelog, ItemID: item1, ActorID: agent, OnBehalfOfActorID: ptr(human), Minutes: 30, SpentOn: "2027-01-04", CreatedAt: at}},
 		Actors:         []export.Actor{{ID: human, Kind: "human", DisplayName: "Kai", Status: "active"}, {ID: agent, Kind: "agent", DisplayName: "Bot", Status: "active"}},
 		Events:         &events,
 	}
@@ -146,11 +148,16 @@ func TestCheck(t *testing.T) {
 			d.Comments[0].AuthorActorID = other
 			d.ProjectUpdates[0].AuthorActorID = other
 			d.Documents[0].UpdatedByActorID = other
+			d.Worklogs[0].ActorID = other
 			d.Actors = d.Actors[:1]
 			d.Items[0].AssigneeActorID, d.Items[1].AssigneeActorID, d.ItemAccess, d.Proposals = nil, nil, nil, nil
 		}, opts: Options{ActorMap: map[string]string{other: other}}, ex: Existing{Actors: map[string]string{other: "agent"}}},
 		{name: "project update for a missing project", change: func(d *export.Document) { d.ProjectUpdates[0].ProjectID = other },
 			want: []Problem{{ReasonKey: ReasonReferenceMissing, Pointer: "/project_updates/0/project_id"}}},
+		{name: "worklog on a missing item", change: func(d *export.Document) { d.Worklogs[0].ItemID = other },
+			want: []Problem{{ReasonKey: ReasonReferenceMissing, Pointer: "/worklogs/0/item_id"}}},
+		{name: "worklog on no day", change: func(d *export.Document) { d.Worklogs[0].SpentOn = "soon" },
+			want: []Problem{{ReasonKey: ReasonInvalid, Pointer: "/worklogs/0/spent_on", Detail: "not a date"}}},
 		{name: "document for a missing project", change: func(d *export.Document) { d.Documents[0].ProjectID = other },
 			want: []Problem{{ReasonKey: ReasonReferenceMissing, Pointer: "/documents/0/project_id"}}},
 		{name: "initiative name taken", change: func(*export.Document) {}, ex: Existing{InitiativeNames: map[string]bool{"launch": true}},
@@ -282,7 +289,7 @@ func TestCheck_CapsProblems(t *testing.T) {
 
 func TestLookups(t *testing.T) {
 	l := Options{ActorMap: map[string]string{agent: other}}.Lookups(fixture())
-	if len(l.EntityIDs) != 15 || !slices.Equal(l.ProjectKeys, []string{"WEB"}) || !slices.Equal(l.TeamKeys, []string{"CORE"}) ||
+	if len(l.EntityIDs) != 16 || !slices.Equal(l.ProjectKeys, []string{"WEB"}) || !slices.Equal(l.TeamKeys, []string{"CORE"}) ||
 		!slices.Equal(l.ActorIDs, []string{human, agent, other}) {
 		t.Fatalf("lookups = %+v", l)
 	}
