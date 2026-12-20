@@ -10694,6 +10694,9 @@ type CreateItemMutationVersion int
 
 // CreateItemTemplateArgs Create an item template in a project. See specs/mutations/createItemTemplate.md.
 type CreateItemTemplateArgs struct {
+	// AssigneeActorId The person or agent new items are assigned to: an active actor of the workspace who can see the project. Default: none.
+	AssigneeActorId nullable.Nullable[openapi_types.UUID] `json:"assignee_actor_id,omitempty"`
+
 	// BodyMd The description new items start with. CommonMark plus GFM tables and task lists. Raw HTML is stripped on write.
 	BodyMd *string `json:"body_md,omitempty"`
 
@@ -12607,10 +12610,12 @@ type ItemQuery struct {
 
 // ItemTemplate A project's starting point for new items. See specs/item-templates.md.
 type ItemTemplate struct {
-	BodyMd    string                 `json:"body_md"`
-	CreatedAt time.Time              `json:"created_at"`
-	Estimate  nullable.Nullable[int] `json:"estimate"`
-	Id        openapi_types.UUID     `json:"id"`
+	// AssigneeActorId Who new items are assigned to; null for nobody. Optional in export documents written before templates had an assignee.
+	AssigneeActorId nullable.Nullable[openapi_types.UUID] `json:"assignee_actor_id,omitempty"`
+	BodyMd          string                                `json:"body_md"`
+	CreatedAt       time.Time                             `json:"created_at"`
+	Estimate        nullable.Nullable[int]                `json:"estimate"`
+	Id              openapi_types.UUID                    `json:"id"`
 
 	// LabelIds Sorted by id.
 	LabelIds  []openapi_types.UUID `json:"label_ids"`
@@ -12636,7 +12641,7 @@ type ItemTemplateDeletedPayload = map[string]any
 
 // ItemTemplateUpdatedPayload Payload of `item_template.updated`.
 type ItemTemplateUpdatedPayload struct {
-	// Changes The changed fields (name, title, body_md, priority, estimate, status_id, label_ids), `{from, to}` each.
+	// Changes The changed fields (name, title, body_md, priority, estimate, status_id, assignee_actor_id, label_ids), `{from, to}` each.
 	Changes map[string]map[string]any `json:"changes"`
 	Version int64                     `json:"version"`
 }
@@ -15976,8 +15981,10 @@ type UpdateItemFieldsMutationVersion int
 type UpdateItemTemplateArgs struct {
 	// Fields Only the fields to change.
 	Fields struct {
-		BodyMd   *string                `json:"body_md,omitempty"`
-		Estimate nullable.Nullable[int] `json:"estimate,omitempty"`
+		// AssigneeActorId An active actor of the workspace who can see the project, or null to leave new items unassigned.
+		AssigneeActorId nullable.Nullable[openapi_types.UUID] `json:"assignee_actor_id,omitempty"`
+		BodyMd          *string                               `json:"body_md,omitempty"`
+		Estimate        nullable.Nullable[int]                `json:"estimate,omitempty"`
 
 		// LabelIds Replaces the template's labels.
 		LabelIds *[]openapi_types.UUID `json:"label_ids,omitempty"`

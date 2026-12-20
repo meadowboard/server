@@ -16,6 +16,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `priority` | integer | no | 0 none, 1 urgent, 2 high, 3 medium, 4 low. (0–4, default `0`) |
 | `estimate` | integer \| null | no | (0–1000, default none) Must be a value of the project's estimate scale. |
 | `status_id` | string \| null (uuid) | no | The status new items start in, of the same project. (default none: the project's default status) |
+| `assignee_actor_id` | string \| null (uuid) | no | Who new items are assigned to: an active actor of the workspace who can see the project, or null for nobody. (default none) |
 | `label_ids` | array of string (uuid) | no | Labels of the same project, each at most once. (at most 50) |
 
 ## Permissions
@@ -36,6 +37,8 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 | `item_template.limit_reached` | The project already has 100 templates. |
 | `label.not_in_project` | A label does not exist or belongs to another project. |
 | `status.not_in_project` | `status_id` does not exist or belongs to another project. |
+| `assignee.not_member` | The assignee is not an active actor of the workspace. |
+| `assignee.cannot_see_item` | The assignee cannot see the project. |
 | `label.is_group` | A label is a group; pick a label in it. |
 | `label.group_conflict` | Two labels are in the same group. |
 | `item.estimate_not_in_scale` | The estimate is not a value of the project's estimate scale (`specs/data-model.md`, Rules). |

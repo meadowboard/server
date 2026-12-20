@@ -2,7 +2,7 @@
 
 Status: draft for maintainer review.
 
-An item template is a named starting point for new items in a project, such as "Bug report" or "Release checklist". It holds the values a new item starts with: a title, a description, a priority, an estimate, a status and labels. Templates are part of the project's configuration (`specs/config.md`), so a setup agent can create them, and change sets can draft, apply and revert them like other configuration.
+An item template is a named starting point for new items in a project, such as "Bug report" or "Release checklist". It holds the values a new item starts with: a title, a description, a priority, an estimate, a status, an assignee and labels. Templates are part of the project's configuration (`specs/config.md`), so a setup agent can create them, and change sets can draft, apply and revert them like other configuration.
 
 ## Fields
 
@@ -16,6 +16,7 @@ An item template is a named starting point for new items in a project, such as "
 | `priority` | 0 none, 1 urgent, 2 high, 3 medium, 4 low. |
 | `estimate` | Estimate in the project's own units, or `null`. 0–1000. |
 | `status_id` | The status a new item starts in, of the same project, or `null` to start in the project's default status. Deleting the status clears it from every template, without an event about the template. |
+| `assignee_actor_id` | The person or agent a new item is assigned to, or `null`. When it is set, they must be an active actor of the workspace who can see the project. `createItem` checks again, so if they later lose access, a client leaves the assignee out or the item is rejected with the usual assignee reasons. |
 | `label_ids` | Labels of the same project, sorted by id. Deleting a label removes it from every template, as it does from every item, without an event about the template. |
 
 A project has at most 100 templates.

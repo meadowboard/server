@@ -3152,6 +3152,12 @@ components:
           - 'null'
           format: uuid
           description: 'The status new items start in, of the same project. Default: none, so new items start in the project''s default status.'
+        assignee_actor_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: 'The person or agent new items are assigned to: an active actor of the workspace who can see the project. Default: none.'
         label_ids:
           type: array
           items:
@@ -3204,6 +3210,12 @@ components:
               - 'null'
               format: uuid
               description: A status of the same project, or null for the project's default.
+            assignee_actor_id:
+              type:
+              - string
+              - 'null'
+              format: uuid
+              description: An active actor of the workspace who can see the project, or null to leave new items unassigned.
             label_ids:
               type: array
               items:
@@ -6442,6 +6454,8 @@ components:
           item_template.limit_reached: 422
           label.not_in_project: 422
           status.not_in_project: 422
+          assignee.not_member: 422
+          assignee.cannot_see_item: 422
           label.is_group: 422
           label.group_conflict: 422
         proposable: false
@@ -6483,6 +6497,8 @@ components:
           item_template.name_taken: 422
           label.not_in_project: 422
           status.not_in_project: 422
+          assignee.not_member: 422
+          assignee.cannot_see_item: 422
           label.is_group: 422
           label.group_conflict: 422
         proposable: false
@@ -9501,6 +9517,12 @@ components:
           - 'null'
           format: uuid
           description: 'The status new items start in; null for the project''s default. Optional in export documents written before templates had a status.'
+        assignee_actor_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: 'Who new items are assigned to; null for nobody. Optional in export documents written before templates had an assignee.'
         label_ids:
           type: array
           items:
@@ -10814,7 +10836,7 @@ components:
           additionalProperties:
             type: object
             required: [from, to]
-          description: 'The changed fields (name, title, body_md, priority, estimate, status_id, label_ids), `{from, to}` each.'
+          description: 'The changed fields (name, title, body_md, priority, estimate, status_id, assignee_actor_id, label_ids), `{from, to}` each.'
         version: { type: integer, format: int64, minimum: 1 }
     ItemTemplateDeletedPayload:
       type: object

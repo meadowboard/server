@@ -273,3 +273,36 @@ func TestItemTemplates_Status(t *testing.T) {
 		t.Fatalf("template status after delete = %v", *got.StatusID)
 	}
 }
+
+func TestItemTemplates_Assignee(t *testing.T) {
+	env := newItemsEnv(t)
+	env.colleague(t)
+	decodeResult(t, env.send(t, "createItemTemplate", map[string]any{
+		"item_template_id": template1, "project_id": newProject, "name": "Agent task", "assignee_actor_id": reviewerID,
+	}))
+	tpl := env.templates(t, newProject)
+	if len(tpl) != 1 || tpl[0].AssigneeActorID == nil || *tpl[0].AssigneeActorID != reviewerID {
+		t.Fatalf("templates = %+v", tpl)
+	}
+
+	decodeResult(t, env.send(t, "updateItemTemplate", map[string]any{"item_template_id": template1, "fields": map[string]any{"assignee_actor_id": testHumanID}}))
+	ev := env.lastEvent(t, "item_template.updated")
+	var p struct {
+		Changes map[string]struct {
+			From *string `json:"from"`
+			To   *string `json:"to"`
+		} `json:"changes"`
+	}
+	_ = json.Unmarshal(ev.Payload, &p)
+	if c, ok := p.Changes["assignee_actor_id"]; !ok || len(p.Changes) != 1 || c.From == nil || *c.From != reviewerID || c.To == nil || *c.To != testHumanID {
+		t.Fatalf("payload = %s", ev.Payload)
+	}
+	decodeResult(t, env.send(t, "updateItemTemplate", map[string]any{"item_template_id": template1, "fields": map[string]any{"assignee_actor_id": nil}}))
+	if tpl := env.templates(t, newProject); tpl[0].AssigneeActorID != nil || tpl[0].Version != 3 {
+		t.Fatalf("cleared template = %+v", tpl[0])
+	}
+
+	const nobody = "0193a5e0-0000-7000-8000-00000000f996"
+	assertProblem(t, env.send(t, "createItemTemplate", map[string]any{"item_template_id": template2, "project_id": newProject, "name": "X", "assignee_actor_id": nobody}), 422, "assignee.not_member")
+	assertProblem(t, env.send(t, "updateItemTemplate", map[string]any{"item_template_id": template1, "fields": map[string]any{"assignee_actor_id": nobody}}), 422, "assignee.not_member")
+}

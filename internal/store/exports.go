@@ -338,6 +338,11 @@ func (db *DB) ReadExport(ctx context.Context, v Viewer, projectIDs []string, eve
 	for _, l := range d.ProjectLinks {
 		add(l.CreatedByID)
 	}
+	for _, t := range d.ItemTemplates {
+		if t.AssigneeActorID != nil {
+			add(*t.AssigneeActorID)
+		}
+	}
 	for _, in := range d.Initiatives {
 		if in.LeadActorID != nil {
 			add(*in.LeadActorID)

@@ -67,7 +67,7 @@ func fixture() export.Document {
 			Mutation: wire.ProposedMutation{Name: "setStatus", Version: 1, Args: json.RawMessage(`{"item_id":"` + item1 + `","status_id":"` + status + `"}`)},
 			Status:   "open", CreatedAt: at}},
 		Initiatives:    []wire.Initiative{{ID: goal, Name: "Launch", Status: "active", LeadActorID: ptr(human), TargetOn: ptr("2027-06-30"), ProjectIDs: []string{project}, Version: 1, CreatedAt: at, UpdatedAt: at}},
-		ItemTemplates:  []wire.ItemTemplate{{ID: tmpl, ProjectID: project, Name: "Bug", Title: "Bug:", Priority: 2, StatusID: ptr(status), LabelIDs: []string{label}, Version: 1, CreatedAt: at, UpdatedAt: at}},
+		ItemTemplates:  []wire.ItemTemplate{{ID: tmpl, ProjectID: project, Name: "Bug", Title: "Bug:", Priority: 2, StatusID: ptr(status), AssigneeActorID: ptr(agent), LabelIDs: []string{label}, Version: 1, CreatedAt: at, UpdatedAt: at}},
 		ProjectUpdates: []wire.ProjectUpdate{{ID: update, ProjectID: project, AuthorActorID: agent, OnBehalfOfActorID: ptr(human), Health: "at_risk", BodyMD: "Slipping", CreatedAt: at}},
 		Documents:      []wire.Document{{ID: page, ProjectID: project, Title: "Plan", BodyMD: "Ship it", CreatedByActorID: human, UpdatedByActorID: agent, Version: 2, CreatedAt: at, UpdatedAt: at}},
 		Worklogs:       []wire.Worklog{{ID: timelog, ItemID: item1, ActorID: agent, OnBehalfOfActorID: ptr(human), Minutes: 30, SpentOn: "2027-01-04", CreatedAt: at}},
@@ -151,6 +151,7 @@ func TestCheck(t *testing.T) {
 			d.ProjectUpdates[0].AuthorActorID = other
 			d.Documents[0].UpdatedByActorID = other
 			d.Worklogs[0].ActorID = other
+			d.ItemTemplates[0].AssigneeActorID = ptr(other)
 			d.Actors = d.Actors[:1]
 			d.Items[0].AssigneeActorID, d.Items[1].AssigneeActorID, d.ItemAccess, d.Proposals = nil, nil, nil, nil
 		}, opts: Options{ActorMap: map[string]string{other: other}}, ex: Existing{Actors: map[string]string{other: "agent"}}},
@@ -218,6 +219,8 @@ func TestCheck(t *testing.T) {
 				{ReasonKey: ReasonInvalid, Pointer: "/item_templates/0/label_ids/0", Detail: "belongs to another project"}}},
 		{name: "template status missing", change: func(d *export.Document) { d.ItemTemplates[0].StatusID = ptr(other) },
 			want: []Problem{{ReasonKey: ReasonReferenceMissing, Pointer: "/item_templates/0/status_id"}}},
+		{name: "template assignee missing", change: func(d *export.Document) { d.ItemTemplates[0].AssigneeActorID = ptr(other) },
+			want: []Problem{{ReasonKey: ReasonReferenceMissing, Pointer: "/item_templates/0/assignee_actor_id"}}},
 		{name: "ids taken", change: func(*export.Document) {}, ex: Existing{IDs: map[string]bool{item2: true, team: true}},
 			want: []Problem{{ReasonKey: ReasonIDConflict, Pointer: "/teams/0/id"}, {ReasonKey: ReasonIDConflict, Pointer: "/items/1/id"}}},
 		{name: "ids taken, remapped", change: func(*export.Document) {}, opts: Options{Remap: true}, ex: Existing{IDs: map[string]bool{item2: true}}},
