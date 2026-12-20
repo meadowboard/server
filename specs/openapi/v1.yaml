@@ -3456,6 +3456,10 @@ components:
           type: string
           minLength: 1
           maxLength: 100
+        description:
+          type: string
+          maxLength: 500
+          description: 'What the view is for, in plain text. Surrounding whitespace is trimmed. (default empty)'
         shared:
           type: boolean
           description: Shared views are visible to everyone who can see the scope; personal views only to their owner.
@@ -3493,6 +3497,10 @@ components:
               type: string
               minLength: 1
               maxLength: 100
+            description:
+              type: string
+              maxLength: 500
+              description: An empty string clears it.
             shared:
               type: boolean
               description: Shared views are visible to everyone who can see the scope; personal views only to their owner.
@@ -9003,10 +9011,11 @@ components:
     View:
       type: object
       description: A saved view. See specs/views.md.
-      required: [id, name, scope, owner_actor_id, shared, layout, filter, group_by, sub_group_by, order_by, properties, version, created_at, updated_at]
+      required: [id, name, description, scope, owner_actor_id, shared, layout, filter, group_by, sub_group_by, order_by, properties, version, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
         name: { type: string, maxLength: 100 }
+        description: { type: string, maxLength: 500, description: 'What the view is for; empty when not described.' }
         scope:
           type: object
           required: [kind, id]
@@ -10671,6 +10680,13 @@ components:
           additionalProperties: false
           properties:
             name:
+              type: object
+              required: [from, to]
+              additionalProperties: false
+              properties:
+                from: { type: string }
+                to: { type: string }
+            description:
               type: object
               required: [from, to]
               additionalProperties: false

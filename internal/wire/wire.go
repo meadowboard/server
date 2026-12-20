@@ -605,6 +605,7 @@ type ViewOrder struct {
 type View struct {
 	ID           string          `json:"id"`
 	Name         string          `json:"name"`
+	Description  string          `json:"description"`
 	Scope        ViewScope       `json:"scope"`
 	OwnerActorID string          `json:"owner_actor_id"`
 	Shared       bool            `json:"shared"`
@@ -633,7 +634,7 @@ func FromView(w store.View) View {
 	if props == nil {
 		props = []string{}
 	}
-	return View{ID: w.ID, Name: w.Name, Scope: ViewScope{Kind: w.ScopeKind, ID: Nullable(w.ScopeID)}, OwnerActorID: w.OwnerActorID,
+	return View{ID: w.ID, Name: w.Name, Description: w.Description, Scope: ViewScope{Kind: w.ScopeKind, ID: Nullable(w.ScopeID)}, OwnerActorID: w.OwnerActorID,
 		Shared: w.Shared, Layout: w.Layout, Filter: w.Filter, GroupBy: Nullable(w.GroupBy), SubGroupBy: Nullable(w.SubGroupBy),
 		OrderBy: Order(w.OrderField, w.OrderDesc), Properties: props, Version: w.Version, CreatedAt: w.CreatedAt.UTC(), UpdatedAt: w.UpdatedAt.UTC()}
 }

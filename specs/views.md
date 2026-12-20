@@ -9,6 +9,7 @@ A view is a saved way of looking at items: a filter, a grouping, an order, the p
 | Field | Meaning |
 |---|---|
 | `name` | 1–100 characters. |
+| `description` | What the view is for, such as "Bugs to fix before the release", in plain text: at most 500 characters, with surrounding whitespace trimmed. Empty when not described. |
 | `scope` | Where the view lives: `{"kind": "workspace"}`, `{"kind": "team", "id": …}` or `{"kind": "project", "id": …}`. It never changes. |
 | `shared` | A shared view is visible to everyone who can see its scope. A personal view is visible only to its owner. |
 | `owner_actor_id` | The person who created it (the principal, when an agent or app created it for someone). |

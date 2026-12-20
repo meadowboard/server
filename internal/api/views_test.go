@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/meadowboard/server/internal/store"
@@ -204,4 +205,42 @@ func TestViews_CustomFields(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil || got.GroupBy != "field:severity" || got.SubGroupBy != "field:owner" || len(got.Properties) != 3 {
 		t.Fatalf("view = %d %s", rec.Code, rec.Body)
 	}
+}
+
+func TestViews_Description(t *testing.T) {
+	env := newItemsEnv(t)
+	decodeResult(t, env.send(t, "createView", map[string]any{"view_id": viewMine, "name": "Release blockers", "scope": map[string]any{"kind": "project", "id": newProject},
+		"description": "  Bugs to fix before the release. "}))
+	description := func() string {
+		t.Helper()
+		var out viewListJSON
+		if code := env.getJSON(t, "/v1/views", env.token, &out); code != http.StatusOK || len(out.Views) != 1 {
+			t.Fatalf("views = %d %+v", code, out)
+		}
+		return out.Views[0].Description
+	}
+	if got := description(); got != "Bugs to fix before the release." {
+		t.Fatalf("description = %q", got)
+	}
+	decodeResult(t, env.send(t, "updateView", map[string]any{"view_id": viewMine, "fields": map[string]any{"description": "Fix these first."}}))
+	var p struct {
+		Changes map[string]struct{ From, To string } `json:"changes"`
+	}
+	ev := env.lastEvent(t, "view.updated")
+	_ = json.Unmarshal(ev.Payload, &p)
+	if len(p.Changes) != 1 || p.Changes["description"].From != "Bugs to fix before the release." || p.Changes["description"].To != "Fix these first." {
+		t.Fatalf("payload = %s", ev.Payload)
+	}
+	// Renaming keeps the description; empty clears it.
+	decodeResult(t, env.send(t, "updateView", map[string]any{"view_id": viewMine, "fields": map[string]any{"name": "Blockers"}}))
+	if got := description(); got != "Fix these first." {
+		t.Fatalf("description after rename = %q", got)
+	}
+	decodeResult(t, env.send(t, "updateView", map[string]any{"view_id": viewMine, "fields": map[string]any{"description": ""}}))
+	if got := description(); got != "" {
+		t.Fatalf("cleared description = %q", got)
+	}
+	long := strings.Repeat("a", 501)
+	assertProblem(t, env.send(t, "updateView", map[string]any{"view_id": viewMine, "fields": map[string]any{"description": long}}), 400, "mutation.args_invalid")
+	assertProblem(t, env.send(t, "createView", map[string]any{"view_id": viewShared, "name": "X", "scope": map[string]any{"kind": "project", "id": newProject}, "description": long}), 400, "mutation.args_invalid")
 }
