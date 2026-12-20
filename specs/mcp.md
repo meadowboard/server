@@ -41,6 +41,8 @@ Each operation with an `x-meadowboard-mcp-tool` extension is one read tool:
 | `get_item_by_ref` | `getItemByRef` |
 | `list_comments` | `listComments` |
 | `list_project_updates` | `listProjectUpdates` |
+| `list_documents` | `listDocuments` |
+| `get_document` | `getDocument` |
 | `list_item_templates` | `listItemTemplates` |
 | `get_item_timeline` | `getItemTimeline` |
 | `get_actor_activity` | `getActorActivity` |

@@ -56,6 +56,7 @@ The control-plane and workspace schemas are applied by forward-only migrations i
 | `item_templates` | Starting points for new items of a project (`specs/item-templates.md`) | id, project_id, name (unique per project, case-insensitive), title, body_md, priority, estimate. Deleted, not archived |
 | `item_template_labels` | Labels a template gives new items | template_id, label_id (deleting the label removes the row) |
 | `project_updates` | Posts on how a project is going | id, project_id, author_actor_id, on_behalf_of_actor_id, health (`on_track`, `at_risk` or `off_track`), body_md |
+| `documents` | Long-form pages of a project, such as specs, plans and meeting notes | id, project_id, title, body_md, created_by_actor_id, updated_by_actor_id, version |
 | `comments` | Discussion. A reply names the top-level comment it answers on the same item (`parent_comment_id`, one level deep); deleting a comment deletes its replies. A top-level comment's thread can be resolved (`resolved_at`, `resolved_by_actor_id`) | id, item_id, parent_comment_id, author_actor_id, on_behalf_of_actor_id, body_md, edited_at, resolved_at, resolved_by_actor_id |
 | `comment_reactions` | Emoji reactions on comments, at most one per person, comment and emoji, and at most 20 different emoji per comment. The API shows them on the comment as `reactions`, grouped by emoji | comment_id, actor_id, emoji |
 | `attachments` | Links to external files, never the files themselves | id, item_id, source_app_actor_id, url, name, mime_type, preview_url, created_by, created_at |
