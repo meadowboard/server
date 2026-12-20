@@ -11688,6 +11688,9 @@ type ExportDocument struct {
 	Comments    []Comment    `json:"comments"`
 	Cycles      []Cycle      `json:"cycles"`
 
+	// Documents Absent in documents from before project documents existed
+	Documents *[]Document `json:"documents,omitempty"`
+
 	// Events Present only with include_events
 	Events        *[]Event                    `json:"events,omitempty"`
 	ExportedAt    time.Time                   `json:"exported_at"`

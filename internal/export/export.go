@@ -69,6 +69,7 @@ type Document struct {
 	ProjectUpdates []wire.ProjectUpdate `json:"project_updates"`
 	ItemTemplates  []wire.ItemTemplate  `json:"item_templates"`
 	Initiatives    []wire.Initiative    `json:"initiatives"`
+	Documents      []wire.Document      `json:"documents"`
 	Actors         []Actor              `json:"actors"`
 	Events         *[]wire.Event        `json:"events,omitempty"`
 }
@@ -100,6 +101,7 @@ func New(workspaceID, serverVersion string, d store.ExportData, includeEvents bo
 		ProjectUpdates: mapSorted(d.ProjectUpdates, wire.FromProjectUpdate, func(u wire.ProjectUpdate) string { return u.ID }),
 		ItemTemplates:  mapSorted(d.ItemTemplates, wire.FromItemTemplate, func(t wire.ItemTemplate) string { return t.ID }),
 		Initiatives:    mapSorted(d.Initiatives, wire.FromInitiative, func(in wire.Initiative) string { return in.ID }),
+		Documents:      mapSorted(d.Documents, wire.FromDocument, func(d wire.Document) string { return d.ID }),
 		ItemLinks: mapSorted(d.ItemLinks, func(l store.ItemLink) wire.ItemLink { return wire.ItemLink(l) },
 			func(l wire.ItemLink) string { return l.FromItemID + l.ToItemID + l.Kind }),
 		ProjectMembers: mapSorted(d.ProjectMembers, func(m store.ProjectMember) ProjectMember { return ProjectMember(m) },
@@ -125,7 +127,7 @@ func New(workspaceID, serverVersion string, d store.ExportData, includeEvents bo
 func (d Document) Counts() map[string]int {
 	c := map[string]int{"projects": len(d.Projects), "statuses": len(d.Statuses), "labels": len(d.Labels), "cycles": len(d.Cycles), "releases": len(d.Releases), "teams": len(d.Teams),
 		"items": len(d.Items), "item_links": len(d.ItemLinks), "comments": len(d.Comments), "attachments": len(d.Attachments),
-		"project_members": len(d.ProjectMembers), "item_access": len(d.ItemAccess), "proposals": len(d.Proposals), "project_updates": len(d.ProjectUpdates), "item_templates": len(d.ItemTemplates), "initiatives": len(d.Initiatives), "actors": len(d.Actors)}
+		"project_members": len(d.ProjectMembers), "item_access": len(d.ItemAccess), "proposals": len(d.Proposals), "project_updates": len(d.ProjectUpdates), "item_templates": len(d.ItemTemplates), "initiatives": len(d.Initiatives), "documents": len(d.Documents), "actors": len(d.Actors)}
 	if d.Events != nil {
 		c["events"] = len(*d.Events)
 	}

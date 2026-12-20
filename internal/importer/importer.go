@@ -162,6 +162,7 @@ func entities(doc export.Document) []entity {
 	add("project_updates", len(doc.ProjectUpdates), func(i int) string { return doc.ProjectUpdates[i].ID })
 	add("item_templates", len(doc.ItemTemplates), func(i int) string { return doc.ItemTemplates[i].ID })
 	add("initiatives", len(doc.Initiatives), func(i int) string { return doc.Initiatives[i].ID })
+	add("documents", len(doc.Documents), func(i int) string { return doc.Documents[i].ID })
 	return out
 }
 
@@ -334,6 +335,11 @@ func Check(doc export.Document, opts Options, ex Existing) []Problem {
 		r.entity(ptrf("project_updates", i, "project_id"), u.ProjectID, "projects")
 		r.actor(ptrf("project_updates", i, "author_actor_id"), u.AuthorActorID)
 		r.optActor(ptrf("project_updates", i, "on_behalf_of_actor_id"), u.OnBehalfOfActorID)
+	}
+	for i, d := range doc.Documents {
+		r.entity(ptrf("documents", i, "project_id"), d.ProjectID, "projects")
+		r.actor(ptrf("documents", i, "created_by_actor_id"), d.CreatedByActorID)
+		r.actor(ptrf("documents", i, "updated_by_actor_id"), d.UpdatedByActorID)
 	}
 	for i, t := range doc.ItemTemplates {
 		r.entity(ptrf("item_templates", i, "project_id"), t.ProjectID, "projects")
