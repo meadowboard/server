@@ -235,8 +235,8 @@ func (tx *Tx) ImportActor(ctx context.Context, id, displayName string, at time.T
 
 // ImportTeam adds a team with its members, added by the importer.
 func (tx *Tx) ImportTeam(ctx context.Context, t Team, addedBy string, at time.Time) error {
-	if _, err := tx.tx.Exec(ctx, `INSERT INTO teams (id, key, name, description_md, color_token, created_at, updated_at, version)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`, t.ID, t.Key, t.Name, t.DescriptionMD, t.ColorToken, t.CreatedAt, t.UpdatedAt, t.Version); err != nil {
+	if _, err := tx.tx.Exec(ctx, `INSERT INTO teams (id, key, name, description_md, color_token, icon, created_at, updated_at, version)
+		VALUES ($1, $2, $3, $4, $5, $9, $6, $7, $8)`, t.ID, t.Key, t.Name, t.DescriptionMD, t.ColorToken, t.CreatedAt, t.UpdatedAt, t.Version, nullIfEmpty(t.Icon)); err != nil {
 		return fmt.Errorf("store: import team: %w", err)
 	}
 	for _, a := range t.MemberActorIDs {

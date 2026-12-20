@@ -13,6 +13,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `name` | string | yes | 1–100 characters. |
 | `description_md` | string | no | What the team does. Default: empty. (at most 20000 characters) |
 | `color_token` | string | no | One of `gray`, `red`, `orange`, `yellow`, `green`, `teal`, `blue`, `purple`, `pink`. Default: `gray`. |
+| `icon` | string \| null | no | One emoji shown next to the team name, possibly a sequence such as a flag or a skin-tone variant, or null for the default icon. Plain text is rejected with `mutation.args_invalid`. (default null) |
 
 ## Permissions
 

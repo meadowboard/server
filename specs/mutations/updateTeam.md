@@ -1,6 +1,6 @@
 # updateTeam (version 1)
 
-Rename a team or change its description or colour.
+Rename a team or change its description, colour or icon.
 
 Status: draft for maintainer review. Shared rules are in [`README.md`](README.md). The args schema is `UpdateTeamArgs` in `specs/openapi/v1.yaml`.
 
@@ -12,6 +12,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `fields.name` | string | no | 1–100 characters. |
 | `fields.description_md` | string | no | At most 20000 characters. |
 | `fields.color_token` | string | no | One of the colours of `createTeam`. |
+| `fields.icon` | string \| null | no | One emoji, or null for the default icon. Plain text is rejected with `mutation.args_invalid`. |
 
 `fields` holds only the fields to change, at least one. The key cannot be changed, because addresses use it.
 

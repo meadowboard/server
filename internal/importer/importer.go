@@ -292,6 +292,9 @@ func Check(doc export.Document, opts Options, ex Existing) []Problem {
 		}
 	}
 	for i, t := range doc.Teams {
+		if t.Icon != nil && !domain.IsReactionEmoji(*t.Icon) {
+			c.add(ReasonInvalid, ptrf("teams", i, "icon"), "not an emoji")
+		}
 		for j, a := range t.MemberActorIDs {
 			r.actor(ptrf("teams", i, "member_actor_ids")+"/"+strconv.Itoa(j), a)
 		}
