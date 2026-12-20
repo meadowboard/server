@@ -97,3 +97,24 @@ func (db *DB) ListProjectUpdates(ctx context.Context, v Viewer, projectID string
 	}
 	return out, nil
 }
+
+// LatestProjectUpdates returns the newest update of each of the given
+// projects that has one. The caller has already checked that it may see
+// the projects.
+func (db *DB) LatestProjectUpdates(ctx context.Context, projectIDs []string) ([]ProjectUpdate, error) {
+	if len(projectIDs) == 0 {
+		return []ProjectUpdate{}, nil
+	}
+	rows, err := db.pool.Query(ctx, `SELECT `+projectUpdateColumns+` FROM (
+			SELECT p.*, row_number() OVER (PARTITION BY p.project_id ORDER BY p.created_at DESC, p.id DESC) AS rn
+			FROM project_updates p WHERE p.project_id = ANY($1::uuid[])
+		) u WHERE u.rn = 1 ORDER BY u.project_id`, projectIDs)
+	if err != nil {
+		return nil, fmt.Errorf("store: latest project updates: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (ProjectUpdate, error) { return scanProjectUpdate(r) })
+	if err != nil {
+		return nil, fmt.Errorf("store: latest project updates: %w", err)
+	}
+	return out, nil
+}

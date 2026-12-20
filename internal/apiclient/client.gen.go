@@ -16827,8 +16827,10 @@ type ProjectDetail struct {
 
 // ProjectList defines model for ProjectList.
 type ProjectList struct {
-	NextCursor nullable.Nullable[string] `json:"next_cursor"`
-	Projects   []Project                 `json:"projects"`
+	// LatestUpdates The newest update of each project on this page that has one, so a list can show every project's health in one request. Ordered by project id. See specs/mutations/postProjectUpdate.md.
+	LatestUpdates []ProjectUpdate           `json:"latest_updates"`
+	NextCursor    nullable.Nullable[string] `json:"next_cursor"`
+	Projects      []Project                 `json:"projects"`
 }
 
 // ProjectUpdateList defines model for ProjectUpdateList.

@@ -13203,7 +13203,7 @@ components:
               releases: { type: array, items: { $ref: '#/components/schemas/Release' }, description: 'Unreleased first, by target day, then released ones, newest first' }
               following: { type: boolean, description: 'Whether the caller follows the project''s updates (specs/notifications.md). Present for humans only.' }
               latest_update: { oneOf: [ { $ref: '#/components/schemas/ProjectUpdate' }, { type: 'null' } ], description: 'The project''s newest update, with its health, or null when it has none. See specs/mutations/postProjectUpdate.md.' }
-    ProjectList: { description: Projects, content: { application/json: { schema: { type: object, required: [projects, next_cursor], properties: { projects: { type: array, items: { $ref: '#/components/schemas/Project' } }, next_cursor: { type: [string, 'null'] } } } } } }
+    ProjectList: { description: Projects, content: { application/json: { schema: { type: object, required: [projects, latest_updates, next_cursor], properties: { projects: { type: array, items: { $ref: '#/components/schemas/Project' } }, latest_updates: { type: array, items: { $ref: '#/components/schemas/ProjectUpdate' }, description: 'The newest update of each project on this page that has one, so a list can show every project''s health in one request. Ordered by project id. See specs/mutations/postProjectUpdate.md.' }, next_cursor: { type: [string, 'null'] } } } } } }
     ItemDetail:
       description: An item with its links and attachments
       content:

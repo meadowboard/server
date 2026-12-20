@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"slices"
 	"testing"
 	"time"
 
@@ -145,6 +146,48 @@ func TestProjectUpdates_LatestOnProject(t *testing.T) {
 	}
 	decodeResult(t, env.send(t, "deleteProjectUpdate", map[string]any{"update_id": update2}))
 	if got := latest(); got == nil || *got != update1+"/on_track" {
+		t.Fatalf("latest after delete = %v", got)
+	}
+}
+
+func TestProjectUpdates_LatestInProjectList(t *testing.T) {
+	env := newItemsEnv(t)
+	type list struct {
+		Projects []struct {
+			ID string `json:"id"`
+		} `json:"projects"`
+		LatestUpdates []struct {
+			ID        string `json:"id"`
+			ProjectID string `json:"project_id"`
+			Health    string `json:"health"`
+		} `json:"latest_updates"`
+	}
+	read := func() []string {
+		t.Helper()
+		var l list
+		if code := env.getJSON(t, "/v1/projects", env.token, &l); code != http.StatusOK {
+			t.Fatalf("GET projects = %d", code)
+		}
+		if l.LatestUpdates == nil {
+			t.Fatal("latest_updates missing")
+		}
+		out := []string{}
+		for _, u := range l.LatestUpdates {
+			out = append(out, u.ProjectID+"/"+u.ID+"/"+u.Health)
+		}
+		return out
+	}
+	if got := read(); len(got) != 0 {
+		t.Fatalf("latest before any update = %v", got)
+	}
+	decodeResult(t, env.send(t, "postProjectUpdate", map[string]any{"update_id": update1, "project_id": newProject, "health": "on_track", "body_md": "Fine."}))
+	env.clock.Advance(time.Minute)
+	decodeResult(t, env.send(t, "postProjectUpdate", map[string]any{"update_id": update2, "project_id": newProject, "health": "off_track", "body_md": "Blocked."}))
+	if got := read(); !slices.Equal(got, []string{newProject + "/" + update2 + "/off_track"}) {
+		t.Fatalf("latest = %v", got)
+	}
+	decodeResult(t, env.send(t, "deleteProjectUpdate", map[string]any{"update_id": update2}))
+	if got := read(); !slices.Equal(got, []string{newProject + "/" + update1 + "/on_track"}) {
 		t.Fatalf("latest after delete = %v", got)
 	}
 }
