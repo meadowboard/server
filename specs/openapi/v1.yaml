@@ -2614,9 +2614,14 @@ components:
           - purple
           - pink
           description: Colour token. Clients map it to theme colours that meet the contrast rules.
+        description:
+          type: string
+          maxLength: 500
+          default: ''
+          description: What the label means, in one or two sentences, so people and agents pick the right label. Plain text.
     UpdateLabelArgs:
       type: object
-      description: Rename or recolour a label. See specs/mutations/updateLabel.md.
+      description: Rename, recolour or describe a label. See specs/mutations/updateLabel.md.
       additionalProperties: false
       required:
       - label_id
@@ -2649,6 +2654,10 @@ components:
               - purple
               - pink
               description: Colour token. Clients map it to theme colours that meet the contrast rules.
+            description:
+              type: string
+              maxLength: 500
+              description: What the label means. Plain text; empty clears it.
     DeleteLabelArgs:
       type: object
       description: Delete a label and remove it from every item. See specs/mutations/deleteLabel.md.
@@ -8256,6 +8265,9 @@ components:
           - blue
           - purple
           - pink
+        description:
+          type: string
+          description: What the label means; empty when not described. Always present in responses and events; export documents written before label descriptions existed leave it out.
         version:
           type: integer
     ViewLayout:
@@ -9532,6 +9544,17 @@ components:
           additionalProperties: false
           properties:
             name:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                to:
+                  type: string
+            description:
               type: object
               required:
               - from

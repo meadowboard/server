@@ -12,6 +12,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `project_id` | string (uuid) | yes | The project. |
 | `name` | string | yes | (1–50 characters) |
 | `color` | `gray` \| `red` \| `orange` \| `yellow` \| `green` \| `teal` \| `blue` \| `purple` \| `pink` | yes | Colour token. Clients map it to theme colours that meet the contrast rules. |
+| `description` | string | no | What the label means, in one or two sentences, so people and agents pick the right label. Plain text. (at most 500 characters, default empty) |
 
 ## Permissions
 

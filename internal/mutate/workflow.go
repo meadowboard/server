@@ -350,10 +350,20 @@ func labelSubject(l store.Label) store.Subject {
 }
 
 type createLabelArgs struct {
-	LabelID   string `json:"label_id"`
-	ProjectID string `json:"project_id"`
-	Name      string `json:"name"`
-	Color     string `json:"color"`
+	LabelID     string `json:"label_id"`
+	ProjectID   string `json:"project_id"`
+	Name        string `json:"name"`
+	Color       string `json:"color"`
+	Description string `json:"description"`
+}
+
+// labelDescription normalizes a label description and checks its length.
+func labelDescription(s, at string) (string, error) {
+	s = domain.NormalizeText(s)
+	if !domain.TextLengthBetween(s, 0, 500) {
+		return "", InvalidArg(at)
+	}
+	return s, nil
 }
 
 // createLabel implements specs/mutations/createLabel.md.
@@ -365,6 +375,10 @@ func createLabel(ctx context.Context, m *Mutation) error {
 	name := domain.NormalizeText(a.Name)
 	if !domain.TextLengthBetween(name, 1, 50) {
 		return InvalidArg("/name")
+	}
+	description, err := labelDescription(a.Description, "/description")
+	if err != nil {
+		return err
 	}
 	p, err := lockOpenManagedProject(ctx, m, a.ProjectID)
 	if err != nil {
@@ -380,7 +394,7 @@ func createLabel(ctx context.Context, m *Mutation) error {
 	} else if taken {
 		return m.Reject("label.name_taken")
 	}
-	l := store.Label{ID: a.LabelID, ProjectID: p.ID, Name: name, ColorToken: a.Color, Version: 1}
+	l := store.Label{ID: a.LabelID, ProjectID: p.ID, Name: name, ColorToken: a.Color, Description: description, Version: 1}
 	if err := m.Tx.InsertLabel(ctx, l, m.Now); err != nil {
 		return err
 	}
@@ -403,8 +417,9 @@ func lockManagedLabel(ctx context.Context, m *Mutation, id string) (store.Label,
 type updateLabelArgs struct {
 	LabelID string `json:"label_id"`
 	Fields  struct {
-		Name  *string `json:"name"`
-		Color *string `json:"color"`
+		Name        *string `json:"name"`
+		Color       *string `json:"color"`
+		Description *string `json:"description"`
 	} `json:"fields"`
 }
 
@@ -437,10 +452,20 @@ func updateLabel(ctx context.Context, m *Mutation) error {
 	if c := a.Fields.Color; c != nil && *c != l.ColorToken {
 		color, changes["color"] = c, fieldChange{From: l.ColorToken, To: *c}
 	}
+	var description *string
+	if d := a.Fields.Description; d != nil {
+		v, err := labelDescription(*d, "/fields/description")
+		if err != nil {
+			return err
+		}
+		if v != l.Description {
+			description, changes["description"] = &v, fieldChange{From: l.Description, To: v}
+		}
+	}
 	if len(changes) == 0 {
 		return nil
 	}
-	version, err := m.Tx.UpdateLabel(ctx, l.ID, name, color, m.Now)
+	version, err := m.Tx.UpdateLabel(ctx, l.ID, name, color, description, m.Now)
 	if err != nil {
 		return err
 	}

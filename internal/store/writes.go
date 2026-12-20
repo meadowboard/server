@@ -49,8 +49,8 @@ func (tx *Tx) InsertStatus(ctx context.Context, s Status, at time.Time) error {
 
 // InsertLabel adds a label to a project.
 func (tx *Tx) InsertLabel(ctx context.Context, l Label, at time.Time) error {
-	_, err := tx.tx.Exec(ctx, `INSERT INTO labels (id, project_id, name, color_token, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $5)`,
-		l.ID, l.ProjectID, l.Name, l.ColorToken, at)
+	_, err := tx.tx.Exec(ctx, `INSERT INTO labels (id, project_id, name, color_token, description, created_at, updated_at) VALUES ($1, $2, $3, $4, $6, $5, $5)`,
+		l.ID, l.ProjectID, l.Name, l.ColorToken, at, l.Description)
 	if err != nil {
 		return fmt.Errorf("store: insert label: %w", err)
 	}

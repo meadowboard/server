@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -116,6 +117,36 @@ func TestLabels_CreateUpdateDelete(t *testing.T) {
 		t.Fatalf("second delete = %+v", again)
 	}
 	assertProblem(t, env.send(t, "updateLabel", map[string]any{"label_id": labelNew, "fields": map[string]any{"name": "x"}}), 404, "label.not_found")
+}
+
+func TestLabels_Description(t *testing.T) {
+	env := newItemsEnv(t)
+	decodeResult(t, env.send(t, "createLabel", map[string]any{"label_id": labelNew, "project_id": newProject, "name": "Bug", "color": "red",
+		"description": "  Something is broken for users. "}))
+	if l := env.workflow(t).Labels; len(l) != 1 || l[0].Description != "Something is broken for users." {
+		t.Fatalf("labels = %+v", l)
+	}
+	decodeResult(t, env.send(t, "updateLabel", map[string]any{"label_id": labelNew, "fields": map[string]any{"description": "Broken behaviour."}}))
+	ev := env.lastEvent(t, "label.updated")
+	var p struct {
+		Changes map[string]struct{ From, To string } `json:"changes"`
+	}
+	_ = json.Unmarshal(ev.Payload, &p)
+	if len(p.Changes) != 1 || p.Changes["description"].From != "Something is broken for users." || p.Changes["description"].To != "Broken behaviour." {
+		t.Fatalf("payload = %s", ev.Payload)
+	}
+	// Renaming keeps the description; empty clears it.
+	decodeResult(t, env.send(t, "updateLabel", map[string]any{"label_id": labelNew, "fields": map[string]any{"name": "Defect"}}))
+	if l := env.workflow(t).Labels; l[0].Description != "Broken behaviour." {
+		t.Fatalf("labels = %+v", l)
+	}
+	decodeResult(t, env.send(t, "updateLabel", map[string]any{"label_id": labelNew, "fields": map[string]any{"description": ""}}))
+	if l := env.workflow(t).Labels; l[0].Description != "" || l[0].Version != 4 {
+		t.Fatalf("labels = %+v", l)
+	}
+	long := strings.Repeat("a", 501)
+	assertProblem(t, env.send(t, "updateLabel", map[string]any{"label_id": labelNew, "fields": map[string]any{"description": long}}), 400, "mutation.args_invalid")
+	assertProblem(t, env.send(t, "createLabel", map[string]any{"label_id": "0193a5e0-0000-7000-8000-00000000f7f3", "project_id": newProject, "name": "Docs", "color": "blue", "description": long}), 400, "mutation.args_invalid")
 }
 
 func TestCycles_CreateUpdateDelete(t *testing.T) {

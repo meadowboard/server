@@ -290,7 +290,9 @@ type Label struct {
 	ProjectID  string
 	Name       string
 	ColorToken string
-	Version    int64
+	// Description says what the label means; empty when not described.
+	Description string
+	Version     int64
 }
 
 // Cycle is a time box of a project. Dates are calendar dates.
@@ -353,12 +355,12 @@ func (db *DB) GetProjectWorkflow(ctx context.Context, v Viewer, projectID string
 	if err != nil {
 		return ProjectWorkflow{}, fmt.Errorf("store: list statuses: %w", err)
 	}
-	rows, err = db.pool.Query(ctx, `SELECT id::text, project_id::text, name, color_token, version
+	rows, err = db.pool.Query(ctx, `SELECT id::text, project_id::text, name, color_token, description, version
 		FROM labels WHERE project_id = $1 ORDER BY lower(name), id`, projectID)
 	if err == nil {
 		wf.Labels, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (Label, error) {
 			var l Label
-			err := r.Scan(&l.ID, &l.ProjectID, &l.Name, &l.ColorToken, &l.Version)
+			err := r.Scan(&l.ID, &l.ProjectID, &l.Name, &l.ColorToken, &l.Description, &l.Version)
 			return l, err
 		})
 	}
