@@ -4,7 +4,7 @@ Post an update on how a project is going.
 
 Status: draft for maintainer review. Shared rules are in [`README.md`](README.md). The args schema is `PostProjectUpdateArgs` in `specs/openapi/v1.yaml`.
 
-A project update is a short post with a health: `on_track`, `at_risk` or `off_track`. People and agents post them to say what happened and what comes next, and the project's latest update is its current health. `GET /v1/projects/{projectId}/updates` lists them, newest first, and `GET /v1/projects/{projectId}` returns the newest as `latest_update` (null when there is none), so a client shows the health without a second request. Deleting the newest update makes the one before it current again.
+A project update is a short post with a health: `on_track`, `at_risk` or `off_track`. People and agents post them to say what happened and what comes next, and the project's latest update is its current health. `GET /v1/projects/{projectId}/updates` lists them, newest first, `GET /v1/projects/{projectId}` returns the newest as `latest_update` (null when there is none), and `GET /v1/projects` returns the newest update of each listed project in `latest_updates`, so a client shows the health without a second request. Deleting the newest update makes the one before it current again.
 
 ## Args
 

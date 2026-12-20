@@ -10,8 +10,9 @@ import (
 )
 
 type projectListJSON struct {
-	Projects   []wire.Project `json:"projects"`
-	NextCursor *string        `json:"next_cursor"`
+	Projects      []wire.Project       `json:"projects"`
+	LatestUpdates []wire.ProjectUpdate `json:"latest_updates"`
+	NextCursor    *string              `json:"next_cursor"`
 }
 
 type projectDetailJSON struct {
@@ -68,13 +69,23 @@ func (a *API) listProjects(w http.ResponseWriter, r *http.Request) {
 		a.internalError(w, r, "list projects", err)
 		return
 	}
-	out := projectListJSON{Projects: []wire.Project{}}
+	out := projectListJSON{Projects: []wire.Project{}, LatestUpdates: []wire.ProjectUpdate{}}
 	if len(projects) > limit {
 		projects = projects[:limit]
 		out.NextCursor = encodeCursor(r, projectCursor{Key: projects[limit-1].Key})
 	}
+	ids := make([]string, 0, len(projects))
 	for _, pr := range projects {
 		out.Projects = append(out.Projects, wire.FromProject(pr))
+		ids = append(ids, pr.ID)
+	}
+	latest, err := ws.DB.LatestProjectUpdates(r.Context(), ids)
+	if err != nil {
+		a.internalError(w, r, "list projects", err)
+		return
+	}
+	for _, u := range latest {
+		out.LatestUpdates = append(out.LatestUpdates, wire.FromProjectUpdate(u))
 	}
 	writeJSON(w, http.StatusOK, out)
 }
