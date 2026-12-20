@@ -113,3 +113,38 @@ func TestProjectUpdates_Rejections(t *testing.T) {
 	decodeResult(t, env.send(t, "archiveProject", map[string]any{"project_id": newProject}))
 	assertProblem(t, env.send(t, "postProjectUpdate", map[string]any{"update_id": update3, "project_id": newProject, "health": "on_track", "body_md": "x"}), 400, "project.archived")
 }
+
+func TestProjectUpdates_LatestOnProject(t *testing.T) {
+	env := newItemsEnv(t)
+	type detail struct {
+		LatestUpdate *struct {
+			ID     string `json:"id"`
+			Health string `json:"health"`
+		} `json:"latest_update"`
+	}
+	latest := func() *string {
+		t.Helper()
+		var d detail
+		if code := env.getJSON(t, "/v1/projects/"+newProject, env.token, &d); code != http.StatusOK {
+			t.Fatalf("GET project = %d", code)
+		}
+		if d.LatestUpdate == nil {
+			return nil
+		}
+		s := d.LatestUpdate.ID + "/" + d.LatestUpdate.Health
+		return &s
+	}
+	if got := latest(); got != nil {
+		t.Fatalf("latest before any update = %s", *got)
+	}
+	decodeResult(t, env.send(t, "postProjectUpdate", map[string]any{"update_id": update1, "project_id": newProject, "health": "on_track", "body_md": "Fine."}))
+	env.clock.Advance(time.Minute)
+	decodeResult(t, env.send(t, "postProjectUpdate", map[string]any{"update_id": update2, "project_id": newProject, "health": "at_risk", "body_md": "Late."}))
+	if got := latest(); got == nil || *got != update2+"/at_risk" {
+		t.Fatalf("latest = %v", got)
+	}
+	decodeResult(t, env.send(t, "deleteProjectUpdate", map[string]any{"update_id": update2}))
+	if got := latest(); got == nil || *got != update1+"/on_track" {
+		t.Fatalf("latest after delete = %v", got)
+	}
+}
