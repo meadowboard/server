@@ -11,6 +11,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `view_id` | string (uuid) | yes | Id of the new view, a client-generated UUIDv7. |
 | `scope` | object | yes | `{"kind": "workspace"}`, `{"kind": "team", "id": …}` or `{"kind": "project", "id": …}`. |
 | `name` | string | yes | 1–100 characters. |
+| `description` | string | no | What the view is for, in plain text. Surrounding whitespace is trimmed. (at most 500 characters, default empty) |
 | `shared` | boolean | no | Default: false (personal). |
 | `layout` | string | no | `list`, `board`, `table` or `timeline`. Default: `list`. |
 | `filter` | ItemFilter | no | See [`../filters.md`](../filters.md). Default: `{"all": []}`. |

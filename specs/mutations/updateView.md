@@ -9,7 +9,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | Field | Type | Required | Notes |
 |---|---|---|---|
 | `view_id` | string (uuid) | yes | The view. |
-| `fields` | object | yes | Any of `name`, `shared`, `layout`, `filter`, `group_by`, `sub_group_by`, `order_by` and `properties`, as in `createView`. At least one. |
+| `fields` | object | yes | Any of `name`, `description`, `shared`, `layout`, `filter`, `group_by`, `sub_group_by`, `order_by` and `properties`, as in `createView`. At least one. |
 
 The scope and owner never change.
 

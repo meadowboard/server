@@ -11076,6 +11076,9 @@ type CreateTeamMutationVersion int
 
 // CreateViewArgs Save a view. See specs/mutations/createView.md. Defaults: personal (shared false), layout list, filter {"all": []}, no grouping, order by rank, and the properties key, status, priority and assignee.
 type CreateViewArgs struct {
+	// Description What the view is for, in plain text. Surrounding whitespace is trimmed. (default empty)
+	Description *string `json:"description,omitempty"`
+
 	// Filter An item filter: a group (all, any, not) or a condition. The fields,
 	// operators, values and limits are defined in specs/filters.md; this
 	// schema gives the shape only. Default when omitted: {"all": []},
@@ -16299,6 +16302,9 @@ type UpdateTeamMutationVersion int
 type UpdateViewArgs struct {
 	// Fields Only the fields to change.
 	Fields struct {
+		// Description An empty string clears it.
+		Description *string `json:"description,omitempty"`
+
 		// Filter An item filter: a group (all, any, not) or a condition. The fields,
 		// operators, values and limits are defined in specs/filters.md; this
 		// schema gives the shape only. Default when omitted: {"all": []},
@@ -16407,6 +16413,9 @@ type UpdateWorkspaceSettingsMutationVersion int
 type View struct {
 	CreatedAt time.Time `json:"created_at"`
 
+	// Description What the view is for; empty when not described.
+	Description string `json:"description"`
+
 	// Filter An item filter: a group (all, any, not) or a condition. The fields,
 	// operators, values and limits are defined in specs/filters.md; this
 	// schema gives the shape only. Default when omitted: {"all": []},
@@ -16487,6 +16496,10 @@ type ViewScope struct {
 type ViewUpdatedPayload struct {
 	// Changes Only the fields that changed, each with its value before and after.
 	Changes struct {
+		Description *struct {
+			From string `json:"from"`
+			To   string `json:"to"`
+		} `json:"description,omitempty"`
 		Filter *struct {
 			// From An item filter: a group (all, any, not) or a condition. The fields,
 			// operators, values and limits are defined in specs/filters.md; this

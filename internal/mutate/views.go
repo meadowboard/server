@@ -32,14 +32,15 @@ type viewOrderArgs struct {
 // viewSettings are the fields of a view that createView sets and
 // updateView changes.
 type viewSettings struct {
-	Name       *string         `json:"name"`
-	Shared     *bool           `json:"shared"`
-	Layout     *string         `json:"layout"`
-	Filter     json.RawMessage `json:"filter"`
-	GroupBy    json.RawMessage `json:"group_by"`
-	SubGroupBy json.RawMessage `json:"sub_group_by"`
-	OrderBy    *viewOrderArgs  `json:"order_by"`
-	Properties []string        `json:"properties"`
+	Name        *string         `json:"name"`
+	Description *string         `json:"description"`
+	Shared      *bool           `json:"shared"`
+	Layout      *string         `json:"layout"`
+	Filter      json.RawMessage `json:"filter"`
+	GroupBy     json.RawMessage `json:"group_by"`
+	SubGroupBy  json.RawMessage `json:"sub_group_by"`
+	OrderBy     *viewOrderArgs  `json:"order_by"`
+	Properties  []string        `json:"properties"`
 }
 
 type createViewArgs struct {
@@ -60,6 +61,13 @@ func (s viewSettings) apply(w *store.View, pointer string) error {
 			return InvalidArg(pointer + "/name")
 		}
 		w.Name = name
+	}
+	if s.Description != nil {
+		d := domain.NormalizeText(*s.Description)
+		if !domain.TextLengthBetween(d, 0, 500) {
+			return InvalidArg(pointer + "/description")
+		}
+		w.Description = d
 	}
 	if s.Shared != nil {
 		w.Shared = *s.Shared
@@ -250,6 +258,9 @@ func updateView(ctx context.Context, m *Mutation) error {
 	changes := map[string]fieldChange{}
 	if next.Name != w.Name {
 		changes["name"] = fieldChange{From: w.Name, To: next.Name}
+	}
+	if next.Description != w.Description {
+		changes["description"] = fieldChange{From: w.Description, To: next.Description}
 	}
 	if next.Shared != w.Shared {
 		changes["shared"] = fieldChange{From: w.Shared, To: next.Shared}
