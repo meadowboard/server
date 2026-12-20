@@ -17,19 +17,20 @@ type Team struct {
 	Name           string
 	DescriptionMD  string
 	ColorToken     string
+	Icon           string   // one emoji; empty for the default icon
 	MemberActorIDs []string // sorted
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
 	Version        int64
 }
 
-const teamColumns = `t.id::text, t.key, t.name, t.description_md, t.color_token,
+const teamColumns = `t.id::text, t.key, t.name, t.description_md, t.color_token, coalesce(t.icon, ''),
 	(SELECT coalesce(array_agg(tm.actor_id::text ORDER BY tm.actor_id), '{}') FROM team_members tm WHERE tm.team_id = t.id),
 	t.created_at, t.updated_at, t.version`
 
 func scanTeam(row pgx.Row) (Team, error) {
 	var t Team
-	err := row.Scan(&t.ID, &t.Key, &t.Name, &t.DescriptionMD, &t.ColorToken, &t.MemberActorIDs, &t.CreatedAt, &t.UpdatedAt, &t.Version)
+	err := row.Scan(&t.ID, &t.Key, &t.Name, &t.DescriptionMD, &t.ColorToken, &t.Icon, &t.MemberActorIDs, &t.CreatedAt, &t.UpdatedAt, &t.Version)
 	return t, err
 }
 
@@ -77,8 +78,8 @@ func (db *DB) ListTeams(ctx context.Context, v Viewer, afterKey string, limit in
 
 // InsertTeam adds a team without members.
 func (tx *Tx) InsertTeam(ctx context.Context, t Team) error {
-	_, err := tx.tx.Exec(ctx, `INSERT INTO teams (id, key, name, description_md, color_token, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $6)`, t.ID, t.Key, t.Name, t.DescriptionMD, t.ColorToken, t.CreatedAt)
+	_, err := tx.tx.Exec(ctx, `INSERT INTO teams (id, key, name, description_md, color_token, icon, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $7, $6, $6)`, t.ID, t.Key, t.Name, t.DescriptionMD, t.ColorToken, t.CreatedAt, nullIfEmpty(t.Icon))
 	if err != nil {
 		return fmt.Errorf("store: insert team: %w", err)
 	}
@@ -108,13 +109,13 @@ func (tx *Tx) LockTeam(ctx context.Context, v Viewer, id string) (Team, error) {
 	return t, nil
 }
 
-// UpdateTeam replaces a team's name, description and colour, and returns
-// its new version.
+// UpdateTeam replaces a team's name, description, colour and icon, and
+// returns its new version.
 func (tx *Tx) UpdateTeam(ctx context.Context, t Team, at time.Time) (int64, error) {
 	var version int64
-	err := tx.tx.QueryRow(ctx, `UPDATE teams SET name = $2, description_md = $3, color_token = $4,
+	err := tx.tx.QueryRow(ctx, `UPDATE teams SET name = $2, description_md = $3, color_token = $4, icon = $6,
 		updated_at = $5, version = version + 1 WHERE id = $1 RETURNING version`,
-		t.ID, t.Name, t.DescriptionMD, t.ColorToken, at).Scan(&version)
+		t.ID, t.Name, t.DescriptionMD, t.ColorToken, at, nullIfEmpty(t.Icon)).Scan(&version)
 	if err != nil {
 		return 0, fmt.Errorf("store: update team: %w", err)
 	}

@@ -568,11 +568,13 @@ func FromNotification(workspaceID string, n store.Notification) Notification {
 
 // Team is the Team schema.
 type Team struct {
-	ID             string    `json:"id"`
-	Key            string    `json:"key"`
-	Name           string    `json:"name"`
-	DescriptionMD  string    `json:"description_md"`
-	ColorToken     string    `json:"color_token"`
+	ID            string `json:"id"`
+	Key           string `json:"key"`
+	Name          string `json:"name"`
+	DescriptionMD string `json:"description_md"`
+	ColorToken    string `json:"color_token"`
+	// Icon is one emoji, or null for the default icon.
+	Icon           *string   `json:"icon"`
 	MemberActorIDs []string  `json:"member_actor_ids"`
 	Version        int64     `json:"version"`
 	CreatedAt      time.Time `json:"created_at"`
@@ -585,7 +587,7 @@ func FromTeam(t store.Team) Team {
 	if members == nil {
 		members = []string{}
 	}
-	return Team{ID: t.ID, Key: t.Key, Name: t.Name, DescriptionMD: t.DescriptionMD, ColorToken: t.ColorToken,
+	return Team{ID: t.ID, Key: t.Key, Name: t.Name, DescriptionMD: t.DescriptionMD, ColorToken: t.ColorToken, Icon: Nullable(t.Icon),
 		MemberActorIDs: members, Version: t.Version, CreatedAt: t.CreatedAt.UTC(), UpdatedAt: t.UpdatedAt.UTC()}
 }
 

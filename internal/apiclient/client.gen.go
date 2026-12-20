@@ -11034,6 +11034,9 @@ type CreateTeamArgs struct {
 	// DescriptionMd What the team does. Default: empty.
 	DescriptionMd *string `json:"description_md,omitempty"`
 
+	// Icon One emoji shown next to the team name, possibly a sequence such as a flag or a skin-tone variant; null for the default icon. Plain text is rejected. Default: null.
+	Icon nullable.Nullable[string] `json:"icon,omitempty"`
+
 	// Key Short key used in addresses such as /teams/WEB: 2–10 upper-case letters or digits, starting with a letter. Unique among teams.
 	Key  string `json:"key"`
 	Name string `json:"name"`
@@ -15194,11 +15197,14 @@ type SyncServerMessage6Type string
 
 // Team A group of people and agents with the projects they work on. See specs/teams.md.
 type Team struct {
-	ColorToken    TeamColorToken     `json:"color_token"`
-	CreatedAt     time.Time          `json:"created_at"`
-	DescriptionMd string             `json:"description_md"`
-	Id            openapi_types.UUID `json:"id"`
-	Key           string             `json:"key"`
+	ColorToken    TeamColorToken `json:"color_token"`
+	CreatedAt     time.Time      `json:"created_at"`
+	DescriptionMd string         `json:"description_md"`
+
+	// Icon One emoji shown next to the name, or null for the default icon. Always present in responses and events; export documents written before team icons existed leave it out.
+	Icon nullable.Nullable[string] `json:"icon,omitempty"`
+	Id   openapi_types.UUID        `json:"id"`
+	Key  string                    `json:"key"`
 
 	// MemberActorIds People and agents in the team, sorted by id
 	MemberActorIds []openapi_types.UUID `json:"member_actor_ids"`
@@ -15241,6 +15247,10 @@ type TeamUpdatedPayload struct {
 			From string `json:"from"`
 			To   string `json:"to"`
 		} `json:"description_md,omitempty"`
+		Icon *struct {
+			From nullable.Nullable[string] `json:"from"`
+			To   nullable.Nullable[string] `json:"to"`
+		} `json:"icon,omitempty"`
 		Name *struct {
 			From string `json:"from"`
 			To   string `json:"to"`
@@ -16253,13 +16263,16 @@ type UpdateStatusMutationName string
 // UpdateStatusMutationVersion defines model for UpdateStatusMutation.Version.
 type UpdateStatusMutationVersion int
 
-// UpdateTeamArgs Rename a team or change its description or colour. See specs/mutations/updateTeam.md.
+// UpdateTeamArgs Rename a team or change its description, colour or icon. See specs/mutations/updateTeam.md.
 type UpdateTeamArgs struct {
 	// Fields Only the fields to change.
 	Fields struct {
 		ColorToken    *UpdateTeamArgsFieldsColorToken `json:"color_token,omitempty"`
 		DescriptionMd *string                         `json:"description_md,omitempty"`
-		Name          *string                         `json:"name,omitempty"`
+
+		// Icon One emoji, or null for the default icon.
+		Icon nullable.Nullable[string] `json:"icon,omitempty"`
+		Name *string                   `json:"name,omitempty"`
 	} `json:"fields"`
 
 	// TeamId The team.
@@ -16271,7 +16284,7 @@ type UpdateTeamArgsFieldsColorToken string
 
 // UpdateTeamMutation defines model for UpdateTeamMutation.
 type UpdateTeamMutation struct {
-	// Args Rename a team or change its description or colour. See specs/mutations/updateTeam.md.
+	// Args Rename a team or change its description, colour or icon. See specs/mutations/updateTeam.md.
 	Args UpdateTeamArgs `json:"args"`
 
 	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.

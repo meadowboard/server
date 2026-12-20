@@ -2,6 +2,7 @@ package mutate
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"slices"
@@ -18,11 +19,12 @@ type teamMemberPayload struct {
 }
 
 type createTeamArgs struct {
-	TeamID        string `json:"team_id"`
-	Key           string `json:"key"`
-	Name          string `json:"name"`
-	DescriptionMD string `json:"description_md"`
-	ColorToken    string `json:"color_token"`
+	TeamID        string  `json:"team_id"`
+	Key           string  `json:"key"`
+	Name          string  `json:"name"`
+	DescriptionMD string  `json:"description_md"`
+	ColorToken    string  `json:"color_token"`
+	Icon          *string `json:"icon"`
 }
 
 // createTeam implements specs/mutations/createTeam.md.
@@ -41,6 +43,9 @@ func createTeam(ctx context.Context, m *Mutation) error {
 	if a.ColorToken == "" {
 		a.ColorToken = "gray"
 	}
+	if a.Icon != nil && !domain.IsReactionEmoji(*a.Icon) {
+		return InvalidArg("/icon")
+	}
 	if m.Caller.Viewer.Role == "guest" {
 		return Reject(http.StatusForbidden, "permission.denied")
 	}
@@ -55,7 +60,7 @@ func createTeam(ctx context.Context, m *Mutation) error {
 		return m.Reject("team.key_taken")
 	}
 	t := store.Team{ID: a.TeamID, Key: a.Key, Name: a.Name, DescriptionMD: domain.NormalizeMarkdown(a.DescriptionMD),
-		ColorToken: a.ColorToken, CreatedAt: m.Now, UpdatedAt: m.Now, Version: 1}
+		ColorToken: a.ColorToken, Icon: deref(a.Icon), CreatedAt: m.Now, UpdatedAt: m.Now, Version: 1}
 	if err := m.Tx.InsertTeam(ctx, t); err != nil {
 		return err
 	}
@@ -116,9 +121,10 @@ func teamMemberCheck(ctx context.Context, m *Mutation, id string) error {
 type updateTeamArgs struct {
 	TeamID string `json:"team_id"`
 	Fields struct {
-		Name          *string `json:"name"`
-		DescriptionMD *string `json:"description_md"`
-		ColorToken    *string `json:"color_token"`
+		Name          *string         `json:"name"`
+		DescriptionMD *string         `json:"description_md"`
+		ColorToken    *string         `json:"color_token"`
+		Icon          json.RawMessage `json:"icon"`
 	} `json:"fields"`
 }
 
@@ -138,6 +144,10 @@ func updateTeam(ctx context.Context, m *Mutation) error {
 	if d := a.Fields.DescriptionMD; d != nil && !domain.TextLengthBetween(*d, 0, 20000) {
 		return InvalidArg("/fields/description_md")
 	}
+	icon, err := nullableID(a.Fields.Icon)
+	if err != nil || (icon != nil && *icon != nil && !domain.IsReactionEmoji(**icon)) {
+		return InvalidArg("/fields/icon")
+	}
 	t, err := lockManagedTeam(ctx, m, a.TeamID)
 	if err != nil {
 		return err
@@ -154,6 +164,11 @@ func updateTeam(ctx context.Context, m *Mutation) error {
 	}
 	if c := a.Fields.ColorToken; c != nil && *c != t.ColorToken {
 		next.ColorToken, changes["color_token"] = *c, fieldChange{From: t.ColorToken, To: *c}
+	}
+	if icon != nil {
+		if v := deref(*icon); v != t.Icon {
+			next.Icon, changes["icon"] = v, fieldChange{From: wire.Nullable(t.Icon), To: wire.Nullable(v)}
+		}
 	}
 	if len(changes) == 0 {
 		return nil

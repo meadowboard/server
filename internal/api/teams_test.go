@@ -171,3 +171,38 @@ func TestTeams_Permissions(t *testing.T) {
 		t.Fatalf("guest projects = %v", keys)
 	}
 }
+
+func TestTeams_Icon(t *testing.T) {
+	env := newItemsEnv(t)
+	decodeResult(t, env.send(t, "createTeam", map[string]any{"team_id": teamWeb, "key": "WEB", "name": "Web", "icon": "🌱"}))
+	icon := func() *string {
+		t.Helper()
+		list := env.teams(t, env.token, "")
+		if len(list.Teams) != 1 {
+			t.Fatalf("teams = %+v", list)
+		}
+		return list.Teams[0].Icon
+	}
+	if got := icon(); got == nil || *got != "🌱" {
+		t.Fatalf("icon = %v", got)
+	}
+	decodeResult(t, env.send(t, "updateTeam", map[string]any{"team_id": teamWeb, "fields": map[string]any{"icon": "🇨🇿"}}))
+	ev := env.lastEvent(t, "team.updated")
+	var p struct {
+		Changes map[string]struct{ From, To *string } `json:"changes"`
+	}
+	_ = json.Unmarshal(ev.Payload, &p)
+	if c, ok := p.Changes["icon"]; !ok || len(p.Changes) != 1 || c.From == nil || *c.From != "🌱" || c.To == nil || *c.To != "🇨🇿" {
+		t.Fatalf("payload = %s", ev.Payload)
+	}
+	// The same icon again changes nothing; null restores the default.
+	if res := decodeResult(t, env.send(t, "updateTeam", map[string]any{"team_id": teamWeb, "fields": map[string]any{"icon": "🇨🇿"}})); res.Status != "applied" {
+		t.Fatalf("same icon = %+v", res)
+	}
+	decodeResult(t, env.send(t, "updateTeam", map[string]any{"team_id": teamWeb, "fields": map[string]any{"icon": nil}}))
+	if got := icon(); got != nil {
+		t.Fatalf("icon after clearing = %q", *got)
+	}
+	assertProblem(t, env.send(t, "createTeam", map[string]any{"team_id": teamCore, "key": "CORE", "name": "Core", "icon": "C"}), 400, "mutation.args_invalid")
+	assertProblem(t, env.send(t, "updateTeam", map[string]any{"team_id": teamWeb, "fields": map[string]any{"icon": "web"}}), 400, "mutation.args_invalid")
+}

@@ -50,7 +50,7 @@ func fixture() export.Document {
 		Payload: json.RawMessage(`{"item":{"id":"` + item1 + `"}}`)}}
 	return export.Document{Format: export.Format, FormatVersion: export.FormatVersion, ExportedAt: at, Seq: 9,
 		Source:    export.Source{WorkspaceID: "0193a5e0-0000-7000-8000-0000000000f1"},
-		Teams:     []wire.Team{{ID: team, Key: "CORE", Name: "Core", ColorToken: "green", MemberActorIDs: []string{human}, Version: 1, CreatedAt: at, UpdatedAt: at}},
+		Teams:     []wire.Team{{ID: team, Key: "CORE", Name: "Core", ColorToken: "green", Icon: ptr("🌱"), MemberActorIDs: []string{human}, Version: 1, CreatedAt: at, UpdatedAt: at}},
 		Projects:  []wire.Project{{ID: project, Key: "WEB", Name: "Web", Visibility: "workspace", State: "active", EstimateScale: "points", LeadActorID: ptr(human), Features: []string{}, TeamID: ptr(team), Version: 2, CreatedAt: at, UpdatedAt: at}},
 		Statuses:  []wire.Status{{ID: status, ProjectID: project, Name: ptr("Todo"), Category: "todo", Position: 0, Version: 1}},
 		Labels:    []wire.Label{{ID: label, ProjectID: project, Name: "Bug", Color: "red", Version: 1}},
@@ -174,6 +174,8 @@ func TestCheck(t *testing.T) {
 			want: []Problem{{ReasonKey: ReasonReferenceMissing, Pointer: "/initiatives/0/project_ids/0"}}},
 		{name: "project icon that is not an emoji", change: func(d *export.Document) { d.Projects[0].Icon = ptr("WEB") },
 			want: []Problem{{ReasonKey: ReasonInvalid, Pointer: "/projects/0/icon", Detail: "not an emoji"}}},
+		{name: "team icon that is not an emoji", change: func(d *export.Document) { d.Teams[0].Icon = ptr("CORE") },
+			want: []Problem{{ReasonKey: ReasonInvalid, Pointer: "/teams/0/icon", Detail: "not an emoji"}}},
 		{name: "project dates out of order", change: func(d *export.Document) {
 			d.Projects[0].StartsOn, d.Projects[0].TargetOn = ptr("2027-02-02"), ptr("2027-02-01")
 		},

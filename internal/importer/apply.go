@@ -579,7 +579,7 @@ func toProject(p wire.Project) store.Project {
 }
 
 func toTeam(t wire.Team) store.Team {
-	return store.Team{ID: t.ID, Key: t.Key, Name: t.Name, DescriptionMD: t.DescriptionMD, ColorToken: t.ColorToken, MemberActorIDs: t.MemberActorIDs,
+	return store.Team{ID: t.ID, Key: t.Key, Name: t.Name, DescriptionMD: t.DescriptionMD, ColorToken: t.ColorToken, Icon: deref(t.Icon), MemberActorIDs: t.MemberActorIDs,
 		CreatedAt: t.CreatedAt, UpdatedAt: t.UpdatedAt, Version: t.Version}
 }
 
