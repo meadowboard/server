@@ -21,6 +21,8 @@ type projectDetailJSON struct {
 	Cycles    []wire.Cycle   `json:"cycles"`
 	Releases  []wire.Release `json:"releases"`
 	Following *bool          `json:"following,omitempty"`
+	// LatestUpdate is the project's newest update, or null when it has none.
+	LatestUpdate *wire.ProjectUpdate `json:"latest_update"`
 }
 
 type projectCursor struct {
@@ -115,6 +117,15 @@ func (a *API) getProject(w http.ResponseWriter, r *http.Request) {
 	}
 	for _, rel := range wf.Releases {
 		out.Releases = append(out.Releases, wire.FromRelease(rel))
+	}
+	updates, err := ws.DB.ListProjectUpdates(r.Context(), v, id, nil, 1)
+	if err != nil {
+		a.internalError(w, r, "read latest project update", err)
+		return
+	}
+	if len(updates) > 0 {
+		u := wire.FromProjectUpdate(updates[0])
+		out.LatestUpdate = &u
 	}
 	if p.Actor.Kind == "human" {
 		following, err := ws.DB.IsFollowingProject(r.Context(), id, p.Actor.ID)

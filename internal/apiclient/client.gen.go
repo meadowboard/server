@@ -16758,7 +16758,10 @@ type ProjectDetail struct {
 	// Following Whether the caller follows the project's updates (specs/notifications.md). Present for humans only.
 	Following *bool   `json:"following,omitempty"`
 	Labels    []Label `json:"labels"`
-	Project   Project `json:"project"`
+
+	// LatestUpdate The project's newest update, with its health, or null when it has none. See specs/mutations/postProjectUpdate.md.
+	LatestUpdate nullable.Nullable[ProjectUpdate] `json:"latest_update"`
+	Project      Project                          `json:"project"`
 
 	// Releases Unreleased first, by target day, then released ones, newest first
 	Releases []Release `json:"releases"`
