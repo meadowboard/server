@@ -2311,6 +2311,18 @@ components:
           minLength: 1
           maxLength: 64
           description: One emoji shown next to the project name, possibly a sequence such as a flag or a skin-tone variant; null for the default icon. Plain text is rejected.
+        starts_on:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: The planned start day. Null for none.
+        target_on:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: The planned day to finish; not before `starts_on`. Null for none.
         description_md:
           type: string
           maxLength: 20000
@@ -2383,6 +2395,18 @@ components:
               minLength: 1
               maxLength: 64
               description: One emoji shown next to the project name, possibly a sequence such as a flag or a skin-tone variant; null for the default icon. Plain text is rejected.
+            starts_on:
+              type:
+              - string
+              - 'null'
+              format: date
+              description: The planned start day. Null for none.
+            target_on:
+              type:
+              - string
+              - 'null'
+              format: date
+              description: The planned day to finish; not before `starts_on`. Null for none.
             description_md:
               type: string
               maxLength: 20000
@@ -5040,6 +5064,7 @@ components:
           project.key_taken: 422
           project.lead_invalid: 422
           team.not_found: 422
+          project.dates_invalid: 422
         proposable: false
         actors:
         - human
@@ -5077,6 +5102,7 @@ components:
           project.not_found: 404
           project.lead_invalid: 422
           team.not_found: 422
+          project.dates_invalid: 422
         proposable: false
         actors:
         - human
@@ -8090,6 +8116,18 @@ components:
           minLength: 1
           maxLength: 64
           description: One emoji shown next to the name, or null for the default icon. Always present in responses and events; export documents written before icons existed leave it out.
+        starts_on:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: The planned start day, or null. Always present in responses and events; export documents written before project dates existed leave it out.
+        target_on:
+          type:
+          - string
+          - 'null'
+          format: date
+          description: The planned day to finish, or null. Not before `starts_on`. Always present in responses and events; export documents written before project dates existed leave it out.
         description_md:
           type: string
         lead_actor_id:
@@ -9258,6 +9296,20 @@ components:
               properties:
                 from: { type: [string, 'null'] }
                 to: { type: [string, 'null'] }
+            starts_on:
+              type: object
+              required: [from, to]
+              additionalProperties: false
+              properties:
+                from: { type: [string, 'null'], format: date }
+                to: { type: [string, 'null'], format: date }
+            target_on:
+              type: object
+              required: [from, to]
+              additionalProperties: false
+              properties:
+                from: { type: [string, 'null'], format: date }
+                to: { type: [string, 'null'], format: date }
             name:
               type: object
               required:

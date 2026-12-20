@@ -124,6 +124,8 @@ type createProjectArgs struct {
 	Name          string   `json:"name"`
 	Visibility    string   `json:"visibility"`
 	Icon          *string  `json:"icon"`
+	StartsOn      *string  `json:"starts_on"`
+	TargetOn      *string  `json:"target_on"`
 	DescriptionMD string   `json:"description_md"`
 	LeadActorID   *string  `json:"lead_actor_id"`
 	Features      []string `json:"features"`
@@ -196,6 +198,17 @@ func createProject(ctx context.Context, m *Mutation) error {
 	if a.Icon != nil && !domain.IsReactionEmoji(*a.Icon) {
 		return InvalidArg("/icon")
 	}
+	starts, err := parseOptionalDate(a.StartsOn)
+	if err != nil {
+		return InvalidArg("/starts_on")
+	}
+	target, err := parseOptionalDate(a.TargetOn)
+	if err != nil {
+		return InvalidArg("/target_on")
+	}
+	if !domain.DatesInOrder(starts, target) {
+		return m.Reject("project.dates_invalid")
+	}
 	lead := deref(a.LeadActorID)
 	if lead != "" {
 		// The project doesn't exist yet: a lead who isn't the caller must be
@@ -220,7 +233,7 @@ func createProject(ctx context.Context, m *Mutation) error {
 			return err
 		}
 	}
-	p := store.Project{ID: a.ProjectID, Key: a.Key, Name: a.Name, Visibility: a.Visibility, Icon: deref(a.Icon),
+	p := store.Project{ID: a.ProjectID, Key: a.Key, Name: a.Name, Visibility: a.Visibility, Icon: deref(a.Icon), StartsOn: starts, TargetOn: target,
 		DescriptionMD: domain.NormalizeMarkdown(a.DescriptionMD), LeadActorID: lead, Features: features, TeamID: team, CreatedAt: m.Now, UpdatedAt: m.Now, Version: 1}
 	if err := m.Tx.InsertProject(ctx, p); err != nil {
 		return err

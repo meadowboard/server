@@ -1,6 +1,6 @@
 # updateProject (version 1)
 
-Rename a project or change its visibility, icon, description, lead, team or features.
+Rename a project or change its visibility, icon, dates, description, lead, team or features.
 
 Status: draft for maintainer review. Shared rules are in [`README.md`](README.md). The args schema is `UpdateProjectArgs` in `specs/openapi/v1.yaml`.
 
@@ -13,6 +13,8 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `fields.name` | string | no | (1–200 characters) |
 | `fields.visibility` | `workspace` \| `private` \| `public` | no | `workspace`: every member. `private`: members added to the project. `public`: also readable without signing in. |
 | `fields.icon` | string \| null | no | One emoji shown next to the project name, possibly a sequence such as a flag or a skin-tone variant, or null for the default icon. Plain text is rejected with `mutation.args_invalid`. |
+| `fields.starts_on` | string \| null (date) | no | The planned start day, or null for none. |
+| `fields.target_on` | string \| null (date) | no | The planned day to finish, or null for none. Not before `starts_on`. |
 | `fields.description_md` | string | no | What the project is for. CommonMark plus GFM tables and task lists. (at most 20000 characters) |
 | `fields.lead_actor_id` | string \| null (uuid) | no | The person or agent who leads the project, or null for none. Must be an active member of the workspace who can see the project. |
 | `fields.team_id` | string \| null (uuid) | no | The team the project belongs to, or null for none. To move a project into or out of a team, the caller must be a member of that team, unless its role is `owner` or `admin`. When a `private` project leaves a team, the caller becomes a direct member so it keeps access. |
@@ -33,6 +35,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 | `project.not_found` | The project does not exist or the actor cannot see it. |
 | `project.lead_invalid` | The new lead does not exist, is disabled, is not a member of the workspace or cannot see the project. |
 | `team.not_found` | The team does not exist or the caller cannot see it. |
+| `project.dates_invalid` | `target_on` would be before `starts_on`, after the change. |
 
 ## Effects
 

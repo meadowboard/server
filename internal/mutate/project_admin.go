@@ -46,6 +46,8 @@ type updateProjectArgs struct {
 		Name          *string         `json:"name"`
 		Visibility    *string         `json:"visibility"`
 		Icon          json.RawMessage `json:"icon"`
+		StartsOn      json.RawMessage `json:"starts_on"`
+		TargetOn      json.RawMessage `json:"target_on"`
 		DescriptionMD *string         `json:"description_md"`
 		LeadActorID   json.RawMessage `json:"lead_actor_id"`
 		Features      []string        `json:"features"`
@@ -85,8 +87,29 @@ func updateProject(ctx context.Context, m *Mutation) error {
 	if err != nil || (icon != nil && *icon != nil && !domain.IsReactionEmoji(**icon)) {
 		return InvalidArg("/fields/icon")
 	}
+	starts, err := nullableDate(a.Fields.StartsOn)
+	if err != nil {
+		return InvalidArg("/fields/starts_on")
+	}
+	target, err := nullableDate(a.Fields.TargetOn)
+	if err != nil {
+		return InvalidArg("/fields/target_on")
+	}
 	next := p
 	changes := map[string]fieldChange{}
+	if starts != nil {
+		if next.StartsOn = *starts; !sameDate(next.StartsOn, p.StartsOn) {
+			changes["starts_on"] = fieldChange{From: wire.DatePtr(p.StartsOn), To: wire.DatePtr(next.StartsOn)}
+		}
+	}
+	if target != nil {
+		if next.TargetOn = *target; !sameDate(next.TargetOn, p.TargetOn) {
+			changes["target_on"] = fieldChange{From: wire.DatePtr(p.TargetOn), To: wire.DatePtr(next.TargetOn)}
+		}
+	}
+	if !domain.DatesInOrder(next.StartsOn, next.TargetOn) {
+		return m.Reject("project.dates_invalid")
+	}
 	if n := a.Fields.Name; n != nil && *n != p.Name {
 		next.Name, changes["name"] = *n, fieldChange{From: p.Name, To: *n}
 	}

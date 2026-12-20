@@ -157,6 +157,10 @@ func TestCheck(t *testing.T) {
 			want: []Problem{{ReasonKey: ReasonReferenceMissing, Pointer: "/initiatives/0/project_ids/0"}}},
 		{name: "project icon that is not an emoji", change: func(d *export.Document) { d.Projects[0].Icon = ptr("WEB") },
 			want: []Problem{{ReasonKey: ReasonInvalid, Pointer: "/projects/0/icon", Detail: "not an emoji"}}},
+		{name: "project dates out of order", change: func(d *export.Document) {
+			d.Projects[0].StartsOn, d.Projects[0].TargetOn = ptr("2027-02-02"), ptr("2027-02-01")
+		},
+			want: []Problem{{ReasonKey: ReasonInvalid, Pointer: "/projects/0/target_on", Detail: "before starts_on"}}},
 		{name: "reply to a missing comment", change: func(d *export.Document) { d.Comments[0].ParentCommentID = ptr(other) },
 			want: []Problem{{ReasonKey: ReasonReferenceMissing, Pointer: "/comments/0/parent_comment_id"}}},
 		{name: "reply to a reply", change: func(d *export.Document) {
