@@ -5433,6 +5433,33 @@ func (e ProjectHealth) Valid() bool {
 	}
 }
 
+// Defines values for ProjectState.
+const (
+	ProjectStateActive    ProjectState = "active"
+	ProjectStateCancelled ProjectState = "cancelled"
+	ProjectStateCompleted ProjectState = "completed"
+	ProjectStatePaused    ProjectState = "paused"
+	ProjectStatePlanned   ProjectState = "planned"
+)
+
+// Valid indicates whether the value is a known member of the ProjectState enum.
+func (e ProjectState) Valid() bool {
+	switch e {
+	case ProjectStateActive:
+		return true
+	case ProjectStateCancelled:
+		return true
+	case ProjectStateCompleted:
+		return true
+	case ProjectStatePaused:
+		return true
+	case ProjectStatePlanned:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProjectUpdatedPayloadChangesVisibilityFrom.
 const (
 	ProjectUpdatedPayloadChangesVisibilityFromPrivate   ProjectUpdatedPayloadChangesVisibilityFrom = "private"
@@ -10249,6 +10276,9 @@ type CreateProjectArgs struct {
 	// StartsOn The planned start day. Null for none.
 	StartsOn nullable.Nullable[openapi_types.Date] `json:"starts_on,omitempty"`
 
+	// State Where a project stands. `planned` hasn't started, `active` is under way, `paused` is on hold, and `completed` and `cancelled` are finished. Archiving is separate and hides the project. Always present in responses and events; export documents written before project states existed leave it out, and those projects import as `active`.
+	State *ProjectState `json:"state,omitempty"`
+
 	// StatusIds Ids for the default statuses, client-generated UUIDv7s by category, so that later mutations can refer to them before the server confirms the project. The server chooses the ids of categories left out.
 	StatusIds *struct {
 		Backlog    *openapi_types.UUID `json:"backlog,omitempty"`
@@ -12833,6 +12863,9 @@ type Project struct {
 	// StartsOn The planned start day, or null. Always present in responses and events; export documents written before project dates existed leave it out.
 	StartsOn nullable.Nullable[openapi_types.Date] `json:"starts_on,omitempty"`
 
+	// State Where a project stands. `planned` hasn't started, `active` is under way, `paused` is on hold, and `completed` and `cancelled` are finished. Archiving is separate and hides the project. Always present in responses and events; export documents written before project states existed leave it out, and those projects import as `active`.
+	State *ProjectState `json:"state,omitempty"`
+
 	// TargetOn The planned day to finish, or null. Not before `starts_on`. Always present in responses and events; export documents written before project dates existed leave it out.
 	TargetOn nullable.Nullable[openapi_types.Date] `json:"target_on,omitempty"`
 
@@ -12875,6 +12908,9 @@ type ProjectMemberAddedPayload struct {
 type ProjectMemberRemovedPayload struct {
 	ActorId openapi_types.UUID `json:"actor_id"`
 }
+
+// ProjectState Where a project stands. `planned` hasn't started, `active` is under way, `paused` is on hold, and `completed` and `cancelled` are finished. Archiving is separate and hides the project. Always present in responses and events; export documents written before project states existed leave it out, and those projects import as `active`.
+type ProjectState string
 
 // ProjectUnarchivedPayload Payload of `project.unarchived`.
 type ProjectUnarchivedPayload struct {
@@ -12934,6 +12970,13 @@ type ProjectUpdatedPayload struct {
 			From nullable.Nullable[openapi_types.Date] `json:"from"`
 			To   nullable.Nullable[openapi_types.Date] `json:"to"`
 		} `json:"starts_on,omitempty"`
+		State *struct {
+			// From Where a project stands. `planned` hasn't started, `active` is under way, `paused` is on hold, and `completed` and `cancelled` are finished. Archiving is separate and hides the project. Always present in responses and events; export documents written before project states existed leave it out, and those projects import as `active`.
+			From ProjectState `json:"from"`
+
+			// To Where a project stands. `planned` hasn't started, `active` is under way, `paused` is on hold, and `completed` and `cancelled` are finished. Archiving is separate and hides the project. Always present in responses and events; export documents written before project states existed leave it out, and those projects import as `active`.
+			To ProjectState `json:"to"`
+		} `json:"state,omitempty"`
 		TargetOn *struct {
 			From nullable.Nullable[openapi_types.Date] `json:"from"`
 			To   nullable.Nullable[openapi_types.Date] `json:"to"`
@@ -15043,6 +15086,9 @@ type UpdateProjectArgs struct {
 
 		// StartsOn The planned start day. Null for none.
 		StartsOn nullable.Nullable[openapi_types.Date] `json:"starts_on,omitempty"`
+
+		// State Where a project stands. `planned` hasn't started, `active` is under way, `paused` is on hold, and `completed` and `cancelled` are finished. Archiving is separate and hides the project. Always present in responses and events; export documents written before project states existed leave it out, and those projects import as `active`.
+		State *ProjectState `json:"state,omitempty"`
 
 		// TargetOn The planned day to finish; not before `starts_on`. Null for none.
 		TargetOn nullable.Nullable[openapi_types.Date] `json:"target_on,omitempty"`

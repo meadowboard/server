@@ -48,7 +48,7 @@ func fixture() export.Document {
 	return export.Document{Format: export.Format, FormatVersion: export.FormatVersion, ExportedAt: at, Seq: 9,
 		Source:    export.Source{WorkspaceID: "0193a5e0-0000-7000-8000-0000000000f1"},
 		Teams:     []wire.Team{{ID: team, Key: "CORE", Name: "Core", ColorToken: "green", MemberActorIDs: []string{human}, Version: 1, CreatedAt: at, UpdatedAt: at}},
-		Projects:  []wire.Project{{ID: project, Key: "WEB", Name: "Web", Visibility: "workspace", LeadActorID: ptr(human), Features: []string{}, TeamID: ptr(team), Version: 2, CreatedAt: at, UpdatedAt: at}},
+		Projects:  []wire.Project{{ID: project, Key: "WEB", Name: "Web", Visibility: "workspace", State: "active", LeadActorID: ptr(human), Features: []string{}, TeamID: ptr(team), Version: 2, CreatedAt: at, UpdatedAt: at}},
 		Statuses:  []wire.Status{{ID: status, ProjectID: project, Name: ptr("Todo"), Category: "todo", Position: 0, Version: 1}},
 		Labels:    []wire.Label{{ID: label, ProjectID: project, Name: "Bug", Color: "red", Version: 1}},
 		Cycles:    []wire.Cycle{{ID: cycle, ProjectID: project, Name: "C1", StartsOn: "2026-12-01", EndsOn: "2026-12-14", Version: 1}},

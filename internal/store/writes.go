@@ -18,9 +18,9 @@ func (tx *Tx) InsertProject(ctx context.Context, p Project) error {
 	if p.Features == nil {
 		p.Features = []string{"cycles"} // the default for new projects
 	}
-	_, err := tx.tx.Exec(ctx, `INSERT INTO projects (id, key, name, visibility, description_md, lead_actor_id, features, team_id, icon, starts_on, target_on, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $11, $12, $10, $10)`,
-		p.ID, p.Key, p.Name, p.Visibility, p.DescriptionMD, nullIfEmpty(p.LeadActorID), p.Features, nullIfEmpty(p.TeamID), nullIfEmpty(p.Icon), p.CreatedAt, p.StartsOn, p.TargetOn)
+	_, err := tx.tx.Exec(ctx, `INSERT INTO projects (id, key, name, visibility, description_md, lead_actor_id, features, team_id, icon, starts_on, target_on, state, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $11, $12, $13, $10, $10)`,
+		p.ID, p.Key, p.Name, p.Visibility, p.DescriptionMD, nullIfEmpty(p.LeadActorID), p.Features, nullIfEmpty(p.TeamID), nullIfEmpty(p.Icon), p.CreatedAt, p.StartsOn, p.TargetOn, projectState(p.State))
 	if err != nil {
 		return fmt.Errorf("store: insert project: %w", err)
 	}
@@ -464,4 +464,12 @@ func (tx *Tx) StatusCategory(ctx context.Context, statusID string) (string, erro
 		return "", fmt.Errorf("store: status category: %w", err)
 	}
 	return category, nil
+}
+
+// projectState is a project's state, active unless set.
+func projectState(s string) string {
+	if s == "" {
+		return "active"
+	}
+	return s
 }

@@ -47,6 +47,7 @@ type updateProjectArgs struct {
 		Visibility    *string         `json:"visibility"`
 		Icon          json.RawMessage `json:"icon"`
 		StartsOn      json.RawMessage `json:"starts_on"`
+		State         *string         `json:"state"`
 		TargetOn      json.RawMessage `json:"target_on"`
 		DescriptionMD *string         `json:"description_md"`
 		LeadActorID   json.RawMessage `json:"lead_actor_id"`
@@ -109,6 +110,12 @@ func updateProject(ctx context.Context, m *Mutation) error {
 	}
 	if !domain.DatesInOrder(next.StartsOn, next.TargetOn) {
 		return m.Reject("project.dates_invalid")
+	}
+	if s := a.Fields.State; s != nil && *s != p.State {
+		if !slices.Contains(projectStates, *s) {
+			return InvalidArg("/fields/state")
+		}
+		next.State, changes["state"] = *s, fieldChange{From: p.State, To: *s}
 	}
 	if n := a.Fields.Name; n != nil && *n != p.Name {
 		next.Name, changes["name"] = *n, fieldChange{From: p.Name, To: *n}

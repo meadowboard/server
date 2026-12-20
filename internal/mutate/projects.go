@@ -126,6 +126,7 @@ type createProjectArgs struct {
 	Icon          *string  `json:"icon"`
 	StartsOn      *string  `json:"starts_on"`
 	TargetOn      *string  `json:"target_on"`
+	State         string   `json:"state"`
 	DescriptionMD string   `json:"description_md"`
 	LeadActorID   *string  `json:"lead_actor_id"`
 	Features      []string `json:"features"`
@@ -209,6 +210,11 @@ func createProject(ctx context.Context, m *Mutation) error {
 	if !domain.DatesInOrder(starts, target) {
 		return m.Reject("project.dates_invalid")
 	}
+	if a.State == "" {
+		a.State = "active"
+	} else if !slices.Contains(projectStates, a.State) {
+		return InvalidArg("/state")
+	}
 	lead := deref(a.LeadActorID)
 	if lead != "" {
 		// The project doesn't exist yet: a lead who isn't the caller must be
@@ -233,7 +239,7 @@ func createProject(ctx context.Context, m *Mutation) error {
 			return err
 		}
 	}
-	p := store.Project{ID: a.ProjectID, Key: a.Key, Name: a.Name, Visibility: a.Visibility, Icon: deref(a.Icon), StartsOn: starts, TargetOn: target,
+	p := store.Project{ID: a.ProjectID, Key: a.Key, Name: a.Name, Visibility: a.Visibility, Icon: deref(a.Icon), StartsOn: starts, TargetOn: target, State: a.State,
 		DescriptionMD: domain.NormalizeMarkdown(a.DescriptionMD), LeadActorID: lead, Features: features, TeamID: team, CreatedAt: m.Now, UpdatedAt: m.Now, Version: 1}
 	if err := m.Tx.InsertProject(ctx, p); err != nil {
 		return err
@@ -267,3 +273,6 @@ func createProject(ctx context.Context, m *Mutation) error {
 	}
 	return m.Emit(ctx, "project.created", store.Subject{Kind: "project", ID: p.ID, ProjectID: p.ID}, payload)
 }
+
+// projectStates are the states a project can be in (specs/data-model.md).
+var projectStates = []string{"planned", "active", "paused", "completed", "cancelled"}

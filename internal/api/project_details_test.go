@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -148,4 +149,39 @@ func TestProjectDetails_Dates(t *testing.T) {
 	}
 	assertProblem(t, env.send(t, "createProject", map[string]any{"project_id": "0193a5e0-0000-7000-8000-00000000f003", "key": "BAD", "name": "x",
 		"starts_on": "2027-02-02", "target_on": "2027-02-01"}), 422, "project.dates_invalid")
+}
+
+func TestProjectDetails_State(t *testing.T) {
+	env := newItemsEnv(t)
+	if s := env.workflow(t).Project.State; s != "active" {
+		t.Fatalf("new project state = %q", s)
+	}
+	decodeResult(t, env.send(t, "updateProject", map[string]any{"project_id": newProject, "fields": map[string]any{"state": "paused"}}))
+	if p := env.workflow(t).Project; p.State != "paused" || p.Version != 2 {
+		t.Fatalf("project = %+v", p)
+	}
+	var payload struct {
+		Changes map[string]struct{ From, To any } `json:"changes"`
+	}
+	_ = json.Unmarshal(env.lastEvent(t, "project.updated").Payload, &payload)
+	if len(payload.Changes) != 1 || payload.Changes["state"].From != "active" || payload.Changes["state"].To != "paused" {
+		t.Fatalf("payload = %+v", payload)
+	}
+	// The same state changes nothing.
+	decodeResult(t, env.send(t, "updateProject", map[string]any{"project_id": newProject, "fields": map[string]any{"state": "paused"}}))
+	if v := env.workflow(t).Project.Version; v != 2 {
+		t.Fatalf("version = %d", v)
+	}
+	assertProblem(t, env.send(t, "updateProject", map[string]any{"project_id": newProject, "fields": map[string]any{"state": "done"}}), 400, "mutation.args_invalid")
+
+	decodeResult(t, env.send(t, "createProject", map[string]any{"project_id": otherProj, "key": "APP", "name": "App", "state": "planned"}))
+	var d projectDetailJSON
+	_ = json.Unmarshal(env.get("/v1/projects/"+otherProj, "Bearer "+env.token).Body.Bytes(), &d)
+	if d.Project.State != "planned" {
+		t.Fatalf("created project = %+v", d.Project)
+	}
+	ev := env.lastEvent(t, "project.created")
+	if !strings.Contains(string(ev.Payload), `"state": "planned"`) {
+		t.Fatalf("project.created = %s", ev.Payload)
+	}
 }

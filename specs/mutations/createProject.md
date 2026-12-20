@@ -15,6 +15,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `icon` | string \| null | no | One emoji shown next to the project name, possibly a sequence such as a flag or a skin-tone variant, or null for the default icon. Plain text is rejected with `mutation.args_invalid`. (default null) |
 | `starts_on` | string \| null (date) | no | The planned start day, or null for none. |
 | `target_on` | string \| null (date) | no | The planned day to finish, or null for none. Not before `starts_on`. |
+| `state` | `planned` \| `active` \| `paused` \| `completed` \| `cancelled` | no | Where the project stands. `planned` hasn't started, `active` is under way, `paused` is on hold, and `completed` and `cancelled` are finished. It is separate from archiving, which hides a project. (default `active`) |
 | `description_md` | string | no | What the project is for. Default: empty. (at most 20000 characters) |
 | `lead_actor_id` | string \| null (uuid) | no | The person or agent who leads the project. Default: none. |
 | `team_id` | string \| null (uuid) | no | The team the project belongs to. Default: none. The caller must be a member of the team, unless its role is `owner` or `admin`. |
