@@ -23,6 +23,8 @@ type Comment struct {
 	CreatedAt    time.Time
 	Version      int64
 	Reactions    []Reaction
+	ResolvedAt   *time.Time // when the thread was resolved; top-level comments only
+	ResolvedBy   *string    // who resolved it
 }
 
 // Reaction is one emoji on a comment with the actors who reacted with
@@ -35,7 +37,7 @@ type Reaction struct {
 // commentColumns reads a comment with its reactions, grouped by emoji in
 // the order each emoji was first used.
 const commentColumns = `c.id::text, c.item_id::text, i.project_id::text, c.author_actor_id::text, c.on_behalf_of_actor_id::text,
-	c.body_md, c.edited_at, c.created_at, c.version, c.parent_comment_id::text,
+	c.body_md, c.edited_at, c.created_at, c.version, c.parent_comment_id::text, c.resolved_at, c.resolved_by_actor_id::text,
 	COALESCE((SELECT jsonb_agg(jsonb_build_object('emoji', g.emoji, 'actor_ids', g.actor_ids) ORDER BY g.first_at, g.emoji)
 		FROM (SELECT r.emoji, min(r.created_at) AS first_at, jsonb_agg(r.actor_id::text ORDER BY r.created_at, r.actor_id) AS actor_ids
 			FROM comment_reactions r WHERE r.comment_id = c.id GROUP BY r.emoji) g), '[]'::jsonb)`
@@ -43,7 +45,7 @@ const commentColumns = `c.id::text, c.item_id::text, i.project_id::text, c.autho
 func scanComment(row pgx.Row) (Comment, error) {
 	var c Comment
 	var reactions []byte
-	if err := row.Scan(&c.ID, &c.ItemID, &c.ProjectID, &c.AuthorID, &c.OnBehalfOfID, &c.BodyMD, &c.EditedAt, &c.CreatedAt, &c.Version, &c.ParentID, &reactions); err != nil {
+	if err := row.Scan(&c.ID, &c.ItemID, &c.ProjectID, &c.AuthorID, &c.OnBehalfOfID, &c.BodyMD, &c.EditedAt, &c.CreatedAt, &c.Version, &c.ParentID, &c.ResolvedAt, &c.ResolvedBy, &reactions); err != nil {
 		return c, err
 	}
 	if err := json.Unmarshal(reactions, &c.Reactions); err != nil {
@@ -106,6 +108,21 @@ func (tx *Tx) EditComment(ctx context.Context, id, body string, at time.Time) er
 	_, err := tx.tx.Exec(ctx, `UPDATE comments SET body_md = $2, edited_at = $3, updated_at = $3, version = version + 1 WHERE id = $1`, id, body, at)
 	if err != nil {
 		return fmt.Errorf("store: edit comment: %w", err)
+	}
+	return nil
+}
+
+// ResolveComment marks a thread resolved, or open again when by is
+// empty, and bumps the comment's version.
+func (tx *Tx) ResolveComment(ctx context.Context, id, by string, at time.Time) error {
+	var resolvedAt *time.Time
+	if by != "" {
+		resolvedAt = &at
+	}
+	_, err := tx.tx.Exec(ctx, `UPDATE comments SET resolved_at = $2, resolved_by_actor_id = $3, updated_at = $4, version = version + 1 WHERE id = $1`,
+		id, resolvedAt, nullIfEmpty(by), at)
+	if err != nil {
+		return fmt.Errorf("store: resolve comment: %w", err)
 	}
 	return nil
 }

@@ -114,6 +114,8 @@ Consumers skip event types they do not know: new types are added in minor specs 
 | `comment.deleted` | comment | `CommentDeletedPayload` | Deleting a comment emits one for each of its replies first. |
 | `comment.reaction_added` | comment | `CommentReactionPayload` | Carries the emoji and who reacted. Reacting again with the same emoji emits nothing. |
 | `comment.reaction_removed` | comment | `CommentReactionPayload` | As `comment.reaction_added`. Deleting a comment removes its reactions without these events. |
+| `comment.resolved` | comment | `CommentResolvedPayload` | A top-level comment's thread was resolved. Carries when and by whom. |
+| `comment.unresolved` | comment | `CommentUnresolvedPayload` | The thread is open again. |
 | `attachment.added` | attachment | `AttachmentAddedPayload` |  |
 | `attachment.removed` | attachment | `AttachmentRemovedPayload` |  |
 | `proposal.created` | proposal | `ProposalCreatedPayload` |  |

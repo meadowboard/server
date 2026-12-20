@@ -352,6 +352,13 @@ func Check(doc export.Document, opts Options, ex Existing) []Problem {
 		}
 		r.actor(ptrf("comments", i, "author_actor_id"), cm.AuthorActorID)
 		r.optActor(ptrf("comments", i, "on_behalf_of_actor_id"), cm.OnBehalfOfActorID)
+		r.optActor(ptrf("comments", i, "resolved_by_actor_id"), cm.ResolvedByActorID)
+		switch {
+		case (cm.ResolvedAt == nil) != (cm.ResolvedByActorID == nil):
+			c.add(ReasonInvalid, ptrf("comments", i, "resolved_at"), "resolved_at and resolved_by_actor_id go together")
+		case cm.ResolvedAt != nil && cm.ParentCommentID != nil:
+			c.add(ReasonInvalid, ptrf("comments", i, "resolved_at"), "a reply can't be resolved")
+		}
 		emoji := map[string]bool{}
 		for j, re := range cm.Reactions {
 			at := ptrf("comments", i, "reactions") + fmt.Sprintf("/%d", j)

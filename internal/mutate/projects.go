@@ -75,6 +75,8 @@ func Handlers() map[string]Handler {
 		"editComment":                editComment,
 		"addReaction":                addReaction,
 		"removeReaction":             removeReaction,
+		"resolveComment":             resolveComment,
+		"unresolveComment":           unresolveComment,
 		"deleteComment":              deleteComment,
 		"addAttachment":              addAttachment,
 		"removeAttachment":           removeAttachment,

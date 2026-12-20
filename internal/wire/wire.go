@@ -348,6 +348,10 @@ type Comment struct {
 	CreatedAt         time.Time  `json:"created_at"`
 	EditedAt          *time.Time `json:"edited_at"`
 	Reactions         []Reaction `json:"reactions"`
+	// ResolvedAt and ResolvedByActorID are set while a top-level
+	// comment's thread is resolved.
+	ResolvedAt        *time.Time `json:"resolved_at"`
+	ResolvedByActorID *string    `json:"resolved_by_actor_id"`
 }
 
 // Reaction is one emoji on a comment with the actors who reacted with
@@ -381,7 +385,7 @@ func FromProjectUpdate(u store.ProjectUpdate) ProjectUpdate {
 // FromComment converts a store comment.
 func FromComment(c store.Comment) Comment {
 	w := Comment{ID: c.ID, ItemID: c.ItemID, ParentCommentID: c.ParentID, AuthorActorID: c.AuthorID, BodyMD: c.BodyMD, CreatedAt: c.CreatedAt.UTC(), EditedAt: utcPtr(c.EditedAt),
-		Reactions: make([]Reaction, 0, len(c.Reactions))}
+		Reactions: make([]Reaction, 0, len(c.Reactions)), ResolvedAt: utcPtr(c.ResolvedAt), ResolvedByActorID: c.ResolvedBy}
 	for _, r := range c.Reactions {
 		w.Reactions = append(w.Reactions, Reaction{Emoji: r.Emoji, ActorIDs: r.ActorIDs})
 	}

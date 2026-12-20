@@ -2991,6 +2991,8 @@ const (
 	EventTypeCommentEdited                  EventType = "comment.edited"
 	EventTypeCommentReactionAdded           EventType = "comment.reaction_added"
 	EventTypeCommentReactionRemoved         EventType = "comment.reaction_removed"
+	EventTypeCommentResolved                EventType = "comment.resolved"
+	EventTypeCommentUnresolved              EventType = "comment.unresolved"
 	EventTypeCycleCreated                   EventType = "cycle.created"
 	EventTypeCycleDeleted                   EventType = "cycle.deleted"
 	EventTypeCycleUpdated                   EventType = "cycle.updated"
@@ -3137,6 +3139,10 @@ func (e EventType) Valid() bool {
 	case EventTypeCommentReactionAdded:
 		return true
 	case EventTypeCommentReactionRemoved:
+		return true
+	case EventTypeCommentResolved:
+		return true
+	case EventTypeCommentUnresolved:
 		return true
 	case EventTypeCycleCreated:
 		return true
@@ -4627,6 +4633,7 @@ const (
 	MutationNameReopenProposal             MutationName = "reopenProposal"
 	MutationNameReopenRelease              MutationName = "reopenRelease"
 	MutationNameReorderFields              MutationName = "reorderFields"
+	MutationNameResolveComment             MutationName = "resolveComment"
 	MutationNameResumeAgent                MutationName = "resumeAgent"
 	MutationNameRevertChangeSet            MutationName = "revertChangeSet"
 	MutationNameRevokeInvitation           MutationName = "revokeInvitation"
@@ -4644,6 +4651,7 @@ const (
 	MutationNameUnarchiveNotifications     MutationName = "unarchiveNotifications"
 	MutationNameUnarchiveProject           MutationName = "unarchiveProject"
 	MutationNameUnlinkItems                MutationName = "unlinkItems"
+	MutationNameUnresolveComment           MutationName = "unresolveComment"
 	MutationNameUnsnoozeNotifications      MutationName = "unsnoozeNotifications"
 	MutationNameUnwatchItem                MutationName = "unwatchItem"
 	MutationNameUpdateAgent                MutationName = "updateAgent"
@@ -4797,6 +4805,8 @@ func (e MutationName) Valid() bool {
 		return true
 	case MutationNameReorderFields:
 		return true
+	case MutationNameResolveComment:
+		return true
 	case MutationNameResumeAgent:
 		return true
 	case MutationNameRevertChangeSet:
@@ -4830,6 +4840,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameUnarchiveProject:
 		return true
 	case MutationNameUnlinkItems:
+		return true
+	case MutationNameUnresolveComment:
 		return true
 	case MutationNameUnsnoozeNotifications:
 		return true
@@ -5949,6 +5961,36 @@ func (e ReorderFieldsMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for ResolveCommentMutationName.
+const (
+	ResolveCommentMutationNameResolveComment ResolveCommentMutationName = "resolveComment"
+)
+
+// Valid indicates whether the value is a known member of the ResolveCommentMutationName enum.
+func (e ResolveCommentMutationName) Valid() bool {
+	switch e {
+	case ResolveCommentMutationNameResolveComment:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ResolveCommentMutationVersion.
+const (
+	ResolveCommentMutationVersionN1 ResolveCommentMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the ResolveCommentMutationVersion enum.
+func (e ResolveCommentMutationVersion) Valid() bool {
+	switch e {
+	case ResolveCommentMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ResumeAgentMutationName.
 const (
 	ResumeAgentMutationNameResumeAgent ResumeAgentMutationName = "resumeAgent"
@@ -6786,6 +6828,36 @@ const (
 func (e UnlinkItemsMutationVersion) Valid() bool {
 	switch e {
 	case UnlinkItemsMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UnresolveCommentMutationName.
+const (
+	UnresolveCommentMutationNameUnresolveComment UnresolveCommentMutationName = "unresolveComment"
+)
+
+// Valid indicates whether the value is a known member of the UnresolveCommentMutationName enum.
+func (e UnresolveCommentMutationName) Valid() bool {
+	switch e {
+	case UnresolveCommentMutationNameUnresolveComment:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UnresolveCommentMutationVersion.
+const (
+	UnresolveCommentMutationVersionN1 UnresolveCommentMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the UnresolveCommentMutationVersion enum.
+func (e UnresolveCommentMutationVersion) Valid() bool {
+	switch e {
+	case UnresolveCommentMutationVersionN1:
 		return true
 	default:
 		return false
@@ -9711,6 +9783,12 @@ type Comment struct {
 
 	// Reactions Emoji reactions, ordered by each emoji's earliest reaction still present. Always present in responses and events; export documents written before reactions existed leave it out.
 	Reactions *[]Reaction `json:"reactions,omitempty"`
+
+	// ResolvedAt When the thread was resolved, or null while it is open. Only top-level comments are resolved, and a resolved thread includes its replies; clients usually collapse it. Always present in responses and events; export documents written before resolving existed leave it out.
+	ResolvedAt nullable.Nullable[time.Time] `json:"resolved_at,omitempty"`
+
+	// ResolvedByActorId Who resolved the thread, or null while it is open. Present whenever `resolved_at` is.
+	ResolvedByActorId nullable.Nullable[openapi_types.UUID] `json:"resolved_by_actor_id,omitempty"`
 }
 
 // CommentCreatedPayload Payload of `comment.created`.
@@ -9740,6 +9818,22 @@ type CommentReactionPayload struct {
 	ActorId openapi_types.UUID `json:"actor_id"`
 	Emoji   string             `json:"emoji"`
 
+	// ItemId The comment's item.
+	ItemId openapi_types.UUID `json:"item_id"`
+}
+
+// CommentResolvedPayload Payload of `comment.resolved`.
+type CommentResolvedPayload struct {
+	// ItemId The comment's item.
+	ItemId     openapi_types.UUID `json:"item_id"`
+	ResolvedAt time.Time          `json:"resolved_at"`
+
+	// ResolvedByActorId Who resolved the thread. For a live change this is the event's `actor_id`; an import is written by the importer on behalf of the original actors.
+	ResolvedByActorId openapi_types.UUID `json:"resolved_by_actor_id"`
+}
+
+// CommentUnresolvedPayload Payload of `comment.unresolved`.
+type CommentUnresolvedPayload struct {
 	// ItemId The comment's item.
 	ItemId openapi_types.UUID `json:"item_id"`
 }
@@ -13593,6 +13687,41 @@ type ReorderFieldsMutationName string
 // ReorderFieldsMutationVersion defines model for ReorderFieldsMutation.Version.
 type ReorderFieldsMutationVersion int
 
+// ResolveCommentArgs Mark a comment's thread resolved. See specs/mutations/resolveComment.md.
+type ResolveCommentArgs struct {
+	// CommentId A top-level comment.
+	CommentId openapi_types.UUID `json:"comment_id"`
+}
+
+// ResolveCommentMutation defines model for ResolveCommentMutation.
+type ResolveCommentMutation struct {
+	// Args Mark a comment's thread resolved. See specs/mutations/resolveComment.md.
+	Args ResolveCommentArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                    `json:"issued_at,omitempty"`
+	Name     ResolveCommentMutationName    `json:"name"`
+	Version  ResolveCommentMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// ResolveCommentMutationName defines model for ResolveCommentMutation.Name.
+type ResolveCommentMutationName string
+
+// ResolveCommentMutationVersion defines model for ResolveCommentMutation.Version.
+type ResolveCommentMutationVersion int
+
 // ResumeAgentArgs Let a paused agent work again. See specs/mutations/resumeAgent.md.
 type ResumeAgentArgs struct {
 	// AgentId The agent's actor id.
@@ -14575,6 +14704,41 @@ type UnlinkItemsMutationName string
 
 // UnlinkItemsMutationVersion defines model for UnlinkItemsMutation.Version.
 type UnlinkItemsMutationVersion int
+
+// UnresolveCommentArgs Open a resolved thread again. See specs/mutations/unresolveComment.md.
+type UnresolveCommentArgs struct {
+	// CommentId A top-level comment.
+	CommentId openapi_types.UUID `json:"comment_id"`
+}
+
+// UnresolveCommentMutation defines model for UnresolveCommentMutation.
+type UnresolveCommentMutation struct {
+	// Args Open a resolved thread again. See specs/mutations/unresolveComment.md.
+	Args UnresolveCommentArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                      `json:"issued_at,omitempty"`
+	Name     UnresolveCommentMutationName    `json:"name"`
+	Version  UnresolveCommentMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// UnresolveCommentMutationName defines model for UnresolveCommentMutation.Name.
+type UnresolveCommentMutationName string
+
+// UnresolveCommentMutationVersion defines model for UnresolveCommentMutation.Version.
+type UnresolveCommentMutationVersion int
 
 // UnsnoozeNotificationsArgs Bring snoozed notifications of the caller back now. See specs/mutations/unsnoozeNotifications.md.
 type UnsnoozeNotificationsArgs struct {
@@ -18021,6 +18185,74 @@ func (t *Mutation) MergeRemoveReactionMutation(v RemoveReactionMutation) error {
 	return err
 }
 
+// AsResolveCommentMutation returns the union data inside the Mutation as a ResolveCommentMutation
+func (t Mutation) AsResolveCommentMutation() (ResolveCommentMutation, error) {
+	var body ResolveCommentMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromResolveCommentMutation overwrites any union data inside the Mutation as the provided ResolveCommentMutation
+func (t *Mutation) FromResolveCommentMutation(v ResolveCommentMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"resolveComment"}`))
+	t.union = b
+	return err
+}
+
+// MergeResolveCommentMutation performs a merge with any union data inside the Mutation, using the provided ResolveCommentMutation
+func (t *Mutation) MergeResolveCommentMutation(v ResolveCommentMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"resolveComment"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsUnresolveCommentMutation returns the union data inside the Mutation as a UnresolveCommentMutation
+func (t Mutation) AsUnresolveCommentMutation() (UnresolveCommentMutation, error) {
+	var body UnresolveCommentMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromUnresolveCommentMutation overwrites any union data inside the Mutation as the provided UnresolveCommentMutation
+func (t *Mutation) FromUnresolveCommentMutation(v UnresolveCommentMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"unresolveComment"}`))
+	t.union = b
+	return err
+}
+
+// MergeUnresolveCommentMutation performs a merge with any union data inside the Mutation, using the provided UnresolveCommentMutation
+func (t *Mutation) MergeUnresolveCommentMutation(v UnresolveCommentMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"unresolveComment"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsAddAttachmentMutation returns the union data inside the Mutation as a AddAttachmentMutation
 func (t Mutation) AsAddAttachmentMutation() (AddAttachmentMutation, error) {
 	var body AddAttachmentMutation
@@ -20953,6 +21185,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsReopenReleaseMutation()
 	case "reorderFields":
 		return t.AsReorderFieldsMutation()
+	case "resolveComment":
+		return t.AsResolveCommentMutation()
 	case "resumeAgent":
 		return t.AsResumeAgentMutation()
 	case "revertChangeSet":
@@ -20987,6 +21221,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsUnarchiveProjectMutation()
 	case "unlinkItems":
 		return t.AsUnlinkItemsMutation()
+	case "unresolveComment":
+		return t.AsUnresolveCommentMutation()
 	case "unsnoozeNotifications":
 		return t.AsUnsnoozeNotificationsMutation()
 	case "unwatchItem":

@@ -56,7 +56,8 @@ func lockOpenProject(ctx context.Context, m *Mutation, projectID string) (store.
 }
 
 // guestMayWrite lists the mutations guests may submit.
-var guestMayWrite = map[string]bool{"addComment": true, "editComment": true, "deleteComment": true, "addReaction": true, "removeReaction": true}
+var guestMayWrite = map[string]bool{"addComment": true, "editComment": true, "deleteComment": true, "addReaction": true, "removeReaction": true,
+	"resolveComment": true, "unresolveComment": true}
 
 // lockItem locks an item the caller can see, in a project that is not
 // archived.

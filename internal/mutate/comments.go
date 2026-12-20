@@ -286,3 +286,51 @@ func changeReaction(ctx context.Context, m *Mutation, add bool) error {
 	}
 	return m.Emit(ctx, event, commentSubject(c), reactionPayload{ItemID: c.ItemID, Emoji: a.Emoji, ActorID: actor})
 }
+
+type resolveCommentArgs struct {
+	CommentID string `json:"comment_id"`
+}
+
+type commentResolvedPayload struct {
+	ItemID            string    `json:"item_id"`
+	ResolvedAt        time.Time `json:"resolved_at"`
+	ResolvedByActorID string    `json:"resolved_by_actor_id"`
+}
+
+type commentUnresolvedPayload struct {
+	ItemID string `json:"item_id"`
+}
+
+// resolveComment implements specs/mutations/resolveComment.md.
+func resolveComment(ctx context.Context, m *Mutation) error { return changeResolution(ctx, m, true) }
+
+// unresolveComment implements specs/mutations/unresolveComment.md.
+func unresolveComment(ctx context.Context, m *Mutation) error { return changeResolution(ctx, m, false) }
+
+func changeResolution(ctx context.Context, m *Mutation, resolve bool) error {
+	var a resolveCommentArgs
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	c, err := lockComment(ctx, m, a.CommentID)
+	if err != nil {
+		return err
+	}
+	if c.ParentID != nil {
+		return m.Reject("comment.not_top_level")
+	}
+	if resolve == (c.ResolvedAt != nil) {
+		return nil
+	}
+	if !resolve {
+		if err := m.Tx.ResolveComment(ctx, c.ID, "", m.Now); err != nil {
+			return err
+		}
+		return m.Emit(ctx, "comment.unresolved", commentSubject(c), commentUnresolvedPayload{ItemID: c.ItemID})
+	}
+	actor := m.Caller.Actor.ID
+	if err := m.Tx.ResolveComment(ctx, c.ID, actor, m.Now); err != nil {
+		return err
+	}
+	return m.Emit(ctx, "comment.resolved", commentSubject(c), commentResolvedPayload{ItemID: c.ItemID, ResolvedAt: m.Now, ResolvedByActorID: actor})
+}
