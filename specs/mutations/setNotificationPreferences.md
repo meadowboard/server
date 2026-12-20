@@ -15,6 +15,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `push.assigned` | boolean | no |  |
 | `push.review_requested` | boolean | no |  |
 | `push.proposal_decided` | boolean | no |  |
+| `push.replied` | boolean | no |  |
 | `push.commented` | boolean | no |  |
 | `push.status_changed` | boolean | no |  |
 | `push.change_set_waiting` | boolean | no |  |

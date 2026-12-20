@@ -267,7 +267,7 @@ type pushPayload struct {
 
 func urgency(reason string) string {
 	switch reason {
-	case "mentioned", "assigned", "review_requested", "change_set_waiting":
+	case "mentioned", "assigned", "review_requested", "replied", "change_set_waiting":
 		return "high"
 	default:
 		return "normal"

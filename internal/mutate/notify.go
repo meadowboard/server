@@ -18,6 +18,7 @@ const (
 	reasonAssigned        = "assigned"
 	reasonReviewRequested = "review_requested"
 	reasonProposalDecided = "proposal_decided"
+	reasonReplied         = "replied"
 	reasonCommented       = "commented"
 	reasonStatusChanged   = "status_changed"
 	reasonChangeSetWait   = "change_set_waiting"
@@ -151,14 +152,22 @@ func notificationRecipients(ctx context.Context, m *Mutation, eventType string, 
 	case "comment.created":
 		var p struct {
 			Comment struct {
-				ItemID string `json:"item_id"`
-				BodyMD string `json:"body_md"`
+				ItemID          string  `json:"item_id"`
+				ParentCommentID *string `json:"parent_comment_id"`
+				BodyMD          string  `json:"body_md"`
 			} `json:"comment"`
 		}
 		if err := json.Unmarshal(payload, &p); err != nil {
 			return nil, "", err
 		}
 		add(reasonMentioned, domain.Mentions(p.Comment.BodyMD)...)
+		if p.Comment.ParentCommentID != nil {
+			ids, err := m.Tx.ThreadParticipants(ctx, *p.Comment.ParentCommentID)
+			if err != nil {
+				return nil, "", err
+			}
+			add(reasonReplied, ids...)
+		}
 		ids, err := watchers(p.Comment.ItemID)
 		if err != nil {
 			return nil, "", err

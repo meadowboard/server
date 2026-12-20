@@ -171,6 +171,7 @@
   "push.reason.commented": "New comment",
   "push.reason.mentioned": "You were mentioned",
   "push.reason.proposal_decided": "Your proposal was decided",
+  "push.reason.replied": "New reply",
   "push.reason.review_requested": "Review requested",
   "push.reason.status_changed": "Status changed",
   "push.subscription_not_found": "This device isn't registered for push notifications.",
