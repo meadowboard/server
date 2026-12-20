@@ -271,6 +271,9 @@ func Check(doc export.Document, opts Options, ex Existing) []Problem {
 		if p.Icon != nil && !domain.IsReactionEmoji(*p.Icon) {
 			c.add(ReasonInvalid, ptrf("projects", i, "icon"), "not an emoji")
 		}
+		if p.StartsOn != nil && p.TargetOn != nil && *p.TargetOn < *p.StartsOn {
+			c.add(ReasonInvalid, ptrf("projects", i, "target_on"), "before starts_on")
+		}
 	}
 	for i, t := range doc.Teams {
 		for j, a := range t.MemberActorIDs {

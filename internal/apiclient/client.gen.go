@@ -10246,6 +10246,9 @@ type CreateProjectArgs struct {
 	// ProjectId Id of the new project, a client-generated UUIDv7.
 	ProjectId openapi_types.UUID `json:"project_id"`
 
+	// StartsOn The planned start day. Null for none.
+	StartsOn nullable.Nullable[openapi_types.Date] `json:"starts_on,omitempty"`
+
 	// StatusIds Ids for the default statuses, client-generated UUIDv7s by category, so that later mutations can refer to them before the server confirms the project. The server chooses the ids of categories left out.
 	StatusIds *struct {
 		Backlog    *openapi_types.UUID `json:"backlog,omitempty"`
@@ -10254,6 +10257,9 @@ type CreateProjectArgs struct {
 		InProgress *openapi_types.UUID `json:"in_progress,omitempty"`
 		Todo       *openapi_types.UUID `json:"todo,omitempty"`
 	} `json:"status_ids,omitempty"`
+
+	// TargetOn The planned day to finish; not before `starts_on`. Null for none.
+	TargetOn nullable.Nullable[openapi_types.Date] `json:"target_on,omitempty"`
 
 	// TeamId Default: none. The team the project belongs to. The caller must be a member of it, unless an owner or admin.
 	TeamId nullable.Nullable[openapi_types.UUID] `json:"team_id,omitempty"`
@@ -12824,6 +12830,12 @@ type Project struct {
 	LeadActorId nullable.Nullable[openapi_types.UUID] `json:"lead_actor_id"`
 	Name        string                                `json:"name"`
 
+	// StartsOn The planned start day, or null. Always present in responses and events; export documents written before project dates existed leave it out.
+	StartsOn nullable.Nullable[openapi_types.Date] `json:"starts_on,omitempty"`
+
+	// TargetOn The planned day to finish, or null. Not before `starts_on`. Always present in responses and events; export documents written before project dates existed leave it out.
+	TargetOn nullable.Nullable[openapi_types.Date] `json:"target_on,omitempty"`
+
 	// TeamId The team the project belongs to, if any.
 	TeamId     nullable.Nullable[openapi_types.UUID] `json:"team_id"`
 	UpdatedAt  time.Time                             `json:"updated_at"`
@@ -12918,6 +12930,14 @@ type ProjectUpdatedPayload struct {
 			From string `json:"from"`
 			To   string `json:"to"`
 		} `json:"name,omitempty"`
+		StartsOn *struct {
+			From nullable.Nullable[openapi_types.Date] `json:"from"`
+			To   nullable.Nullable[openapi_types.Date] `json:"to"`
+		} `json:"starts_on,omitempty"`
+		TargetOn *struct {
+			From nullable.Nullable[openapi_types.Date] `json:"from"`
+			To   nullable.Nullable[openapi_types.Date] `json:"to"`
+		} `json:"target_on,omitempty"`
 		TeamId *struct {
 			From nullable.Nullable[openapi_types.UUID] `json:"from"`
 			To   nullable.Nullable[openapi_types.UUID] `json:"to"`
@@ -15020,6 +15040,12 @@ type UpdateProjectArgs struct {
 		// LeadActorId The person or agent who leads the project. Must be an active member of the workspace who can see the project.
 		LeadActorId nullable.Nullable[openapi_types.UUID] `json:"lead_actor_id,omitempty"`
 		Name        *string                               `json:"name,omitempty"`
+
+		// StartsOn The planned start day. Null for none.
+		StartsOn nullable.Nullable[openapi_types.Date] `json:"starts_on,omitempty"`
+
+		// TargetOn The planned day to finish; not before `starts_on`. Null for none.
+		TargetOn nullable.Nullable[openapi_types.Date] `json:"target_on,omitempty"`
 
 		// TeamId Null for none. The team the project belongs to. The caller must be a member of it, unless an owner or admin.
 		TeamId nullable.Nullable[openapi_types.UUID] `json:"team_id,omitempty"`

@@ -13,6 +13,8 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `name` | string | yes | (1–200 characters) |
 | `visibility` | `workspace` \| `private` \| `public` | no | `workspace`: every member. `private`: members added to the project. `public`: also readable without signing in. (default `workspace`) |
 | `icon` | string \| null | no | One emoji shown next to the project name, possibly a sequence such as a flag or a skin-tone variant, or null for the default icon. Plain text is rejected with `mutation.args_invalid`. (default null) |
+| `starts_on` | string \| null (date) | no | The planned start day, or null for none. |
+| `target_on` | string \| null (date) | no | The planned day to finish, or null for none. Not before `starts_on`. |
 | `description_md` | string | no | What the project is for. Default: empty. (at most 20000 characters) |
 | `lead_actor_id` | string \| null (uuid) | no | The person or agent who leads the project. Default: none. |
 | `team_id` | string \| null (uuid) | no | The team the project belongs to. Default: none. The caller must be a member of the team, unless its role is `owner` or `admin`. |
@@ -34,6 +36,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 | `project.key_taken` | Another project, including an archived one, already uses the key. |
 | `project.lead_invalid` | The lead does not exist or is disabled, or is a guest of the workspace and the project is not `public`. A lead of a `private` project becomes one of its members, like the creator. |
 | `team.not_found` | The team does not exist or the caller cannot see it. |
+| `project.dates_invalid` | `target_on` is before `starts_on`. |
 
 ## Effects
 

@@ -104,7 +104,7 @@ func (e *proposalsEnv) exportDocument(t *testing.T, withEvents ...bool) []byte {
 
 var volatileFields = regexp.MustCompile(`"(exported_at|seq)":[^,]*,|"source":\{[^}]*\},`)
 
-// sourceData builds a workspace with a project icon, links, comments, a label, a cycle, a
+// sourceData builds a workspace with a project icon and dates, links, comments, a label, a cycle, a
 // child item, a confidential item, comment reactions, a reply, a pending proposal, a project update,
 // an item template and an initiative.
 func sourceData(t *testing.T) *proposalsEnv {
@@ -116,7 +116,7 @@ func sourceData(t *testing.T) *proposalsEnv {
 		name string
 		args map[string]any
 	}{
-		{"updateProject", map[string]any{"project_id": newProject, "fields": map[string]any{"icon": "🌱"}}},
+		{"updateProject", map[string]any{"project_id": newProject, "fields": map[string]any{"icon": "🌱", "starts_on": "2027-01-04", "target_on": "2027-06-30"}}},
 		{"createLabel", map[string]any{"label_id": label, "project_id": newProject, "name": "Bug", "color": "red"}},
 		{"createCycle", map[string]any{"cycle_id": cycle, "project_id": newProject, "name": "C1", "starts_on": "2027-01-04", "ends_on": "2027-01-15"}},
 		{"createItem", map[string]any{"item_id": item2, "project_id": newProject, "title": "Child", "parent_item_id": item1, "label_ids": []string{label}, "cycle_id": cycle}},

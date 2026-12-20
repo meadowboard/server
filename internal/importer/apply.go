@@ -525,7 +525,8 @@ func date(s *string) *time.Time {
 }
 
 func toProject(p wire.Project) store.Project {
-	return store.Project{ID: p.ID, Key: p.Key, Name: p.Name, Visibility: p.Visibility, Icon: deref(p.Icon), DescriptionMD: p.DescriptionMD, LeadActorID: deref(p.LeadActorID),
+	return store.Project{ID: p.ID, Key: p.Key, Name: p.Name, Visibility: p.Visibility, Icon: deref(p.Icon),
+		StartsOn: date(p.StartsOn), TargetOn: date(p.TargetOn), DescriptionMD: p.DescriptionMD, LeadActorID: deref(p.LeadActorID),
 		Features: p.Features, TeamID: deref(p.TeamID), ArchivedAt: p.ArchivedAt, CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt, Version: p.Version}
 }
 

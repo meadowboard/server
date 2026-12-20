@@ -113,3 +113,39 @@ func TestProjectDetails_Icon(t *testing.T) {
 	}
 	assertProblem(t, env.send(t, "createProject", map[string]any{"project_id": "0193a5e0-0000-7000-8000-00000000f003", "key": "BAD", "name": "x", "icon": "x"}), 400, "mutation.args_invalid")
 }
+
+func TestProjectDetails_Dates(t *testing.T) {
+	env := newItemsEnv(t)
+	if p := env.workflow(t).Project; p.StartsOn != nil || p.TargetOn != nil {
+		t.Fatalf("new project = %+v", p)
+	}
+	decodeResult(t, env.send(t, "updateProject", map[string]any{"project_id": newProject, "fields": map[string]any{"starts_on": "2027-01-04", "target_on": "2027-03-31"}}))
+	if p := env.workflow(t).Project; p.StartsOn == nil || *p.StartsOn != "2027-01-04" || p.TargetOn == nil || *p.TargetOn != "2027-03-31" {
+		t.Fatalf("project = %+v", p)
+	}
+	var payload struct {
+		Changes map[string]struct{ From, To any } `json:"changes"`
+	}
+	_ = json.Unmarshal(env.lastEvent(t, "project.updated").Payload, &payload)
+	if len(payload.Changes) != 2 || payload.Changes["starts_on"].From != nil || payload.Changes["target_on"].To != "2027-03-31" {
+		t.Fatalf("payload = %+v", payload)
+	}
+
+	// Each date is checked against the other one after the change.
+	assertProblem(t, env.send(t, "updateProject", map[string]any{"project_id": newProject, "fields": map[string]any{"target_on": "2027-01-01"}}), 422, "project.dates_invalid")
+	assertProblem(t, env.send(t, "updateProject", map[string]any{"project_id": newProject, "fields": map[string]any{"starts_on": "2027-04-01"}}), 422, "project.dates_invalid")
+	decodeResult(t, env.send(t, "updateProject", map[string]any{"project_id": newProject, "fields": map[string]any{"starts_on": nil, "target_on": "2027-01-01"}}))
+	if p := env.workflow(t).Project; p.StartsOn != nil || *p.TargetOn != "2027-01-01" || p.Version != 3 {
+		t.Fatalf("project = %+v", p)
+	}
+	assertProblem(t, env.send(t, "updateProject", map[string]any{"project_id": newProject, "fields": map[string]any{"target_on": "31.3.2027"}}), 400, "mutation.args_invalid")
+
+	decodeResult(t, env.send(t, "createProject", map[string]any{"project_id": otherProj, "key": "APP", "name": "App", "starts_on": "2027-02-01", "target_on": "2027-02-01"}))
+	var d projectDetailJSON
+	_ = json.Unmarshal(env.get("/v1/projects/"+otherProj, "Bearer "+env.token).Body.Bytes(), &d)
+	if d.Project.StartsOn == nil || *d.Project.StartsOn != "2027-02-01" || *d.Project.TargetOn != "2027-02-01" {
+		t.Fatalf("created project = %+v", d.Project)
+	}
+	assertProblem(t, env.send(t, "createProject", map[string]any{"project_id": "0193a5e0-0000-7000-8000-00000000f003", "key": "BAD", "name": "x",
+		"starts_on": "2027-02-02", "target_on": "2027-02-01"}), 422, "project.dates_invalid")
+}

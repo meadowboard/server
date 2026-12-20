@@ -7,12 +7,12 @@ import (
 )
 
 // UpdateProject replaces a project's name, visibility, description, lead,
-// features, team and icon, and bumps its version.
+// features, team, icon and dates, and bumps its version.
 func (tx *Tx) UpdateProject(ctx context.Context, p Project, at time.Time) (int64, error) {
 	var version int64
 	err := tx.tx.QueryRow(ctx, `UPDATE projects SET name = $2, visibility = $3, description_md = $4, lead_actor_id = $5, features = $6,
-		team_id = $8, icon = $9, updated_at = $7, version = version + 1 WHERE id = $1 RETURNING version`,
-		p.ID, p.Name, p.Visibility, p.DescriptionMD, nullIfEmpty(p.LeadActorID), p.Features, at, nullIfEmpty(p.TeamID), nullIfEmpty(p.Icon)).Scan(&version)
+		team_id = $8, icon = $9, starts_on = $10, target_on = $11, updated_at = $7, version = version + 1 WHERE id = $1 RETURNING version`,
+		p.ID, p.Name, p.Visibility, p.DescriptionMD, nullIfEmpty(p.LeadActorID), p.Features, at, nullIfEmpty(p.TeamID), nullIfEmpty(p.Icon), p.StartsOn, p.TargetOn).Scan(&version)
 	if err != nil {
 		return 0, fmt.Errorf("store: update project: %w", err)
 	}

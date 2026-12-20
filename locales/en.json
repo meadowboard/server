@@ -22,6 +22,7 @@
   "problem.cursor_too_old": "Too much has changed since this device last synced. Load the data again.",
   "problem.rate_limited": "Too many requests. Try again in a moment.",
   "permission.scope_missing": "This app or agent wasn't granted access to this.",
+  "project.dates_invalid": "A project's target day can't be before its start day.",
   "project.not_found": "This project doesn't exist or you can't see it.",
   "favorite.not_found": "Something in this list doesn't exist or you can't see it.",
   "insight.too_many_items": "This chart would cover too many items. Narrow the filter and try again.",
