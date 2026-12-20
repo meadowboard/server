@@ -18,6 +18,8 @@ type Project struct {
 	Visibility string `json:"visibility"`
 	// Icon is one emoji, or null for the default icon.
 	Icon *string `json:"icon"`
+	// State is planned, active, paused, completed or cancelled.
+	State string `json:"state"`
 	// StartsOn and TargetOn are the planned days, as YYYY-MM-DD.
 	StartsOn *string `json:"starts_on"`
 	TargetOn *string `json:"target_on"`
@@ -41,7 +43,7 @@ func features(f []string) []string {
 
 // FromProject converts a store project.
 func FromProject(p store.Project) Project {
-	return Project{ID: p.ID, Key: p.Key, Name: p.Name, Visibility: p.Visibility, Icon: Nullable(p.Icon),
+	return Project{ID: p.ID, Key: p.Key, Name: p.Name, Visibility: p.Visibility, Icon: Nullable(p.Icon), State: p.State,
 		StartsOn: DatePtr(p.StartsOn), TargetOn: DatePtr(p.TargetOn), DescriptionMD: p.DescriptionMD,
 		LeadActorID: Nullable(p.LeadActorID), Features: features(p.Features), TeamID: Nullable(p.TeamID), ArchivedAt: utcPtr(p.ArchivedAt), Version: p.Version, CreatedAt: p.CreatedAt.UTC(), UpdatedAt: p.UpdatedAt.UTC()}
 }

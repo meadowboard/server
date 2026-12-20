@@ -2323,6 +2323,8 @@ components:
           - 'null'
           format: date
           description: The planned day to finish; not before `starts_on`. Null for none.
+        state:
+          $ref: '#/components/schemas/ProjectState'
         description_md:
           type: string
           maxLength: 20000
@@ -2407,6 +2409,8 @@ components:
               - 'null'
               format: date
               description: The planned day to finish; not before `starts_on`. Null for none.
+            state:
+              $ref: '#/components/schemas/ProjectState'
             description_md:
               type: string
               maxLength: 20000
@@ -8087,6 +8091,16 @@ components:
         reason_key: { type: string, description: Localisable reason }
         current: { type: object, additionalProperties: true, description: Current field values on conflict }
         retry_after_seconds: { type: integer, minimum: 1, description: 'Only on the sync socket, with status rejected and reason_key problem.rate_limited: resend the mutation with the same client_mutation_id after this many seconds. Nothing was stored.' }
+    ProjectState:
+      type: string
+      enum:
+      - planned
+      - active
+      - paused
+      - completed
+      - cancelled
+      default: active
+      description: Where a project stands. `planned` hasn't started, `active` is under way, `paused` is on hold, and `completed` and `cancelled` are finished. Archiving is separate and hides the project. Always present in responses and events; export documents written before project states existed leave it out, and those projects import as `active`.
     Project:
       type: object
       required:
@@ -8128,6 +8142,8 @@ components:
           - 'null'
           format: date
           description: The planned day to finish, or null. Not before `starts_on`. Always present in responses and events; export documents written before project dates existed leave it out.
+        state:
+          $ref: '#/components/schemas/ProjectState'
         description_md:
           type: string
         lead_actor_id:
@@ -9310,6 +9326,13 @@ components:
               properties:
                 from: { type: [string, 'null'], format: date }
                 to: { type: [string, 'null'], format: date }
+            state:
+              type: object
+              required: [from, to]
+              additionalProperties: false
+              properties:
+                from: { $ref: '#/components/schemas/ProjectState' }
+                to: { $ref: '#/components/schemas/ProjectState' }
             name:
               type: object
               required:
