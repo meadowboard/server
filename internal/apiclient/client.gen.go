@@ -8041,6 +8041,9 @@ type AddCommentArgs struct {
 
 	// ItemId The item.
 	ItemId openapi_types.UUID `json:"item_id"`
+
+	// ParentCommentId The comment this one replies to. It must be a top-level comment on the same item; replies are one level deep.
+	ParentCommentId nullable.Nullable[openapi_types.UUID] `json:"parent_comment_id,omitempty"`
 }
 
 // AddCommentMutation defines model for AddCommentMutation.
@@ -9669,6 +9672,9 @@ type Comment struct {
 	Id                openapi_types.UUID                    `json:"id"`
 	ItemId            openapi_types.UUID                    `json:"item_id"`
 	OnBehalfOfActorId nullable.Nullable[openapi_types.UUID] `json:"on_behalf_of_actor_id,omitempty"`
+
+	// ParentCommentId The top-level comment this one replies to, or null for a top-level comment. Always present in responses and events; export documents written before replies existed leave it out.
+	ParentCommentId nullable.Nullable[openapi_types.UUID] `json:"parent_comment_id,omitempty"`
 
 	// Reactions Emoji reactions, ordered by each emoji's earliest reaction still present. Always present in responses and events; export documents written before reactions existed leave it out.
 	Reactions *[]Reaction `json:"reactions,omitempty"`

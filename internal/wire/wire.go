@@ -331,6 +331,7 @@ func FromSettings(s store.Settings) Settings {
 type Comment struct {
 	ID                string     `json:"id"`
 	ItemID            string     `json:"item_id"`
+	ParentCommentID   *string    `json:"parent_comment_id"`
 	AuthorActorID     string     `json:"author_actor_id"`
 	OnBehalfOfActorID *string    `json:"on_behalf_of_actor_id"`
 	BodyMD            string     `json:"body_md"`
@@ -369,7 +370,7 @@ func FromProjectUpdate(u store.ProjectUpdate) ProjectUpdate {
 
 // FromComment converts a store comment.
 func FromComment(c store.Comment) Comment {
-	w := Comment{ID: c.ID, ItemID: c.ItemID, AuthorActorID: c.AuthorID, BodyMD: c.BodyMD, CreatedAt: c.CreatedAt.UTC(), EditedAt: utcPtr(c.EditedAt),
+	w := Comment{ID: c.ID, ItemID: c.ItemID, ParentCommentID: c.ParentID, AuthorActorID: c.AuthorID, BodyMD: c.BodyMD, CreatedAt: c.CreatedAt.UTC(), EditedAt: utcPtr(c.EditedAt),
 		Reactions: make([]Reaction, 0, len(c.Reactions))}
 	for _, r := range c.Reactions {
 		w.Reactions = append(w.Reactions, Reaction{Emoji: r.Emoji, ActorIDs: r.ActorIDs})

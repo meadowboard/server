@@ -105,7 +105,7 @@ func (e *proposalsEnv) exportDocument(t *testing.T, withEvents ...bool) []byte {
 var volatileFields = regexp.MustCompile(`"(exported_at|seq)":[^,]*,|"source":\{[^}]*\},`)
 
 // sourceData builds a workspace with links, comments, a label, a cycle, a
-// child item, a confidential item, comment reactions, a pending proposal, a project update,
+// child item, a confidential item, comment reactions, a reply, a pending proposal, a project update,
 // an item template and an initiative.
 func sourceData(t *testing.T) *proposalsEnv {
 	t.Helper()
@@ -124,6 +124,7 @@ func sourceData(t *testing.T) *proposalsEnv {
 		{"addComment", map[string]any{"comment_id": "0193a5e0-0000-7000-8000-00000000f903", "item_id": item1, "body_md": "Looks good"}},
 		{"addReaction", map[string]any{"comment_id": "0193a5e0-0000-7000-8000-00000000f903", "emoji": "🎉"}},
 		{"addReaction", map[string]any{"comment_id": "0193a5e0-0000-7000-8000-00000000f903", "emoji": "👍"}},
+		{"addComment", map[string]any{"comment_id": "0193a5e0-0000-7000-8000-00000000f907", "item_id": item1, "parent_comment_id": "0193a5e0-0000-7000-8000-00000000f903", "body_md": "Agreed"}},
 		{"postProjectUpdate", map[string]any{"update_id": "0193a5e0-0000-7000-8000-00000000f904", "project_id": newProject, "health": "at_risk", "body_md": "Sign-in slips a week."}},
 		{"createItemTemplate", map[string]any{"item_template_id": "0193a5e0-0000-7000-8000-00000000f905", "project_id": newProject, "name": "Bug report", "title": "Bug:", "priority": 2, "estimate": 3, "label_ids": []string{label}}},
 		{"createInitiative", map[string]any{"initiative_id": "0193a5e0-0000-7000-8000-00000000f906", "name": "Launch", "status": "active", "lead_actor_id": testHumanID, "target_on": "2027-06-30"}},
@@ -156,7 +157,7 @@ func TestImports_RoundTrip(t *testing.T) {
 	// A dry run writes nothing and says what it would write.
 	dry := dst.startImport(t, "?dry_run=true", doc, nil)
 	dst.runImports(t)
-	if got := dst.importJob(t, dry.ID); got.Status != "done" || !got.DryRun || got.Counts["items"] != 3 || got.Counts["comments"] != 1 ||
+	if got := dst.importJob(t, dry.ID); got.Status != "done" || !got.DryRun || got.Counts["items"] != 3 || got.Counts["comments"] != 2 ||
 		got.Counts["proposals"] != 1 || got.Counts["project_updates"] != 1 || got.Counts["item_templates"] != 1 || got.Counts["initiatives"] != 1 || got.Counts["actors"] != 0 || got.FinishedAt == nil {
 		t.Fatalf("dry run = %+v", got)
 	}

@@ -84,9 +84,10 @@ func commentBody(body string) (string, error) {
 }
 
 type addCommentArgs struct {
-	CommentID string `json:"comment_id"`
-	ItemID    string `json:"item_id"`
-	BodyMD    string `json:"body_md"`
+	CommentID       string  `json:"comment_id"`
+	ItemID          string  `json:"item_id"`
+	ParentCommentID *string `json:"parent_comment_id"`
+	BodyMD          string  `json:"body_md"`
 }
 
 // addComment implements specs/mutations/addComment.md.
@@ -108,12 +109,25 @@ func addComment(ctx context.Context, m *Mutation) error {
 	} else if taken {
 		return &Rejection{HTTPStatus: http.StatusBadRequest, ReasonKey: "mutation.id_conflict", Detail: "/comment_id"}
 	}
+	if a.ParentCommentID != nil {
+		// A reply answers a top-level comment on the same item.
+		parent, err := m.Tx.LockComment(ctx, m.Caller.Viewer, *a.ParentCommentID)
+		if errors.Is(err, store.ErrNotFound) {
+			return m.Reject("comment.not_found")
+		}
+		if err != nil {
+			return err
+		}
+		if parent.ItemID != it.ID || parent.ParentID != nil {
+			return m.Reject("comment.parent_invalid")
+		}
+	}
 	principal := m.Caller.Viewer.PrincipalID
 	if principal == "" {
 		principal = m.Caller.Actor.ID
 	}
 	c := store.Comment{
-		ID: a.CommentID, ItemID: it.ID, ProjectID: it.ProjectID, AuthorID: m.Caller.Actor.ID, OnBehalfOfID: principal,
+		ID: a.CommentID, ItemID: it.ID, ParentID: a.ParentCommentID, ProjectID: it.ProjectID, AuthorID: m.Caller.Actor.ID, OnBehalfOfID: principal,
 		BodyMD: body, CreatedAt: m.Now, Version: 1,
 	}
 	if err := m.Tx.InsertComment(ctx, c); err != nil {
@@ -207,12 +221,23 @@ func deleteComment(ctx context.Context, m *Mutation) error {
 	if c.AuthorID != m.Caller.Actor.ID && role != "owner" && role != "admin" {
 		return m.Reject("comment.not_allowed")
 	}
+	// The replies go with the comment, each with its own event first, so
+	// clients drop them like any deleted comment.
+	replies, err := m.Tx.CommentReplies(ctx, c.ID)
+	if err != nil {
+		return err
+	}
 	if err := m.Tx.DeleteComment(ctx, c.ID); err != nil {
 		return err
 	}
-	return m.Emit(ctx, "comment.deleted", commentSubject(c), struct {
-		ItemID string `json:"item_id"`
-	}{c.ItemID})
+	for _, r := range append(replies, c) {
+		if err := m.Emit(ctx, "comment.deleted", commentSubject(r), struct {
+			ItemID string `json:"item_id"`
+		}{r.ItemID}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 type reactionArgs struct {
