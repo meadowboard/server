@@ -268,6 +268,9 @@ func Check(doc export.Document, opts Options, ex Existing) []Problem {
 	for i, p := range doc.Projects {
 		r.optEntity(ptrf("projects", i, "team_id"), p.TeamID, "teams")
 		r.optActor(ptrf("projects", i, "lead_actor_id"), p.LeadActorID)
+		if p.Icon != nil && !domain.IsReactionEmoji(*p.Icon) {
+			c.add(ReasonInvalid, ptrf("projects", i, "icon"), "not an emoji")
+		}
 	}
 	for i, t := range doc.Teams {
 		for j, a := range t.MemberActorIDs {

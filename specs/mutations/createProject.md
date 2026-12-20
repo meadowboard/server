@@ -12,6 +12,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `key` | string | yes | Short project key used in item references such as `MDW-12`: 2–10 upper-case letters or digits, starting with a letter. Unique in the workspace. |
 | `name` | string | yes | (1–200 characters) |
 | `visibility` | `workspace` \| `private` \| `public` | no | `workspace`: every member. `private`: members added to the project. `public`: also readable without signing in. (default `workspace`) |
+| `icon` | string \| null | no | One emoji shown next to the project name, possibly a sequence such as a flag or a skin-tone variant, or null for the default icon. Plain text is rejected with `mutation.args_invalid`. (default null) |
 | `description_md` | string | no | What the project is for. Default: empty. (at most 20000 characters) |
 | `lead_actor_id` | string \| null (uuid) | no | The person or agent who leads the project. Default: none. |
 | `team_id` | string \| null (uuid) | no | The team the project belongs to. Default: none. The caller must be a member of the team, unless its role is `owner` or `admin`. |

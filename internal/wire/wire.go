@@ -16,6 +16,8 @@ type Project struct {
 	Key        string `json:"key"`
 	Name       string `json:"name"`
 	Visibility string `json:"visibility"`
+	// Icon is one emoji, or null for the default icon.
+	Icon *string `json:"icon"`
 	// DescriptionMD, LeadActorID and Features describe the project.
 	DescriptionMD string     `json:"description_md"`
 	LeadActorID   *string    `json:"lead_actor_id"`
@@ -36,7 +38,7 @@ func features(f []string) []string {
 
 // FromProject converts a store project.
 func FromProject(p store.Project) Project {
-	return Project{ID: p.ID, Key: p.Key, Name: p.Name, Visibility: p.Visibility, DescriptionMD: p.DescriptionMD,
+	return Project{ID: p.ID, Key: p.Key, Name: p.Name, Visibility: p.Visibility, Icon: Nullable(p.Icon), DescriptionMD: p.DescriptionMD,
 		LeadActorID: Nullable(p.LeadActorID), Features: features(p.Features), TeamID: Nullable(p.TeamID), ArchivedAt: utcPtr(p.ArchivedAt), Version: p.Version, CreatedAt: p.CreatedAt.UTC(), UpdatedAt: p.UpdatedAt.UTC()}
 }
 

@@ -155,6 +155,8 @@ func TestCheck(t *testing.T) {
 		}, want: []Problem{{ReasonKey: ReasonInvalid, Pointer: "/initiatives/1/name", Detail: "duplicate name"}}},
 		{name: "initiative with a missing project", change: func(d *export.Document) { d.Initiatives[0].ProjectIDs = []string{other} },
 			want: []Problem{{ReasonKey: ReasonReferenceMissing, Pointer: "/initiatives/0/project_ids/0"}}},
+		{name: "project icon that is not an emoji", change: func(d *export.Document) { d.Projects[0].Icon = ptr("WEB") },
+			want: []Problem{{ReasonKey: ReasonInvalid, Pointer: "/projects/0/icon", Detail: "not an emoji"}}},
 		{name: "reply to a missing comment", change: func(d *export.Document) { d.Comments[0].ParentCommentID = ptr(other) },
 			want: []Problem{{ReasonKey: ReasonReferenceMissing, Pointer: "/comments/0/parent_comment_id"}}},
 		{name: "reply to a reply", change: func(d *export.Document) {

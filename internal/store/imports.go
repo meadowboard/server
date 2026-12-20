@@ -256,10 +256,10 @@ func (tx *Tx) ImportProject(ctx context.Context, p Project) error {
 		features = []string{}
 	}
 	_, err := tx.tx.Exec(ctx, `INSERT INTO projects (id, key, name, visibility, description_md, lead_actor_id, features, team_id, archived_at,
-			created_at, updated_at, version)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+			created_at, updated_at, version, icon)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
 		p.ID, p.Key, p.Name, p.Visibility, p.DescriptionMD, nullIfEmpty(p.LeadActorID), features, nullIfEmpty(p.TeamID), p.ArchivedAt,
-		p.CreatedAt, p.UpdatedAt, p.Version)
+		p.CreatedAt, p.UpdatedAt, p.Version, nullIfEmpty(p.Icon))
 	if err != nil {
 		return fmt.Errorf("store: import project: %w", err)
 	}

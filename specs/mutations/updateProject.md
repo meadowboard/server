@@ -1,6 +1,6 @@
 # updateProject (version 1)
 
-Rename a project or change its visibility, description, lead or features.
+Rename a project or change its visibility, icon, description, lead, team or features.
 
 Status: draft for maintainer review. Shared rules are in [`README.md`](README.md). The args schema is `UpdateProjectArgs` in `specs/openapi/v1.yaml`.
 
@@ -12,6 +12,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `fields` | object | yes | Only the fields to change. |
 | `fields.name` | string | no | (1–200 characters) |
 | `fields.visibility` | `workspace` \| `private` \| `public` | no | `workspace`: every member. `private`: members added to the project. `public`: also readable without signing in. |
+| `fields.icon` | string \| null | no | One emoji shown next to the project name, possibly a sequence such as a flag or a skin-tone variant, or null for the default icon. Plain text is rejected with `mutation.args_invalid`. |
 | `fields.description_md` | string | no | What the project is for. CommonMark plus GFM tables and task lists. (at most 20000 characters) |
 | `fields.lead_actor_id` | string \| null (uuid) | no | The person or agent who leads the project, or null for none. Must be an active member of the workspace who can see the project. |
 | `fields.team_id` | string \| null (uuid) | no | The team the project belongs to, or null for none. To move a project into or out of a team, the caller must be a member of that team, unless its role is `owner` or `admin`. When a `private` project leaves a team, the caller becomes a direct member so it keeps access. |
