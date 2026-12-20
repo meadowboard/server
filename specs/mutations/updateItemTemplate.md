@@ -14,7 +14,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `fields.title` | string | no | (at most 500 characters) |
 | `fields.body_md` | string | no | (at most 100000 characters) |
 | `fields.priority` | integer | no | (0–4) |
-| `fields.estimate` | integer \| null | no | (0–1000) |
+| `fields.estimate` | integer \| null | no | (0–1000) Must be a value of the project's estimate scale. |
 | `fields.label_ids` | array of string (uuid) | no | Replaces the template's labels. (at most 50) |
 
 ## Permissions
@@ -35,6 +35,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 | `label.not_in_project` | A label does not exist or belongs to another project. |
 | `label.is_group` | A label is a group; pick a label in it. |
 | `label.group_conflict` | Two labels are in the same group. |
+| `item.estimate_not_in_scale` | The estimate is not a value of the project's estimate scale (`specs/data-model.md`, Rules). |
 
 ## Effects
 

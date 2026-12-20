@@ -114,6 +114,9 @@ func createItemTemplate(ctx context.Context, m *Mutation) error {
 	if err != nil {
 		return err
 	}
+	if err := checkEstimateScale(ctx, m, p.ID, a.Estimate); err != nil {
+		return err
+	}
 	if taken, err := m.Tx.EntityIDTaken(ctx, "item_templates", a.ItemTemplateID); err != nil {
 		return err
 	} else if taken {
@@ -205,6 +208,9 @@ func updateItemTemplate(ctx context.Context, m *Mutation) error {
 		next.Priority, changes["priority"] = *f.Priority, fieldChange{From: was.Priority, To: *f.Priority}
 	}
 	if estimate != nil && !sameInt(*estimate, was.Estimate) {
+		if err := checkEstimateScale(ctx, m, was.ProjectID, *estimate); err != nil {
+			return err
+		}
 		next.Estimate, changes["estimate"] = *estimate, fieldChange{From: was.Estimate, To: *estimate}
 	}
 	if f.LabelIDs != nil {

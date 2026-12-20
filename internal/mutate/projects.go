@@ -136,6 +136,7 @@ type createProjectArgs struct {
 	StartsOn      *string  `json:"starts_on"`
 	TargetOn      *string  `json:"target_on"`
 	State         string   `json:"state"`
+	EstimateScale string   `json:"estimate_scale"`
 	DescriptionMD string   `json:"description_md"`
 	LeadActorID   *string  `json:"lead_actor_id"`
 	Features      []string `json:"features"`
@@ -224,6 +225,11 @@ func createProject(ctx context.Context, m *Mutation) error {
 	} else if !domain.IsProjectState(a.State) {
 		return InvalidArg("/state")
 	}
+	if a.EstimateScale == "" {
+		a.EstimateScale = "points"
+	} else if !domain.IsEstimateScale(a.EstimateScale) {
+		return InvalidArg("/estimate_scale")
+	}
 	lead := deref(a.LeadActorID)
 	if lead != "" {
 		// The project doesn't exist yet: a lead who isn't the caller must be
@@ -248,7 +254,7 @@ func createProject(ctx context.Context, m *Mutation) error {
 			return err
 		}
 	}
-	p := store.Project{ID: a.ProjectID, Key: a.Key, Name: a.Name, Visibility: a.Visibility, Icon: deref(a.Icon), StartsOn: starts, TargetOn: target, State: a.State,
+	p := store.Project{ID: a.ProjectID, Key: a.Key, Name: a.Name, Visibility: a.Visibility, Icon: deref(a.Icon), StartsOn: starts, TargetOn: target, State: a.State, EstimateScale: a.EstimateScale,
 		DescriptionMD: domain.NormalizeMarkdown(a.DescriptionMD), LeadActorID: lead, Features: features, TeamID: team, CreatedAt: m.Now, UpdatedAt: m.Now, Version: 1}
 	if err := m.Tx.InsertProject(ctx, p); err != nil {
 		return err
