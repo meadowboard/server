@@ -212,7 +212,7 @@ func createProject(ctx context.Context, m *Mutation) error {
 	}
 	if a.State == "" {
 		a.State = "active"
-	} else if !slices.Contains(projectStates, a.State) {
+	} else if !domain.IsProjectState(a.State) {
 		return InvalidArg("/state")
 	}
 	lead := deref(a.LeadActorID)
@@ -273,6 +273,3 @@ func createProject(ctx context.Context, m *Mutation) error {
 	}
 	return m.Emit(ctx, "project.created", store.Subject{Kind: "project", ID: p.ID, ProjectID: p.ID}, payload)
 }
-
-// projectStates are the states a project can be in (specs/data-model.md).
-var projectStates = []string{"planned", "active", "paused", "completed", "cancelled"}

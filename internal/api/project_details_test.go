@@ -185,3 +185,38 @@ func TestProjectDetails_State(t *testing.T) {
 		t.Fatalf("project.created = %s", ev.Payload)
 	}
 }
+
+func TestProjects_ListByState(t *testing.T) {
+	env := newItemsEnv(t)
+	decodeResult(t, env.send(t, "createProject", map[string]any{"project_id": otherProj, "key": "APP", "name": "App", "state": "planned"}))
+	keys := func(query string) []string {
+		t.Helper()
+		rec := env.get("/v1/projects"+query, "Bearer "+env.token)
+		if rec.Code != 200 {
+			t.Fatalf("GET %s = %d %s", query, rec.Code, rec.Body)
+		}
+		var out projectListJSON
+		_ = json.Unmarshal(rec.Body.Bytes(), &out)
+		var ks []string
+		for _, p := range out.Projects {
+			ks = append(ks, p.Key)
+		}
+		return ks
+	}
+	all := keys("")
+	if len(all) < 2 {
+		t.Fatalf("all projects = %v", all)
+	}
+	if got := keys("?state=planned"); len(got) != 1 || got[0] != "APP" {
+		t.Fatalf("planned = %v", got)
+	}
+	if got := keys("?state=active"); len(got) != len(all)-1 || slices.Contains(got, "APP") {
+		t.Fatalf("active = %v, all = %v", got, all)
+	}
+	if got := keys("?state=paused"); len(got) != 0 {
+		t.Fatalf("paused = %v", got)
+	}
+	if rec := env.get("/v1/projects?state=done", "Bearer "+env.token); rec.Code != 400 {
+		t.Fatalf("invalid state = %d", rec.Code)
+	}
+}

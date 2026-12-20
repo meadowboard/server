@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 
+	"github.com/meadowboard/server/internal/domain"
 	"github.com/meadowboard/server/internal/store"
 	"github.com/meadowboard/server/internal/wire"
 )
@@ -53,8 +54,13 @@ func (a *API) listProjects(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, r, a.opts.Messages, http.StatusBadRequest, "problem.bad_request")
 		return
 	}
+	state := r.URL.Query().Get("state")
+	if state != "" && !domain.IsProjectState(state) {
+		writeProblem(w, r, a.opts.Messages, http.StatusBadRequest, "problem.bad_request")
+		return
+	}
 	ws, _ := WorkspaceFrom(r.Context())
-	projects, err := ws.DB.ListProjects(r.Context(), p.Viewer(a.opts.Clock.Now()), after.Key, archived, team, limit+1)
+	projects, err := ws.DB.ListProjects(r.Context(), p.Viewer(a.opts.Clock.Now()), after.Key, archived, team, state, limit+1)
 	if err != nil {
 		a.internalError(w, r, "list projects", err)
 		return
