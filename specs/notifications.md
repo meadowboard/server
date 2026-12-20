@@ -15,10 +15,11 @@ When the server stores an event, it works out the recipients for each rule below
 | `replied` | `comment.created` of a reply (`parent_comment_id` set) | The authors of the comment replied to and of its earlier replies |
 | `commented` | `comment.created` | Watchers of the item |
 | `status_changed` | `item.updated` of `status_id` | Watchers of the item |
+| `project_update_posted` | `project_update.posted` | The project's lead and its members |
 | `change_set_waiting` | `change_set.created`, when the request acts with a role other than `owner` or `admin` | Every active human owner and admin |
 | `change_set_decided` | `change_set.applied`, `change_set.discarded` | The person the change set was drafted for (its author when a person drafted it), when that is a human |
 
-`change_set.updated` creates no notification. A change set drafted by or for an owner or admin (including one made by `revertChangeSet`, and one the setup assistant drafts for the admin talking to it) waits for no one, so it creates no `change_set_waiting`. Change set notifications have no item: `item_id` is `null`, and clients link them through `event.subject` (`{kind: "change_set", id}`), taking the title from `event.payload.change_set.title` or, for applied and discarded, `event.payload.title`.
+`change_set.updated` creates no notification. A change set drafted by or for an owner or admin (including one made by `revertChangeSet`, and one the setup assistant drafts for the admin talking to it) waits for no one, so it creates no `change_set_waiting`. Project update notifications have no item either: clients link them through `event.subject` (`{kind: "project_update", id}`) and `event.payload.update.project_id`. Change set notifications have no item: `item_id` is `null`, and clients link them through `event.subject` (`{kind: "change_set", id}`), taking the title from `event.payload.change_set.title` or, for applied and discarded, `event.payload.title`.
 
 A person is never notified about a change they made themselves, or one made on their behalf by their own agent or app (`actor` or `on_behalf_of` is the recipient). The one exception is `review_requested`: a person is asked to review what their own agent or app proposes. A notification is created only when the recipient may see the event's subject at that moment (`specs/permissions.md`). It is shown only while they still may, and it disappears from the inbox when they lose access.
 
@@ -80,6 +81,18 @@ Push goes through a delivery abstraction with one channel per platform. v0 has `
     "change_set": { "id": "0193…", "title": "Set up the Support team" },
     "title": "Set up the Support team",
     "body": "Waiting for your review"
+  }
+  ```
+  A project update notification carries `project` instead of `item`, and its title is the project's name. Its pushes are collapsed per project:
+
+  ```json
+  {
+    "notification_id": "0193…",
+    "workspace_id": "0193…",
+    "reason": "project_update_posted",
+    "project": { "id": "0193…", "name": "Mobile app" },
+    "title": "Mobile app",
+    "body": "New project update"
   }
   ```
 - Delivery goes through the outbox: the `notification.created` event gets one outbox row per device, written in the same transaction. A worker sends them, and checks again just before sending that the person may still see the notification, so access revoked in the meantime means no push. `mentioned`, `assigned`, `review_requested`, `replied` and `change_set_waiting` are sent with `Urgency: high`, the rest with `normal`, and with a `TTL` of 24 hours.

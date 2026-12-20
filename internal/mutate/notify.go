@@ -21,6 +21,7 @@ const (
 	reasonReplied         = "replied"
 	reasonCommented       = "commented"
 	reasonStatusChanged   = "status_changed"
+	reasonProjectUpdate   = "project_update_posted"
 	reasonChangeSetWait   = "change_set_waiting"
 	reasonChangeSetDone   = "change_set_decided"
 )
@@ -188,6 +189,13 @@ func notificationRecipients(ctx context.Context, m *Mutation, eventType string, 
 		}
 		add(reasonMentioned, domain.NewMentions(p.Changes.BodyMD.From, p.Changes.BodyMD.To)...)
 		return out, itemID, nil
+	case "project_update.posted":
+		ids, err := m.Tx.ProjectFollowers(ctx, subject.ProjectID)
+		if err != nil {
+			return nil, "", err
+		}
+		add(reasonProjectUpdate, ids...)
+		return out, "", nil
 	case "change_set.created":
 		// Only someone who can't apply it is waiting for a reviewer.
 		if role := m.Caller.Viewer.Role; role == "owner" || role == "admin" || m.exec.Admins == nil {

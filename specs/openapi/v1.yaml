@@ -4219,6 +4219,8 @@ components:
               type: boolean
             status_changed:
               type: boolean
+            project_update_posted:
+              type: boolean
             change_set_waiting:
               type: boolean
             change_set_decided:
@@ -9135,6 +9137,7 @@ components:
           - replied
           - commented
           - status_changed
+          - project_update_posted
           - change_set_waiting
           - change_set_decided
         event:
@@ -11236,7 +11239,7 @@ components:
           description: A daily window in which nothing is pushed to the person's devices, or null.
         push:
           type: object
-          required: [mentioned, assigned, review_requested, proposal_decided, replied, commented, status_changed, change_set_waiting, change_set_decided]
+          required: [mentioned, assigned, review_requested, proposal_decided, replied, commented, status_changed, project_update_posted, change_set_waiting, change_set_decided]
           additionalProperties: false
           properties:
             mentioned: { type: boolean }
@@ -11246,6 +11249,7 @@ components:
             replied: { type: boolean }
             commented: { type: boolean }
             status_changed: { type: boolean }
+            project_update_posted: { type: boolean }
             change_set_waiting: { type: boolean }
             change_set_decided: { type: boolean }
     PushQuietHours:

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"slices"
@@ -428,5 +429,49 @@ func TestNotifications_RepliesNotifyTheThread(t *testing.T) {
 	}
 	if got := env.inbox(t, grace, ""); len(got) != 1 {
 		t.Fatalf("Grace was notified of her own reply: %v", got)
+	}
+}
+
+func TestNotifications_ProjectUpdatesReachLeadAndMembers(t *testing.T) {
+	env := newWatchEnv(t)
+	env.token = env.issue(t, testHumanID, "", "projects:read", "projects:write", "items:read", "items:write", "comments:write", "confidential:read")
+	grace := env.inboxReader(t, reviewerID)
+	ada := env.inboxReader(t, testHumanID)
+	post := func(id string) {
+		t.Helper()
+		decodeResult(t, env.send(t, "postProjectUpdate", map[string]any{"update_id": id, "project_id": newProject, "health": "on_track", "body_md": "Going well."}))
+	}
+
+	// Grace neither leads nor belongs to the project: nothing.
+	post(update1)
+	if got := env.inbox(t, grace, ""); len(got) != 0 {
+		t.Fatalf("Grace's inbox = %v", got)
+	}
+	// As its lead she hears about the next update, and Ada never about
+	// her own.
+	decodeResult(t, env.send(t, "updateProject", map[string]any{"project_id": newProject, "fields": map[string]any{"lead_actor_id": reviewerID}}))
+	post(update2)
+	if got := env.inbox(t, grace, ""); !slices.Equal(got, []string{"project_update_posted project_update.posted"}) {
+		t.Fatalf("Grace's inbox = %v", got)
+	}
+	if got := env.inbox(t, ada, ""); len(got) != 0 {
+		t.Fatalf("Ada's inbox = %v", got)
+	}
+	var list notificationList
+	env.getJSON(t, "/v1/notifications", grace, &list)
+	if n := list.Notifications[0]; n.ItemID != nil || n.Event.Subject.Kind != "project_update" || n.Event.Subject.ID != update2 {
+		t.Fatalf("notification = %+v", n)
+	}
+	// A member who isn't the lead is told too, once.
+	decodeResult(t, env.send(t, "updateProject", map[string]any{"project_id": newProject, "fields": map[string]any{"lead_actor_id": nil}}))
+	if err := env.db.InTx(context.Background(), func(tx *store.Tx) error {
+		_, err := tx.AddProjectMemberIfMissing(context.Background(), newProject, reviewerID, testHumanID, env.clock.Now())
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	post(update3)
+	if got := env.inbox(t, grace, ""); len(got) != 2 {
+		t.Fatalf("Grace's inbox = %v", got)
 	}
 }
