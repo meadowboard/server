@@ -290,11 +290,12 @@ func (w writer) project(ctx context.Context, doc export.Document, p wire.Project
 			onBehalf = *c.OnBehalfOfActorID
 		}
 		if err := tx.ImportComment(ctx, store.Comment{ID: c.ID, ItemID: c.ItemID, ParentID: c.ParentCommentID, ProjectID: p.ID, AuthorID: c.AuthorActorID, OnBehalfOfID: onBehalf,
-			BodyMD: c.BodyMD, EditedAt: c.EditedAt, CreatedAt: c.CreatedAt}); err != nil {
+			BodyMD: c.BodyMD, EditedAt: c.EditedAt, CreatedAt: c.CreatedAt, ResolvedAt: c.ResolvedAt, ResolvedBy: c.ResolvedByActorID}); err != nil {
 			return err
 		}
 		reactions := c.Reactions
-		c.Reactions = []wire.Reaction{}
+		resolvedAt, resolvedBy := c.ResolvedAt, c.ResolvedByActorID
+		c.Reactions, c.ResolvedAt, c.ResolvedByActorID = []wire.Reaction{}, nil, nil
 		if err := w.event(ctx, "comment.created", store.Subject{Kind: "comment", ID: c.ID, ProjectID: p.ID}, map[string]any{"comment": c}); err != nil {
 			return err
 		}
@@ -311,6 +312,12 @@ func (w writer) project(ctx context.Context, doc export.Document, p wire.Project
 					map[string]string{"item_id": c.ItemID, "emoji": r.Emoji, "actor_id": actor}); err != nil {
 					return err
 				}
+			}
+		}
+		if resolvedAt != nil && resolvedBy != nil {
+			if err := w.event(ctx, "comment.resolved", store.Subject{Kind: "comment", ID: c.ID, ProjectID: p.ID},
+				map[string]any{"item_id": c.ItemID, "resolved_at": resolvedAt.UTC(), "resolved_by_actor_id": *resolvedBy}); err != nil {
+				return err
 			}
 		}
 	}

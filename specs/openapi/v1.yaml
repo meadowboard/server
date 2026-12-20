@@ -1636,6 +1636,8 @@ components:
       - deleteComment
       - addReaction
       - removeReaction
+      - resolveComment
+      - unresolveComment
       - addAttachment
       - removeAttachment
       - setConfidential
@@ -2158,6 +2160,28 @@ components:
           minLength: 1
           maxLength: 64
           description: One emoji, possibly a sequence such as a skin-tone variant, a flag or a keycap. Plain text is rejected.
+    ResolveCommentArgs:
+      type: object
+      description: Mark a comment's thread resolved. See specs/mutations/resolveComment.md.
+      additionalProperties: false
+      required:
+      - comment_id
+      properties:
+        comment_id:
+          type: string
+          format: uuid
+          description: A top-level comment.
+    UnresolveCommentArgs:
+      type: object
+      description: Open a resolved thread again. See specs/mutations/unresolveComment.md.
+      additionalProperties: false
+      required:
+      - comment_id
+      properties:
+        comment_id:
+          type: string
+          format: uuid
+          description: A top-level comment.
     RemoveReactionArgs:
       type: object
       description: Remove the caller's reaction from a comment. See specs/mutations/removeReaction.md.
@@ -4868,6 +4892,76 @@ components:
         config: null
         reasons:
           comment.not_found: 404
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    ResolveCommentMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - resolveComment
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/ResolveCommentArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'comments:write'
+        events:
+        - comment.resolved
+        risk: low
+        commutative: true
+        config: null
+        reasons:
+          comment.not_found: 404
+          comment.not_top_level: 422
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    UnresolveCommentMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - unresolveComment
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/UnresolveCommentArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'comments:write'
+        events:
+        - comment.unresolved
+        risk: low
+        commutative: true
+        config: null
+        reasons:
+          comment.not_found: 404
+          comment.not_top_level: 422
         proposable: false
         actors:
         - human
@@ -7910,6 +8004,8 @@ components:
       - $ref: '#/components/schemas/DeleteCommentMutation'
       - $ref: '#/components/schemas/AddReactionMutation'
       - $ref: '#/components/schemas/RemoveReactionMutation'
+      - $ref: '#/components/schemas/ResolveCommentMutation'
+      - $ref: '#/components/schemas/UnresolveCommentMutation'
       - $ref: '#/components/schemas/AddAttachmentMutation'
       - $ref: '#/components/schemas/RemoveAttachmentMutation'
       - $ref: '#/components/schemas/SetConfidentialMutation'
@@ -8013,6 +8109,8 @@ components:
           deleteComment: '#/components/schemas/DeleteCommentMutation'
           addReaction: '#/components/schemas/AddReactionMutation'
           removeReaction: '#/components/schemas/RemoveReactionMutation'
+          resolveComment: '#/components/schemas/ResolveCommentMutation'
+          unresolveComment: '#/components/schemas/UnresolveCommentMutation'
           addAttachment: '#/components/schemas/AddAttachmentMutation'
           removeAttachment: '#/components/schemas/RemoveAttachmentMutation'
           setConfidential: '#/components/schemas/SetConfidentialMutation'
@@ -8855,6 +8953,18 @@ components:
           description: Emoji reactions, ordered by each emoji's earliest reaction still present. Always present in responses and events; export documents written before reactions existed leave it out.
           items:
             $ref: '#/components/schemas/Reaction'
+        resolved_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: When the thread was resolved, or null while it is open. Only top-level comments are resolved, and a resolved thread includes its replies; clients usually collapse it. Always present in responses and events; export documents written before resolving existed leave it out.
+        resolved_by_actor_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: Who resolved the thread, or null while it is open. Present whenever `resolved_at` is.
     Reaction:
       type: object
       required:
@@ -9207,6 +9317,8 @@ components:
       - comment.deleted
       - comment.reaction_added
       - comment.reaction_removed
+      - comment.resolved
+      - comment.unresolved
       - attachment.added
       - attachment.removed
       - proposal.created
@@ -10428,6 +10540,37 @@ components:
           format: uuid
           description: Who reacted. For a live reaction this is the event's `actor_id`; an import is written by the importer on behalf of the original actors.
       description: Payload of `comment.reaction_added` and `comment.reaction_removed`.
+    CommentResolvedPayload:
+      type: object
+      required:
+      - item_id
+      - resolved_at
+      - resolved_by_actor_id
+      additionalProperties: false
+      properties:
+        item_id:
+          type: string
+          format: uuid
+          description: The comment's item.
+        resolved_at:
+          type: string
+          format: date-time
+        resolved_by_actor_id:
+          type: string
+          format: uuid
+          description: Who resolved the thread. For a live change this is the event's `actor_id`; an import is written by the importer on behalf of the original actors.
+      description: Payload of `comment.resolved`.
+    CommentUnresolvedPayload:
+      type: object
+      required:
+      - item_id
+      additionalProperties: false
+      properties:
+        item_id:
+          type: string
+          format: uuid
+          description: The comment's item.
+      description: Payload of `comment.unresolved`.
     AttachmentAddedPayload:
       type: object
       required:
@@ -11474,6 +11617,8 @@ components:
         comment.deleted: '#/components/schemas/CommentDeletedPayload'
         comment.reaction_added: '#/components/schemas/CommentReactionPayload'
         comment.reaction_removed: '#/components/schemas/CommentReactionPayload'
+        comment.resolved: '#/components/schemas/CommentResolvedPayload'
+        comment.unresolved: '#/components/schemas/CommentUnresolvedPayload'
         attachment.added: '#/components/schemas/AttachmentAddedPayload'
         attachment.removed: '#/components/schemas/AttachmentRemovedPayload'
         proposal.created: '#/components/schemas/ProposalCreatedPayload'

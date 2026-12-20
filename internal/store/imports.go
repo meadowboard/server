@@ -381,8 +381,13 @@ func (tx *Tx) ImportComment(ctx context.Context, c Comment) error {
 	if c.EditedAt != nil {
 		updated = *c.EditedAt
 	}
-	if _, err := tx.tx.Exec(ctx, `INSERT INTO comments (id, item_id, parent_comment_id, author_actor_id, on_behalf_of_actor_id, body_md, edited_at, created_at, updated_at, version)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`, c.ID, c.ItemID, c.ParentID, c.AuthorID, c.OnBehalfOfID, c.BodyMD, c.EditedAt, c.CreatedAt, updated, max(c.Version, 1)); err != nil {
+	if c.ResolvedAt != nil && c.ResolvedAt.After(updated) {
+		updated = *c.ResolvedAt
+	}
+	if _, err := tx.tx.Exec(ctx, `INSERT INTO comments (id, item_id, parent_comment_id, author_actor_id, on_behalf_of_actor_id, body_md, edited_at, created_at, updated_at, version,
+		resolved_at, resolved_by_actor_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`, c.ID, c.ItemID, c.ParentID, c.AuthorID, c.OnBehalfOfID, c.BodyMD, c.EditedAt, c.CreatedAt, updated, max(c.Version, 1),
+		c.ResolvedAt, c.ResolvedBy); err != nil {
 		return fmt.Errorf("store: import comment: %w", err)
 	}
 	return nil

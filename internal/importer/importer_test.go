@@ -168,6 +168,17 @@ func TestCheck(t *testing.T) {
 			d.Comments[1].ID, d.Comments[1].ParentCommentID = "0193a5e0-0000-7000-8000-00000000001e", ptr(comment)
 			d.Comments[2].ID, d.Comments[2].ParentCommentID = "0193a5e0-0000-7000-8000-00000000001f", ptr("0193a5e0-0000-7000-8000-00000000001e")
 		}, want: []Problem{{ReasonKey: ReasonInvalid, Pointer: "/comments/2/parent_comment_id", Detail: "not a top-level comment on the same item"}}},
+		{name: "resolved without who", change: func(d *export.Document) { d.Comments[0].ResolvedAt = ptr(d.Comments[0].CreatedAt) },
+			want: []Problem{{ReasonKey: ReasonInvalid, Pointer: "/comments/0/resolved_at", Detail: "resolved_at and resolved_by_actor_id go together"}}},
+		{name: "resolved by a missing actor", change: func(d *export.Document) {
+			d.Comments[0].ResolvedAt, d.Comments[0].ResolvedByActorID = ptr(d.Comments[0].CreatedAt), ptr(other)
+		},
+			want: []Problem{{ReasonKey: ReasonReferenceMissing, Pointer: "/comments/0/resolved_by_actor_id"}}},
+		{name: "resolved reply", change: func(d *export.Document) {
+			d.Comments = append(d.Comments, d.Comments[0])
+			d.Comments[1].ID, d.Comments[1].ParentCommentID = "0193a5e0-0000-7000-8000-00000000001e", ptr(comment)
+			d.Comments[1].ResolvedAt, d.Comments[1].ResolvedByActorID = ptr(d.Comments[0].CreatedAt), ptr(human)
+		}, want: []Problem{{ReasonKey: ReasonInvalid, Pointer: "/comments/1/resolved_at", Detail: "a reply can't be resolved"}}},
 		{name: "bad reactions", change: func(d *export.Document) {
 			d.Comments[0].Reactions = []wire.Reaction{
 				{Emoji: "lol", ActorIDs: []string{human}},
