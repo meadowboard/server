@@ -17,7 +17,7 @@ A mutation is a named, versioned intent. Clients never send raw field writes.
 }
 ```
 
-Mutations: `createItem`, `updateItemFields` (title, body, priority, cycle, release, parent, dates, estimate), `setStatus`, `assign`, `addLabel`/`removeLabel`, `linkItems`/`unlinkItems`, `moveItem` (project or position), `addComment`/`editComment`/`deleteComment`, `addAttachment`/`removeAttachment`, `setConfidential`, `createProposal`, `approveProposal`/`rejectProposal`, `reopenProposal`.
+Mutations: `createItem`, `updateItemFields` (title, body, priority, cycle, release, parent, dates, estimate), `setStatus`, `assign`, `addLabel`/`removeLabel`, `linkItems`/`unlinkItems`, `moveItem` (project or position), `addComment`/`editComment`/`deleteComment`, `addReaction`/`removeReaction`, `addAttachment`/`removeAttachment`, `setConfidential`, `createProposal`, `approveProposal`/`rejectProposal`, `reopenProposal`.
 
 Each mutation has a page (`specs/mutations/<name>.md`) and an args schema (`<Name>Args` in `specs/openapi/v1.yaml`). Together they define its args, required scopes, validation, effects (which events it emits), and its **optimistic client effect**. The client must apply exactly the same effect locally. `specs/mutations/README.md` lists every mutation and the rules they share.
 

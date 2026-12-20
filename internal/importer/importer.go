@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/meadowboard/server/internal/domain"
 	"github.com/meadowboard/server/internal/export"
 	"github.com/meadowboard/server/internal/spec"
 )
@@ -334,6 +335,24 @@ func Check(doc export.Document, opts Options, ex Existing) []Problem {
 		r.entity(ptrf("comments", i, "item_id"), cm.ItemID, "items")
 		r.actor(ptrf("comments", i, "author_actor_id"), cm.AuthorActorID)
 		r.optActor(ptrf("comments", i, "on_behalf_of_actor_id"), cm.OnBehalfOfActorID)
+		emoji := map[string]bool{}
+		for j, re := range cm.Reactions {
+			at := ptrf("comments", i, "reactions") + fmt.Sprintf("/%d", j)
+			if !domain.IsReactionEmoji(re.Emoji) {
+				c.add(ReasonInvalid, at+"/emoji", "not an emoji")
+			} else if emoji[re.Emoji] {
+				c.add(ReasonInvalid, at+"/emoji", "duplicate emoji")
+			}
+			emoji[re.Emoji] = true
+			seen := map[string]bool{}
+			for k, a := range re.ActorIDs {
+				if seen[a] {
+					c.add(ReasonInvalid, fmt.Sprintf("%s/actor_ids/%d", at, k), "duplicate actor")
+				}
+				seen[a] = true
+				r.actor(fmt.Sprintf("%s/actor_ids/%d", at, k), a)
+			}
+		}
 	}
 	for i, a := range doc.Attachments {
 		r.entity(ptrf("attachments", i, "item_id"), a.ItemID, "items")

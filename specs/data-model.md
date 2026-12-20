@@ -57,6 +57,7 @@ The control-plane and workspace schemas are applied by forward-only migrations i
 | `item_template_labels` | Labels a template gives new items | template_id, label_id (deleting the label removes the row) |
 | `project_updates` | Posts on how a project is going | id, project_id, author_actor_id, on_behalf_of_actor_id, health (`on_track`, `at_risk` or `off_track`), body_md |
 | `comments` | Discussion | id, item_id, author_actor_id, on_behalf_of_actor_id, body_md, edited_at |
+| `comment_reactions` | Emoji reactions on comments, at most one per person, comment and emoji, and at most 20 different emoji per comment. The API shows them on the comment as `reactions`, grouped by emoji | comment_id, actor_id, emoji |
 | `attachments` | Links to external files, never the files themselves | id, item_id, source_app_actor_id, url, name, mime_type, preview_url, created_by, created_at |
 | `item_watches` | Who watches an item, for notifications (see specs/notifications.md, Watching). Humans only | item_id, actor_id, watching, explicit (set by `watchItem` or `unwatchItem`; automatic rows never override it) |
 | `notifications` | Each person's inbox (see specs/notifications.md). Text is never stored | id, recipient_actor_id, reason, event_seq (the event it is about; one notification per recipient and event), item_id, created_at, read_at, archived_at (set by `archiveNotifications`; archived notifications leave the inbox), snoozed_until (set by `snoozeNotifications`; hidden from the inbox until then) |

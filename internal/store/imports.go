@@ -397,6 +397,15 @@ func (tx *Tx) ImportItemAccess(ctx context.Context, itemID, actorID, grantedBy s
 	return nil
 }
 
+// ImportReaction adds an actor's reaction to a comment.
+func (tx *Tx) ImportReaction(ctx context.Context, commentID, actorID, emoji string, at time.Time) error {
+	if _, err := tx.tx.Exec(ctx, `INSERT INTO comment_reactions (comment_id, actor_id, emoji, created_at) VALUES ($1, $2, $3, $4)`,
+		commentID, actorID, emoji, at); err != nil {
+		return fmt.Errorf("store: import reaction: %w", err)
+	}
+	return nil
+}
+
 // ImportProposal adds a proposal.
 func (tx *Tx) ImportProposal(ctx context.Context, p Proposal) error {
 	evidence := p.Evidence

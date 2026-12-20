@@ -105,7 +105,7 @@ func (e *proposalsEnv) exportDocument(t *testing.T, withEvents ...bool) []byte {
 var volatileFields = regexp.MustCompile(`"(exported_at|seq)":[^,]*,|"source":\{[^}]*\},`)
 
 // sourceData builds a workspace with links, comments, a label, a cycle, a
-// child item, a confidential item, a pending proposal, a project update,
+// child item, a confidential item, comment reactions, a pending proposal, a project update,
 // an item template and an initiative.
 func sourceData(t *testing.T) *proposalsEnv {
 	t.Helper()
@@ -122,6 +122,8 @@ func sourceData(t *testing.T) *proposalsEnv {
 		{"createItem", map[string]any{"item_id": exportHiddenItem, "project_id": newProject, "title": "Secret", "confidential": true}},
 		{"linkItems", map[string]any{"from_item_id": item1, "to_item_id": item2, "kind": "blocks"}},
 		{"addComment", map[string]any{"comment_id": "0193a5e0-0000-7000-8000-00000000f903", "item_id": item1, "body_md": "Looks good"}},
+		{"addReaction", map[string]any{"comment_id": "0193a5e0-0000-7000-8000-00000000f903", "emoji": "🎉"}},
+		{"addReaction", map[string]any{"comment_id": "0193a5e0-0000-7000-8000-00000000f903", "emoji": "👍"}},
 		{"postProjectUpdate", map[string]any{"update_id": "0193a5e0-0000-7000-8000-00000000f904", "project_id": newProject, "health": "at_risk", "body_md": "Sign-in slips a week."}},
 		{"createItemTemplate", map[string]any{"item_template_id": "0193a5e0-0000-7000-8000-00000000f905", "project_id": newProject, "name": "Bug report", "title": "Bug:", "priority": 2, "estimate": 3, "label_ids": []string{label}}},
 		{"createInitiative", map[string]any{"initiative_id": "0193a5e0-0000-7000-8000-00000000f906", "name": "Launch", "status": "active", "lead_actor_id": testHumanID, "target_on": "2027-06-30"}},
@@ -195,7 +197,7 @@ func TestImports_RoundTrip(t *testing.T) {
 			t.Fatalf("%s payload %s: %v", e.Type, e.Payload, err)
 		}
 	}
-	for _, typ := range []string{"project.created", "label.created", "cycle.created", "item.created", "comment.created", "item.link_added", "proposal.created", "project_update.posted", "item_template.created", "initiative.created", "initiative.project_added"} {
+	for _, typ := range []string{"project.created", "label.created", "cycle.created", "item.created", "comment.created", "comment.reaction_added", "item.link_added", "proposal.created", "project_update.posted", "item_template.created", "initiative.created", "initiative.project_added"} {
 		if !slices.Contains(types, typ) {
 			t.Fatalf("no %s in %v", typ, types)
 		}
