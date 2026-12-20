@@ -407,3 +407,26 @@ func TestNotifications_ChangeSetsWaitingAndDecided(t *testing.T) {
 		t.Fatalf("preferences = %v", prefs.Push)
 	}
 }
+
+func TestNotifications_RepliesNotifyTheThread(t *testing.T) {
+	env := newWatchEnv(t)
+	grace := env.inboxReader(t, reviewerID)
+	ada := env.inboxReader(t, testHumanID)
+
+	// Grace asks; Ada's reply reaches Grace as a reply, not as a comment
+	// on an item she watches.
+	decodeResult(t, env.as(t, env.reviewer, "addComment", map[string]any{"comment_id": notifyComment1, "item_id": item1, "body_md": "Which release?"}))
+	decodeResult(t, env.send(t, "addComment", map[string]any{"comment_id": notifyComment2, "item_id": item1, "parent_comment_id": notifyComment1, "body_md": "The next one"}))
+	if got := env.inbox(t, grace, ""); !slices.Equal(got, []string{"replied comment.created"}) {
+		t.Fatalf("Grace's inbox = %v", got)
+	}
+	// Grace's own reply reaches Ada, who took part in the thread, as a
+	// reply; Ada's first notification (Grace's question) was a comment.
+	decodeResult(t, env.as(t, env.reviewer, "addComment", map[string]any{"comment_id": notifyComment3, "item_id": item1, "parent_comment_id": notifyComment1, "body_md": "Thanks"}))
+	if got := env.inbox(t, ada, ""); !slices.Equal(got, []string{"replied comment.created", "commented comment.created"}) {
+		t.Fatalf("Ada's inbox = %v", got)
+	}
+	if got := env.inbox(t, grace, ""); len(got) != 1 {
+		t.Fatalf("Grace was notified of her own reply: %v", got)
+	}
+}

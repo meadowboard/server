@@ -272,12 +272,12 @@ func (tx *Tx) UnsnoozeNotifications(ctx context.Context, actorID string, ids []s
 
 // NotificationReasons lists every notification reason, in the order of
 // specs/notifications.md.
-var NotificationReasons = []string{"mentioned", "assigned", "review_requested", "proposal_decided", "commented", "status_changed",
+var NotificationReasons = []string{"mentioned", "assigned", "review_requested", "proposal_decided", "replied", "commented", "status_changed",
 	"change_set_waiting", "change_set_decided"}
 
 // defaultPush is whether a reason is pushed when the person never chose
 // (specs/notifications.md, Push delivery).
-var defaultPush = map[string]bool{"mentioned": true, "assigned": true, "review_requested": true,
+var defaultPush = map[string]bool{"mentioned": true, "assigned": true, "review_requested": true, "replied": true,
 	"change_set_waiting": true, "change_set_decided": true}
 
 // PushPreferences returns, for every reason, whether the person wants it

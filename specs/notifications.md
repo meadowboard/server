@@ -12,6 +12,7 @@ When the server stores an event, it works out the recipients for each rule below
 | `assigned` | `item.created` or `item.updated` that sets `assignee_actor_id` | The new assignee |
 | `review_requested` | `proposal.created` | The proposer's principal (the human who owns the agent or app), and owners and admins when the principal is not a human |
 | `proposal_decided` | `proposal.approved`, `proposal.rejected`, `proposal.conflict` | The proposer's principal |
+| `replied` | `comment.created` of a reply (`parent_comment_id` set) | The authors of the comment replied to and of its earlier replies |
 | `commented` | `comment.created` | Watchers of the item |
 | `status_changed` | `item.updated` of `status_id` | Watchers of the item |
 | `change_set_waiting` | `change_set.created`, when the request acts with a role other than `owner` or `admin` | Every active human owner and admin |
@@ -49,7 +50,7 @@ Push goes through a delivery abstraction with one channel per platform. v0 has `
 - `GET /v1/push/vapid-public-key` returns the deployment's VAPID public key, for `PushManager.subscribe`. A deployment without `MB_VAPID_PRIVATE_KEY` (`specs/operations.md`) answers `404` with `push.not_configured`, here and on `POST /v1/push-subscriptions`.
 - `POST /v1/push-subscriptions` registers a device, using the browser's `PushSubscription` JSON. `GET /v1/push-subscriptions` lists the person's devices, and `DELETE /v1/push-subscriptions/{id}` removes one (`404 push.subscription_not_found` for an id that is not one of theirs). A subscription belongs to the signed-in person and needs a session; other credentials get `403 permission.denied`. The server deletes a subscription when the push service answers `404` or `410`.
 - Registering an endpoint that is already registered replaces its keys and label and keeps its id, and moves it to the signed-in person if someone else had registered it, because a browser profile has one endpoint whoever is signed in. Keys that are not a P-256 public key (`p256dh`, 65 bytes uncompressed) and a 16-byte `auth` secret, both base64url, are rejected with `422 push.subscription_invalid`.
-- A push is sent for a new notification when the person's preferences allow it for that reason. Defaults: push on for `mentioned`, `assigned`, `review_requested`, `change_set_waiting` and `change_set_decided`, and off for the rest.
+- A push is sent for a new notification when the person's preferences allow it for that reason. Defaults: push on for `mentioned`, `assigned`, `review_requested`, `replied`, `change_set_waiting` and `change_set_decided`, and off for the rest.
 - A person can pause all pushes until a time (`push_paused_until`, set with `setNotificationPreferences`). A notification created while pushes are paused is not pushed, then or later; it still reaches the inbox and the unread count. The pause ends by itself at that time.
 - A person can also set quiet hours (`push_quiet_hours`): a daily window, such as 22:00 to 07:00 in `Europe/Prague`, read on that time zone's wall clock, so it follows daylight saving time. A notification created inside the window is not pushed, then or later; it still reaches the inbox. A window whose end is not after its start runs over midnight.
 - The push payload is encrypted end to end, and holds the notification id, the item reference and a title and body localised in the person's locale. For an item that is confidential or under embargo, the payload holds only the notification id and the generic text "You have a new notification", because device lock screens are not private. The client fetches the details after the person opens it.
@@ -81,7 +82,7 @@ Push goes through a delivery abstraction with one channel per platform. v0 has `
     "body": "Waiting for your review"
   }
   ```
-- Delivery goes through the outbox: the `notification.created` event gets one outbox row per device, written in the same transaction. A worker sends them, and checks again just before sending that the person may still see the notification, so access revoked in the meantime means no push. `mentioned`, `assigned`, `review_requested` and `change_set_waiting` are sent with `Urgency: high`, the rest with `normal`, and with a `TTL` of 24 hours.
+- Delivery goes through the outbox: the `notification.created` event gets one outbox row per device, written in the same transaction. A worker sends them, and checks again just before sending that the person may still see the notification, so access revoked in the meantime means no push. `mentioned`, `assigned`, `review_requested`, `replied` and `change_set_waiting` are sent with `Urgency: high`, the rest with `normal`, and with a `TTL` of 24 hours.
 - A failed attempt (a network error, `408`, `429` or `5xx`) is retried after 30 seconds, doubling up to an hour, for at most 8 attempts. Other `4xx` answers are not retried. Push services are only contacted on public addresses: an endpoint that resolves to a loopback, private or link-local address is never called, and redirects are not followed.
 
 ## Rules

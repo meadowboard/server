@@ -4967,6 +4967,7 @@ const (
 	Commented        NotificationReason = "commented"
 	Mentioned        NotificationReason = "mentioned"
 	ProposalDecided  NotificationReason = "proposal_decided"
+	Replied          NotificationReason = "replied"
 	ReviewRequested  NotificationReason = "review_requested"
 	StatusChanged    NotificationReason = "status_changed"
 )
@@ -4985,6 +4986,8 @@ func (e NotificationReason) Valid() bool {
 	case Mentioned:
 		return true
 	case ProposalDecided:
+		return true
+	case Replied:
 		return true
 	case ReviewRequested:
 		return true
@@ -12477,6 +12480,7 @@ type NotificationPreferences struct {
 		Commented        bool `json:"commented"`
 		Mentioned        bool `json:"mentioned"`
 		ProposalDecided  bool `json:"proposal_decided"`
+		Replied          bool `json:"replied"`
 		ReviewRequested  bool `json:"review_requested"`
 		StatusChanged    bool `json:"status_changed"`
 	} `json:"push"`
@@ -13881,6 +13885,7 @@ type SetNotificationPreferencesArgs struct {
 		Commented        *bool `json:"commented,omitempty"`
 		Mentioned        *bool `json:"mentioned,omitempty"`
 		ProposalDecided  *bool `json:"proposal_decided,omitempty"`
+		Replied          *bool `json:"replied,omitempty"`
 		ReviewRequested  *bool `json:"review_requested,omitempty"`
 		StatusChanged    *bool `json:"status_changed,omitempty"`
 	} `json:"push,omitempty"`

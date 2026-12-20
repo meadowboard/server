@@ -84,3 +84,18 @@ func (tx *Tx) CommentItemID(ctx context.Context, commentID string) (string, erro
 	}
 	return id, nil
 }
+
+// ThreadParticipants returns the authors of a top-level comment and of
+// its replies, oldest first.
+func (tx *Tx) ThreadParticipants(ctx context.Context, parentCommentID string) ([]string, error) {
+	rows, err := tx.tx.Query(ctx, `SELECT author_actor_id::text FROM comments WHERE id = $1 OR parent_comment_id = $1
+		GROUP BY author_actor_id ORDER BY min(created_at), author_actor_id`, parentCommentID)
+	if err != nil {
+		return nil, fmt.Errorf("store: read thread participants: %w", err)
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("store: read thread participants: %w", err)
+	}
+	return ids, nil
+}

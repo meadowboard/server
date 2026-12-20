@@ -4213,6 +4213,8 @@ components:
               type: boolean
             proposal_decided:
               type: boolean
+            replied:
+              type: boolean
             commented:
               type: boolean
             status_changed:
@@ -9130,6 +9132,7 @@ components:
           - assigned
           - review_requested
           - proposal_decided
+          - replied
           - commented
           - status_changed
           - change_set_waiting
@@ -11233,13 +11236,14 @@ components:
           description: A daily window in which nothing is pushed to the person's devices, or null.
         push:
           type: object
-          required: [mentioned, assigned, review_requested, proposal_decided, commented, status_changed, change_set_waiting, change_set_decided]
+          required: [mentioned, assigned, review_requested, proposal_decided, replied, commented, status_changed, change_set_waiting, change_set_decided]
           additionalProperties: false
           properties:
             mentioned: { type: boolean }
             assigned: { type: boolean }
             review_requested: { type: boolean }
             proposal_decided: { type: boolean }
+            replied: { type: boolean }
             commented: { type: boolean }
             status_changed: { type: boolean }
             change_set_waiting: { type: boolean }
