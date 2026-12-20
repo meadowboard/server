@@ -149,6 +149,36 @@ func TestLabels_Description(t *testing.T) {
 	assertProblem(t, env.send(t, "createLabel", map[string]any{"label_id": "0193a5e0-0000-7000-8000-00000000f7f3", "project_id": newProject, "name": "Docs", "color": "blue", "description": long}), 400, "mutation.args_invalid")
 }
 
+func TestCycles_Goal(t *testing.T) {
+	env := newItemsEnv(t)
+	decodeResult(t, env.send(t, "createCycle", map[string]any{"cycle_id": cycleNew, "project_id": newProject, "name": "Week 1", "starts_on": "2027-01-04", "ends_on": "2027-01-10",
+		"goal": "  Ship sign-in with passkeys. "}))
+	if c := env.workflow(t).Cycles; len(c) != 1 || c[0].Goal != "Ship sign-in with passkeys." {
+		t.Fatalf("cycles = %+v", c)
+	}
+	decodeResult(t, env.send(t, "updateCycle", map[string]any{"cycle_id": cycleNew, "fields": map[string]any{"goal": "Ship passkeys."}}))
+	ev := env.lastEvent(t, "cycle.updated")
+	var p struct {
+		Changes map[string]struct{ From, To string } `json:"changes"`
+	}
+	_ = json.Unmarshal(ev.Payload, &p)
+	if len(p.Changes) != 1 || p.Changes["goal"].From != "Ship sign-in with passkeys." || p.Changes["goal"].To != "Ship passkeys." {
+		t.Fatalf("payload = %s", ev.Payload)
+	}
+	// Renaming keeps the goal; empty clears it.
+	decodeResult(t, env.send(t, "updateCycle", map[string]any{"cycle_id": cycleNew, "fields": map[string]any{"name": "Sprint 1"}}))
+	if c := env.workflow(t).Cycles; c[0].Goal != "Ship passkeys." {
+		t.Fatalf("cycles = %+v", c)
+	}
+	decodeResult(t, env.send(t, "updateCycle", map[string]any{"cycle_id": cycleNew, "fields": map[string]any{"goal": ""}}))
+	if c := env.workflow(t).Cycles; c[0].Goal != "" || c[0].Version != 4 {
+		t.Fatalf("cycles = %+v", c)
+	}
+	long := strings.Repeat("a", 501)
+	assertProblem(t, env.send(t, "updateCycle", map[string]any{"cycle_id": cycleNew, "fields": map[string]any{"goal": long}}), 400, "mutation.args_invalid")
+	assertProblem(t, env.send(t, "createCycle", map[string]any{"cycle_id": "0193a5e0-0000-7000-8000-00000000f7f4", "project_id": newProject, "name": "Week 2", "starts_on": "2027-01-11", "ends_on": "2027-01-17", "goal": long}), 400, "mutation.args_invalid")
+}
+
 func TestCycles_CreateUpdateDelete(t *testing.T) {
 	env := newItemsEnv(t)
 	decodeResult(t, env.send(t, "createCycle", map[string]any{"cycle_id": cycleNew, "project_id": newProject, "name": "Week 1", "starts_on": "2027-01-04", "ends_on": "2027-01-10"}))

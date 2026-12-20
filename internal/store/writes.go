@@ -59,8 +59,8 @@ func (tx *Tx) InsertLabel(ctx context.Context, l Label, at time.Time) error {
 
 // InsertCycle adds a cycle to a project.
 func (tx *Tx) InsertCycle(ctx context.Context, c Cycle, at time.Time) error {
-	_, err := tx.tx.Exec(ctx, `INSERT INTO cycles (id, project_id, name, starts_on, ends_on, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $6)`,
-		c.ID, c.ProjectID, c.Name, c.StartsOn, c.EndsOn, at)
+	_, err := tx.tx.Exec(ctx, `INSERT INTO cycles (id, project_id, name, starts_on, ends_on, goal, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $7, $6, $6)`,
+		c.ID, c.ProjectID, c.Name, c.StartsOn, c.EndsOn, at, c.Goal)
 	if err != nil {
 		return fmt.Errorf("store: insert cycle: %w", err)
 	}

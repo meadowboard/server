@@ -13,6 +13,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `name` | string | yes | (1–100 characters) |
 | `starts_on` | string (date) | yes |  |
 | `ends_on` | string (date) | yes |  |
+| `goal` | string | no | What the cycle sets out to achieve, such as "Ship sign-in with passkeys", in plain text. Surrounding whitespace is trimmed. (at most 500 characters, default empty) |
 
 ## Permissions
 

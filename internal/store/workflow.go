@@ -182,9 +182,7 @@ func (tx *Tx) DeleteLabel(ctx context.Context, id string) error {
 // LockCycle returns a cycle and locks it until the transaction ends, or
 // ErrNotFound.
 func (tx *Tx) LockCycle(ctx context.Context, id string) (Cycle, error) {
-	var c Cycle
-	err := tx.tx.QueryRow(ctx, `SELECT id::text, project_id::text, name, starts_on, ends_on, version FROM cycles WHERE id = $1 FOR UPDATE`, id).
-		Scan(&c.ID, &c.ProjectID, &c.Name, &c.StartsOn, &c.EndsOn, &c.Version)
+	c, err := scanCycle(tx.tx.QueryRow(ctx, `SELECT `+cycleColumns+` FROM cycles WHERE id = $1 FOR UPDATE`, id))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Cycle{}, ErrNotFound
 	}
@@ -194,11 +192,11 @@ func (tx *Tx) LockCycle(ctx context.Context, id string) (Cycle, error) {
 	return c, nil
 }
 
-// UpdateCycle replaces a cycle's name and dates.
+// UpdateCycle replaces a cycle's name, dates and goal.
 func (tx *Tx) UpdateCycle(ctx context.Context, c Cycle, at time.Time) (int64, error) {
 	var version int64
-	err := tx.tx.QueryRow(ctx, `UPDATE cycles SET name = $2, starts_on = $3, ends_on = $4, updated_at = $5, version = version + 1 WHERE id = $1 RETURNING version`,
-		c.ID, c.Name, c.StartsOn, c.EndsOn, at).Scan(&version)
+	err := tx.tx.QueryRow(ctx, `UPDATE cycles SET name = $2, starts_on = $3, ends_on = $4, goal = $6, updated_at = $5, version = version + 1 WHERE id = $1 RETURNING version`,
+		c.ID, c.Name, c.StartsOn, c.EndsOn, at, c.Goal).Scan(&version)
 	if err != nil {
 		return 0, fmt.Errorf("store: update cycle: %w", err)
 	}

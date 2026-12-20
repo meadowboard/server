@@ -258,7 +258,7 @@ func (w writer) project(ctx context.Context, doc export.Document, p wire.Project
 	}
 	for _, c := range filter(doc.Cycles, func(c wire.Cycle) bool { return inProject(c.ProjectID) }) {
 		starts, ends := date(&c.StartsOn), date(&c.EndsOn)
-		if err := tx.ImportCycle(ctx, store.Cycle{ID: c.ID, ProjectID: c.ProjectID, Name: c.Name, StartsOn: *starts, EndsOn: *ends, Version: c.Version}, w.now); err != nil {
+		if err := tx.ImportCycle(ctx, store.Cycle{ID: c.ID, ProjectID: c.ProjectID, Name: c.Name, StartsOn: *starts, EndsOn: *ends, Goal: c.Goal, Version: c.Version}, w.now); err != nil {
 			return err
 		}
 		if err := w.event(ctx, "cycle.created", store.Subject{Kind: "cycle", ID: c.ID, ProjectID: p.ID}, map[string]any{"cycle": c}); err != nil {

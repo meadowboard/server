@@ -297,8 +297,8 @@ func (tx *Tx) ImportLabel(ctx context.Context, l Label, at time.Time) error {
 
 // ImportCycle adds a cycle.
 func (tx *Tx) ImportCycle(ctx context.Context, c Cycle, at time.Time) error {
-	if _, err := tx.tx.Exec(ctx, `INSERT INTO cycles (id, project_id, name, starts_on, ends_on, created_at, updated_at, version)
-		VALUES ($1, $2, $3, $4, $5, $6, $6, $7)`, c.ID, c.ProjectID, c.Name, c.StartsOn, c.EndsOn, at, c.Version); err != nil {
+	if _, err := tx.tx.Exec(ctx, `INSERT INTO cycles (id, project_id, name, starts_on, ends_on, goal, created_at, updated_at, version)
+		VALUES ($1, $2, $3, $4, $5, $8, $6, $6, $7)`, c.ID, c.ProjectID, c.Name, c.StartsOn, c.EndsOn, at, c.Version, c.Goal); err != nil {
 		return fmt.Errorf("store: import cycle: %w", err)
 	}
 	return nil

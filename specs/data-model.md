@@ -50,7 +50,7 @@ The control-plane and workspace schemas are applied by forward-only migrations i
 | `project_members` | Who may see a `private` project, and which projects a guest may see (see specs/permissions.md) | project_id, actor_id, added_by |
 | `item_access` | Explicit access to a confidential or embargoed item (see specs/permissions.md) | item_id, actor_id, granted_by |
 | `item_links` | Relations | from_item_id, to_item_id, kind (`blocks` \| `relates` \| `duplicates`) |
-| `cycles` | Time boxes | id, project_id, name, starts_on, ends_on |
+| `cycles` | Time boxes | id, project_id, name, starts_on, ends_on, goal (plain text, at most 500 characters; empty when the cycle has none) |
 | `releases` | Named deliveries of a project, such as versions (see Rules) | id, project_id, name (unique per project, case-insensitive), description_md, starts_on, target_on, released_at (null while unreleased) |
 | `initiatives`, `initiative_projects` | Workspace-wide goals that group projects (`specs/initiatives.md`) | id, name (unique, case-insensitive), description_md, status (`planned` \| `active` \| `completed`), lead_actor_id, target_on; initiative_projects: initiative_id, project_id. Deleted, not archived |
 | `item_templates` | Starting points for new items of a project (`specs/item-templates.md`) | id, project_id, name (unique per project, case-insensitive), title, body_md, priority, estimate. Deleted, not archived |

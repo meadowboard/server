@@ -10423,7 +10423,10 @@ type CreateCycleArgs struct {
 	// CycleId Id of the new cycle, a client-generated UUIDv7.
 	CycleId openapi_types.UUID `json:"cycle_id"`
 	EndsOn  openapi_types.Date `json:"ends_on"`
-	Name    string             `json:"name"`
+
+	// Goal What the cycle sets out to achieve, in plain text. Surrounding whitespace is trimmed. (default empty)
+	Goal *string `json:"goal,omitempty"`
+	Name string  `json:"name"`
 
 	// ProjectId The project.
 	ProjectId openapi_types.UUID `json:"project_id"`
@@ -11131,7 +11134,10 @@ type CustomFieldValue = any
 
 // Cycle defines model for Cycle.
 type Cycle struct {
-	EndsOn    openapi_types.Date `json:"ends_on"`
+	EndsOn openapi_types.Date `json:"ends_on"`
+
+	// Goal What the cycle sets out to achieve; empty when it has none. Optional in export documents written before cycles had goals.
+	Goal      *string            `json:"goal,omitempty"`
 	Id        openapi_types.UUID `json:"id"`
 	Name      string             `json:"name"`
 	ProjectId openapi_types.UUID `json:"project_id"`
@@ -11155,6 +11161,10 @@ type CycleUpdatedPayload struct {
 			From openapi_types.Date `json:"from"`
 			To   openapi_types.Date `json:"to"`
 		} `json:"ends_on,omitempty"`
+		Goal *struct {
+			From string `json:"from"`
+			To   string `json:"to"`
+		} `json:"goal,omitempty"`
 		Name *struct {
 			From string `json:"from"`
 			To   string `json:"to"`
@@ -15704,14 +15714,17 @@ type UpdateChangeSetMutationName string
 // UpdateChangeSetMutationVersion defines model for UpdateChangeSetMutation.Version.
 type UpdateChangeSetMutationVersion int
 
-// UpdateCycleArgs Rename a cycle or change its dates. See specs/mutations/updateCycle.md.
+// UpdateCycleArgs Rename a cycle or change its dates or goal. See specs/mutations/updateCycle.md.
 type UpdateCycleArgs struct {
 	// CycleId The cycle.
 	CycleId openapi_types.UUID `json:"cycle_id"`
 
 	// Fields Only the fields to change.
 	Fields struct {
-		EndsOn   *openapi_types.Date `json:"ends_on,omitempty"`
+		EndsOn *openapi_types.Date `json:"ends_on,omitempty"`
+
+		// Goal An empty string clears the goal.
+		Goal     *string             `json:"goal,omitempty"`
 		Name     *string             `json:"name,omitempty"`
 		StartsOn *openapi_types.Date `json:"starts_on,omitempty"`
 	} `json:"fields"`
@@ -15719,7 +15732,7 @@ type UpdateCycleArgs struct {
 
 // UpdateCycleMutation defines model for UpdateCycleMutation.
 type UpdateCycleMutation struct {
-	// Args Rename a cycle or change its dates. See specs/mutations/updateCycle.md.
+	// Args Rename a cycle or change its dates or goal. See specs/mutations/updateCycle.md.
 	Args UpdateCycleArgs `json:"args"`
 
 	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.

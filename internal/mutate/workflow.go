@@ -574,6 +574,16 @@ type createCycleArgs struct {
 	Name      string `json:"name"`
 	StartsOn  string `json:"starts_on"`
 	EndsOn    string `json:"ends_on"`
+	Goal      string `json:"goal"`
+}
+
+// cycleGoal normalizes a cycle goal and checks its length.
+func cycleGoal(s, at string) (string, error) {
+	s = domain.NormalizeText(s)
+	if !domain.TextLengthBetween(s, 0, 500) {
+		return "", InvalidArg(at)
+	}
+	return s, nil
 }
 
 func parseDate(s, pointer string) (time.Time, error) {
@@ -602,6 +612,10 @@ func createCycle(ctx context.Context, m *Mutation) error {
 	if err != nil {
 		return err
 	}
+	goal, err := cycleGoal(a.Goal, "/goal")
+	if err != nil {
+		return err
+	}
 	p, err := lockOpenManagedProject(ctx, m, a.ProjectID)
 	if err != nil {
 		return err
@@ -614,7 +628,7 @@ func createCycle(ctx context.Context, m *Mutation) error {
 	} else if taken {
 		return &Rejection{HTTPStatus: http.StatusBadRequest, ReasonKey: "mutation.id_conflict", Detail: "/cycle_id"}
 	}
-	c := store.Cycle{ID: a.CycleID, ProjectID: p.ID, Name: name, StartsOn: starts, EndsOn: ends, Version: 1}
+	c := store.Cycle{ID: a.CycleID, ProjectID: p.ID, Name: name, StartsOn: starts, EndsOn: ends, Goal: goal, Version: 1}
 	if err := m.Tx.InsertCycle(ctx, c, m.Now); err != nil {
 		return err
 	}
@@ -640,6 +654,7 @@ type updateCycleArgs struct {
 		Name     *string `json:"name"`
 		StartsOn *string `json:"starts_on"`
 		EndsOn   *string `json:"ends_on"`
+		Goal     *string `json:"goal"`
 	} `json:"fields"`
 }
 
@@ -662,6 +677,14 @@ func updateCycle(ctx context.Context, m *Mutation) error {
 		}
 		if next.Name != c.Name {
 			changes["name"] = fieldChange{From: c.Name, To: next.Name}
+		}
+	}
+	if g := a.Fields.Goal; g != nil {
+		if next.Goal, err = cycleGoal(*g, "/fields/goal"); err != nil {
+			return err
+		}
+		if next.Goal != c.Goal {
+			changes["goal"] = fieldChange{From: c.Goal, To: next.Goal}
 		}
 	}
 	for _, f := range []struct {
