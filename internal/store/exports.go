@@ -165,7 +165,8 @@ type ExportData struct {
 	ProjectUpdates []ProjectUpdate
 	ItemTemplates  []ItemTemplate
 	Initiatives    []Initiative // those with an exported project, listing only exported projects
-	Events         []Event      // only with events
+	Documents      []Document
+	Events         []Event // only with events
 }
 
 // ReadExport reads what the viewer may see in the projects (every
@@ -228,6 +229,10 @@ func (db *DB) ReadExport(ctx context.Context, v Viewer, projectIDs []string, eve
 		WHERE t.project_id = ANY($1::uuid[]) ORDER BY t.id`, projects); err != nil {
 		return ExportData{}, fmt.Errorf("store: export item templates: %w", err)
 	}
+	if d.Documents, err = collect(ctx, tx, scanDocument, `SELECT `+documentColumns+` FROM documents d
+		WHERE d.project_id = ANY($1::uuid[]) ORDER BY d.id`, projects); err != nil {
+		return ExportData{}, fmt.Errorf("store: export documents: %w", err)
+	}
 	iq := newVisibility(v, projects)
 	if d.Initiatives, err = collect(ctx, tx, scanInitiative, `SELECT `+iq.initiativeColumns()+` FROM initiatives i
 		WHERE EXISTS (SELECT 1 FROM initiative_projects ip WHERE ip.initiative_id = i.id AND ip.project_id = ANY($1::uuid[])) ORDER BY i.id`, iq.args...); err != nil {
@@ -264,6 +269,9 @@ func (db *DB) ReadExport(ctx context.Context, v Viewer, projectIDs []string, eve
 		}
 		for _, t := range d.ItemTemplates {
 			subjects = append(subjects, t.ID)
+		}
+		for _, doc := range d.Documents {
+			subjects = append(subjects, doc.ID)
 		}
 		for _, in := range d.Initiatives {
 			subjects = append(subjects, in.ID)
@@ -304,6 +312,9 @@ func (db *DB) ReadExport(ctx context.Context, v Viewer, projectIDs []string, eve
 	}
 	for _, u := range d.ProjectUpdates {
 		add(u.AuthorID, u.OnBehalfOfID)
+	}
+	for _, doc := range d.Documents {
+		add(doc.CreatedByID, doc.UpdatedByID)
 	}
 	for _, in := range d.Initiatives {
 		if in.LeadActorID != nil {

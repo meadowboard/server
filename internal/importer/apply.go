@@ -358,6 +358,15 @@ func (w writer) project(ctx context.Context, doc export.Document, p wire.Project
 			return err
 		}
 	}
+	for _, d := range filter(doc.Documents, func(d wire.Document) bool { return inProject(d.ProjectID) }) {
+		if err := tx.InsertDocument(ctx, store.Document{ID: d.ID, ProjectID: d.ProjectID, Title: d.Title, BodyMD: d.BodyMD, CreatedByID: d.CreatedByActorID,
+			UpdatedByID: d.UpdatedByActorID, CreatedAt: d.CreatedAt, UpdatedAt: d.UpdatedAt, Version: d.Version}); err != nil {
+			return err
+		}
+		if err := w.event(ctx, "document.created", store.Subject{Kind: "document", ID: d.ID, ProjectID: p.ID}, map[string]any{"document": d}); err != nil {
+			return err
+		}
+	}
 	for _, m := range filter(doc.ProjectMembers, func(m export.ProjectMember) bool { return inProject(m.ProjectID) }) {
 		if err := tx.AddProjectMember(ctx, m.ProjectID, m.ActorID, w.job.ActorID, w.now); err != nil {
 			return err
