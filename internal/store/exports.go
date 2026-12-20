@@ -167,7 +167,8 @@ type ExportData struct {
 	Initiatives    []Initiative // those with an exported project, listing only exported projects
 	Documents      []Document
 	Worklogs       []Worklog // on the exported items
-	Events         []Event   // only with events
+	ProjectLinks   []ProjectLink
+	Events         []Event // only with events
 }
 
 // ReadExport reads what the viewer may see in the projects (every
@@ -238,6 +239,10 @@ func (db *DB) ReadExport(ctx context.Context, v Viewer, projectIDs []string, eve
 		WHERE w.item_id = ANY($1::uuid[]) ORDER BY w.id`, items); err != nil {
 		return ExportData{}, fmt.Errorf("store: export worklogs: %w", err)
 	}
+	if d.ProjectLinks, err = collect(ctx, tx, scanProjectLink, `SELECT `+projectLinkColumns+` FROM project_links l
+		WHERE l.project_id = ANY($1::uuid[]) ORDER BY l.id`, projects); err != nil {
+		return ExportData{}, fmt.Errorf("store: export project links: %w", err)
+	}
 	iq := newVisibility(v, projects)
 	if d.Initiatives, err = collect(ctx, tx, scanInitiative, `SELECT `+iq.initiativeColumns()+` FROM initiatives i
 		WHERE EXISTS (SELECT 1 FROM initiative_projects ip WHERE ip.initiative_id = i.id AND ip.project_id = ANY($1::uuid[])) ORDER BY i.id`, iq.args...); err != nil {
@@ -280,6 +285,9 @@ func (db *DB) ReadExport(ctx context.Context, v Viewer, projectIDs []string, eve
 		}
 		for _, wl := range d.Worklogs {
 			subjects = append(subjects, wl.ID)
+		}
+		for _, l := range d.ProjectLinks {
+			subjects = append(subjects, l.ID)
 		}
 		for _, in := range d.Initiatives {
 			subjects = append(subjects, in.ID)
@@ -326,6 +334,9 @@ func (db *DB) ReadExport(ctx context.Context, v Viewer, projectIDs []string, eve
 	}
 	for _, wl := range d.Worklogs {
 		add(wl.ActorID, wl.OnBehalfOfID)
+	}
+	for _, l := range d.ProjectLinks {
+		add(l.CreatedByID)
 	}
 	for _, in := range d.Initiatives {
 		if in.LeadActorID != nil {
