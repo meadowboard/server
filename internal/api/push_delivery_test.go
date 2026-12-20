@@ -62,6 +62,10 @@ type pushPayloadJSON struct {
 		ID    string `json:"id"`
 		Title string `json:"title"`
 	} `json:"change_set"`
+	Project *struct {
+		ID   string `json:"id"`
+		Name string `json:"name"`
+	} `json:"project"`
 	Title string `json:"title"`
 	Body  string `json:"body"`
 }
@@ -232,6 +236,26 @@ func TestPushDelivery_ChangeSets(t *testing.T) {
 	if len(got) != 1 || got[0].Reason != "change_set_decided" || got[0].Body != "en:push.reason.change_set_decided.discarded" ||
 		got[0].ChangeSet == nil || got[0].ChangeSet.ID != changeSetB || env.sender.sent[0].Urgency != "normal" {
 		t.Fatalf("pushed = %+v", got)
+	}
+}
+
+func TestPushDelivery_ProjectUpdates(t *testing.T) {
+	env := newPushDeliveryEnv(t)
+	ada := env.issue(t, testHumanID, "", "projects:read", "projects:write")
+	decodeResult(t, env.as(t, ada, "updateProject", map[string]any{"project_id": newProject, "fields": map[string]any{"lead_actor_id": reviewerID}}))
+	decodeResult(t, env.as(t, env.reviewer, "setNotificationPreferences", map[string]any{"push": map[string]any{"project_update_posted": true}}))
+	decodeResult(t, env.as(t, ada, "postProjectUpdate", map[string]any{"update_id": update1, "project_id": newProject, "health": "at_risk", "body_md": "Late."}))
+
+	var detail projectDetailJSON
+	env.getJSON(t, "/v1/projects/"+newProject, ada, &detail)
+	got := env.deliver(t)
+	if len(got) != 1 || got[0].Reason != "project_update_posted" || got[0].Item != nil || got[0].Project == nil ||
+		got[0].Project.ID != newProject || got[0].Project.Name != detail.Project.Name || got[0].Title != detail.Project.Name ||
+		got[0].Body != "en:push.reason.project_update_posted" {
+		t.Fatalf("pushed = %+v", got)
+	}
+	if m := env.sender.sent[0]; m.Urgency != "normal" || m.Topic != push.TopicFor(newProject) {
+		t.Fatalf("message = %+v", m)
 	}
 }
 

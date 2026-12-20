@@ -198,6 +198,19 @@ func (d *PushDeliverer) send(ctx context.Context, workspaceID string, db *store.
 			payload.Body = d.Messages.Message(member.Locale, "push.reason."+n.Reason)
 		}
 	}
+	if s := n.Event.Subject; s.Kind == "project_update" {
+		projectID, name, err := db.ProjectOfUpdate(ctx, s.ID)
+		switch {
+		case errors.Is(err, store.ErrNotFound):
+		case err != nil:
+			return store.PushRetry, err
+		default:
+			payload.Reason = n.Reason
+			payload.Project = &pushProject{ID: projectID, Name: name}
+			payload.Title = name
+			payload.Body = d.Messages.Message(member.Locale, "push.reason."+n.Reason)
+		}
+	}
 	changeSetID := ""
 	if s := n.Event.Subject; s.Kind == "change_set" {
 		changeSetID = s.ID
@@ -227,6 +240,8 @@ func (d *PushDeliverer) send(ctx context.Context, workspaceID string, db *store.
 		msg.Topic = push.TopicFor(*n.ItemID)
 	} else if changeSetID != "" {
 		msg.Topic = push.TopicFor(changeSetID)
+	} else if payload.Project != nil {
+		msg.Topic = push.TopicFor(payload.Project.ID)
 	}
 	res, err := d.Sender.Send(ctx, msg)
 	switch res {
@@ -239,6 +254,11 @@ func (d *PushDeliverer) send(ctx context.Context, workspaceID string, db *store.
 	default:
 		return store.PushRetry, err
 	}
+}
+
+type pushProject struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
 }
 
 type pushChangeSet struct {
@@ -261,6 +281,7 @@ type pushPayload struct {
 	Reason         string         `json:"reason,omitempty"`
 	Item           *pushItem      `json:"item,omitempty"`
 	ChangeSet      *pushChangeSet `json:"change_set,omitempty"`
+	Project        *pushProject   `json:"project,omitempty"`
 	Title          string         `json:"title"`
 	Body           string         `json:"body,omitempty"`
 }

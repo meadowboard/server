@@ -2,8 +2,11 @@ package store
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // UpdateProject replaces a project's name, visibility, description, lead,
@@ -59,4 +62,33 @@ func (tx *Tx) ProjectMemberCount(ctx context.Context, projectID string) (int, er
 		return 0, fmt.Errorf("store: count project members: %w", err)
 	}
 	return n, nil
+}
+
+// ProjectFollowers returns the project's lead and members, the people
+// told about its updates (specs/notifications.md).
+func (tx *Tx) ProjectFollowers(ctx context.Context, projectID string) ([]string, error) {
+	rows, err := tx.tx.Query(ctx, `SELECT lead_actor_id::text FROM projects WHERE id = $1 AND lead_actor_id IS NOT NULL
+		UNION SELECT actor_id::text FROM project_members WHERE project_id = $1 ORDER BY 1`, projectID)
+	if err != nil {
+		return nil, fmt.Errorf("store: read project followers: %w", err)
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("store: read project followers: %w", err)
+	}
+	return ids, nil
+}
+
+// ProjectOfUpdate returns the id and name of the project a project
+// update was posted to, or ErrNotFound once it is deleted.
+func (db *DB) ProjectOfUpdate(ctx context.Context, updateID string) (id, name string, err error) {
+	err = db.pool.QueryRow(ctx, `SELECT p.id::text, p.name FROM project_updates u JOIN projects p ON p.id = u.project_id WHERE u.id = $1`,
+		updateID).Scan(&id, &name)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", "", ErrNotFound
+	}
+	if err != nil {
+		return "", "", fmt.Errorf("store: read project of update: %w", err)
+	}
+	return id, name, nil
 }

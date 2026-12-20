@@ -4961,37 +4961,40 @@ func (e MutationResultStatus) Valid() bool {
 
 // Defines values for NotificationReason.
 const (
-	Assigned         NotificationReason = "assigned"
-	ChangeSetDecided NotificationReason = "change_set_decided"
-	ChangeSetWaiting NotificationReason = "change_set_waiting"
-	Commented        NotificationReason = "commented"
-	Mentioned        NotificationReason = "mentioned"
-	ProposalDecided  NotificationReason = "proposal_decided"
-	Replied          NotificationReason = "replied"
-	ReviewRequested  NotificationReason = "review_requested"
-	StatusChanged    NotificationReason = "status_changed"
+	NotificationReasonAssigned            NotificationReason = "assigned"
+	NotificationReasonChangeSetDecided    NotificationReason = "change_set_decided"
+	NotificationReasonChangeSetWaiting    NotificationReason = "change_set_waiting"
+	NotificationReasonCommented           NotificationReason = "commented"
+	NotificationReasonMentioned           NotificationReason = "mentioned"
+	NotificationReasonProjectUpdatePosted NotificationReason = "project_update_posted"
+	NotificationReasonProposalDecided     NotificationReason = "proposal_decided"
+	NotificationReasonReplied             NotificationReason = "replied"
+	NotificationReasonReviewRequested     NotificationReason = "review_requested"
+	NotificationReasonStatusChanged       NotificationReason = "status_changed"
 )
 
 // Valid indicates whether the value is a known member of the NotificationReason enum.
 func (e NotificationReason) Valid() bool {
 	switch e {
-	case Assigned:
+	case NotificationReasonAssigned:
 		return true
-	case ChangeSetDecided:
+	case NotificationReasonChangeSetDecided:
 		return true
-	case ChangeSetWaiting:
+	case NotificationReasonChangeSetWaiting:
 		return true
-	case Commented:
+	case NotificationReasonCommented:
 		return true
-	case Mentioned:
+	case NotificationReasonMentioned:
 		return true
-	case ProposalDecided:
+	case NotificationReasonProjectUpdatePosted:
 		return true
-	case Replied:
+	case NotificationReasonProposalDecided:
 		return true
-	case ReviewRequested:
+	case NotificationReasonReplied:
 		return true
-	case StatusChanged:
+	case NotificationReasonReviewRequested:
+		return true
+	case NotificationReasonStatusChanged:
 		return true
 	default:
 		return false
@@ -12474,15 +12477,16 @@ type NotificationCreatedPayload struct {
 // NotificationPreferences Whether each kind of notification is also pushed to the person's devices, and until when pushes are paused. In-app notifications can't be turned off.
 type NotificationPreferences struct {
 	Push struct {
-		Assigned         bool `json:"assigned"`
-		ChangeSetDecided bool `json:"change_set_decided"`
-		ChangeSetWaiting bool `json:"change_set_waiting"`
-		Commented        bool `json:"commented"`
-		Mentioned        bool `json:"mentioned"`
-		ProposalDecided  bool `json:"proposal_decided"`
-		Replied          bool `json:"replied"`
-		ReviewRequested  bool `json:"review_requested"`
-		StatusChanged    bool `json:"status_changed"`
+		Assigned            bool `json:"assigned"`
+		ChangeSetDecided    bool `json:"change_set_decided"`
+		ChangeSetWaiting    bool `json:"change_set_waiting"`
+		Commented           bool `json:"commented"`
+		Mentioned           bool `json:"mentioned"`
+		ProjectUpdatePosted bool `json:"project_update_posted"`
+		ProposalDecided     bool `json:"proposal_decided"`
+		Replied             bool `json:"replied"`
+		ReviewRequested     bool `json:"review_requested"`
+		StatusChanged       bool `json:"status_changed"`
 	} `json:"push"`
 
 	// PushPausedUntil While this time is in the future, no notification is pushed to the person's devices. Notifications still reach the inbox. Null when pushes are not paused.
@@ -13879,15 +13883,16 @@ type SetFavoritesMutationVersion int
 type SetNotificationPreferencesArgs struct {
 	// Push Per reason, whether to push. Reasons not given keep their current setting.
 	Push *struct {
-		Assigned         *bool `json:"assigned,omitempty"`
-		ChangeSetDecided *bool `json:"change_set_decided,omitempty"`
-		ChangeSetWaiting *bool `json:"change_set_waiting,omitempty"`
-		Commented        *bool `json:"commented,omitempty"`
-		Mentioned        *bool `json:"mentioned,omitempty"`
-		ProposalDecided  *bool `json:"proposal_decided,omitempty"`
-		Replied          *bool `json:"replied,omitempty"`
-		ReviewRequested  *bool `json:"review_requested,omitempty"`
-		StatusChanged    *bool `json:"status_changed,omitempty"`
+		Assigned            *bool `json:"assigned,omitempty"`
+		ChangeSetDecided    *bool `json:"change_set_decided,omitempty"`
+		ChangeSetWaiting    *bool `json:"change_set_waiting,omitempty"`
+		Commented           *bool `json:"commented,omitempty"`
+		Mentioned           *bool `json:"mentioned,omitempty"`
+		ProjectUpdatePosted *bool `json:"project_update_posted,omitempty"`
+		ProposalDecided     *bool `json:"proposal_decided,omitempty"`
+		Replied             *bool `json:"replied,omitempty"`
+		ReviewRequested     *bool `json:"review_requested,omitempty"`
+		StatusChanged       *bool `json:"status_changed,omitempty"`
 	} `json:"push,omitempty"`
 
 	// PushPausedUntil Pause pushes until this time; null resumes them. Left out, the pause stays as it is.

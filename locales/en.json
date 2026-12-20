@@ -170,6 +170,7 @@
   "push.reason.change_set_waiting": "Waiting for your review",
   "push.reason.commented": "New comment",
   "push.reason.mentioned": "You were mentioned",
+  "push.reason.project_update_posted": "New project update",
   "push.reason.proposal_decided": "Your proposal was decided",
   "push.reason.replied": "New reply",
   "push.reason.review_requested": "Review requested",
