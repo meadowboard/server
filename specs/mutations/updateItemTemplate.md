@@ -33,6 +33,8 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 | `project.archived` | The template's project is archived. |
 | `item_template.name_taken` | The project already has another template with this name (compared case-insensitively). |
 | `label.not_in_project` | A label does not exist or belongs to another project. |
+| `label.is_group` | A label is a group; pick a label in it. |
+| `label.group_conflict` | Two labels are in the same group. |
 
 ## Effects
 

@@ -10388,6 +10388,9 @@ type CreateLabelArgs struct {
 	LabelId openapi_types.UUID `json:"label_id"`
 	Name    string             `json:"name"`
 
+	// ParentLabelId The label group to put the label in, a top-level label of the same project that no item carries. Null or left out for a top-level label.
+	ParentLabelId nullable.Nullable[openapi_types.UUID] `json:"parent_label_id,omitempty"`
+
 	// ProjectId The project.
 	ProjectId openapi_types.UUID `json:"project_id"`
 }
@@ -12231,8 +12234,11 @@ type Label struct {
 	Description *string            `json:"description,omitempty"`
 	Id          openapi_types.UUID `json:"id"`
 	Name        string             `json:"name"`
-	ProjectId   openapi_types.UUID `json:"project_id"`
-	Version     int                `json:"version"`
+
+	// ParentLabelId The label group this label belongs to, or null for a top-level label. A label that other labels belong to is a group and is never put on items. Always present in responses and events; export documents written before label groups existed leave it out.
+	ParentLabelId nullable.Nullable[openapi_types.UUID] `json:"parent_label_id,omitempty"`
+	ProjectId     openapi_types.UUID                    `json:"project_id"`
+	Version       int                                   `json:"version"`
 }
 
 // LabelColor defines model for Label.Color.
@@ -12262,6 +12268,10 @@ type LabelUpdatedPayload struct {
 			From string `json:"from"`
 			To   string `json:"to"`
 		} `json:"name,omitempty"`
+		ParentLabelId *struct {
+			From nullable.Nullable[openapi_types.UUID] `json:"from"`
+			To   nullable.Nullable[openapi_types.UUID] `json:"to"`
+		} `json:"parent_label_id,omitempty"`
 	} `json:"changes"`
 
 	// Version The label version after this change.
@@ -15350,7 +15360,7 @@ type UpdateItemTemplateMutationName string
 // UpdateItemTemplateMutationVersion defines model for UpdateItemTemplateMutation.Version.
 type UpdateItemTemplateMutationVersion int
 
-// UpdateLabelArgs Rename, recolour or describe a label. See specs/mutations/updateLabel.md.
+// UpdateLabelArgs Rename, recolour, describe or regroup a label. See specs/mutations/updateLabel.md.
 type UpdateLabelArgs struct {
 	// Fields Only the fields to change.
 	Fields struct {
@@ -15360,6 +15370,9 @@ type UpdateLabelArgs struct {
 		// Description What the label means. Plain text; empty clears it.
 		Description *string `json:"description,omitempty"`
 		Name        *string `json:"name,omitempty"`
+
+		// ParentLabelId The label group to move the label into, or null to make it a top-level label.
+		ParentLabelId nullable.Nullable[openapi_types.UUID] `json:"parent_label_id,omitempty"`
 	} `json:"fields"`
 
 	// LabelId The label.
@@ -15371,7 +15384,7 @@ type UpdateLabelArgsFieldsColor string
 
 // UpdateLabelMutation defines model for UpdateLabelMutation.
 type UpdateLabelMutation struct {
-	// Args Rename, recolour or describe a label. See specs/mutations/updateLabel.md.
+	// Args Rename, recolour, describe or regroup a label. See specs/mutations/updateLabel.md.
 	Args UpdateLabelArgs `json:"args"`
 
 	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.

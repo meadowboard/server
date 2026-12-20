@@ -72,12 +72,15 @@ type Label struct {
 	Color     string `json:"color"`
 	// Description says what the label means; empty when not described.
 	Description string `json:"description"`
-	Version     int64  `json:"version"`
+	// ParentLabelID is the label group this label belongs to, or nil.
+	ParentLabelID *string `json:"parent_label_id"`
+	Version       int64   `json:"version"`
 }
 
 // FromLabel converts a store label.
 func FromLabel(l store.Label) Label {
-	return Label{ID: l.ID, ProjectID: l.ProjectID, Name: l.Name, Color: l.ColorToken, Description: l.Description, Version: l.Version}
+	return Label{ID: l.ID, ProjectID: l.ProjectID, Name: l.Name, Color: l.ColorToken, Description: l.Description, ParentLabelID: l.ParentLabelID,
+		Version: l.Version}
 }
 
 // Cycle is the Cycle schema.

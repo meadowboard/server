@@ -2646,9 +2646,16 @@ components:
           maxLength: 500
           default: ''
           description: What the label means, in one or two sentences, so people and agents pick the right label. Plain text.
+        parent_label_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          default: null
+          description: The label group to put the label in, a top-level label of the same project that no item carries. Null or left out for a top-level label.
     UpdateLabelArgs:
       type: object
-      description: Rename, recolour or describe a label. See specs/mutations/updateLabel.md.
+      description: Rename, recolour, describe or regroup a label. See specs/mutations/updateLabel.md.
       additionalProperties: false
       required:
       - label_id
@@ -2685,6 +2692,12 @@ components:
               type: string
               maxLength: 500
               description: What the label means. Plain text; empty clears it.
+            parent_label_id:
+              type:
+              - string
+              - 'null'
+              format: uuid
+              description: The label group to move the label into, or null to make it a top-level label.
     DeleteLabelArgs:
       type: object
       description: Delete a label and remove it from every item. See specs/mutations/deleteLabel.md.
@@ -4312,6 +4325,8 @@ components:
           assignee.not_member: 422
           assignee.cannot_see_item: 422
           item.confidential_not_allowed: 403
+          label.is_group: 422
+          label.group_conflict: 422
         proposable: true
         actors:
         - human
@@ -4458,6 +4473,7 @@ components:
           item.not_found: 404
           label.not_in_project: 422
           label.not_found: 404
+          label.is_group: 422
         proposable: true
         actors:
         - human
@@ -5525,6 +5541,8 @@ components:
           project.not_found: 404
           project.archived: 400
           label.name_taken: 422
+          label.not_found: 404
+          label.parent_invalid: 422
         proposable: false
         actors:
         - human
@@ -5560,6 +5578,7 @@ components:
         reasons:
           label.not_found: 404
           label.name_taken: 422
+          label.parent_invalid: 422
         proposable: false
         actors:
         - human
@@ -5594,6 +5613,7 @@ components:
         config: { kind: label, op: delete, reversible: false }
         reasons:
           label.not_found: 404
+          label.group_not_empty: 422
         proposable: false
         actors:
         - human
@@ -5985,6 +6005,8 @@ components:
           item_template.name_taken: 422
           item_template.limit_reached: 422
           label.not_in_project: 422
+          label.is_group: 422
+          label.group_conflict: 422
         proposable: false
         actors:
         - human
@@ -6022,6 +6044,8 @@ components:
           project.archived: 400
           item_template.name_taken: 422
           label.not_in_project: 422
+          label.is_group: 422
+          label.group_conflict: 422
         proposable: false
         actors:
         - human
@@ -8463,6 +8487,12 @@ components:
         description:
           type: string
           description: What the label means; empty when not described. Always present in responses and events; export documents written before label descriptions existed leave it out.
+        parent_label_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: The label group this label belongs to, or null for a top-level label. A label that other labels belong to is a group and is never put on items. Always present in responses and events; export documents written before label groups existed leave it out.
         version:
           type: integer
     ViewLayout:
@@ -9766,6 +9796,19 @@ components:
                   type: string
                 to:
                   type: string
+            parent_label_id:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: [string, 'null']
+                  format: uuid
+                to:
+                  type: [string, 'null']
+                  format: uuid
             description:
               type: object
               required:

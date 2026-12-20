@@ -13,6 +13,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `fields.name` | string | no | (1–50 characters) |
 | `fields.color` | `gray` \| `red` \| `orange` \| `yellow` \| `green` \| `teal` \| `blue` \| `purple` \| `pink` | no | Colour token. Clients map it to theme colours that meet the contrast rules. |
 | `fields.description` | string | no | What the label means. Plain text; empty clears it. (at most 500 characters) |
+| `fields.parent_label_id` | string \| null (uuid) | no | The label group to move the label into, or null to make it a top-level label. |
 
 ## Permissions
 
@@ -28,10 +29,13 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 |---|---|
 | `label.not_found` | The label does not exist or the actor cannot see its project. |
 | `label.name_taken` | The project already has a label with this name (compared case-insensitively). |
+| `label.parent_invalid` | The group is the label itself, is in another project, is in a group itself or is on items, or the label is a group with labels in it. |
 
 ## Effects
 
 Events: `label.updated`.
+
+Moving a label into a group doesn't change items: an item that already carries several labels of the group keeps them until one is added again with `addLabel`.
 
 ## Concurrency
 

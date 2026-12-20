@@ -288,8 +288,8 @@ func (tx *Tx) ImportStatus(ctx context.Context, s Status, at time.Time) error {
 
 // ImportLabel adds a label.
 func (tx *Tx) ImportLabel(ctx context.Context, l Label, at time.Time) error {
-	if _, err := tx.tx.Exec(ctx, `INSERT INTO labels (id, project_id, name, color_token, description, created_at, updated_at, version) VALUES ($1, $2, $3, $4, $7, $5, $5, $6)`,
-		l.ID, l.ProjectID, l.Name, l.ColorToken, at, l.Version, l.Description); err != nil {
+	if _, err := tx.tx.Exec(ctx, `INSERT INTO labels (id, project_id, name, color_token, description, parent_label_id, created_at, updated_at, version)
+		VALUES ($1, $2, $3, $4, $7, $8, $5, $5, $6)`, l.ID, l.ProjectID, l.Name, l.ColorToken, at, l.Version, l.Description, l.ParentLabelID); err != nil {
 		return fmt.Errorf("store: import label: %w", err)
 	}
 	return nil

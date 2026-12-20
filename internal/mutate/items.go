@@ -244,6 +244,9 @@ func createItem(ctx context.Context, m *Mutation) error {
 			return m.Reject("label.not_in_project")
 		}
 	}
+	if err := checkLabelGroups(ctx, m, slices.Compact(slices.Sorted(slices.Values(a.LabelIDs)))); err != nil {
+		return err
+	}
 	if a.CycleID != nil {
 		if p, ok, err := m.Tx.ProjectOfEntity(ctx, "cycles", *a.CycleID); err != nil {
 			return err

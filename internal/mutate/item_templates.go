@@ -55,10 +55,36 @@ func checkTemplateLabels(ctx context.Context, m *Mutation, projectID string, ids
 			return nil, m.Reject("label.not_in_project")
 		}
 	}
+	if err := checkLabelGroups(ctx, m, out); err != nil {
+		return nil, err
+	}
 	if out == nil {
 		out = []string{}
 	}
 	return out, nil
+}
+
+// checkLabelGroups rejects a set of labels an item can't carry together:
+// a label group, or two labels of the same group (specs/data-model.md).
+func checkLabelGroups(ctx context.Context, m *Mutation, ids []string) error {
+	if len(ids) == 0 {
+		return nil
+	}
+	parents, groups, err := m.Tx.LabelParents(ctx, ids)
+	if err != nil {
+		return err
+	}
+	if len(groups) > 0 {
+		return m.Reject("label.is_group")
+	}
+	seen := map[string]bool{}
+	for _, parent := range parents {
+		if seen[parent] {
+			return m.Reject("label.group_conflict")
+		}
+		seen[parent] = true
+	}
+	return nil
 }
 
 type createItemTemplateArgs struct {

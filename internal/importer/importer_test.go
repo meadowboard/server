@@ -179,6 +179,13 @@ func TestCheck(t *testing.T) {
 			d.Comments[1].ID, d.Comments[1].ParentCommentID = "0193a5e0-0000-7000-8000-00000000001e", ptr(comment)
 			d.Comments[1].ResolvedAt, d.Comments[1].ResolvedByActorID = ptr(d.Comments[0].CreatedAt), ptr(human)
 		}, want: []Problem{{ReasonKey: ReasonInvalid, Pointer: "/comments/1/resolved_at", Detail: "a reply can't be resolved"}}},
+		{name: "label in a missing group", change: func(d *export.Document) { d.Labels[0].ParentLabelID = ptr(other) },
+			want: []Problem{{ReasonKey: ReasonReferenceMissing, Pointer: "/labels/0/parent_label_id"}}},
+		{name: "label group in a group", change: func(d *export.Document) {
+			d.Labels = append(d.Labels, d.Labels[0], d.Labels[0])
+			d.Labels[1].ID, d.Labels[1].Name, d.Labels[1].ParentLabelID = "0193a5e0-0000-7000-8000-00000000002e", "Type", ptr(label)
+			d.Labels[2].ID, d.Labels[2].Name, d.Labels[2].ParentLabelID = "0193a5e0-0000-7000-8000-00000000002f", "Kind", ptr("0193a5e0-0000-7000-8000-00000000002e")
+		}, want: []Problem{{ReasonKey: ReasonInvalid, Pointer: "/labels/2/parent_label_id", Detail: "not a top-level label of the same project"}}},
 		{name: "bad reactions", change: func(d *export.Document) {
 			d.Comments[0].Reactions = []wire.Reaction{
 				{Emoji: "lol", ActorIDs: []string{human}},

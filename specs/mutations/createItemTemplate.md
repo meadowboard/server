@@ -34,6 +34,8 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 | `item_template.name_taken` | The project already has a template with this name (compared case-insensitively). |
 | `item_template.limit_reached` | The project already has 100 templates. |
 | `label.not_in_project` | A label does not exist or belongs to another project. |
+| `label.is_group` | A label is a group; pick a label in it. |
+| `label.group_conflict` | Two labels are in the same group. |
 
 ## Effects
 
