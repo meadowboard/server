@@ -315,7 +315,17 @@ type Cycle struct {
 	Name      string
 	StartsOn  time.Time
 	EndsOn    time.Time
-	Version   int64
+	// Goal says what the cycle sets out to achieve; empty when it has none.
+	Goal    string
+	Version int64
+}
+
+// cycleColumns reads a cycle for scanCycle.
+const cycleColumns = `id::text, project_id::text, name, starts_on, ends_on, goal, version`
+
+func scanCycle(r pgx.Row) (Cycle, error) {
+	var c Cycle
+	return c, r.Scan(&c.ID, &c.ProjectID, &c.Name, &c.StartsOn, &c.EndsOn, &c.Goal, &c.Version)
 }
 
 // Release is a named delivery of a project. Dates are calendar dates.
@@ -375,14 +385,10 @@ func (db *DB) GetProjectWorkflow(ctx context.Context, v Viewer, projectID string
 	if err != nil {
 		return ProjectWorkflow{}, fmt.Errorf("store: list labels: %w", err)
 	}
-	rows, err = db.pool.Query(ctx, `SELECT id::text, project_id::text, name, starts_on, ends_on, version
+	rows, err = db.pool.Query(ctx, `SELECT `+cycleColumns+`
 		FROM cycles WHERE project_id = $1 ORDER BY starts_on, id`, projectID)
 	if err == nil {
-		wf.Cycles, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (Cycle, error) {
-			var c Cycle
-			err := r.Scan(&c.ID, &c.ProjectID, &c.Name, &c.StartsOn, &c.EndsOn, &c.Version)
-			return c, err
-		})
+		wf.Cycles, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (Cycle, error) { return scanCycle(r) })
 	}
 	if err != nil {
 		return ProjectWorkflow{}, fmt.Errorf("store: list cycles: %w", err)

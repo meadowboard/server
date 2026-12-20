@@ -2757,9 +2757,13 @@ components:
         ends_on:
           type: string
           format: date
+        goal:
+          type: string
+          maxLength: 500
+          description: 'What the cycle sets out to achieve, in plain text. Surrounding whitespace is trimmed. (default empty)'
     UpdateCycleArgs:
       type: object
-      description: Rename a cycle or change its dates. See specs/mutations/updateCycle.md.
+      description: Rename a cycle or change its dates or goal. See specs/mutations/updateCycle.md.
       additionalProperties: false
       required:
       - cycle_id
@@ -2785,6 +2789,10 @@ components:
             ends_on:
               type: string
               format: date
+            goal:
+              type: string
+              maxLength: 500
+              description: An empty string clears the goal.
     DeleteCycleArgs:
       type: object
       description: Delete a cycle and take its items out of it. See specs/mutations/deleteCycle.md.
@@ -9295,6 +9303,10 @@ components:
         ends_on:
           type: string
           format: date
+        goal:
+          type: string
+          maxLength: 500
+          description: 'What the cycle sets out to achieve; empty when it has none. Optional in export documents written before cycles had goals.'
         version:
           type: integer
     ItemLink:
@@ -10486,6 +10498,17 @@ components:
                 to:
                   type: string
                   format: date
+            goal:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                to:
+                  type: string
         version:
           type: integer
           description: The cycle version after this change.

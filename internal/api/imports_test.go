@@ -120,7 +120,7 @@ func sourceData(t *testing.T) *proposalsEnv {
 		{"createLabel", map[string]any{"label_id": "0193a5e0-0000-7000-8000-00000000f9a1", "project_id": newProject, "name": "Type", "color": "gray"}},
 		{"createLabel", map[string]any{"label_id": label, "project_id": newProject, "name": "Bug", "color": "red", "description": "Something is broken.",
 			"parent_label_id": "0193a5e0-0000-7000-8000-00000000f9a1"}},
-		{"createCycle", map[string]any{"cycle_id": cycle, "project_id": newProject, "name": "C1", "starts_on": "2027-01-04", "ends_on": "2027-01-15"}},
+		{"createCycle", map[string]any{"cycle_id": cycle, "project_id": newProject, "name": "C1", "starts_on": "2027-01-04", "ends_on": "2027-01-15", "goal": "Ship the importer."}},
 		{"createItem", map[string]any{"item_id": item2, "project_id": newProject, "title": "Child", "parent_item_id": item1, "label_ids": []string{label}, "cycle_id": cycle}},
 		{"createItem", map[string]any{"item_id": exportHiddenItem, "project_id": newProject, "title": "Secret", "confidential": true}},
 		{"linkItems", map[string]any{"from_item_id": item1, "to_item_id": item2, "kind": "blocks"}},

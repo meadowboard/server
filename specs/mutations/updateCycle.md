@@ -1,6 +1,6 @@
 # updateCycle (version 1)
 
-Rename a cycle or change its dates.
+Rename a cycle or change its dates or goal.
 
 Status: draft for maintainer review. Shared rules are in [`README.md`](README.md). The args schema is `UpdateCycleArgs` in `specs/openapi/v1.yaml`.
 
@@ -13,6 +13,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `fields.name` | string | no | (1–100 characters) |
 | `fields.starts_on` | string (date) | no |  |
 | `fields.ends_on` | string (date) | no |  |
+| `fields.goal` | string | no | What the cycle sets out to achieve, in plain text. Surrounding whitespace is trimmed, and an empty string clears it. (at most 500 characters) |
 
 ## Permissions
 

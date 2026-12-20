@@ -92,7 +92,9 @@ type Cycle struct {
 	Name      string `json:"name"`
 	StartsOn  string `json:"starts_on"`
 	EndsOn    string `json:"ends_on"`
-	Version   int64  `json:"version"`
+	// Goal says what the cycle sets out to achieve; empty when it has none.
+	Goal    string `json:"goal"`
+	Version int64  `json:"version"`
 }
 
 // Release is the Release schema.
@@ -115,7 +117,7 @@ func FromRelease(r store.Release) Release {
 
 // FromCycle converts a store cycle.
 func FromCycle(c store.Cycle) Cycle {
-	return Cycle{ID: c.ID, ProjectID: c.ProjectID, Name: c.Name, StartsOn: c.StartsOn.Format(time.DateOnly), EndsOn: c.EndsOn.Format(time.DateOnly), Version: c.Version}
+	return Cycle{ID: c.ID, ProjectID: c.ProjectID, Name: c.Name, StartsOn: c.StartsOn.Format(time.DateOnly), EndsOn: c.EndsOn.Format(time.DateOnly), Goal: c.Goal, Version: c.Version}
 }
 
 // Item is the Item schema. Optional references are null, not omitted.
