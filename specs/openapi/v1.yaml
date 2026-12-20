@@ -36,6 +36,7 @@ paths:
       parameters:
         - { name: archived, in: query, description: 'Include archived projects', schema: { type: boolean, default: false } }
         - { name: team, in: query, description: 'Only projects of this team', schema: { type: string, format: uuid } }
+        - { name: state, in: query, description: 'Only projects in this state', schema: { $ref: '#/components/schemas/ProjectState' } }
         - $ref: '#/components/parameters/cursor'
         - $ref: '#/components/parameters/limit'
       responses: { '200': { $ref: '#/components/responses/ProjectList' }, '400': { $ref: '#/components/responses/Problem' }, '403': { $ref: '#/components/responses/Problem' } }

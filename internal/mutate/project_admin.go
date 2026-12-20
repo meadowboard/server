@@ -112,7 +112,7 @@ func updateProject(ctx context.Context, m *Mutation) error {
 		return m.Reject("project.dates_invalid")
 	}
 	if s := a.Fields.State; s != nil && *s != p.State {
-		if !slices.Contains(projectStates, *s) {
+		if !domain.IsProjectState(*s) {
 			return InvalidArg("/fields/state")
 		}
 		next.State, changes["state"] = *s, fieldChange{From: p.State, To: *s}

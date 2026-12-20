@@ -57,10 +57,11 @@ func (db *DB) GetProject(ctx context.Context, v Viewer, id string) (Project, err
 // ListProjects returns up to limit projects the viewer can see, ordered by
 // key, starting after afterKey. Archived projects are left out unless
 // archived is true. A non-empty teamID keeps only that team's projects.
-func (db *DB) ListProjects(ctx context.Context, v Viewer, afterKey string, archived bool, teamID string, limit int) ([]Project, error) {
-	q := newVisibility(v, afterKey, limit, archived, teamID)
+// An empty teamID or state matches every project.
+func (db *DB) ListProjects(ctx context.Context, v Viewer, afterKey string, archived bool, teamID, state string, limit int) ([]Project, error) {
+	q := newVisibility(v, afterKey, limit, archived, teamID, state)
 	rows, err := db.pool.Query(ctx, `SELECT `+projectColumns+` FROM projects p
-		WHERE p.key > $1 AND ($3 OR p.archived_at IS NULL) AND ($4 = '' OR p.team_id::text = $4) AND `+q.project("p")+` ORDER BY p.key LIMIT $2`, q.args...)
+		WHERE p.key > $1 AND ($3 OR p.archived_at IS NULL) AND ($4 = '' OR p.team_id::text = $4) AND ($5 = '' OR p.state = $5) AND `+q.project("p")+` ORDER BY p.key LIMIT $2`, q.args...)
 	if err != nil {
 		return nil, fmt.Errorf("store: list projects: %w", err)
 	}

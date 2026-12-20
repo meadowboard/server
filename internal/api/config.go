@@ -74,7 +74,7 @@ func (a *API) getConfig(w http.ResponseWriter, r *http.Request) {
 	out.Settings = wire.FromSettings(settings)
 
 	for after := ""; ; {
-		projects, err := ws.DB.ListProjects(ctx, v, after, true, "", configPage)
+		projects, err := ws.DB.ListProjects(ctx, v, after, true, "", "", configPage)
 		if err != nil {
 			a.internalError(w, r, "config: list projects", err)
 			return
