@@ -175,6 +175,7 @@ func (q *visibility) eventVisibleTo(e string, notifications bool) string {
 		WHEN ` + e + `.subject_kind = 'item' THEN ` + itemEvents + `
 		WHEN ` + e + `.subject_kind = 'comment' THEN ` + childEvents("comment", "comment.created", "comment", "comments:read") + `
 		WHEN ` + e + `.subject_kind = 'attachment' THEN ` + childEvents("attachment", "attachment.added", "attachment") + `
+		WHEN ` + e + `.subject_kind = 'worklog' THEN ` + childEvents("worklog", "worklog.logged", "worklog") + `
 		WHEN ` + e + `.subject_kind = 'proposal' THEN ` + proposalEvents + `
 		WHEN ` + e + `.subject_kind = 'actor' AND ` + e + `.visibility_scope = '` + VisibilityPerson + `' THEN true
 		WHEN ` + e + `.subject_kind = 'actor' THEN ` + actorEvents + `

@@ -390,6 +390,27 @@ type Document struct {
 	Version          int64     `json:"version"`
 }
 
+// Worklog is time spent on an item (specs/openapi/v1.yaml Worklog).
+type Worklog struct {
+	ID                string    `json:"id"`
+	ItemID            string    `json:"item_id"`
+	ActorID           string    `json:"actor_id"`
+	OnBehalfOfActorID *string   `json:"on_behalf_of_actor_id"`
+	Minutes           int       `json:"minutes"`
+	SpentOn           string    `json:"spent_on"`
+	Note              string    `json:"note"`
+	CreatedAt         time.Time `json:"created_at"`
+}
+
+// FromWorklog converts a store worklog.
+func FromWorklog(w store.Worklog) Worklog {
+	out := Worklog{ID: w.ID, ItemID: w.ItemID, ActorID: w.ActorID, Minutes: w.Minutes, SpentOn: w.SpentOn.Format(time.DateOnly), Note: w.Note, CreatedAt: w.CreatedAt.UTC()}
+	if w.OnBehalfOfID != w.ActorID {
+		out.OnBehalfOfActorID = &w.OnBehalfOfID
+	}
+	return out
+}
+
 // FromDocument converts a store document.
 func FromDocument(d store.Document) Document {
 	return Document{ID: d.ID, ProjectID: d.ProjectID, Title: d.Title, BodyMD: d.BodyMD, CreatedByActorID: d.CreatedByID,

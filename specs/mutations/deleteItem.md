@@ -28,7 +28,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 
 Events: `item.deleted`, `item.updated`.
 
-The delete is permanent. The item's comments, attachments, label assignments, links and proposals (open or decided) are deleted with it, without events of their own; clients drop them when they receive `item.deleted`, and agent statistics no longer count those proposals. Its children stay and lose their parent (each gets an `item.updated` event). `item.deleted` is a tombstone that carries no content. Deleting an item that is already deleted is applied without an event, so two clients that both deleted it offline agree; the server recognises it by its `item.deleted` tombstone. `base` is not checked in that case.
+The delete is permanent. The item's comments, attachments, worklogs, label assignments, links and proposals (open or decided) are deleted with it, without events of their own; clients drop them when they receive `item.deleted`, and agent statistics no longer count those proposals. Its children stay and lose their parent (each gets an `item.updated` event). `item.deleted` is a tombstone that carries no content. Deleting an item that is already deleted is applied without an event, so two clients that both deleted it offline agree; the server recognises it by its `item.deleted` tombstone. `base` is not checked in that case.
 
 ## Concurrency
 

@@ -364,6 +364,8 @@ paths:
       responses: { '200': { $ref: '#/components/responses/ItemDetail' }, '403': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } }
   /items/{itemId}/comments:
     get: { operationId: listComments, security: [ {}, { oauth2: [] }, { session: [] } ], x-meadowboard-scopes: [comments:read], x-meadowboard-mcp-tool: list_comments, summary: 'List the comments of an item, oldest first', description: 'Ordered by created_at, then by id.', tags: [items], parameters: [ { $ref: '#/components/parameters/itemId' }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/CommentList' }, '400': { $ref: '#/components/responses/Problem' }, '403': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } } }
+  /items/{itemId}/worklogs:
+    get: { operationId: listWorklogs, x-meadowboard-scopes: [items:read], x-meadowboard-mcp-tool: list_worklogs, summary: 'List the time logged on an item, latest day first', description: 'Ordered by spent_on, latest first, then by created_at and id, descending. total_minutes adds up every worklog of the item, not only this page. item.not_found when the caller cannot see the item. See specs/mutations/logWork.md.', tags: [items], parameters: [ { $ref: '#/components/parameters/itemId' }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/WorklogList' }, '400': { $ref: '#/components/responses/Problem' }, '403': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } } }
   /items/{itemId}/events:
     get: { operationId: getItemTimeline, security: [ {}, { oauth2: [] }, { session: [] } ], x-meadowboard-scopes: [items:read], x-meadowboard-mcp-tool: get_item_timeline, summary: 'Get the audit timeline of an item', description: 'The events about the item, its comments, attachments, proposals and links, newest first, followed by the history an import brought for it (marked imported; specs/export.md). Each event is included only if the caller may receive it in the pull feed (specs/permissions.md and specs/events.md): comment events need comments:read, item.access_* events need explicit access, and link events need the other item to be visible. 404 when the caller cannot see the item, and for every caller once the item is deleted (specs/events.md, Retention).', tags: [audit], parameters: [ { $ref: '#/components/parameters/itemId' }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/Timeline' }, '400': { $ref: '#/components/responses/Problem' }, '403': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } } }
   /change-sets:
@@ -1680,6 +1682,8 @@ components:
       - createDocument
       - updateDocument
       - deleteDocument
+      - logWork
+      - deleteWorklog
       - createItemTemplate
       - updateItemTemplate
       - deleteItemTemplate
@@ -3000,6 +3004,49 @@ components:
           type: string
           format: uuid
           description: The document.
+    LogWorkArgs:
+      type: object
+      description: Log time spent on an item. See specs/mutations/logWork.md.
+      additionalProperties: false
+      required:
+      - worklog_id
+      - item_id
+      - minutes
+      - spent_on
+      properties:
+        worklog_id:
+          type: string
+          format: uuid
+          description: Id of the new worklog, a client-generated UUIDv7.
+        item_id:
+          type: string
+          format: uuid
+          description: The item.
+        minutes:
+          type: integer
+          minimum: 1
+          maximum: 1440
+          description: Time spent, in minutes; at most one day.
+        spent_on:
+          type: string
+          format: date
+          description: The day the time was spent, in the workspace's calendar.
+        note:
+          type: string
+          maxLength: 2000
+          default: ''
+          description: Plain text on what the time went into.
+    DeleteWorklogArgs:
+      type: object
+      description: Delete a worklog. See specs/mutations/deleteWorklog.md.
+      additionalProperties: false
+      required:
+      - worklog_id
+      properties:
+        worklog_id:
+          type: string
+          format: uuid
+          description: The worklog.
     CreateItemTemplateArgs:
       type: object
       description: Create an item template in a project. See specs/mutations/createItemTemplate.md.
@@ -6150,6 +6197,77 @@ components:
         - human
         - agent
         - app
+    LogWorkMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - logWork
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/LogWorkArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'items:write'
+        events:
+        - worklog.logged
+        risk: low
+        commutative: false
+        config: null
+        reasons:
+          item.not_found: 404
+          project.archived: 400
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    DeleteWorklogMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - deleteWorklog
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/DeleteWorklogArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'items:write'
+        events:
+        - worklog.deleted
+        risk: low
+        commutative: true
+        config: null
+        reasons:
+          worklog.not_found: 404
+          worklog.not_allowed: 403
+          project.archived: 400
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
     CreateItemTemplateMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -8334,6 +8452,8 @@ components:
       - $ref: '#/components/schemas/CreateDocumentMutation'
       - $ref: '#/components/schemas/UpdateDocumentMutation'
       - $ref: '#/components/schemas/DeleteDocumentMutation'
+      - $ref: '#/components/schemas/LogWorkMutation'
+      - $ref: '#/components/schemas/DeleteWorklogMutation'
       - $ref: '#/components/schemas/CreateItemTemplateMutation'
       - $ref: '#/components/schemas/UpdateItemTemplateMutation'
       - $ref: '#/components/schemas/DeleteItemTemplateMutation'
@@ -8444,6 +8564,8 @@ components:
           createDocument: '#/components/schemas/CreateDocumentMutation'
           updateDocument: '#/components/schemas/UpdateDocumentMutation'
           deleteDocument: '#/components/schemas/DeleteDocumentMutation'
+          logWork: '#/components/schemas/LogWorkMutation'
+          deleteWorklog: '#/components/schemas/DeleteWorklogMutation'
           createItemTemplate: '#/components/schemas/CreateItemTemplateMutation'
           updateItemTemplate: '#/components/schemas/UpdateItemTemplateMutation'
           deleteItemTemplate: '#/components/schemas/DeleteItemTemplateMutation'
@@ -9330,6 +9452,47 @@ components:
           items:
             type: string
             format: uuid
+    Worklog:
+      type: object
+      description: Time an actor spent on an item on one day. See specs/mutations/logWork.md.
+      required:
+      - id
+      - item_id
+      - actor_id
+      - on_behalf_of_actor_id
+      - minutes
+      - spent_on
+      - note
+      - created_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        item_id:
+          type: string
+          format: uuid
+        actor_id:
+          type: string
+          format: uuid
+          description: Who spent the time and logged it.
+        on_behalf_of_actor_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: The principal an agent or app logged the time for; null when the actor logged it for itself.
+        minutes:
+          type: integer
+          minimum: 1
+          maximum: 1440
+        spent_on:
+          type: string
+          format: date
+        note:
+          type: string
+        created_at:
+          type: string
+          format: date-time
     Attachment:
       type: object
       required:
@@ -9673,6 +9836,8 @@ components:
       - comment.unresolved
       - attachment.added
       - attachment.removed
+      - worklog.logged
+      - worklog.deleted
       - proposal.created
       - proposal.approved
       - proposal.rejected
@@ -10983,6 +11148,25 @@ components:
           type: string
           format: uuid
       description: Payload of `attachment.removed`.
+    WorklogLoggedPayload:
+      type: object
+      description: Payload of `worklog.logged`.
+      required:
+      - worklog
+      additionalProperties: false
+      properties:
+        worklog:
+          $ref: '#/components/schemas/Worklog'
+    WorklogDeletedPayload:
+      type: object
+      description: Payload of `worklog.deleted`.
+      required:
+      - item_id
+      additionalProperties: false
+      properties:
+        item_id:
+          type: string
+          format: uuid
     ProposalCreatedPayload:
       type: object
       required:
@@ -11881,6 +12065,7 @@ components:
           - item
           - comment
           - attachment
+          - worklog
           - proposal
           - actor
           - app
@@ -12027,6 +12212,8 @@ components:
         comment.unresolved: '#/components/schemas/CommentUnresolvedPayload'
         attachment.added: '#/components/schemas/AttachmentAddedPayload'
         attachment.removed: '#/components/schemas/AttachmentRemovedPayload'
+        worklog.logged: '#/components/schemas/WorklogLoggedPayload'
+        worklog.deleted: '#/components/schemas/WorklogDeletedPayload'
         proposal.created: '#/components/schemas/ProposalCreatedPayload'
         proposal.approved: '#/components/schemas/ProposalApprovedPayload'
         proposal.rejected: '#/components/schemas/ProposalRejectedPayload'
@@ -12740,6 +12927,7 @@ components:
     ItemTemplateList: { description: 'Item templates, by name', content: { application/json: { schema: { type: object, required: [templates], properties: { templates: { type: array, items: { $ref: '#/components/schemas/ItemTemplate' } } } } } } }
     InitiativeList: { description: 'Initiatives, by name', content: { application/json: { schema: { type: object, required: [initiatives], properties: { initiatives: { type: array, items: { $ref: '#/components/schemas/Initiative' } } } } } } }
     CommentList: { description: Comments, content: { application/json: { schema: { type: object, required: [comments, next_cursor], properties: { comments: { type: array, items: { $ref: '#/components/schemas/Comment' } }, next_cursor: { type: [string, 'null'] } } } } } }
+    WorklogList: { description: 'Worklogs, latest day first, with the item total', content: { application/json: { schema: { type: object, required: [worklogs, total_minutes, next_cursor], properties: { worklogs: { type: array, items: { $ref: '#/components/schemas/Worklog' } }, total_minutes: { type: integer, format: int64, minimum: 0, description: 'Minutes logged on the item in total' }, next_cursor: { type: [string, 'null'] } } } } } }
     EventList: { description: Events in seq order, content: { application/json: { schema: { type: object, required: [events, next_after], properties: { events: { type: array, items: { $ref: '#/components/schemas/Event' } }, next_after: { type: integer, format: int64, description: 'Pass as after to continue. The last event''s seq on a full page; otherwise the head of the log, which can be past the last returned event.' } } } } } }
     Timeline: { description: 'Events about the item, newest first', content: { application/json: { schema: { type: object, required: [events, next_cursor], properties: { events: { type: array, items: { $ref: '#/components/schemas/Event' } }, next_cursor: { type: [string, 'null'] } } } } } }
     ActorActivity: { description: 'Events the actor made, newest first', content: { application/json: { schema: { type: object, required: [events, next_cursor], properties: { events: { type: array, items: { $ref: '#/components/schemas/Event' } }, next_cursor: { type: [string, 'null'] } } } } } }

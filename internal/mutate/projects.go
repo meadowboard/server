@@ -54,6 +54,8 @@ func Handlers() map[string]Handler {
 		"createDocument":             createDocument,
 		"updateDocument":             updateDocument,
 		"deleteDocument":             deleteDocument,
+		"logWork":                    logWork,
+		"deleteWorklog":              deleteWorklog,
 		"createItemTemplate":         createItemTemplate,
 		"updateItemTemplate":         updateItemTemplate,
 		"deleteItemTemplate":         deleteItemTemplate,
