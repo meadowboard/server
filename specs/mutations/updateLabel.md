@@ -1,6 +1,6 @@
 # updateLabel (version 1)
 
-Rename or recolour a label.
+Rename, recolour or describe a label.
 
 Status: draft for maintainer review. Shared rules are in [`README.md`](README.md). The args schema is `UpdateLabelArgs` in `specs/openapi/v1.yaml`.
 
@@ -12,6 +12,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `fields` | object | yes | Only the fields to change. |
 | `fields.name` | string | no | (1–50 characters) |
 | `fields.color` | `gray` \| `red` \| `orange` \| `yellow` \| `green` \| `teal` \| `blue` \| `purple` \| `pink` | no | Colour token. Clients map it to theme colours that meet the contrast rules. |
+| `fields.description` | string | no | What the label means. Plain text; empty clears it. (at most 500 characters) |
 
 ## Permissions
 

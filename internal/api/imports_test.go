@@ -117,7 +117,7 @@ func sourceData(t *testing.T) *proposalsEnv {
 		args map[string]any
 	}{
 		{"updateProject", map[string]any{"project_id": newProject, "fields": map[string]any{"icon": "🌱", "starts_on": "2027-01-04", "target_on": "2027-06-30", "state": "planned"}}},
-		{"createLabel", map[string]any{"label_id": label, "project_id": newProject, "name": "Bug", "color": "red"}},
+		{"createLabel", map[string]any{"label_id": label, "project_id": newProject, "name": "Bug", "color": "red", "description": "Something is broken."}},
 		{"createCycle", map[string]any{"cycle_id": cycle, "project_id": newProject, "name": "C1", "starts_on": "2027-01-04", "ends_on": "2027-01-15"}},
 		{"createItem", map[string]any{"item_id": item2, "project_id": newProject, "title": "Child", "parent_item_id": item1, "label_ids": []string{label}, "cycle_id": cycle}},
 		{"createItem", map[string]any{"item_id": exportHiddenItem, "project_id": newProject, "title": "Secret", "confidential": true}},

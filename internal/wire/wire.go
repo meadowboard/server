@@ -70,12 +70,14 @@ type Label struct {
 	ProjectID string `json:"project_id"`
 	Name      string `json:"name"`
 	Color     string `json:"color"`
-	Version   int64  `json:"version"`
+	// Description says what the label means; empty when not described.
+	Description string `json:"description"`
+	Version     int64  `json:"version"`
 }
 
 // FromLabel converts a store label.
 func FromLabel(l store.Label) Label {
-	return Label{ID: l.ID, ProjectID: l.ProjectID, Name: l.Name, Color: l.ColorToken, Version: l.Version}
+	return Label{ID: l.ID, ProjectID: l.ProjectID, Name: l.Name, Color: l.ColorToken, Description: l.Description, Version: l.Version}
 }
 
 // Cycle is the Cycle schema.

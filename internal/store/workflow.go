@@ -75,8 +75,8 @@ func (tx *Tx) DeleteStatus(ctx context.Context, id string) error {
 // ErrNotFound.
 func (tx *Tx) LockLabel(ctx context.Context, id string) (Label, error) {
 	var l Label
-	err := tx.tx.QueryRow(ctx, `SELECT id::text, project_id::text, name, color_token, version FROM labels WHERE id = $1 FOR UPDATE`, id).
-		Scan(&l.ID, &l.ProjectID, &l.Name, &l.ColorToken, &l.Version)
+	err := tx.tx.QueryRow(ctx, `SELECT id::text, project_id::text, name, color_token, description, version FROM labels WHERE id = $1 FOR UPDATE`, id).
+		Scan(&l.ID, &l.ProjectID, &l.Name, &l.ColorToken, &l.Description, &l.Version)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Label{}, ErrNotFound
 	}
@@ -98,11 +98,12 @@ func (tx *Tx) LabelNameTaken(ctx context.Context, projectID, name, exceptID stri
 	return taken, nil
 }
 
-// UpdateLabel changes a label's name and colour (nil keeps one).
-func (tx *Tx) UpdateLabel(ctx context.Context, id string, name, color *string, at time.Time) (int64, error) {
+// UpdateLabel changes a label's name, colour and description (nil keeps
+// one).
+func (tx *Tx) UpdateLabel(ctx context.Context, id string, name, color, description *string, at time.Time) (int64, error) {
 	var version int64
 	err := tx.tx.QueryRow(ctx, `UPDATE labels SET name = coalesce($2, name), color_token = coalesce($3, color_token),
-		updated_at = $4, version = version + 1 WHERE id = $1 RETURNING version`, id, name, color, at).Scan(&version)
+		description = coalesce($5, description), updated_at = $4, version = version + 1 WHERE id = $1 RETURNING version`, id, name, color, at, description).Scan(&version)
 	if err != nil {
 		return 0, fmt.Errorf("store: update label: %w", err)
 	}

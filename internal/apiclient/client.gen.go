@@ -10212,6 +10212,9 @@ type CreateLabelArgs struct {
 	// Color Colour token. Clients map it to theme colours that meet the contrast rules.
 	Color CreateLabelArgsColor `json:"color"`
 
+	// Description What the label means, in one or two sentences, so people and agents pick the right label. Plain text.
+	Description *string `json:"description,omitempty"`
+
 	// LabelId Id of the new label, a client-generated UUIDv7.
 	LabelId openapi_types.UUID `json:"label_id"`
 	Name    string             `json:"name"`
@@ -12018,11 +12021,14 @@ type ItemWatchChangedPayload struct {
 
 // Label defines model for Label.
 type Label struct {
-	Color     LabelColor         `json:"color"`
-	Id        openapi_types.UUID `json:"id"`
-	Name      string             `json:"name"`
-	ProjectId openapi_types.UUID `json:"project_id"`
-	Version   int                `json:"version"`
+	Color LabelColor `json:"color"`
+
+	// Description What the label means; empty when not described. Always present in responses and events; export documents written before label descriptions existed leave it out.
+	Description *string            `json:"description,omitempty"`
+	Id          openapi_types.UUID `json:"id"`
+	Name        string             `json:"name"`
+	ProjectId   openapi_types.UUID `json:"project_id"`
+	Version     int                `json:"version"`
 }
 
 // LabelColor defines model for Label.Color.
@@ -12044,6 +12050,10 @@ type LabelUpdatedPayload struct {
 			From LabelUpdatedPayloadChangesColorFrom `json:"from"`
 			To   LabelUpdatedPayloadChangesColorTo   `json:"to"`
 		} `json:"color,omitempty"`
+		Description *struct {
+			From string `json:"from"`
+			To   string `json:"to"`
+		} `json:"description,omitempty"`
 		Name *struct {
 			From string `json:"from"`
 			To   string `json:"to"`
@@ -15022,13 +15032,16 @@ type UpdateItemTemplateMutationName string
 // UpdateItemTemplateMutationVersion defines model for UpdateItemTemplateMutation.Version.
 type UpdateItemTemplateMutationVersion int
 
-// UpdateLabelArgs Rename or recolour a label. See specs/mutations/updateLabel.md.
+// UpdateLabelArgs Rename, recolour or describe a label. See specs/mutations/updateLabel.md.
 type UpdateLabelArgs struct {
 	// Fields Only the fields to change.
 	Fields struct {
 		// Color Colour token. Clients map it to theme colours that meet the contrast rules.
 		Color *UpdateLabelArgsFieldsColor `json:"color,omitempty"`
-		Name  *string                     `json:"name,omitempty"`
+
+		// Description What the label means. Plain text; empty clears it.
+		Description *string `json:"description,omitempty"`
+		Name        *string `json:"name,omitempty"`
 	} `json:"fields"`
 
 	// LabelId The label.
@@ -15040,7 +15053,7 @@ type UpdateLabelArgsFieldsColor string
 
 // UpdateLabelMutation defines model for UpdateLabelMutation.
 type UpdateLabelMutation struct {
-	// Args Rename or recolour a label. See specs/mutations/updateLabel.md.
+	// Args Rename, recolour or describe a label. See specs/mutations/updateLabel.md.
 	Args UpdateLabelArgs `json:"args"`
 
 	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.

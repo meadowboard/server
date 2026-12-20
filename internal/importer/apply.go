@@ -243,7 +243,7 @@ func (w writer) project(ctx context.Context, doc export.Document, p wire.Project
 		return err
 	}
 	for _, l := range filter(doc.Labels, func(l wire.Label) bool { return inProject(l.ProjectID) }) {
-		if err := tx.ImportLabel(ctx, store.Label{ID: l.ID, ProjectID: l.ProjectID, Name: l.Name, ColorToken: l.Color, Version: l.Version}, w.now); err != nil {
+		if err := tx.ImportLabel(ctx, store.Label{ID: l.ID, ProjectID: l.ProjectID, Name: l.Name, ColorToken: l.Color, Description: l.Description, Version: l.Version}, w.now); err != nil {
 			return err
 		}
 		if err := w.event(ctx, "label.created", store.Subject{Kind: "label", ID: l.ID, ProjectID: p.ID}, map[string]any{"label": l}); err != nil {
