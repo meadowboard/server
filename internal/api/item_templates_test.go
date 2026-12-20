@@ -213,3 +213,63 @@ func templateNames(ts []wire.ItemTemplate) []string {
 	}
 	return out
 }
+
+func TestItemTemplates_Status(t *testing.T) {
+	env := newItemsEnv(t)
+	env.withWorkflow(t)
+	decodeResult(t, env.send(t, "createStatus", map[string]any{"status_id": statusReview, "project_id": newProject, "name": "Review", "category": "in_progress"}))
+	decodeResult(t, env.send(t, "createItemTemplate", map[string]any{
+		"item_template_id": template1, "project_id": newProject, "name": "Review request", "status_id": statusReview,
+	}))
+	decodeResult(t, env.send(t, "createItemTemplate", map[string]any{"item_template_id": template2, "project_id": newProject, "name": "Plain"}))
+	byID := func() map[string]wire.ItemTemplate {
+		out := map[string]wire.ItemTemplate{}
+		for _, tpl := range env.templates(t, newProject) {
+			out[tpl.ID] = tpl
+		}
+		return out
+	}
+	got := byID()
+	if s := got[template1].StatusID; s == nil || *s != statusReview {
+		t.Fatalf("template status = %v", s)
+	}
+	if got[template2].StatusID != nil {
+		t.Fatalf("plain template status = %v", *got[template2].StatusID)
+	}
+
+	// Change it, and the event reports the change.
+	todo := env.statuses["todo"]
+	decodeResult(t, env.send(t, "updateItemTemplate", map[string]any{"item_template_id": template2, "fields": map[string]any{"status_id": todo}}))
+	ev := env.lastEvent(t, "item_template.updated")
+	var p struct {
+		Changes map[string]struct {
+			From *string `json:"from"`
+			To   *string `json:"to"`
+		} `json:"changes"`
+	}
+	_ = json.Unmarshal(ev.Payload, &p)
+	if c, ok := p.Changes["status_id"]; !ok || len(p.Changes) != 1 || c.From != nil || c.To == nil || *c.To != todo {
+		t.Fatalf("payload = %s", ev.Payload)
+	}
+	// Setting the same status again changes nothing; null clears it.
+	if res := decodeResult(t, env.send(t, "updateItemTemplate", map[string]any{"item_template_id": template2, "fields": map[string]any{"status_id": todo}})); res.Status != "applied" {
+		t.Fatalf("same status = %+v", res)
+	}
+	decodeResult(t, env.send(t, "updateItemTemplate", map[string]any{"item_template_id": template2, "fields": map[string]any{"status_id": nil}}))
+	if got := byID()[template2]; got.StatusID != nil || got.Version != 3 {
+		t.Fatalf("cleared template = %+v", got)
+	}
+
+	// A status of another project, or one that doesn't exist, is rejected.
+	var other projectDetailJSON
+	env.getJSON(t, "/v1/projects/"+otherProj, env.token, &other)
+	foreign := other.Statuses[0].ID
+	assertProblem(t, env.send(t, "createItemTemplate", map[string]any{"item_template_id": template3, "project_id": newProject, "name": "X", "status_id": foreign}), 422, "status.not_in_project")
+	assertProblem(t, env.send(t, "updateItemTemplate", map[string]any{"item_template_id": template1, "fields": map[string]any{"status_id": "0193a5e0-0000-7000-8000-00000000f7ff"}}), 422, "status.not_in_project")
+
+	// Deleting the status clears it from the template.
+	decodeResult(t, env.send(t, "deleteStatus", map[string]any{"status_id": statusReview, "replacement_status_id": env.statuses["in_progress"]}))
+	if got := byID()[template1]; got.StatusID != nil {
+		t.Fatalf("template status after delete = %v", *got.StatusID)
+	}
+}

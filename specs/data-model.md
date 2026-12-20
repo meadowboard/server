@@ -53,7 +53,7 @@ The control-plane and workspace schemas are applied by forward-only migrations i
 | `cycles` | Time boxes | id, project_id, name, starts_on, ends_on, goal (plain text, at most 500 characters; empty when the cycle has none) |
 | `releases` | Named deliveries of a project, such as versions (see Rules) | id, project_id, name (unique per project, case-insensitive), description_md, starts_on, target_on, released_at (null while unreleased) |
 | `initiatives`, `initiative_projects` | Workspace-wide goals that group projects (`specs/initiatives.md`) | id, name (unique, case-insensitive), description_md, status (`planned` \| `active` \| `completed`), lead_actor_id, target_on; initiative_projects: initiative_id, project_id. Deleted, not archived |
-| `item_templates` | Starting points for new items of a project (`specs/item-templates.md`) | id, project_id, name (unique per project, case-insensitive), title, body_md, priority, estimate. Deleted, not archived |
+| `item_templates` | Starting points for new items of a project (`specs/item-templates.md`) | id, project_id, name (unique per project, case-insensitive), title, body_md, priority, estimate, status_id (null for the project's default; deleting the status clears it). Deleted, not archived |
 | `item_template_labels` | Labels a template gives new items | template_id, label_id (deleting the label removes the row) |
 | `project_updates` | Posts on how a project is going | id, project_id, author_actor_id, on_behalf_of_actor_id, health (`on_track`, `at_risk` or `off_track`), body_md |
 | `worklogs` | Time spent on an item | id, item_id, actor_id, on_behalf_of_actor_id, minutes (1–1440), spent_on, note |

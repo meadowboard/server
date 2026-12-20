@@ -10715,6 +10715,9 @@ type CreateItemTemplateArgs struct {
 	// ProjectId The project.
 	ProjectId openapi_types.UUID `json:"project_id"`
 
+	// StatusId The status new items start in, of the same project. Default: none, so new items start in the project's default status.
+	StatusId nullable.Nullable[openapi_types.UUID] `json:"status_id,omitempty"`
+
 	// Title The title new items start with. Plain text, trimmed.
 	Title *string `json:"title,omitempty"`
 }
@@ -12614,9 +12617,12 @@ type ItemTemplate struct {
 	Name      string               `json:"name"`
 	Priority  int                  `json:"priority"`
 	ProjectId openapi_types.UUID   `json:"project_id"`
-	Title     string               `json:"title"`
-	UpdatedAt time.Time            `json:"updated_at"`
-	Version   int64                `json:"version"`
+
+	// StatusId The status new items start in; null for the project's default. Optional in export documents written before templates had a status.
+	StatusId  nullable.Nullable[openapi_types.UUID] `json:"status_id,omitempty"`
+	Title     string                                `json:"title"`
+	UpdatedAt time.Time                             `json:"updated_at"`
+	Version   int64                                 `json:"version"`
 }
 
 // ItemTemplateCreatedPayload Payload of `item_template.created`.
@@ -12630,7 +12636,7 @@ type ItemTemplateDeletedPayload = map[string]any
 
 // ItemTemplateUpdatedPayload Payload of `item_template.updated`.
 type ItemTemplateUpdatedPayload struct {
-	// Changes The changed fields (name, title, body_md, priority, estimate, label_ids), `{from, to}` each.
+	// Changes The changed fields (name, title, body_md, priority, estimate, status_id, label_ids), `{from, to}` each.
 	Changes map[string]map[string]any `json:"changes"`
 	Version int64                     `json:"version"`
 }
@@ -15977,7 +15983,10 @@ type UpdateItemTemplateArgs struct {
 		LabelIds *[]openapi_types.UUID `json:"label_ids,omitempty"`
 		Name     *string               `json:"name,omitempty"`
 		Priority *int                  `json:"priority,omitempty"`
-		Title    *string               `json:"title,omitempty"`
+
+		// StatusId A status of the same project, or null for the project's default.
+		StatusId nullable.Nullable[openapi_types.UUID] `json:"status_id,omitempty"`
+		Title    *string                               `json:"title,omitempty"`
 	} `json:"fields"`
 
 	// ItemTemplateId The template.

@@ -698,13 +698,16 @@ func FromAutomation(a store.Automation) Automation {
 
 // ItemTemplate is the ItemTemplate schema.
 type ItemTemplate struct {
-	ID        string    `json:"id"`
-	ProjectID string    `json:"project_id"`
-	Name      string    `json:"name"`
-	Title     string    `json:"title"`
-	BodyMD    string    `json:"body_md"`
-	Priority  int       `json:"priority"`
-	Estimate  *int      `json:"estimate"`
+	ID        string `json:"id"`
+	ProjectID string `json:"project_id"`
+	Name      string `json:"name"`
+	Title     string `json:"title"`
+	BodyMD    string `json:"body_md"`
+	Priority  int    `json:"priority"`
+	Estimate  *int   `json:"estimate"`
+	// StatusID is the status new items start in; null for the project's
+	// default.
+	StatusID  *string   `json:"status_id"`
 	LabelIDs  []string  `json:"label_ids"`
 	Version   int64     `json:"version"`
 	CreatedAt time.Time `json:"created_at"`
@@ -718,7 +721,7 @@ func FromItemTemplate(t store.ItemTemplate) ItemTemplate {
 		labels = []string{}
 	}
 	return ItemTemplate{ID: t.ID, ProjectID: t.ProjectID, Name: t.Name, Title: t.Title, BodyMD: t.BodyMD, Priority: t.Priority,
-		Estimate: t.Estimate, LabelIDs: labels, Version: t.Version, CreatedAt: t.CreatedAt.UTC(), UpdatedAt: t.UpdatedAt.UTC()}
+		Estimate: t.Estimate, StatusID: t.StatusID, LabelIDs: labels, Version: t.Version, CreatedAt: t.CreatedAt.UTC(), UpdatedAt: t.UpdatedAt.UTC()}
 }
 
 // Initiative is the Initiative schema.
