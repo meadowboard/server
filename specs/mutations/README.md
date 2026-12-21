@@ -102,6 +102,7 @@ Each mutation also has a page here (`<name>.md`) with its permissions, validatio
 | [`changeMemberRole`](changeMemberRole.md) | owners and admins | `member.role_changed` | last writer wins |
 | [`removeMember`](removeMember.md) | owners and admins, or the member | `member.removed`, `actor.disabled` | yes |
 | [`watchItem`](watchItem.md) / [`unwatchItem`](unwatchItem.md) | `items:read`, humans only | `item.watch_changed` | yes |
+| [`claimItem`](claimItem.md) / [`releaseClaim`](releaseClaim.md) | `items:write`, any autonomy level | `item.updated` | yes |
 | [`followProject`](followProject.md) / [`unfollowProject`](unfollowProject.md) | `projects:read`, humans only | `project.follow_changed` | yes |
 | [`markNotificationsRead`](markNotificationsRead.md) | humans only | `notification.read` | yes |
 | [`markNotificationsUnread`](markNotificationsUnread.md) | humans only | `notification.unread` | yes |
@@ -166,7 +167,7 @@ When an agent submits a mutation it has the scope for, its `autonomy_level` deci
 | `auto_low_risk` | applied | proposal |
 | `auto` | applied | applied |
 
-A proposal is created by the server and the result is `proposed`; a human approves or rejects it (`approveProposal`, `rejectProposal`). Actors whose token has `items:propose` but not the write scope always get a proposal. Apps are not limited by an autonomy level: an admin approved their scopes at install. Mutations that cannot be proposed (projects, teams, views, members, statuses, labels, cycles, releases, item access) need `auto`; agent management is for humans only.
+A proposal is created by the server and the result is `proposed`; a human approves or rejects it (`approveProposal`, `rejectProposal`). Actors whose token has `items:propose` but not the write scope always get a proposal. Apps are not limited by an autonomy level: an admin approved their scopes at install. Claims (`claimItem`, `releaseClaim`) are never held back either: they say who is working on an item and change nothing about it. Mutations that cannot be proposed (projects, teams, views, members, statuses, labels, cycles, releases, item access) need `auto`; agent management is for humans only.
 
 ## Rejections
 

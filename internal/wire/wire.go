@@ -124,30 +124,34 @@ func FromCycle(c store.Cycle) Cycle {
 
 // Item is the Item schema. Optional references are null, not omitted.
 type Item struct {
-	ID               string                    `json:"id"`
-	ProjectID        string                    `json:"project_id"`
-	Number           int                       `json:"number"`
-	Title            string                    `json:"title"`
-	BodyMD           string                    `json:"body_md"`
-	StatusID         string                    `json:"status_id"`
-	Priority         int                       `json:"priority"`
-	AssigneeActorID  *string                   `json:"assignee_actor_id"`
-	CycleID          *string                   `json:"cycle_id"`
-	ReleaseID        *string                   `json:"release_id"`
-	ParentItemID     *string                   `json:"parent_item_id"`
-	StartOn          *string                   `json:"start_on"`
-	DueOn            *string                   `json:"due_on"`
-	Estimate         *int                      `json:"estimate"`
-	LabelIDs         []string                  `json:"label_ids"`
-	CustomFields     map[string]map[string]any `json:"custom_fields"`
-	Rank             string                    `json:"rank"`
-	Confidential     bool                      `json:"confidential"`
-	EmbargoUntil     *time.Time                `json:"embargo_until"`
-	ArchivedAt       *time.Time                `json:"archived_at"`
-	Version          int64                     `json:"version"`
-	CreatedByActorID string                    `json:"created_by_actor_id"`
-	CreatedAt        time.Time                 `json:"created_at"`
-	UpdatedAt        time.Time                 `json:"updated_at"`
+	ID              string                    `json:"id"`
+	ProjectID       string                    `json:"project_id"`
+	Number          int                       `json:"number"`
+	Title           string                    `json:"title"`
+	BodyMD          string                    `json:"body_md"`
+	StatusID        string                    `json:"status_id"`
+	Priority        int                       `json:"priority"`
+	AssigneeActorID *string                   `json:"assignee_actor_id"`
+	CycleID         *string                   `json:"cycle_id"`
+	ReleaseID       *string                   `json:"release_id"`
+	ParentItemID    *string                   `json:"parent_item_id"`
+	StartOn         *string                   `json:"start_on"`
+	DueOn           *string                   `json:"due_on"`
+	Estimate        *int                      `json:"estimate"`
+	LabelIDs        []string                  `json:"label_ids"`
+	CustomFields    map[string]map[string]any `json:"custom_fields"`
+	Rank            string                    `json:"rank"`
+	Confidential    bool                      `json:"confidential"`
+	EmbargoUntil    *time.Time                `json:"embargo_until"`
+	ArchivedAt      *time.Time                `json:"archived_at"`
+	// ClaimedByActorID holds a claim on the item until ClaimExpiresAt;
+	// both are null without one. A lapsed claim may still be shown.
+	ClaimedByActorID *string    `json:"claimed_by_actor_id"`
+	ClaimExpiresAt   *time.Time `json:"claim_expires_at"`
+	Version          int64      `json:"version"`
+	CreatedByActorID string     `json:"created_by_actor_id"`
+	CreatedAt        time.Time  `json:"created_at"`
+	UpdatedAt        time.Time  `json:"updated_at"`
 }
 
 // DatePtr formats a date as YYYY-MM-DD, or returns nil for nil.
@@ -181,7 +185,8 @@ func FromItem(it store.Item) Item {
 		ID: it.ID, ProjectID: it.ProjectID, Number: it.Number, Title: it.Title, BodyMD: it.BodyMD, StatusID: it.StatusID,
 		Priority: it.Priority, AssigneeActorID: Nullable(it.AssigneeActorID), CycleID: Nullable(it.CycleID), ReleaseID: Nullable(it.ReleaseID),
 		ParentItemID: Nullable(it.ParentItemID), StartOn: DatePtr(it.StartOn), DueOn: DatePtr(it.DueOn), Estimate: it.Estimate, LabelIDs: labels, CustomFields: custom, Rank: it.Rank, Confidential: it.Confidential,
-		EmbargoUntil: utcPtr(it.EmbargoUntil), ArchivedAt: utcPtr(it.ArchivedAt), Version: it.Version, CreatedByActorID: it.CreatedBy, CreatedAt: it.CreatedAt.UTC(), UpdatedAt: it.UpdatedAt.UTC(),
+		EmbargoUntil: utcPtr(it.EmbargoUntil), ArchivedAt: utcPtr(it.ArchivedAt),
+		ClaimedByActorID: Nullable(it.ClaimedBy), ClaimExpiresAt: utcPtr(it.ClaimExpiresAt), Version: it.Version, CreatedByActorID: it.CreatedBy, CreatedAt: it.CreatedAt.UTC(), UpdatedAt: it.UpdatedAt.UTC(),
 	}
 }
 

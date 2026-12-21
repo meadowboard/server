@@ -425,6 +425,11 @@ func hasScope(c Caller, scope string) bool {
 // applies them.
 var draftingMutations = []string{"createChangeSet", "updateChangeSet", "discardChangeSet"}
 
+// claimMutations say who is working on an item, which changes nothing
+// about the item itself, so no autonomy level holds them back
+// (specs/mutations/README.md, Autonomy).
+var claimMutations = []string{"claimItem", "releaseClaim"}
+
 // checkPaused rejects every mutation of an agent a person paused, proposals
 // included (specs/mutations/pauseAgent.md).
 func (e *Executor) checkPaused(ctx context.Context, c Caller) *Rejection {
@@ -440,10 +445,10 @@ func (e *Executor) checkPaused(ctx context.Context, c Caller) *Rejection {
 
 // decideAutonomy applies the autonomy table in specs/mutations/README.md
 // and reports whether the mutation must be proposed. Mutations that can't
-// be proposed are denied. Proposing itself, and drafting a change set,
-// are never held back: neither changes anything until a human approves.
+// be proposed are denied. Proposing itself, drafting a change set and
+// claiming an item are never held back: none of them changes the work.
 func (e *Executor) decideAutonomy(ctx context.Context, c Caller, s *spec.Mutation) (bool, *Rejection) {
-	if c.Actor.Kind != "agent" || s.Name == "createProposal" || slices.Contains(draftingMutations, s.Name) {
+	if c.Actor.Kind != "agent" || s.Name == "createProposal" || slices.Contains(draftingMutations, s.Name) || slices.Contains(claimMutations, s.Name) {
 		return false, nil
 	}
 	agent, err := e.DB.GetAgent(ctx, c.Actor.ID)

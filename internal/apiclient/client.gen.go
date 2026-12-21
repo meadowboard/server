@@ -1686,6 +1686,36 @@ func (e ChangeSetStepPreviewStatus) Valid() bool {
 	}
 }
 
+// Defines values for ClaimItemMutationName.
+const (
+	ClaimItemMutationNameClaimItem ClaimItemMutationName = "claimItem"
+)
+
+// Valid indicates whether the value is a known member of the ClaimItemMutationName enum.
+func (e ClaimItemMutationName) Valid() bool {
+	switch e {
+	case ClaimItemMutationNameClaimItem:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ClaimItemMutationVersion.
+const (
+	ClaimItemMutationVersionN1 ClaimItemMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the ClaimItemMutationVersion enum.
+func (e ClaimItemMutationVersion) Valid() bool {
+	switch e {
+	case ClaimItemMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ConfigSchemaKindsMutationsOp.
 const (
 	ConfigSchemaKindsMutationsOpCreate ConfigSchemaKindsMutationsOp = "create"
@@ -4824,6 +4854,7 @@ const (
 	MutationNameArchiveProject             MutationName = "archiveProject"
 	MutationNameAssign                     MutationName = "assign"
 	MutationNameChangeMemberRole           MutationName = "changeMemberRole"
+	MutationNameClaimItem                  MutationName = "claimItem"
 	MutationNameCreateAgent                MutationName = "createAgent"
 	MutationNameCreateAutomation           MutationName = "createAutomation"
 	MutationNameCreateChangeSet            MutationName = "createChangeSet"
@@ -4869,6 +4900,7 @@ const (
 	MutationNamePauseAgent                 MutationName = "pauseAgent"
 	MutationNamePostProjectUpdate          MutationName = "postProjectUpdate"
 	MutationNameRejectProposal             MutationName = "rejectProposal"
+	MutationNameReleaseClaim               MutationName = "releaseClaim"
 	MutationNameRemoveAttachment           MutationName = "removeAttachment"
 	MutationNameRemoveInitiativeProject    MutationName = "removeInitiativeProject"
 	MutationNameRemoveLabel                MutationName = "removeLabel"
@@ -4955,6 +4987,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameAssign:
 		return true
 	case MutationNameChangeMemberRole:
+		return true
+	case MutationNameClaimItem:
 		return true
 	case MutationNameCreateAgent:
 		return true
@@ -5045,6 +5079,8 @@ func (e MutationName) Valid() bool {
 	case MutationNamePostProjectUpdate:
 		return true
 	case MutationNameRejectProposal:
+		return true
+	case MutationNameReleaseClaim:
 		return true
 	case MutationNameRemoveAttachment:
 		return true
@@ -5943,6 +5979,36 @@ const (
 func (e RejectProposalMutationVersion) Valid() bool {
 	switch e {
 	case RejectProposalMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReleaseClaimMutationName.
+const (
+	ReleaseClaimMutationNameReleaseClaim ReleaseClaimMutationName = "releaseClaim"
+)
+
+// Valid indicates whether the value is a known member of the ReleaseClaimMutationName enum.
+func (e ReleaseClaimMutationName) Valid() bool {
+	switch e {
+	case ReleaseClaimMutationNameReleaseClaim:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReleaseClaimMutationVersion.
+const (
+	ReleaseClaimMutationVersionN1 ReleaseClaimMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the ReleaseClaimMutationVersion enum.
+func (e ReleaseClaimMutationVersion) Valid() bool {
+	switch e {
+	case ReleaseClaimMutationVersionN1:
 		return true
 	default:
 		return false
@@ -10206,6 +10272,44 @@ type ChangeSetUpdatedPayload struct {
 	ChangeSet ChangeSet `json:"change_set"`
 }
 
+// ClaimItemArgs Claim an item while working on it, or renew one's own claim. See specs/mutations/claimItem.md.
+type ClaimItemArgs struct {
+	// ItemId The item.
+	ItemId openapi_types.UUID `json:"item_id"`
+
+	// LeaseMinutes How long the claim holds unless it is renewed, in minutes.
+	LeaseMinutes *int `json:"lease_minutes,omitempty"`
+}
+
+// ClaimItemMutation defines model for ClaimItemMutation.
+type ClaimItemMutation struct {
+	// Args Claim an item while working on it, or renew one's own claim. See specs/mutations/claimItem.md.
+	Args ClaimItemArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time               `json:"issued_at,omitempty"`
+	Name     ClaimItemMutationName    `json:"name"`
+	Version  ClaimItemMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// ClaimItemMutationName defines model for ClaimItemMutation.Name.
+type ClaimItemMutationName string
+
+// ClaimItemMutationVersion defines model for ClaimItemMutation.Version.
+type ClaimItemMutationVersion int
+
 // Comment defines model for Comment.
 type Comment struct {
 	AuthorActorId     openapi_types.UUID                    `json:"author_actor_id"`
@@ -10886,8 +10990,10 @@ type CreateProjectArgs struct {
 		Cancelled  *openapi_types.UUID `json:"cancelled,omitempty"`
 		Done       *openapi_types.UUID `json:"done,omitempty"`
 		InProgress *openapi_types.UUID `json:"in_progress,omitempty"`
-		Review     *openapi_types.UUID `json:"review,omitempty"`
-		Todo       *openapi_types.UUID `json:"todo,omitempty"`
+
+		// Review Only for relay projects.
+		Review *openapi_types.UUID `json:"review,omitempty"`
+		Todo   *openapi_types.UUID `json:"todo,omitempty"`
 	} `json:"status_ids,omitempty"`
 
 	// TargetOn The planned day to finish; not before `starts_on`. Null for none.
@@ -12463,9 +12569,15 @@ type InviteMemberMutationVersion int
 // Item defines model for Item.
 type Item struct {
 	// ArchivedAt When the item was archived (archiveItem); null while it is not. Lists leave archived items out unless asked.
-	ArchivedAt       nullable.Nullable[time.Time]          `json:"archived_at"`
-	AssigneeActorId  nullable.Nullable[openapi_types.UUID] `json:"assignee_actor_id"`
-	BodyMd           string                                `json:"body_md"`
+	ArchivedAt      nullable.Nullable[time.Time]          `json:"archived_at"`
+	AssigneeActorId nullable.Nullable[openapi_types.UUID] `json:"assignee_actor_id"`
+	BodyMd          string                                `json:"body_md"`
+
+	// ClaimExpiresAt When the claim lapses unless renewed; null exactly when claimed_by_actor_id is. A claim whose time has passed is free and may still be shown until someone claims or releases the item.
+	ClaimExpiresAt nullable.Nullable[time.Time] `json:"claim_expires_at,omitempty"`
+
+	// ClaimedByActorId The actor working on the item under a claim (claimItem), or null. Always present in responses and events; export documents may leave it out.
+	ClaimedByActorId nullable.Nullable[openapi_types.UUID] `json:"claimed_by_actor_id,omitempty"`
 	Confidential     bool                                  `json:"confidential"`
 	CreatedAt        time.Time                             `json:"created_at"`
 	CreatedByActorId openapi_types.UUID                    `json:"created_by_actor_id"`
@@ -12714,6 +12826,14 @@ type ItemUpdatedPayload struct {
 			From string `json:"from"`
 			To   string `json:"to"`
 		} `json:"body_md,omitempty"`
+		ClaimExpiresAt *struct {
+			From nullable.Nullable[time.Time] `json:"from"`
+			To   nullable.Nullable[time.Time] `json:"to"`
+		} `json:"claim_expires_at,omitempty"`
+		ClaimedByActorId *struct {
+			From nullable.Nullable[openapi_types.UUID] `json:"from"`
+			To   nullable.Nullable[openapi_types.UUID] `json:"to"`
+		} `json:"claimed_by_actor_id,omitempty"`
 
 		// CustomFields Changed custom field values by the app's manifest id, then field key. A missing value is null.
 		CustomFields *map[string]map[string]struct {
@@ -14037,6 +14157,41 @@ type Release struct {
 	TargetOn nullable.Nullable[openapi_types.Date] `json:"target_on"`
 	Version  int                                   `json:"version"`
 }
+
+// ReleaseClaimArgs Release a claim on an item. See specs/mutations/releaseClaim.md.
+type ReleaseClaimArgs struct {
+	// ItemId The item.
+	ItemId openapi_types.UUID `json:"item_id"`
+}
+
+// ReleaseClaimMutation defines model for ReleaseClaimMutation.
+type ReleaseClaimMutation struct {
+	// Args Release a claim on an item. See specs/mutations/releaseClaim.md.
+	Args ReleaseClaimArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                  `json:"issued_at,omitempty"`
+	Name     ReleaseClaimMutationName    `json:"name"`
+	Version  ReleaseClaimMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// ReleaseClaimMutationName defines model for ReleaseClaimMutation.Name.
+type ReleaseClaimMutationName string
+
+// ReleaseClaimMutationVersion defines model for ReleaseClaimMutation.Version.
+type ReleaseClaimMutationVersion int
 
 // ReleaseCreatedPayload Payload of `release.created`.
 type ReleaseCreatedPayload struct {
@@ -21953,6 +22108,74 @@ func (t *Mutation) MergeUnwatchItemMutation(v UnwatchItemMutation) error {
 	return err
 }
 
+// AsClaimItemMutation returns the union data inside the Mutation as a ClaimItemMutation
+func (t Mutation) AsClaimItemMutation() (ClaimItemMutation, error) {
+	var body ClaimItemMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromClaimItemMutation overwrites any union data inside the Mutation as the provided ClaimItemMutation
+func (t *Mutation) FromClaimItemMutation(v ClaimItemMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"claimItem"}`))
+	t.union = b
+	return err
+}
+
+// MergeClaimItemMutation performs a merge with any union data inside the Mutation, using the provided ClaimItemMutation
+func (t *Mutation) MergeClaimItemMutation(v ClaimItemMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"claimItem"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsReleaseClaimMutation returns the union data inside the Mutation as a ReleaseClaimMutation
+func (t Mutation) AsReleaseClaimMutation() (ReleaseClaimMutation, error) {
+	var body ReleaseClaimMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromReleaseClaimMutation overwrites any union data inside the Mutation as the provided ReleaseClaimMutation
+func (t *Mutation) FromReleaseClaimMutation(v ReleaseClaimMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"releaseClaim"}`))
+	t.union = b
+	return err
+}
+
+// MergeReleaseClaimMutation performs a merge with any union data inside the Mutation, using the provided ReleaseClaimMutation
+func (t *Mutation) MergeReleaseClaimMutation(v ReleaseClaimMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"releaseClaim"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsFollowProjectMutation returns the union data inside the Mutation as a FollowProjectMutation
 func (t Mutation) AsFollowProjectMutation() (FollowProjectMutation, error) {
 	var body FollowProjectMutation
@@ -22373,6 +22596,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsAssignMutation()
 	case "changeMemberRole":
 		return t.AsChangeMemberRoleMutation()
+	case "claimItem":
+		return t.AsClaimItemMutation()
 	case "createAgent":
 		return t.AsCreateAgentMutation()
 	case "createAutomation":
@@ -22463,6 +22688,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsPostProjectUpdateMutation()
 	case "rejectProposal":
 		return t.AsRejectProposalMutation()
+	case "releaseClaim":
+		return t.AsReleaseClaimMutation()
 	case "removeAttachment":
 		return t.AsRemoveAttachmentMutation()
 	case "removeInitiativeProject":
