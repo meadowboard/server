@@ -13,7 +13,7 @@ A view is a saved way of looking at items: a filter, a grouping, an order, the p
 | `scope` | Where the view lives: `{"kind": "workspace"}`, `{"kind": "team", "id": …}` or `{"kind": "project", "id": …}`. It never changes. |
 | `shared` | A shared view is visible to everyone who can see its scope. A personal view is visible only to its owner. |
 | `owner_actor_id` | The person who created it (the principal, when an agent or app created it for someone). |
-| `layout` | `list`, `board`, `table` or `timeline`. |
+| `layout` | `list`, `board`, `table`, `timeline` or `calendar`. |
 | `filter` | An item filter ([`filters.md`](filters.md)). Relative values such as `@me` and `@today` are stored as they are and resolved each time the view is shown. |
 | `group_by`, `sub_group_by` | A field to group by (columns on a board, sections in a list), and a second one (swimlanes on a board). `sub_group_by` needs `group_by` and differs from it. Items with several labels appear under each label. |
 | `order_by` | An order ([`filters.md`](filters.md#order)) within each group. |
@@ -61,6 +61,10 @@ Clients offer a few views that are not stored, so every project and person has t
 | Workspace | Roadmap | `parent` in `null` and `due_on` set | timeline, grouped by project |
 
 A built-in view can be saved as a new view to change it.
+
+## Calendar
+
+The `calendar` layout places each item on its due day (`due_on`) in a month grid, so that work due on the same day reads together. An item without a due day is left out of the grid; clients say how many the filter matched without one, so nothing seems lost. An item that repeats ([`setItemRecurrence`](mutations/setItemRecurrence.md)) appears once, on the due day of its open occurrence; clients don't project future occurrences, because the server creates each one only when the one before it closes. Grouping doesn't change the grid; `order_by` orders the items within a day. Moving an item to another day sets `due_on` with `updateItemFields`.
 
 The Backlog is where work is planned. With cycles on, it shows one section per open cycle (the current one and those after it: every cycle that ends today or later), in date order and also when empty, and a last section for items without a cycle. Moving an item between sections sets or clears its cycle with `updateItemFields` (`cycle_id`), and ordering within a section uses `moveItem`. "Open" is evaluated by the client from the project's cycles, so the filter it evaluates lists those cycles' ids; a Backlog saved as a new view keeps the ids it had when saved.
 

@@ -109,6 +109,11 @@ func TestViews_PersonalAndShared(t *testing.T) {
 	if types := env.feedTypes(t, grace, viewShared); !slices.Equal(types, []string{"view.created", "view.updated"}) {
 		t.Fatalf("member receives %v", types)
 	}
+	// The calendar layout is stored and read back like the others.
+	decodeResult(t, env.sendAs(t, grace, "updateView", map[string]any{"view_id": viewShared, "fields": map[string]any{"layout": "calendar"}}))
+	if rec := env.get("/v1/views/"+viewShared, "Bearer "+env.token); rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"layout":"calendar"`) {
+		t.Fatalf("calendar view = %d %s", rec.Code, rec.Body)
+	}
 	// Making the personal view shared shows it to others.
 	decodeResult(t, env.send(t, "updateView", map[string]any{"view_id": viewMine, "fields": map[string]any{"shared": true}}))
 	if names := env.viewNames(t, grace, "?scope_kind=project&scope_id="+newProject); !slices.Equal(names, []string{"Mine"}) {

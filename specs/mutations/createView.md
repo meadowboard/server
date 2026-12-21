@@ -13,7 +13,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `name` | string | yes | 1–100 characters. |
 | `description` | string | no | What the view is for, in plain text. Surrounding whitespace is trimmed. (at most 500 characters, default empty) |
 | `shared` | boolean | no | Default: false (personal). |
-| `layout` | string | no | `list`, `board`, `table` or `timeline`. Default: `list`. |
+| `layout` | string | no | `list`, `board`, `table`, `timeline` or `calendar`. Default: `list`. |
 | `filter` | ItemFilter | no | See [`../filters.md`](../filters.md). Default: `{"all": []}`. |
 | `group_by`, `sub_group_by` | string \| null | no | One of `status`, `status_category`, `priority`, `assignee`, `label`, `cycle`, `release`, `project`, `team`, `parent`, or `field:<key>` for a custom field ([`specs/views.md`](../views.md#custom-fields)). `sub_group_by` needs `group_by` and differs from it. Default: none. |
 | `order_by` | ItemOrder | no | Default: rank, ascending. |
