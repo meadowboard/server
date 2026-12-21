@@ -21,6 +21,8 @@ const (
 	reasonReplied         = "replied"
 	reasonCommented       = "commented"
 	reasonStatusChanged   = "status_changed"
+	reasonDueSoon         = store.DueSoon
+	reasonOverdue         = store.Overdue
 	reasonProjectUpdate   = "project_update_posted"
 	reasonChangeSetWait   = "change_set_waiting"
 	reasonChangeSetDone   = "change_set_decided"
@@ -41,8 +43,10 @@ func notify(ctx context.Context, m *Mutation, seq int64, eventType string, subje
 	var source *store.Event
 	for _, r := range recipients {
 		// Never about one's own change, or one made for them by their own
-		// agent or app, except the request to review what it proposes.
-		if r.actorID == m.Caller.Actor.ID || (r.actorID == m.Caller.Viewer.PrincipalID && r.reason != reasonReviewRequested) {
+		// agent or app, except the request to review what it proposes, and
+		// reminders, which are no one's change.
+		reminder := r.reason == reasonDueSoon || r.reason == reasonOverdue
+		if !reminder && (r.actorID == m.Caller.Actor.ID || (r.actorID == m.Caller.Viewer.PrincipalID && r.reason != reasonReviewRequested)) {
 			continue
 		}
 		v, ok, err := personViewer(ctx, m, r.actorID)
@@ -189,6 +193,17 @@ func notificationRecipients(ctx context.Context, m *Mutation, eventType string, 
 		}
 		add(reasonMentioned, domain.NewMentions(p.Changes.BodyMD.From, p.Changes.BodyMD.To)...)
 		return out, itemID, nil
+	case "item.due_soon", "item.overdue":
+		reason := reasonDueSoon
+		if eventType == "item.overdue" {
+			reason = reasonOverdue
+		}
+		ids, err := dueRecipients(ctx, m, subject.ID)
+		if err != nil {
+			return nil, "", err
+		}
+		add(reason, ids...)
+		return out, subject.ID, nil
 	case "project_update.posted":
 		ids, err := m.Tx.ProjectFollowers(ctx, subject.ProjectID)
 		if err != nil {
@@ -246,6 +261,37 @@ func notificationRecipients(ctx context.Context, m *Mutation, eventType string, 
 		return out, itemID, nil
 	}
 	return nil, "", nil
+}
+
+// dueRecipients returns who a due-date reminder about an item goes to
+// (specs/notifications.md, Due dates): a human assignee, the owner of an
+// assigned agent, and otherwise the item's watchers.
+func dueRecipients(ctx context.Context, m *Mutation, itemID string) ([]string, error) {
+	assignee, err := m.Tx.ItemAssignee(ctx, itemID)
+	if err != nil {
+		return nil, err
+	}
+	if assignee != "" {
+		a, err := m.DB.GetActor(ctx, assignee)
+		if err != nil && !errors.Is(err, store.ErrNotFound) {
+			return nil, err
+		}
+		switch {
+		case err != nil:
+		case a.Kind == "human":
+			return []string{assignee}, nil
+		case a.Kind == "agent":
+			agent, err := m.DB.GetAgent(ctx, assignee)
+			if errors.Is(err, store.ErrNotFound) {
+				return nil, nil
+			}
+			if err != nil {
+				return nil, err
+			}
+			return []string{agent.OwnerActorID}, nil
+		}
+	}
+	return m.Tx.ItemWatchers(ctx, itemID)
 }
 
 // personViewer returns the viewer of an active human member acting for

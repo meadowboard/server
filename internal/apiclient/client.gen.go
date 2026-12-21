@@ -3236,9 +3236,11 @@ const (
 	EventTypeItemConfidentialityChanged     EventType = "item.confidentiality_changed"
 	EventTypeItemCreated                    EventType = "item.created"
 	EventTypeItemDeleted                    EventType = "item.deleted"
+	EventTypeItemDueSoon                    EventType = "item.due_soon"
 	EventTypeItemEmbargoEnded               EventType = "item.embargo_ended"
 	EventTypeItemLinkAdded                  EventType = "item.link_added"
 	EventTypeItemLinkRemoved                EventType = "item.link_removed"
+	EventTypeItemOverdue                    EventType = "item.overdue"
 	EventTypeItemTemplateCreated            EventType = "item_template.created"
 	EventTypeItemTemplateDeleted            EventType = "item_template.deleted"
 	EventTypeItemTemplateUpdated            EventType = "item_template.updated"
@@ -3422,11 +3424,15 @@ func (e EventType) Valid() bool {
 		return true
 	case EventTypeItemDeleted:
 		return true
+	case EventTypeItemDueSoon:
+		return true
 	case EventTypeItemEmbargoEnded:
 		return true
 	case EventTypeItemLinkAdded:
 		return true
 	case EventTypeItemLinkRemoved:
+		return true
+	case EventTypeItemOverdue:
 		return true
 	case EventTypeItemTemplateCreated:
 		return true
@@ -5340,7 +5346,9 @@ const (
 	NotificationReasonChangeSetDecided    NotificationReason = "change_set_decided"
 	NotificationReasonChangeSetWaiting    NotificationReason = "change_set_waiting"
 	NotificationReasonCommented           NotificationReason = "commented"
+	NotificationReasonDueSoon             NotificationReason = "due_soon"
 	NotificationReasonMentioned           NotificationReason = "mentioned"
+	NotificationReasonOverdue             NotificationReason = "overdue"
 	NotificationReasonProjectUpdatePosted NotificationReason = "project_update_posted"
 	NotificationReasonProposalDecided     NotificationReason = "proposal_decided"
 	NotificationReasonReplied             NotificationReason = "replied"
@@ -5359,7 +5367,11 @@ func (e NotificationReason) Valid() bool {
 		return true
 	case NotificationReasonCommented:
 		return true
+	case NotificationReasonDueSoon:
+		return true
 	case NotificationReasonMentioned:
+		return true
+	case NotificationReasonOverdue:
 		return true
 	case NotificationReasonProjectUpdatePosted:
 		return true
@@ -12846,6 +12858,12 @@ type ItemCreatedPayload struct {
 // ItemDeletedPayload Payload of `item.deleted`. Tombstone. Carries no content.
 type ItemDeletedPayload = map[string]any
 
+// ItemDueSoonPayload Payload of `item.due_soon`. Written by the server on the morning before an open item's due day (`specs/notifications.md`, Due dates), attributed to the actor who last set `due_on`; it has no `mutation`.
+type ItemDueSoonPayload struct {
+	// DueOn The due day the reminder is about, tomorrow or today in the workspace's time zone. The item itself is unchanged, so its version stays the same.
+	DueOn openapi_types.Date `json:"due_on"`
+}
+
 // ItemEmbargoEndedPayload Payload of `item.embargo_ended`. Written by the server when an item's embargo passes, attributed to the actor who set the embargo; it has no `mutation`.
 type ItemEmbargoEndedPayload struct {
 	// EmbargoUntil The embargo that ended. The item itself is unchanged, so its version stays the same.
@@ -12946,6 +12964,12 @@ type ItemOrder struct {
 
 // ItemOrderDirection defines model for ItemOrder.Direction.
 type ItemOrderDirection string
+
+// ItemOverduePayload Payload of `item.overdue`. Written by the server on the morning after an open item's due day passed (`specs/notifications.md`, Due dates), attributed to the actor who last set `due_on`; it has no `mutation`.
+type ItemOverduePayload struct {
+	// DueOn The due day that passed, yesterday in the workspace's time zone. The item itself is unchanged, so its version stays the same.
+	DueOn openapi_types.Date `json:"due_on"`
+}
 
 // ItemQuery A query for POST /v1/items/query. See specs/filters.md.
 type ItemQuery struct {
@@ -13627,7 +13651,9 @@ type NotificationPreferences struct {
 		ChangeSetDecided    bool `json:"change_set_decided"`
 		ChangeSetWaiting    bool `json:"change_set_waiting"`
 		Commented           bool `json:"commented"`
+		DueSoon             bool `json:"due_soon"`
 		Mentioned           bool `json:"mentioned"`
+		Overdue             bool `json:"overdue"`
 		ProjectUpdatePosted bool `json:"project_update_posted"`
 		ProposalDecided     bool `json:"proposal_decided"`
 		Replied             bool `json:"replied"`
@@ -15223,7 +15249,9 @@ type SetNotificationPreferencesArgs struct {
 		ChangeSetDecided    *bool `json:"change_set_decided,omitempty"`
 		ChangeSetWaiting    *bool `json:"change_set_waiting,omitempty"`
 		Commented           *bool `json:"commented,omitempty"`
+		DueSoon             *bool `json:"due_soon,omitempty"`
 		Mentioned           *bool `json:"mentioned,omitempty"`
+		Overdue             *bool `json:"overdue,omitempty"`
 		ProjectUpdatePosted *bool `json:"project_update_posted,omitempty"`
 		ProposalDecided     *bool `json:"proposal_decided,omitempty"`
 		Replied             *bool `json:"replied,omitempty"`

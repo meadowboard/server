@@ -186,4 +186,6 @@ Consumers skip event types they do not know: new types are added in minor specs 
 | `preferences.changed` | actor | `PreferencesChangedPayload` | Every key after the change. Delivered only to the person. |
 | `access.granted` | project, item | `AccessGrantedPayload` | Per recipient, derived at delivery and never stored (see Gaining access). The recipient loads the subject through the API. |
 | `item.embargo_ended` | item | `ItemEmbargoEndedPayload` | Written by the server when `embargo_until` passes. No `mutation`; attributed to the actor who set the embargo. |
+| `item.due_soon` | item | `ItemDueSoonPayload` | Written by the server on the day before an open item's due day. No `mutation`; attributed to the actor who last set `due_on`. See `specs/notifications.md`, Due dates. |
+| `item.overdue` | item | `ItemOverduePayload` | Written by the server on the day after an open item's due day. No `mutation`; attributed to the actor who last set `due_on`. See `specs/notifications.md`, Due dates. |
 | presence | item | not stored | Not an event: `presence` frames on the sync socket (`specs/sync/stream.md`), never stored in `events` or delivered by webhook. |

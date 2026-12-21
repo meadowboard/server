@@ -68,6 +68,7 @@ The control-plane and workspace schemas are applied by forward-only migrations i
 | `notifications` | Each person's inbox (see specs/notifications.md). Text is never stored | id, recipient_actor_id, reason, event_seq (the event it is about; one notification per recipient and event), item_id, created_at, read_at, archived_at (set by `archiveNotifications`; archived notifications leave the inbox), snoozed_until (set by `snoozeNotifications`; hidden from the inbox until then) |
 | `favorites` | Each person's pinned projects, teams, views, cycles and releases (see specs/favorites.md). Targets are not foreign keys; reads leave out what is gone or hidden | actor_id, position, kind, target_id |
 | `preferences` | Each person's display preferences (see specs/preferences.md); a missing row means `system` | actor_id, key, value |
+| `item_due_reminders` | Due-date reminders already written (see specs/notifications.md, Due dates), so each is written once | item_id, kind (`due_soon` \| `overdue`), due_on, event_seq; unique per item, kind and due day |
 | `notification_preferences` | Whether each notification reason is also pushed to a person's devices; a missing row means the default | actor_id, reason, push |
 | `notification_push_pauses` | Until when a person has paused all pushes; a missing row means not paused | actor_id, paused_until |
 | `notification_quiet_hours` | A person's daily window without pushes; a missing row means none | actor_id, starts_at, ends_at (HH:MM), time_zone (IANA) |
