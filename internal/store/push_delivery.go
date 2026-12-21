@@ -22,7 +22,7 @@ const PushTargetPrefix = "push:"
 // preferences don't push that reason, they have paused pushes, or now is in
 // their quiet hours.
 func (tx *Tx) PushTargets(ctx context.Context, actorID, reason string, now time.Time) ([]string, error) {
-	prefs, err := pushPreferences(ctx, tx.tx, actorID)
+	prefs, _, err := notificationPreferences(ctx, tx.tx, actorID)
 	if err != nil {
 		return nil, err
 	}
@@ -183,6 +183,8 @@ type PushItem struct {
 	ID    string
 	Ref   string // project key and number, such as WEB-12
 	Title string
+	// ProjectKey is the key of the item's project, such as WEB.
+	ProjectKey string
 	// Restricted is true for a confidential item or one under embargo,
 	// whose details never go into a push.
 	Restricted bool
@@ -191,8 +193,8 @@ type PushItem struct {
 // GetPushItem returns an item for a push, or ErrNotFound.
 func (db *DB) GetPushItem(ctx context.Context, id string, now time.Time) (PushItem, error) {
 	var it PushItem
-	err := db.pool.QueryRow(ctx, `SELECT i.id::text, p.key || '-' || i.number, i.title, i.confidential OR coalesce(i.embargo_until > $2, false)
-		FROM items i JOIN projects p ON p.id = i.project_id WHERE i.id = $1`, id, now).Scan(&it.ID, &it.Ref, &it.Title, &it.Restricted)
+	err := db.pool.QueryRow(ctx, `SELECT i.id::text, p.key || '-' || i.number, i.title, i.confidential OR coalesce(i.embargo_until > $2, false), p.key
+		FROM items i JOIN projects p ON p.id = i.project_id WHERE i.id = $1`, id, now).Scan(&it.ID, &it.Ref, &it.Title, &it.Restricted, &it.ProjectKey)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return PushItem{}, ErrNotFound
 	}

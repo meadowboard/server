@@ -4652,10 +4652,40 @@ components:
       description: Payload of `preferences.changed`, with every key after the change. Delivered only to the person.
     SetNotificationPreferencesArgs:
       type: object
-      description: Choose which notifications are also pushed to the caller's devices, and pause pushes for a while. See specs/mutations/setNotificationPreferences.md.
+      description: Choose which notifications are also pushed to the caller's devices or emailed to them, and pause pushes for a while. See specs/mutations/setNotificationPreferences.md.
       additionalProperties: false
       minProperties: 1
       properties:
+        email:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          description: Per reason, whether to email. Reasons not given keep their current setting.
+          properties:
+            mentioned:
+              type: boolean
+            assigned:
+              type: boolean
+            review_requested:
+              type: boolean
+            proposal_decided:
+              type: boolean
+            replied:
+              type: boolean
+            commented:
+              type: boolean
+            status_changed:
+              type: boolean
+            due_soon:
+              type: boolean
+            overdue:
+              type: boolean
+            project_update_posted:
+              type: boolean
+            change_set_waiting:
+              type: boolean
+            change_set_decided:
+              type: boolean
         push_paused_until:
           type: [string, 'null']
           format: date-time
@@ -12787,9 +12817,10 @@ components:
       description: Payload of `notification.unsnoozed`. Delivered only to the recipient. The subject is the first notification in the list.
     NotificationPreferences:
       type: object
-      description: Whether each kind of notification is also pushed to the person's devices, and until when pushes are paused. In-app notifications can't be turned off.
+      description: Whether each kind of notification is also pushed to the person's devices or emailed to them, and until when pushes are paused. In-app notifications can't be turned off.
       required:
       - push
+      - email
       - push_paused_until
       - push_quiet_hours
       additionalProperties: false
@@ -12818,6 +12849,24 @@ components:
             project_update_posted: { type: boolean }
             change_set_waiting: { type: boolean }
             change_set_decided: { type: boolean }
+        email:
+          type: object
+          description: Per reason, whether a notification still unread after 10 minutes is emailed. See specs/notifications.md, Email delivery.
+          required: [mentioned, assigned, review_requested, proposal_decided, replied, commented, status_changed, due_soon, overdue, project_update_posted, change_set_waiting, change_set_decided]
+          additionalProperties: false
+          properties:
+            mentioned: { type: boolean }
+            assigned: { type: boolean }
+            review_requested: { type: boolean }
+            proposal_decided: { type: boolean }
+            replied: { type: boolean }
+            commented: { type: boolean }
+            status_changed: { type: boolean }
+            due_soon: { type: boolean }
+            overdue: { type: boolean }
+            project_update_posted: { type: boolean }
+            change_set_waiting: { type: boolean }
+            change_set_decided: { type: boolean }
     PushQuietHours:
       type: object
       description: A daily window, on the wall clock of a time zone, in which nothing is pushed to the person's devices. A window whose end is not after its start runs over midnight, such as 22:00 to 07:00. The start is inside the window and the end is not.
@@ -12831,6 +12880,7 @@ components:
       type: object
       required:
       - push
+      - email
       - push_paused_until
       - push_quiet_hours
       additionalProperties: false
@@ -12840,6 +12890,11 @@ components:
           additionalProperties:
             type: boolean
           description: The full push setting per reason after the change.
+        email:
+          type: object
+          additionalProperties:
+            type: boolean
+          description: The full email setting per reason after the change.
         push_paused_until:
           type: [string, 'null']
           format: date-time

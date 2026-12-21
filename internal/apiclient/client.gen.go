@@ -13765,8 +13765,23 @@ type NotificationCreatedPayload struct {
 	Notification Notification `json:"notification"`
 }
 
-// NotificationPreferences Whether each kind of notification is also pushed to the person's devices, and until when pushes are paused. In-app notifications can't be turned off.
+// NotificationPreferences Whether each kind of notification is also pushed to the person's devices or emailed to them, and until when pushes are paused. In-app notifications can't be turned off.
 type NotificationPreferences struct {
+	// Email Per reason, whether a notification still unread after 10 minutes is emailed. See specs/notifications.md, Email delivery.
+	Email struct {
+		Assigned            bool `json:"assigned"`
+		ChangeSetDecided    bool `json:"change_set_decided"`
+		ChangeSetWaiting    bool `json:"change_set_waiting"`
+		Commented           bool `json:"commented"`
+		DueSoon             bool `json:"due_soon"`
+		Mentioned           bool `json:"mentioned"`
+		Overdue             bool `json:"overdue"`
+		ProjectUpdatePosted bool `json:"project_update_posted"`
+		ProposalDecided     bool `json:"proposal_decided"`
+		Replied             bool `json:"replied"`
+		ReviewRequested     bool `json:"review_requested"`
+		StatusChanged       bool `json:"status_changed"`
+	} `json:"email"`
 	Push struct {
 		Assigned            bool `json:"assigned"`
 		ChangeSetDecided    bool `json:"change_set_decided"`
@@ -13791,6 +13806,9 @@ type NotificationPreferences struct {
 
 // NotificationPreferencesChangedPayload Payload of `notification.preferences_changed`. Delivered only to the person.
 type NotificationPreferencesChangedPayload struct {
+	// Email The full email setting per reason after the change.
+	Email map[string]bool `json:"email"`
+
 	// Push The full push setting per reason after the change.
 	Push map[string]bool `json:"push"`
 
@@ -15400,8 +15418,24 @@ type SetItemRecurrenceMutationName string
 // SetItemRecurrenceMutationVersion defines model for SetItemRecurrenceMutation.Version.
 type SetItemRecurrenceMutationVersion int
 
-// SetNotificationPreferencesArgs Choose which notifications are also pushed to the caller's devices, and pause pushes for a while. See specs/mutations/setNotificationPreferences.md.
+// SetNotificationPreferencesArgs Choose which notifications are also pushed to the caller's devices or emailed to them, and pause pushes for a while. See specs/mutations/setNotificationPreferences.md.
 type SetNotificationPreferencesArgs struct {
+	// Email Per reason, whether to email. Reasons not given keep their current setting.
+	Email *struct {
+		Assigned            *bool `json:"assigned,omitempty"`
+		ChangeSetDecided    *bool `json:"change_set_decided,omitempty"`
+		ChangeSetWaiting    *bool `json:"change_set_waiting,omitempty"`
+		Commented           *bool `json:"commented,omitempty"`
+		DueSoon             *bool `json:"due_soon,omitempty"`
+		Mentioned           *bool `json:"mentioned,omitempty"`
+		Overdue             *bool `json:"overdue,omitempty"`
+		ProjectUpdatePosted *bool `json:"project_update_posted,omitempty"`
+		ProposalDecided     *bool `json:"proposal_decided,omitempty"`
+		Replied             *bool `json:"replied,omitempty"`
+		ReviewRequested     *bool `json:"review_requested,omitempty"`
+		StatusChanged       *bool `json:"status_changed,omitempty"`
+	} `json:"email,omitempty"`
+
 	// Push Per reason, whether to push. Reasons not given keep their current setting.
 	Push *struct {
 		Assigned            *bool `json:"assigned,omitempty"`
@@ -15427,7 +15461,7 @@ type SetNotificationPreferencesArgs struct {
 
 // SetNotificationPreferencesMutation defines model for SetNotificationPreferencesMutation.
 type SetNotificationPreferencesMutation struct {
-	// Args Choose which notifications are also pushed to the caller's devices, and pause pushes for a while. See specs/mutations/setNotificationPreferences.md.
+	// Args Choose which notifications are also pushed to the caller's devices or emailed to them, and pause pushes for a while. See specs/mutations/setNotificationPreferences.md.
 	Args SetNotificationPreferencesArgs `json:"args"`
 
 	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.

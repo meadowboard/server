@@ -1,6 +1,7 @@
 package locales
 
 import (
+	"strings"
 	"testing"
 	"testing/fstest"
 )
@@ -83,7 +84,8 @@ func TestCatalog_EmailArgumentsAreSupported(t *testing.T) {
 	}
 	// Every email message must format with this formatter's subset of
 	// ICU, so a message using an unsupported type is caught here.
-	args := map[string]any{"inviter": "Ada", "workspace": "acme", "url": "u", "days": 1, "code": "ABCD-EFGH", "minutes": 10}
+	args := map[string]any{"inviter": "Ada", "workspace": "acme", "url": "u", "days": 1, "code": "ABCD-EFGH", "minutes": 10,
+		"count": 2, "more": 1, "lines": "l", "inbox": "i", "preferences": "p", "title": "t", "reason": "r"}
 	for tag, msgs := range c.messages {
 		for key, msg := range msgs {
 			if len(key) < 6 || key[:6] != "email." {
@@ -93,5 +95,26 @@ func TestCatalog_EmailArgumentsAreSupported(t *testing.T) {
 				t.Errorf("%s %s: %v", tag, key, err)
 			}
 		}
+	}
+}
+
+func TestCatalog_NotificationEmail(t *testing.T) {
+	c, err := Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	args := map[string]any{"workspace": "acme", "count": 1, "more": 0, "lines": "WEB-1 Fix it: Assigned to you\nhttps://acme.example.com/projects/WEB/items/1",
+		"inbox": "https://acme.example.com/inbox", "preferences": "https://acme.example.com/preferences"}
+	if got := c.Format("en", "email.notifications.subject", args); got != "1 new notification in acme" {
+		t.Fatalf("subject = %q", got)
+	}
+	want := "Here is what is waiting for you in acme:\n\nWEB-1 Fix it: Assigned to you\nhttps://acme.example.com/projects/WEB/items/1\n\n" +
+		"Open your inbox: https://acme.example.com/inbox\nChoose which notifications are emailed: https://acme.example.com/preferences"
+	if got := c.Format("en", "email.notifications.body", args); got != want {
+		t.Fatalf("body = %q", got)
+	}
+	args["more"] = 3
+	if got := c.Format("en", "email.notifications.body", args); !strings.Contains(got, "\n\nAnd 3 more in your inbox.\n\nOpen your inbox") {
+		t.Fatalf("body with more = %q", got)
 	}
 }
