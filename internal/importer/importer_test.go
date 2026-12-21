@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/meadowboard/server/internal/export"
+	"github.com/meadowboard/server/internal/store"
 	"github.com/meadowboard/server/internal/wire"
 )
 
@@ -43,7 +44,7 @@ func fixture() export.Document {
 	item := func(id string, number int, parent *string) wire.Item {
 		return wire.Item{ID: id, ProjectID: project, Number: number, Title: "Item", StatusID: status, AssigneeActorID: ptr(agent),
 			CycleID: ptr(cycle), ReleaseID: ptr(release), ParentItemID: parent, LabelIDs: []string{label},
-			CustomFields: map[string]map[string]any{}, Rank: "a0", Version: 3, CreatedByActorID: human, CreatedAt: at, UpdatedAt: at}
+			CustomFields: map[string]map[string]any{}, Criteria: []store.Criterion{}, Rank: "a0", Version: 3, CreatedByActorID: human, CreatedAt: at, UpdatedAt: at}
 	}
 	events := []wire.Event{{Seq: 7, ID: "0193a5e0-0000-7000-8000-0000000000e1", Type: "item.created", SchemaVersion: 1, WorkspaceID: "0193a5e0-0000-7000-8000-0000000000f1",
 		OccurredAt: at, Actor: wire.ActorRef{ID: human, Kind: "human"}, Subject: wire.EventSubject{Kind: "item", ID: item1, ProjectID: project},

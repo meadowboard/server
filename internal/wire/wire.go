@@ -142,6 +142,7 @@ type Item struct {
 	Estimate        *int                      `json:"estimate"`
 	LabelIDs        []string                  `json:"label_ids"`
 	CustomFields    map[string]map[string]any `json:"custom_fields"`
+	Criteria        []store.Criterion         `json:"criteria"`
 	Rank            string                    `json:"rank"`
 	Confidential    bool                      `json:"confidential"`
 	EmbargoUntil    *time.Time                `json:"embargo_until"`
@@ -183,10 +184,14 @@ func FromItem(it store.Item) Item {
 	if custom == nil {
 		custom = map[string]map[string]any{}
 	}
+	criteria := it.Criteria
+	if criteria == nil {
+		criteria = []store.Criterion{}
+	}
 	return Item{
 		ID: it.ID, ProjectID: it.ProjectID, Number: it.Number, Title: it.Title, BodyMD: it.BodyMD, StatusID: it.StatusID,
 		Priority: it.Priority, AssigneeActorID: Nullable(it.AssigneeActorID), CycleID: Nullable(it.CycleID), ReleaseID: Nullable(it.ReleaseID),
-		ParentItemID: Nullable(it.ParentItemID), StartOn: DatePtr(it.StartOn), DueOn: DatePtr(it.DueOn), Estimate: it.Estimate, LabelIDs: labels, CustomFields: custom, Rank: it.Rank, Confidential: it.Confidential,
+		ParentItemID: Nullable(it.ParentItemID), StartOn: DatePtr(it.StartOn), DueOn: DatePtr(it.DueOn), Estimate: it.Estimate, LabelIDs: labels, CustomFields: custom, Criteria: criteria, Rank: it.Rank, Confidential: it.Confidential,
 		EmbargoUntil: utcPtr(it.EmbargoUntil), ArchivedAt: utcPtr(it.ArchivedAt),
 		ClaimedByActorID: Nullable(it.ClaimedBy), ClaimExpiresAt: utcPtr(it.ClaimExpiresAt), Version: it.Version, CreatedByActorID: it.CreatedBy, CreatedAt: it.CreatedAt.UTC(), UpdatedAt: it.UpdatedAt.UTC(),
 	}

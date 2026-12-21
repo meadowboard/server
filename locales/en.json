@@ -267,5 +267,7 @@
   "playbook.support_desk.view_unassigned": "Unassigned",
   "playbook.support_desk.view_waiting": "Waiting on customer",
   "playbook.support_desk.view_board": "Board",
-  "playbook.support_desk.automation_reopen": "Reopen on reply"
+  "playbook.support_desk.automation_reopen": "Reopen on reply",
+  "item.criteria_limit": "This item already has the most acceptance criteria it can have.",
+  "criterion.not_found": "This acceptance criterion doesn't exist any more."
 }

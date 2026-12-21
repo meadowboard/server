@@ -219,6 +219,36 @@ func (e AddCommentMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for AddCriterionMutationName.
+const (
+	AddCriterionMutationNameAddCriterion AddCriterionMutationName = "addCriterion"
+)
+
+// Valid indicates whether the value is a known member of the AddCriterionMutationName enum.
+func (e AddCriterionMutationName) Valid() bool {
+	switch e {
+	case AddCriterionMutationNameAddCriterion:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AddCriterionMutationVersion.
+const (
+	AddCriterionMutationVersionN1 AddCriterionMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the AddCriterionMutationVersion enum.
+func (e AddCriterionMutationVersion) Valid() bool {
+	switch e {
+	case AddCriterionMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AddInitiativeProjectMutationName.
 const (
 	AddInitiativeProjectMutationNameAddInitiativeProject AddInitiativeProjectMutationName = "addInitiativeProject"
@@ -4840,6 +4870,7 @@ func (e MoveItemMutationVersion) Valid() bool {
 const (
 	MutationNameAddAttachment              MutationName = "addAttachment"
 	MutationNameAddComment                 MutationName = "addComment"
+	MutationNameAddCriterion               MutationName = "addCriterion"
 	MutationNameAddInitiativeProject       MutationName = "addInitiativeProject"
 	MutationNameAddLabel                   MutationName = "addLabel"
 	MutationNameAddProjectLink             MutationName = "addProjectLink"
@@ -4902,6 +4933,7 @@ const (
 	MutationNameRejectProposal             MutationName = "rejectProposal"
 	MutationNameReleaseClaim               MutationName = "releaseClaim"
 	MutationNameRemoveAttachment           MutationName = "removeAttachment"
+	MutationNameRemoveCriterion            MutationName = "removeCriterion"
 	MutationNameRemoveInitiativeProject    MutationName = "removeInitiativeProject"
 	MutationNameRemoveLabel                MutationName = "removeLabel"
 	MutationNameRemoveMember               MutationName = "removeMember"
@@ -4937,6 +4969,7 @@ const (
 	MutationNameUpdateAgent                MutationName = "updateAgent"
 	MutationNameUpdateAutomation           MutationName = "updateAutomation"
 	MutationNameUpdateChangeSet            MutationName = "updateChangeSet"
+	MutationNameUpdateCriterion            MutationName = "updateCriterion"
 	MutationNameUpdateCycle                MutationName = "updateCycle"
 	MutationNameUpdateDocument             MutationName = "updateDocument"
 	MutationNameUpdateField                MutationName = "updateField"
@@ -4959,6 +4992,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameAddAttachment:
 		return true
 	case MutationNameAddComment:
+		return true
+	case MutationNameAddCriterion:
 		return true
 	case MutationNameAddInitiativeProject:
 		return true
@@ -5084,6 +5119,8 @@ func (e MutationName) Valid() bool {
 		return true
 	case MutationNameRemoveAttachment:
 		return true
+	case MutationNameRemoveCriterion:
+		return true
 	case MutationNameRemoveInitiativeProject:
 		return true
 	case MutationNameRemoveLabel:
@@ -5153,6 +5190,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameUpdateAutomation:
 		return true
 	case MutationNameUpdateChangeSet:
+		return true
+	case MutationNameUpdateCriterion:
 		return true
 	case MutationNameUpdateCycle:
 		return true
@@ -5896,6 +5935,7 @@ func (e ProposalStatus) Valid() bool {
 const (
 	ProposedMutationNameAddAttachment       ProposedMutationName = "addAttachment"
 	ProposedMutationNameAddComment          ProposedMutationName = "addComment"
+	ProposedMutationNameAddCriterion        ProposedMutationName = "addCriterion"
 	ProposedMutationNameAddLabel            ProposedMutationName = "addLabel"
 	ProposedMutationNameArchiveItem         ProposedMutationName = "archiveItem"
 	ProposedMutationNameAssign              ProposedMutationName = "assign"
@@ -5906,12 +5946,14 @@ const (
 	ProposedMutationNameLinkItems           ProposedMutationName = "linkItems"
 	ProposedMutationNameMoveItem            ProposedMutationName = "moveItem"
 	ProposedMutationNameRemoveAttachment    ProposedMutationName = "removeAttachment"
+	ProposedMutationNameRemoveCriterion     ProposedMutationName = "removeCriterion"
 	ProposedMutationNameRemoveLabel         ProposedMutationName = "removeLabel"
 	ProposedMutationNameSetConfidential     ProposedMutationName = "setConfidential"
 	ProposedMutationNameSetCustomFieldValue ProposedMutationName = "setCustomFieldValue"
 	ProposedMutationNameSetStatus           ProposedMutationName = "setStatus"
 	ProposedMutationNameUnarchiveItem       ProposedMutationName = "unarchiveItem"
 	ProposedMutationNameUnlinkItems         ProposedMutationName = "unlinkItems"
+	ProposedMutationNameUpdateCriterion     ProposedMutationName = "updateCriterion"
 	ProposedMutationNameUpdateItemFields    ProposedMutationName = "updateItemFields"
 )
 
@@ -5921,6 +5963,8 @@ func (e ProposedMutationName) Valid() bool {
 	case ProposedMutationNameAddAttachment:
 		return true
 	case ProposedMutationNameAddComment:
+		return true
+	case ProposedMutationNameAddCriterion:
 		return true
 	case ProposedMutationNameAddLabel:
 		return true
@@ -5942,6 +5986,8 @@ func (e ProposedMutationName) Valid() bool {
 		return true
 	case ProposedMutationNameRemoveAttachment:
 		return true
+	case ProposedMutationNameRemoveCriterion:
+		return true
 	case ProposedMutationNameRemoveLabel:
 		return true
 	case ProposedMutationNameSetConfidential:
@@ -5953,6 +5999,8 @@ func (e ProposedMutationName) Valid() bool {
 	case ProposedMutationNameUnarchiveItem:
 		return true
 	case ProposedMutationNameUnlinkItems:
+		return true
+	case ProposedMutationNameUpdateCriterion:
 		return true
 	case ProposedMutationNameUpdateItemFields:
 		return true
@@ -6060,6 +6108,36 @@ const (
 func (e RemoveAttachmentMutationVersion) Valid() bool {
 	switch e {
 	case RemoveAttachmentMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RemoveCriterionMutationName.
+const (
+	RemoveCriterionMutationNameRemoveCriterion RemoveCriterionMutationName = "removeCriterion"
+)
+
+// Valid indicates whether the value is a known member of the RemoveCriterionMutationName enum.
+func (e RemoveCriterionMutationName) Valid() bool {
+	switch e {
+	case RemoveCriterionMutationNameRemoveCriterion:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RemoveCriterionMutationVersion.
+const (
+	RemoveCriterionMutationVersionN1 RemoveCriterionMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the RemoveCriterionMutationVersion enum.
+func (e RemoveCriterionMutationVersion) Valid() bool {
+	switch e {
+	case RemoveCriterionMutationVersionN1:
 		return true
 	default:
 		return false
@@ -7479,6 +7557,36 @@ func (e UpdateChangeSetMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for UpdateCriterionMutationName.
+const (
+	UpdateCriterionMutationNameUpdateCriterion UpdateCriterionMutationName = "updateCriterion"
+)
+
+// Valid indicates whether the value is a known member of the UpdateCriterionMutationName enum.
+func (e UpdateCriterionMutationName) Valid() bool {
+	switch e {
+	case UpdateCriterionMutationNameUpdateCriterion:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateCriterionMutationVersion.
+const (
+	UpdateCriterionMutationVersionN1 UpdateCriterionMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the UpdateCriterionMutationVersion enum.
+func (e UpdateCriterionMutationVersion) Valid() bool {
+	switch e {
+	case UpdateCriterionMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for UpdateCycleMutationName.
 const (
 	UpdateCycleMutationNameUpdateCycle UpdateCycleMutationName = "updateCycle"
@@ -8662,6 +8770,47 @@ type AddCommentMutationName string
 
 // AddCommentMutationVersion defines model for AddCommentMutation.Version.
 type AddCommentMutationVersion int
+
+// AddCriterionArgs Add an acceptance criterion to an item. See specs/mutations/addCriterion.md.
+type AddCriterionArgs struct {
+	// CriterionId The new criterion's id, chosen by the client.
+	CriterionId openapi_types.UUID `json:"criterion_id"`
+
+	// ItemId The item.
+	ItemId openapi_types.UUID `json:"item_id"`
+
+	// Text What must be true for the item to be done.
+	Text string `json:"text"`
+}
+
+// AddCriterionMutation defines model for AddCriterionMutation.
+type AddCriterionMutation struct {
+	// Args Add an acceptance criterion to an item. See specs/mutations/addCriterion.md.
+	Args AddCriterionArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                  `json:"issued_at,omitempty"`
+	Name     AddCriterionMutationName    `json:"name"`
+	Version  AddCriterionMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// AddCriterionMutationName defines model for AddCriterionMutation.Name.
+type AddCriterionMutationName string
+
+// AddCriterionMutationVersion defines model for AddCriterionMutation.Version.
+type AddCriterionMutationVersion int
 
 // AddInitiativeProjectArgs Put a project in an initiative. See specs/mutations/addInitiativeProject.md.
 type AddInitiativeProjectArgs struct {
@@ -11317,6 +11466,23 @@ type CreateViewMutationName string
 // CreateViewMutationVersion defines model for CreateViewMutation.Version.
 type CreateViewMutationVersion int
 
+// Criterion An acceptance criterion of an item.
+type Criterion struct {
+	Id openapi_types.UUID `json:"id"`
+
+	// Met Whether whoever did the work marked the criterion as met.
+	Met bool `json:"met"`
+
+	// Text What must be true for the item to be done.
+	Text string `json:"text"`
+}
+
+// CriterionValue An acceptance criterion as an item.updated event records it.
+type CriterionValue struct {
+	Met  bool   `json:"met"`
+	Text string `json:"text"`
+}
+
 // CustomFieldValue A custom field value. For an app's field its type follows the field in the app manifest: string, url, date (YYYY-MM-DD) and enum are strings, number is a number and boolean is a boolean. For a field defined in the workspace (namespace workspace): text, url, date, select (an option id) and actor (an actor id) are strings, number is a number, checkbox is a boolean and multi_select is an array of option ids.
 type CustomFieldValue = any
 
@@ -12606,6 +12772,9 @@ type Item struct {
 	CreatedAt        time.Time                             `json:"created_at"`
 	CreatedByActorId openapi_types.UUID                    `json:"created_by_actor_id"`
 
+	// Criteria Acceptance criteria: what must be true for the item to be done, in the order they were added (specs/data-model.md, Rules). Always present in responses and events, empty when there are none; export documents may leave it out. Changed with addCriterion, updateCriterion and removeCriterion.
+	Criteria *[]Criterion `json:"criteria,omitempty"`
+
 	// CustomFields Values of custom fields by namespace, then field key: an app's manifest id (App.manifest_id) for the app's fields, and workspace for fields defined in the workspace (specs/fields.md). Empty when there are none. Set with setCustomFieldValue.
 	CustomFields map[string]map[string]*CustomFieldValue `json:"custom_fields"`
 	CycleId      nullable.Nullable[openapi_types.UUID]   `json:"cycle_id"`
@@ -12836,7 +13005,7 @@ type ItemTemplateUpdatedPayload struct {
 
 // ItemUpdatedPayload Payload of `item.updated`.
 type ItemUpdatedPayload struct {
-	// Changes Only the fields that changed. label_ids records the set change instead of before and after; custom_fields is nested by app and key.
+	// Changes Only the fields that changed. label_ids records the set change instead of before and after; custom_fields is nested by app and key; criteria is keyed by criterion id.
 	Changes struct {
 		ArchivedAt *struct {
 			From nullable.Nullable[time.Time] `json:"from"`
@@ -12858,6 +13027,12 @@ type ItemUpdatedPayload struct {
 			From nullable.Nullable[openapi_types.UUID] `json:"from"`
 			To   nullable.Nullable[openapi_types.UUID] `json:"to"`
 		} `json:"claimed_by_actor_id,omitempty"`
+
+		// Criteria Changed acceptance criteria by criterion id. from is null for a new criterion and to is null for a removed one.
+		Criteria *map[string]struct {
+			From nullable.Nullable[CriterionValue] `json:"from"`
+			To   nullable.Nullable[CriterionValue] `json:"to"`
+		} `json:"criteria,omitempty"`
 
 		// CustomFields Changed custom field values by the app's manifest id, then field key. A missing value is null.
 		CustomFields *map[string]map[string]struct {
@@ -14302,6 +14477,44 @@ type RemoveAttachmentMutationName string
 
 // RemoveAttachmentMutationVersion defines model for RemoveAttachmentMutation.Version.
 type RemoveAttachmentMutationVersion int
+
+// RemoveCriterionArgs Remove an acceptance criterion from an item. See specs/mutations/removeCriterion.md.
+type RemoveCriterionArgs struct {
+	// CriterionId The criterion to remove.
+	CriterionId openapi_types.UUID `json:"criterion_id"`
+
+	// ItemId The item.
+	ItemId openapi_types.UUID `json:"item_id"`
+}
+
+// RemoveCriterionMutation defines model for RemoveCriterionMutation.
+type RemoveCriterionMutation struct {
+	// Args Remove an acceptance criterion from an item. See specs/mutations/removeCriterion.md.
+	Args RemoveCriterionArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                     `json:"issued_at,omitempty"`
+	Name     RemoveCriterionMutationName    `json:"name"`
+	Version  RemoveCriterionMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// RemoveCriterionMutationName defines model for RemoveCriterionMutation.Name.
+type RemoveCriterionMutationName string
+
+// RemoveCriterionMutationVersion defines model for RemoveCriterionMutation.Version.
+type RemoveCriterionMutationVersion int
 
 // RemoveInitiativeProjectArgs Take a project out of an initiative. See specs/mutations/removeInitiativeProject.md.
 type RemoveInitiativeProjectArgs struct {
@@ -15994,6 +16207,51 @@ type UpdateChangeSetMutationName string
 
 // UpdateChangeSetMutationVersion defines model for UpdateChangeSetMutation.Version.
 type UpdateChangeSetMutationVersion int
+
+// UpdateCriterionArgs Change an acceptance criterion's text, or mark it met or not met. See specs/mutations/updateCriterion.md.
+type UpdateCriterionArgs struct {
+	// CriterionId One of the item's criteria.
+	CriterionId openapi_types.UUID `json:"criterion_id"`
+	Fields      struct {
+		// Met Whether the work meets the criterion.
+		Met *bool `json:"met,omitempty"`
+
+		// Text The new text.
+		Text *string `json:"text,omitempty"`
+	} `json:"fields"`
+
+	// ItemId The item.
+	ItemId openapi_types.UUID `json:"item_id"`
+}
+
+// UpdateCriterionMutation defines model for UpdateCriterionMutation.
+type UpdateCriterionMutation struct {
+	// Args Change an acceptance criterion's text, or mark it met or not met. See specs/mutations/updateCriterion.md.
+	Args UpdateCriterionArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                     `json:"issued_at,omitempty"`
+	Name     UpdateCriterionMutationName    `json:"name"`
+	Version  UpdateCriterionMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// UpdateCriterionMutationName defines model for UpdateCriterionMutation.Name.
+type UpdateCriterionMutationName string
+
+// UpdateCriterionMutationVersion defines model for UpdateCriterionMutation.Version.
+type UpdateCriterionMutationVersion int
 
 // UpdateCycleArgs Rename a cycle or change its dates or goal. See specs/mutations/updateCycle.md.
 type UpdateCycleArgs struct {
@@ -22234,6 +22492,108 @@ func (t *Mutation) MergeReleaseClaimMutation(v ReleaseClaimMutation) error {
 	return err
 }
 
+// AsAddCriterionMutation returns the union data inside the Mutation as a AddCriterionMutation
+func (t Mutation) AsAddCriterionMutation() (AddCriterionMutation, error) {
+	var body AddCriterionMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAddCriterionMutation overwrites any union data inside the Mutation as the provided AddCriterionMutation
+func (t *Mutation) FromAddCriterionMutation(v AddCriterionMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"addCriterion"}`))
+	t.union = b
+	return err
+}
+
+// MergeAddCriterionMutation performs a merge with any union data inside the Mutation, using the provided AddCriterionMutation
+func (t *Mutation) MergeAddCriterionMutation(v AddCriterionMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"addCriterion"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsUpdateCriterionMutation returns the union data inside the Mutation as a UpdateCriterionMutation
+func (t Mutation) AsUpdateCriterionMutation() (UpdateCriterionMutation, error) {
+	var body UpdateCriterionMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromUpdateCriterionMutation overwrites any union data inside the Mutation as the provided UpdateCriterionMutation
+func (t *Mutation) FromUpdateCriterionMutation(v UpdateCriterionMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"updateCriterion"}`))
+	t.union = b
+	return err
+}
+
+// MergeUpdateCriterionMutation performs a merge with any union data inside the Mutation, using the provided UpdateCriterionMutation
+func (t *Mutation) MergeUpdateCriterionMutation(v UpdateCriterionMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"updateCriterion"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsRemoveCriterionMutation returns the union data inside the Mutation as a RemoveCriterionMutation
+func (t Mutation) AsRemoveCriterionMutation() (RemoveCriterionMutation, error) {
+	var body RemoveCriterionMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromRemoveCriterionMutation overwrites any union data inside the Mutation as the provided RemoveCriterionMutation
+func (t *Mutation) FromRemoveCriterionMutation(v RemoveCriterionMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"removeCriterion"}`))
+	t.union = b
+	return err
+}
+
+// MergeRemoveCriterionMutation performs a merge with any union data inside the Mutation, using the provided RemoveCriterionMutation
+func (t *Mutation) MergeRemoveCriterionMutation(v RemoveCriterionMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"removeCriterion"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsFollowProjectMutation returns the union data inside the Mutation as a FollowProjectMutation
 func (t Mutation) AsFollowProjectMutation() (FollowProjectMutation, error) {
 	var body FollowProjectMutation
@@ -22626,6 +22986,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsAddAttachmentMutation()
 	case "addComment":
 		return t.AsAddCommentMutation()
+	case "addCriterion":
+		return t.AsAddCriterionMutation()
 	case "addInitiativeProject":
 		return t.AsAddInitiativeProjectMutation()
 	case "addLabel":
@@ -22750,6 +23112,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsReleaseClaimMutation()
 	case "removeAttachment":
 		return t.AsRemoveAttachmentMutation()
+	case "removeCriterion":
+		return t.AsRemoveCriterionMutation()
 	case "removeInitiativeProject":
 		return t.AsRemoveInitiativeProjectMutation()
 	case "removeLabel":
@@ -22820,6 +23184,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsUpdateAutomationMutation()
 	case "updateChangeSet":
 		return t.AsUpdateChangeSetMutation()
+	case "updateCriterion":
+		return t.AsUpdateCriterionMutation()
 	case "updateCycle":
 		return t.AsUpdateCycleMutation()
 	case "updateDocument":

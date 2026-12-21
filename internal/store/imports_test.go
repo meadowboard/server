@@ -130,6 +130,7 @@ func TestImportWrites(t *testing.T) {
 				return tx.ImportItem(ctx, Item{ID: parent, ProjectID: project, Number: 41, Title: "Parent", StatusID: status, Priority: 2, AssigneeActorID: person,
 					CycleID: cycle, ReleaseID: release, StartOn: day("2026-09-02"), DueOn: day("2026-09-10"), Estimate: &estimate, Rank: "b5",
 					LabelIDs: []string{label}, CustomFields: map[string]map[string]any{"com.example.app": {"points": 3.0}},
+					Criteria:  []Criterion{{ID: "0193a5e0-0000-7000-8000-0000000000c1", Text: "Works", Met: true}, {ID: "0193a5e0-0000-7000-8000-0000000000c2", Text: "Documented"}},
 					CreatedBy: person, CreatedAt: created, UpdatedAt: updated, Version: 9})
 			},
 			func() error {
@@ -196,7 +197,8 @@ func TestImportWrites(t *testing.T) {
 	}
 	it := byID[parent]
 	if it.Number != 41 || it.Version != 9 || it.Rank != "b5" || !it.UpdatedAt.Equal(updated) || it.AssigneeActorID != person || *it.Estimate != 5 ||
-		!slices.Equal(it.LabelIDs, []string{label}) || it.CustomFields["com.example.app"]["points"] != 3.0 {
+		!slices.Equal(it.LabelIDs, []string{label}) || it.CustomFields["com.example.app"]["points"] != 3.0 ||
+		len(it.Criteria) != 2 || it.Criteria[0].Text != "Works" || !it.Criteria[0].Met || it.Criteria[1].Met {
 		t.Fatalf("parent = %+v", it)
 	}
 	if c := byID[child]; c.ParentItemID != parent || !c.Confidential || c.CreatedBy != agentID {
