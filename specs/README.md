@@ -18,6 +18,7 @@ Each release attaches `specs-vX.Y.Z.tar.gz`, which holds this directory and `loc
 | [`filters.md`](filters.md) | The item filter language that views, queries and offline clients share, with conformance vectors in [`filters/conformance/`](filters/conformance/README.md). |
 | [`preferences.md`](preferences.md) | Each person's theme, contrast, density, motion, sidebar side, language, first day of the week and clock, synced to every client. |
 | [`insights.md`](insights.md) | Charts of how items moved over time: burn-up, cumulative flow and cycle time. |
+| [`dispatch.md`](dispatch.md) | Handing agents their next item, and stopping while review is full. |
 | [`views.md`](views.md) | Saved views: what they hold, which items they show, who sees and changes them, and the built-in views. |
 | [`favorites.md`](favorites.md) | Each person's pinned projects, teams, views, cycles and releases. |
 | [`config.md`](config.md) | The whole workspace configuration in one document, its schema and its version. |

@@ -5274,6 +5274,27 @@ func (e MutationResultStatus) Valid() bool {
 	}
 }
 
+// Defines values for NextItemReason.
+const (
+	NextItemReasonEmpty       NextItemReason = "empty"
+	NextItemReasonLessThannil NextItemReason = "<nil>"
+	NextItemReasonReviewFull  NextItemReason = "review_full"
+)
+
+// Valid indicates whether the value is a known member of the NextItemReason enum.
+func (e NextItemReason) Valid() bool {
+	switch e {
+	case NextItemReasonEmpty:
+		return true
+	case NextItemReasonLessThannil:
+		return true
+	case NextItemReasonReviewFull:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for NotificationReason.
 const (
 	NotificationReasonAssigned            NotificationReason = "assigned"
@@ -13385,6 +13406,18 @@ type MutationResult struct {
 // MutationResultStatus defines model for MutationResult.Status.
 type MutationResultStatus string
 
+// NextItem The item claimNextItem claimed for the caller, or why there is none.
+type NextItem struct {
+	// Item The claimed item; null when nothing was claimed.
+	Item nullable.Nullable[Item] `json:"item"`
+
+	// Reason Null when an item was claimed. review_full: a review status of the project holds at least its limit, so people should review before more work starts. empty: no item fits.
+	Reason nullable.Nullable[NextItemReason] `json:"reason"`
+}
+
+// NextItemReason Null when an item was claimed. review_full: a review status of the project holds at least its limit, so people should review before more work starts. empty: no item fits.
+type NextItemReason string
+
 // Notification One inbox entry. See specs/notifications.md. Text is built by the client from reason and event.
 type Notification struct {
 	CreatedAt time.Time `json:"created_at"`
@@ -17397,6 +17430,15 @@ type ListItemsParams struct {
 // ListItemsParamsStatusCategory defines parameters for ListItems.
 type ListItemsParamsStatusCategory string
 
+// ClaimNextItemJSONBody defines body for ClaimNextItem for application/json ContentType.
+type ClaimNextItemJSONBody struct {
+	// LabelIds Only items with at least one of these labels, for example the areas an agent is suited for.
+	LabelIds *[]openapi_types.UUID `json:"label_ids,omitempty"`
+
+	// LeaseMinutes The claim's lease, as for claimItem.
+	LeaseMinutes *int `json:"lease_minutes,omitempty"`
+}
+
 // ListProjectUpdatesParams defines parameters for ListProjectUpdates.
 type ListProjectUpdatesParams struct {
 	// Cursor Opaque cursor from a previous next_cursor
@@ -17603,6 +17645,9 @@ type UpdateOidcProviderJSONRequestBody = OidcProviderInput
 
 // RenderPlaybookJSONRequestBody defines body for RenderPlaybook for application/json ContentType.
 type RenderPlaybookJSONRequestBody RenderPlaybookJSONBody
+
+// ClaimNextItemJSONRequestBody defines body for ClaimNextItem for application/json ContentType.
+type ClaimNextItemJSONRequestBody ClaimNextItemJSONBody
 
 // CreatePushSubscriptionJSONRequestBody defines body for CreatePushSubscription for application/json ContentType.
 type CreatePushSubscriptionJSONRequestBody CreatePushSubscriptionJSONBody
@@ -24236,6 +24281,24 @@ type ClientInterface interface {
 	// Corresponds with GET /projects/{projectId}/links (the `ListProjectLinks` operationId).
 	ListProjectLinks(ctx context.Context, projectId ProjectId, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ClaimNextItemWithBody Claim the next item to work on
+	//
+	// For agents (and people) pulling work: claims the best item the caller may take next with claimItem and returns it. The best item is the first in rank order that is ready (a status of the todo category), not archived, unassigned or assigned to the caller, without another actor's claim that still holds, and with one of label_ids when given. While a review status of the project holds at least its wip_limit, nothing is claimed and reason is review_full; when no item fits, reason is empty. The claim is recorded like any claimItem, so its item.updated event names the caller. See specs/dispatch.md.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /projects/{projectId}/next-item (the `ClaimNextItem` operationId).
+	ClaimNextItemWithBody(ctx context.Context, projectId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ClaimNextItem Claim the next item to work on
+	//
+	// For agents (and people) pulling work: claims the best item the caller may take next with claimItem and returns it. The best item is the first in rank order that is ready (a status of the todo category), not archived, unassigned or assigned to the caller, without another actor's claim that still holds, and with one of label_ids when given. While a review status of the project holds at least its wip_limit, nothing is claimed and reason is review_full; when no item fits, reason is empty. The claim is recorded like any claimItem, so its item.updated event names the caller. See specs/dispatch.md.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /projects/{projectId}/next-item (the `ClaimNextItem` operationId).
+	ClaimNextItem(ctx context.Context, projectId openapi_types.UUID, body ClaimNextItemJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListItemTemplates List the item templates of a project
 	//
 	// Starting points for new items, ordered by name and then id. Not paged: a project has at most 100. project.not_found when the caller cannot see the project. See specs/item-templates.md.
@@ -26323,6 +26386,44 @@ func (c *Client) ListItems(ctx context.Context, projectId ProjectId, params *Lis
 // Corresponds with GET /projects/{projectId}/links (the `ListProjectLinks` operationId).
 func (c *Client) ListProjectLinks(ctx context.Context, projectId ProjectId, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListProjectLinksRequest(c.Server, projectId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ClaimNextItemWithBody Claim the next item to work on
+//
+// For agents (and people) pulling work: claims the best item the caller may take next with claimItem and returns it. The best item is the first in rank order that is ready (a status of the todo category), not archived, unassigned or assigned to the caller, without another actor's claim that still holds, and with one of label_ids when given. While a review status of the project holds at least its wip_limit, nothing is claimed and reason is review_full; when no item fits, reason is empty. The claim is recorded like any claimItem, so its item.updated event names the caller. See specs/dispatch.md.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /projects/{projectId}/next-item (the `ClaimNextItem` operationId).
+func (c *Client) ClaimNextItemWithBody(ctx context.Context, projectId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewClaimNextItemRequestWithBody(c.Server, projectId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ClaimNextItem Claim the next item to work on
+//
+// For agents (and people) pulling work: claims the best item the caller may take next with claimItem and returns it. The best item is the first in rank order that is ready (a status of the todo category), not archived, unassigned or assigned to the caller, without another actor's claim that still holds, and with one of label_ids when given. While a review status of the project holds at least its wip_limit, nothing is claimed and reason is review_full; when no item fits, reason is empty. The claim is recorded like any claimItem, so its item.updated event names the caller. See specs/dispatch.md.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /projects/{projectId}/next-item (the `ClaimNextItem` operationId).
+func (c *Client) ClaimNextItem(ctx context.Context, projectId openapi_types.UUID, body ClaimNextItemJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewClaimNextItemRequest(c.Server, projectId, body)
 	if err != nil {
 		return nil, err
 	}
@@ -30395,6 +30496,53 @@ func NewListProjectLinksRequest(server string, projectId ProjectId) (*http.Reque
 	return req, nil
 }
 
+// NewClaimNextItemRequest calls the generic ClaimNextItem builder with application/json body
+func NewClaimNextItemRequest(server string, projectId openapi_types.UUID, body ClaimNextItemJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewClaimNextItemRequestWithBody(server, projectId, "application/json", bodyReader)
+}
+
+// NewClaimNextItemRequestWithBody constructs an http.Request for the ClaimNextItem method, with any body, and a specified content type
+func NewClaimNextItemRequestWithBody(server string, projectId openapi_types.UUID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "projectId", projectId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/projects/" + pathParam0 + "/next-item"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewListItemTemplatesRequest constructs an http.Request for the ListItemTemplates method
 func NewListItemTemplatesRequest(server string, projectId ProjectId) (*http.Request, error) {
 	var err error
@@ -32401,6 +32549,24 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /projects/{projectId}/links (the `ListProjectLinks` operationId).
 	ListProjectLinksWithResponse(ctx context.Context, projectId ProjectId, reqEditors ...RequestEditorFn) (*ListProjectLinksResponse, error)
+
+	// ClaimNextItemWithBodyWithResponse Claim the next item to work on
+	//
+	// For agents (and people) pulling work: claims the best item the caller may take next with claimItem and returns it. The best item is the first in rank order that is ready (a status of the todo category), not archived, unassigned or assigned to the caller, without another actor's claim that still holds, and with one of label_ids when given. While a review status of the project holds at least its wip_limit, nothing is claimed and reason is review_full; when no item fits, reason is empty. The claim is recorded like any claimItem, so its item.updated event names the caller. See specs/dispatch.md.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /projects/{projectId}/next-item (the `ClaimNextItem` operationId).
+	ClaimNextItemWithBodyWithResponse(ctx context.Context, projectId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ClaimNextItemResponse, error)
+
+	// ClaimNextItemWithResponse Claim the next item to work on
+	//
+	// For agents (and people) pulling work: claims the best item the caller may take next with claimItem and returns it. The best item is the first in rank order that is ready (a status of the todo category), not archived, unassigned or assigned to the caller, without another actor's claim that still holds, and with one of label_ids when given. While a review status of the project holds at least its wip_limit, nothing is claimed and reason is review_full; when no item fits, reason is empty. The claim is recorded like any claimItem, so its item.updated event names the caller. See specs/dispatch.md.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /projects/{projectId}/next-item (the `ClaimNextItem` operationId).
+	ClaimNextItemWithResponse(ctx context.Context, projectId openapi_types.UUID, body ClaimNextItemJSONRequestBody, reqEditors ...RequestEditorFn) (*ClaimNextItemResponse, error)
 
 	// ListItemTemplatesWithResponse List the item templates of a project
 	//
@@ -37192,6 +37358,68 @@ func (r ListProjectLinksResponse) ContentType() string {
 	return ""
 }
 
+type ClaimNextItemResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *NextItem
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ClaimNextItemResponse) GetJSON200() *NextItem {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r ClaimNextItemResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ClaimNextItemResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r ClaimNextItemResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r ClaimNextItemResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ClaimNextItemResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ClaimNextItemResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ClaimNextItemResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListItemTemplatesResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -39815,6 +40043,36 @@ func (c *ClientWithResponses) ListProjectLinksWithResponse(ctx context.Context, 
 		return nil, err
 	}
 	return ParseListProjectLinksResponse(rsp)
+}
+
+// ClaimNextItemWithBodyWithResponse Claim the next item to work on
+//
+// For agents (and people) pulling work: claims the best item the caller may take next with claimItem and returns it. The best item is the first in rank order that is ready (a status of the todo category), not archived, unassigned or assigned to the caller, without another actor's claim that still holds, and with one of label_ids when given. While a review status of the project holds at least its wip_limit, nothing is claimed and reason is review_full; when no item fits, reason is empty. The claim is recorded like any claimItem, so its item.updated event names the caller. See specs/dispatch.md.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /projects/{projectId}/next-item (the `ClaimNextItem` operationId).
+func (c *ClientWithResponses) ClaimNextItemWithBodyWithResponse(ctx context.Context, projectId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ClaimNextItemResponse, error) {
+	rsp, err := c.ClaimNextItemWithBody(ctx, projectId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseClaimNextItemResponse(rsp)
+}
+
+// ClaimNextItemWithResponse Claim the next item to work on
+//
+// For agents (and people) pulling work: claims the best item the caller may take next with claimItem and returns it. The best item is the first in rank order that is ready (a status of the todo category), not archived, unassigned or assigned to the caller, without another actor's claim that still holds, and with one of label_ids when given. While a review status of the project holds at least its wip_limit, nothing is claimed and reason is review_full; when no item fits, reason is empty. The claim is recorded like any claimItem, so its item.updated event names the caller. See specs/dispatch.md.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /projects/{projectId}/next-item (the `ClaimNextItem` operationId).
+func (c *ClientWithResponses) ClaimNextItemWithResponse(ctx context.Context, projectId openapi_types.UUID, body ClaimNextItemJSONRequestBody, reqEditors ...RequestEditorFn) (*ClaimNextItemResponse, error) {
+	rsp, err := c.ClaimNextItem(ctx, projectId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseClaimNextItemResponse(rsp)
 }
 
 // ListItemTemplatesWithResponse List the item templates of a project
@@ -43476,6 +43734,53 @@ func ParseListProjectLinksResponse(rsp *http.Response) (*ListProjectLinksRespons
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseClaimNextItemResponse parses an HTTP response from a ClaimNextItemWithResponse call
+func ParseClaimNextItemResponse(rsp *http.Response) (*ClaimNextItemResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ClaimNextItemResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest NextItem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
 		var dest Problem

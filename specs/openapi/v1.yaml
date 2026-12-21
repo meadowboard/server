@@ -213,6 +213,8 @@ paths:
     get: { operationId: listProjectLinks, x-meadowboard-scopes: [projects:read], x-meadowboard-mcp-tool: list_project_links, summary: 'List the links of a project, oldest first', description: 'Web pages the project points to, such as a design file, a dashboard or a chat channel. Ordered by created_at, then id. Not paged: a project has at most 50. project.not_found when the caller cannot see the project. See specs/mutations/addProjectLink.md.', tags: [projects], parameters: [ { $ref: '#/components/parameters/projectId' } ], responses: { '200': { description: 'The links', content: { application/json: { schema: { type: object, required: [links], properties: { links: { type: array, items: { $ref: '#/components/schemas/ProjectLink' } } } } } } }, '403': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } } }
   /projects/{projectId}/templates:
     get: { operationId: listItemTemplates, x-meadowboard-scopes: [projects:read], x-meadowboard-mcp-tool: list_item_templates, summary: 'List the item templates of a project', description: 'Starting points for new items, ordered by name and then id. Not paged: a project has at most 100. project.not_found when the caller cannot see the project. See specs/item-templates.md.', tags: [projects], parameters: [ { $ref: '#/components/parameters/projectId' } ], responses: { '200': { $ref: '#/components/responses/ItemTemplateList' }, '403': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } } }
+  /projects/{projectId}/next-item:
+    post: { operationId: claimNextItem, x-meadowboard-scopes: ['items:write'], x-meadowboard-mcp-tool: next_item, summary: 'Claim the next item to work on', description: 'For agents (and people) pulling work: claims the best item the caller may take next with claimItem and returns it. The best item is the first in rank order that is ready (a status of the todo category), not archived, unassigned or assigned to the caller, without another actor''s claim that still holds, and with one of label_ids when given. While a review status of the project holds at least its wip_limit, nothing is claimed and reason is review_full; when no item fits, reason is empty. The claim is recorded like any claimItem, so its item.updated event names the caller. See specs/dispatch.md.', tags: [items], parameters: [ { name: projectId, in: path, required: true, schema: { type: string, format: uuid } } ], requestBody: { required: false, content: { application/json: { schema: { type: object, additionalProperties: false, properties: { label_ids: { type: array, maxItems: 20, items: { type: string, format: uuid }, description: 'Only items with at least one of these labels, for example the areas an agent is suited for.' }, lease_minutes: { type: integer, minimum: 1, maximum: 240, default: 30, description: 'The claim''s lease, as for claimItem.' } } } } } }, responses: { '200': { description: 'The claimed item, or why there is none', content: { application/json: { schema: { $ref: '#/components/schemas/NextItem' } } } }, '400': { $ref: '#/components/responses/Problem' }, '403': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } } }
   /projects/{projectId}/items:
     get:
       operationId: listItems
@@ -4242,6 +4244,21 @@ components:
           type: string
           format: uuid
           description: The human actor.
+    NextItem:
+      type: object
+      description: The item claimNextItem claimed for the caller, or why there is none.
+      required: [item, reason]
+      additionalProperties: false
+      properties:
+        item:
+          oneOf:
+          - $ref: '#/components/schemas/Item'
+          - type: 'null'
+          description: The claimed item; null when nothing was claimed.
+        reason:
+          type: [string, 'null']
+          enum: [review_full, empty, null]
+          description: 'Null when an item was claimed. review_full: a review status of the project holds at least its limit, so people should review before more work starts. empty: no item fits.'
     ClaimItemArgs:
       type: object
       description: Claim an item while working on it, or renew one's own claim. See specs/mutations/claimItem.md.
