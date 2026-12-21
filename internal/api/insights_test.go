@@ -96,6 +96,12 @@ func TestInsightSeries(t *testing.T) {
 		t.Fatalf("cycle time = %v", values)
 	}
 
+	// Flow counts item a, which went from in progress straight to done.
+	values, _ = seriesValues(t, env.insights(t, env.token, map[string]any{"chart": "flow", "from": day(0), "to": day(1)}))
+	if *values[1]["completed"] != 1 || *values[1]["by_agents"] != 0 || *values[1]["first_pass"] != 0 || num(values[1]["lead_p50_hours"]) != 30.0 || values[1]["review_p50_hours"] != nil || len(values[1]) != 7 {
+		t.Fatalf("flow = %v", values)
+	}
+
 	for name, body := range map[string]map[string]any{
 		"chart":     {"chart": "pie", "from": day(0), "to": day(1)},
 		"to":        {"chart": "burn_up", "from": day(1), "to": day(0)},
@@ -110,4 +116,22 @@ func TestInsightSeries(t *testing.T) {
 	assertProblem(t, env.insights(t, env.token, map[string]any{"chart": "burn_up", "from": day(0), "to": day(1), "filter": map[string]any{"field": "nope"}}), 400, "filter.invalid")
 	// A token without items:read is refused.
 	assertProblem(t, env.insights(t, env.issue(t, testHumanID, "", "projects:read"), burnUp), 403, "permission.scope_missing")
+}
+
+func TestInsightFlow_CountsAgentWork(t *testing.T) {
+	env := newProposalsEnv(t)
+	env.setAutonomy(t, "auto")
+	env.agent = env.issue(t, testAgentID, testHumanID, "items:read", "items:write")
+	day := env.clock.Now().UTC().Format(time.DateOnly)
+	decodeResult(t, env.send(t, "createStatus", map[string]any{"status_id": statusReview, "project_id": newProject, "name": "In review", "category": "review"}))
+	decodeResult(t, env.send(t, "setStatus", map[string]any{"item_id": item1, "status_id": env.statuses["todo"]}))
+	decodeResult(t, env.as(t, env.agent, "setStatus", map[string]any{"item_id": item1, "status_id": statusReview}))
+	env.clock.Advance(2 * time.Hour)
+	env.reviewer = env.issue(t, reviewerID, "", "items:read", "items:write") // tokens expire
+	env.token = env.issue(t, testHumanID, "", "items:write", "items:read")
+	decodeResult(t, env.as(t, env.reviewer, "setStatus", map[string]any{"item_id": item1, "status_id": env.statuses["done"]}))
+	values, _ := seriesValues(t, env.insights(t, env.token, map[string]any{"chart": "flow", "from": day, "to": day}))
+	if *values[0]["completed"] != 1 || *values[0]["by_agents"] != 1 || *values[0]["first_pass"] != 1 || num(values[0]["review_p50_hours"]) != 2.0 {
+		t.Fatalf("flow = %v", values)
+	}
 }

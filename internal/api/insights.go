@@ -55,7 +55,7 @@ func (a *API) getInsightSeries(w http.ResponseWriter, r *http.Request) {
 		writeProblemDetail(w, r, a.opts.Messages, http.StatusBadRequest, "problem.bad_request", pointer)
 	}
 	switch body.Chart {
-	case insights.BurnUp, insights.CumulativeFlow, insights.CycleTime:
+	case insights.BurnUp, insights.CumulativeFlow, insights.CycleTime, insights.Flow:
 	default:
 		bad("/chart")
 		return

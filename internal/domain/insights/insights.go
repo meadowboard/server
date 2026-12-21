@@ -17,6 +17,7 @@ const (
 	BurnUp         = "burn_up"
 	CumulativeFlow = "cumulative_flow"
 	CycleTime      = "cycle_time"
+	Flow           = "flow"
 )
 
 // Categories are the status categories, in workflow order.
@@ -26,6 +27,9 @@ var Categories = []string{"backlog", "todo", "in_progress", "review", "done", "c
 type Transition struct {
 	At       time.Time
 	Category string
+	// ActorKind is the kind of actor that made the change (human, agent
+	// or app), empty when unknown.
+	ActorKind string
 }
 
 // Item is an item's history: when it was created, its estimate, and the
@@ -136,6 +140,9 @@ func (it Item) cycle() (time.Time, time.Duration, bool) {
 // instead of counting items; cycle time always counts.
 func Series(chart string, items []Item, buckets []Bucket, byEstimate bool) []Point {
 	out := make([]Point, 0, len(buckets))
+	if chart == Flow {
+		return flowSeries(items, buckets)
+	}
 	if chart == CycleTime {
 		hours := make([][]float64, len(buckets))
 		for _, it := range items {

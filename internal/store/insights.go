@@ -54,21 +54,23 @@ func (db *DB) InsightItems(ctx context.Context, v Viewer, f filter.Node, archive
 	type change struct {
 		at     time.Time
 		status string
+		kind   string
 	}
 	history := map[string][]change{}
 	statuses := map[string]bool{}
-	rows, err = db.pool.Query(ctx, `SELECT subject_id::text, occurred_at,
-			CASE type WHEN 'item.created' THEN payload->'item'->>'status_id' ELSE payload->'changes'->'status_id'->>'to' END
-		FROM events WHERE subject_kind = 'item' AND subject_id = ANY($1::uuid[])
-			AND (type = 'item.created' OR (type = 'item.updated' AND payload->'changes' ? 'status_id'))
-		ORDER BY seq`, ids)
+	rows, err = db.pool.Query(ctx, `SELECT e.subject_id::text, e.occurred_at,
+			CASE e.type WHEN 'item.created' THEN e.payload->'item'->>'status_id' ELSE e.payload->'changes'->'status_id'->>'to' END,
+			coalesce(a.kind, '')
+		FROM events e LEFT JOIN actors a ON a.id = e.actor_id WHERE e.subject_kind = 'item' AND e.subject_id = ANY($1::uuid[])
+			AND (e.type = 'item.created' OR (e.type = 'item.updated' AND e.payload->'changes' ? 'status_id'))
+		ORDER BY e.seq`, ids)
 	if err != nil {
 		return nil, fmt.Errorf("store: insight history: %w", err)
 	}
 	var id string
 	var c change
 	var status *string
-	if _, err := pgx.ForEachRow(rows, []any{&id, &c.at, &status}, func() error {
+	if _, err := pgx.ForEachRow(rows, []any{&id, &c.at, &status, &c.kind}, func() error {
 		if status != nil {
 			c.status = *status
 			history[id] = append(history[id], c)
@@ -97,7 +99,7 @@ func (db *DB) InsightItems(ctx context.Context, v Viewer, f filter.Node, archive
 			if len(it.Transitions) == 0 || at.Before(it.CreatedAt) {
 				at = it.CreatedAt
 			}
-			it.Transitions = append(it.Transitions, insights.Transition{At: at, Category: cat})
+			it.Transitions = append(it.Transitions, insights.Transition{At: at, Category: cat, ActorKind: ch.kind})
 		}
 		if len(it.Transitions) == 0 {
 			// No recorded history: the item has been in its status since
