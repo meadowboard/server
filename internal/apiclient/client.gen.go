@@ -5718,6 +5718,27 @@ func (e ProjectHealth) Valid() bool {
 	}
 }
 
+// Defines values for ProjectMethod.
+const (
+	Kanban ProjectMethod = "kanban"
+	Relay  ProjectMethod = "relay"
+	Scrum  ProjectMethod = "scrum"
+)
+
+// Valid indicates whether the value is a known member of the ProjectMethod enum.
+func (e ProjectMethod) Valid() bool {
+	switch e {
+	case Kanban:
+		return true
+	case Relay:
+		return true
+	case Scrum:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ProjectState.
 const (
 	ProjectStateActive    ProjectState = "active"
@@ -10845,7 +10866,10 @@ type CreateProjectArgs struct {
 
 	// LeadActorId The person or agent who leads the project. Default: none. Must be an active member of the workspace who can see the project.
 	LeadActorId nullable.Nullable[openapi_types.UUID] `json:"lead_actor_id,omitempty"`
-	Name        string                                `json:"name"`
+
+	// Method How the project plans its work. `scrum` plans in cycles with estimates, `kanban` pulls work and limits what is in progress, and `relay` is built for agents doing the work while people brief and review it. The method decides a new project's default statuses and features and what clients put first; it never limits what the API accepts, and changing it changes nothing else. Always present in responses and events; export documents written before methods existed leave it out, and those projects import with `kanban`, or `scrum` when they have the `cycles` feature. See specs/data-model.md.
+	Method *ProjectMethod `json:"method,omitempty"`
+	Name   string         `json:"name"`
 
 	// ProjectId Id of the new project, a client-generated UUIDv7.
 	ProjectId openapi_types.UUID `json:"project_id"`
@@ -10862,6 +10886,7 @@ type CreateProjectArgs struct {
 		Cancelled  *openapi_types.UUID `json:"cancelled,omitempty"`
 		Done       *openapi_types.UUID `json:"done,omitempty"`
 		InProgress *openapi_types.UUID `json:"in_progress,omitempty"`
+		Review     *openapi_types.UUID `json:"review,omitempty"`
 		Todo       *openapi_types.UUID `json:"todo,omitempty"`
 	} `json:"status_ids,omitempty"`
 
@@ -13669,7 +13694,10 @@ type Project struct {
 	Id          openapi_types.UUID                    `json:"id"`
 	Key         string                                `json:"key"`
 	LeadActorId nullable.Nullable[openapi_types.UUID] `json:"lead_actor_id"`
-	Name        string                                `json:"name"`
+
+	// Method How the project plans its work. `scrum` plans in cycles with estimates, `kanban` pulls work and limits what is in progress, and `relay` is built for agents doing the work while people brief and review it. The method decides a new project's default statuses and features and what clients put first; it never limits what the API accepts, and changing it changes nothing else. Always present in responses and events; export documents written before methods existed leave it out, and those projects import with `kanban`, or `scrum` when they have the `cycles` feature. See specs/data-model.md.
+	Method *ProjectMethod `json:"method,omitempty"`
+	Name   string         `json:"name"`
 
 	// StartsOn The planned start day, or null. Always present in responses and events; export documents written before project dates existed leave it out.
 	StartsOn nullable.Nullable[openapi_types.Date] `json:"starts_on,omitempty"`
@@ -13744,6 +13772,9 @@ type ProjectMemberRemovedPayload struct {
 	ActorId openapi_types.UUID `json:"actor_id"`
 }
 
+// ProjectMethod How the project plans its work. `scrum` plans in cycles with estimates, `kanban` pulls work and limits what is in progress, and `relay` is built for agents doing the work while people brief and review it. The method decides a new project's default statuses and features and what clients put first; it never limits what the API accepts, and changing it changes nothing else. Always present in responses and events; export documents written before methods existed leave it out, and those projects import with `kanban`, or `scrum` when they have the `cycles` feature. See specs/data-model.md.
+type ProjectMethod string
+
 // ProjectState Where a project stands. `planned` hasn't started, `active` is under way, `paused` is on hold, and `completed` and `cancelled` are finished. Archiving is separate and hides the project. Always present in responses and events; export documents written before project states existed leave it out, and those projects import as `active`.
 type ProjectState string
 
@@ -13804,6 +13835,13 @@ type ProjectUpdatedPayload struct {
 			From nullable.Nullable[openapi_types.UUID] `json:"from"`
 			To   nullable.Nullable[openapi_types.UUID] `json:"to"`
 		} `json:"lead_actor_id,omitempty"`
+		Method *struct {
+			// From How the project plans its work. `scrum` plans in cycles with estimates, `kanban` pulls work and limits what is in progress, and `relay` is built for agents doing the work while people brief and review it. The method decides a new project's default statuses and features and what clients put first; it never limits what the API accepts, and changing it changes nothing else. Always present in responses and events; export documents written before methods existed leave it out, and those projects import with `kanban`, or `scrum` when they have the `cycles` feature. See specs/data-model.md.
+			From ProjectMethod `json:"from"`
+
+			// To How the project plans its work. `scrum` plans in cycles with estimates, `kanban` pulls work and limits what is in progress, and `relay` is built for agents doing the work while people brief and review it. The method decides a new project's default statuses and features and what clients put first; it never limits what the API accepts, and changing it changes nothing else. Always present in responses and events; export documents written before methods existed leave it out, and those projects import with `kanban`, or `scrum` when they have the `cycles` feature. See specs/data-model.md.
+			To ProjectMethod `json:"to"`
+		} `json:"method,omitempty"`
 		Name *struct {
 			From string `json:"from"`
 			To   string `json:"to"`
@@ -16132,7 +16170,10 @@ type UpdateProjectArgs struct {
 
 		// LeadActorId The person or agent who leads the project. Must be an active member of the workspace who can see the project.
 		LeadActorId nullable.Nullable[openapi_types.UUID] `json:"lead_actor_id,omitempty"`
-		Name        *string                               `json:"name,omitempty"`
+
+		// Method How the project plans its work. `scrum` plans in cycles with estimates, `kanban` pulls work and limits what is in progress, and `relay` is built for agents doing the work while people brief and review it. The method decides a new project's default statuses and features and what clients put first; it never limits what the API accepts, and changing it changes nothing else. Always present in responses and events; export documents written before methods existed leave it out, and those projects import with `kanban`, or `scrum` when they have the `cycles` feature. See specs/data-model.md.
+		Method *ProjectMethod `json:"method,omitempty"`
+		Name   *string        `json:"name,omitempty"`
 
 		// StartsOn The planned start day. Null for none.
 		StartsOn nullable.Nullable[openapi_types.Date] `json:"starts_on,omitempty"`

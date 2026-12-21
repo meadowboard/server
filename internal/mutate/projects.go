@@ -139,6 +139,7 @@ type createProjectArgs struct {
 	TargetOn      *string  `json:"target_on"`
 	State         string   `json:"state"`
 	EstimateScale string   `json:"estimate_scale"`
+	Method        string   `json:"method"`
 	DescriptionMD string   `json:"description_md"`
 	LeadActorID   *string  `json:"lead_actor_id"`
 	Features      []string `json:"features"`
@@ -169,7 +170,12 @@ func createProject(ctx context.Context, m *Mutation) error {
 	if !domain.TextLengthBetween(a.DescriptionMD, 0, 20000) {
 		return InvalidArg("/description_md")
 	}
-	features := []string{"cycles"}
+	if a.Method == "" {
+		a.Method = "relay"
+	} else if !domain.IsProjectMethod(a.Method) {
+		return InvalidArg("/method")
+	}
+	features := domain.MethodFeatures(a.Method)
 	if a.Features != nil {
 		var ok bool
 		if features, ok = domain.NormalizeProjectFeatures(a.Features); !ok {
@@ -190,8 +196,11 @@ func createProject(ctx context.Context, m *Mutation) error {
 		return m.Reject("project.key_taken")
 	}
 
+	if _, ok := a.StatusIDs["review"]; ok && a.Method != "relay" {
+		return InvalidArg("/status_ids/review") // only relay projects get a review status
+	}
 	var seen []string
-	for _, d := range domain.DefaultStatuses() {
+	for _, d := range domain.MethodStatuses(a.Method) {
 		c := d.Category
 		id, ok := a.StatusIDs[c]
 		if !ok {
@@ -257,13 +266,13 @@ func createProject(ctx context.Context, m *Mutation) error {
 			return err
 		}
 	}
-	p := store.Project{ID: a.ProjectID, Key: a.Key, Name: a.Name, Visibility: a.Visibility, Icon: deref(a.Icon), StartsOn: starts, TargetOn: target, State: a.State, EstimateScale: a.EstimateScale,
+	p := store.Project{ID: a.ProjectID, Key: a.Key, Name: a.Name, Visibility: a.Visibility, Icon: deref(a.Icon), StartsOn: starts, TargetOn: target, State: a.State, EstimateScale: a.EstimateScale, Method: a.Method,
 		DescriptionMD: domain.NormalizeMarkdown(a.DescriptionMD), LeadActorID: lead, Features: features, TeamID: team, CreatedAt: m.Now, UpdatedAt: m.Now, Version: 1}
 	if err := m.Tx.InsertProject(ctx, p); err != nil {
 		return err
 	}
 	payload := projectCreatedPayload{Project: wire.FromProject(p)}
-	for _, d := range domain.DefaultStatuses() {
+	for _, d := range domain.MethodStatuses(a.Method) {
 		key := d.NameKey
 		id, ok := a.StatusIDs[d.Category]
 		if id = strings.ToLower(id); !ok {

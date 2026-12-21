@@ -49,6 +49,7 @@ type updateProjectArgs struct {
 		StartsOn      json.RawMessage `json:"starts_on"`
 		State         *string         `json:"state"`
 		EstimateScale *string         `json:"estimate_scale"`
+		Method        *string         `json:"method"`
 		TargetOn      json.RawMessage `json:"target_on"`
 		DescriptionMD *string         `json:"description_md"`
 		LeadActorID   json.RawMessage `json:"lead_actor_id"`
@@ -123,6 +124,12 @@ func updateProject(ctx context.Context, m *Mutation) error {
 			return InvalidArg("/fields/estimate_scale")
 		}
 		next.EstimateScale, changes["estimate_scale"] = *s, fieldChange{From: p.EstimateScale, To: *s}
+	}
+	if s := a.Fields.Method; s != nil && *s != p.Method {
+		if !domain.IsProjectMethod(*s) {
+			return InvalidArg("/fields/method")
+		}
+		next.Method, changes["method"] = *s, fieldChange{From: p.Method, To: *s}
 	}
 	if n := a.Fields.Name; n != nil && *n != p.Name {
 		next.Name, changes["name"] = *n, fieldChange{From: p.Name, To: *n}

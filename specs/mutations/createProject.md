@@ -1,6 +1,6 @@
 # createProject (version 1)
 
-Create a project with the default statuses.
+Create a project with its method's default statuses.
 
 Status: draft for maintainer review. Shared rules are in [`README.md`](README.md). The args schema is `CreateProjectArgs` in `specs/openapi/v1.yaml`.
 
@@ -17,11 +17,12 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `target_on` | string \| null (date) | no | The planned day to finish, or null for none. Not before `starts_on`. |
 | `state` | `planned` \| `active` \| `paused` \| `completed` \| `cancelled` | no | Where the project stands. `planned` hasn't started, `active` is under way, `paused` is on hold, and `completed` and `cancelled` are finished. It is separate from archiving, which hides a project. (default `active`) |
 | `estimate_scale` | `points` \| `fibonacci` \| `tshirt` \| `hours` | no | How the project sizes its items, and so which estimates its items and templates may take (`specs/data-model.md`, Rules). (default `points`) |
+| `method` | `scrum` \| `kanban` \| `relay` | no | How the project plans its work (`specs/data-model.md`, Rules). It decides the default features and statuses. (default `relay`) |
 | `description_md` | string | no | What the project is for. Default: empty. (at most 20000 characters) |
 | `lead_actor_id` | string \| null (uuid) | no | The person or agent who leads the project. Default: none. |
 | `team_id` | string \| null (uuid) | no | The team the project belongs to. Default: none. The caller must be a member of the team, unless its role is `owner` or `admin`. |
-| `features` | array of `cycles` \| `releases` \| `estimates` | no | Optional parts of the project that clients show. Default: `["cycles"]`. |
-| `status_ids` | object | no | Client-generated UUIDv7s for the default statuses, by category (`backlog`, `todo`, `in_progress`, `done`, `cancelled`), so that later mutations, such as `createStatus` with `after_status_id` in the same change set, can refer to them. The server chooses the ids of categories left out. An id that is already taken is `mutation.id_conflict`, and a repeated id `mutation.args_invalid`, both with `detail` `/status_ids/<category>`. |
+| `features` | array of `cycles` \| `releases` \| `estimates` | no | Optional parts of the project that clients show. Default: the method's, `["cycles", "estimates"]` for `scrum` and `[]` for `kanban` and `relay`. |
+| `status_ids` | object | no | Client-generated UUIDv7s for the default statuses, by category (`backlog`, `todo`, `in_progress`, `review`, `done`, `cancelled`; `review` only for `relay`; naming it for another method is `mutation.args_invalid`), so that later mutations, such as `createStatus` with `after_status_id` in the same change set, can refer to them. The server chooses the ids of categories left out. An id that is already taken is `mutation.id_conflict`, and a repeated id `mutation.args_invalid`, both with `detail` `/status_ids/<category>`. |
 
 ## Permissions
 
@@ -44,7 +45,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 
 Events: `project.created`.
 
-The project gets a copy of the default statuses, one per category, with server-generated ids. They are part of the `project.created` payload. A `private` project starts with the caller's principal as a member and, when an agent or app acts for that principal, the agent or app too, and the lead if one is given. No `project.member_added` events are recorded for them.
+The project gets a copy of the default statuses, one per category except `review`, with server-generated ids unless `status_ids` names them. `relay` projects also get a review status, named by `status.review`, after the in-progress one. They are part of the `project.created` payload. A `private` project starts with the caller's principal as a member and, when an agent or app acts for that principal, the agent or app too, and the lead if one is given. No `project.member_added` events are recorded for them.
 
 ## Concurrency
 

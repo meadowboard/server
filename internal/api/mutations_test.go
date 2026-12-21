@@ -38,7 +38,9 @@ func mutationID(n int) string { return fmt.Sprintf("01a2dfb6-5c00-7000-8000-%012
 func createProjectBody(id int, projectID, key string) map[string]any {
 	return map[string]any{
 		"client_mutation_id": mutationID(id), "name": "createProject", "version": 1,
-		"args": map[string]any{"project_id": projectID, "key": key, "name": "  Website  "},
+		// Kanban with cycles: the defaults before projects had methods,
+		// which most tests are written against.
+		"args": map[string]any{"project_id": projectID, "key": key, "name": "  Website  ", "method": "kanban", "features": []string{"cycles"}},
 	}
 }
 
