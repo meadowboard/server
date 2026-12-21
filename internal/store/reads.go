@@ -94,7 +94,11 @@ type Item struct {
 	Confidential    bool
 	EmbargoUntil    *time.Time
 	ArchivedAt      *time.Time // nil while the item is not archived
-	LabelIDs        []string   // sorted
+	// ClaimedBy is the actor holding a claim on the item, empty without
+	// one; ClaimExpiresAt is when it lapses. A lapsed claim may linger.
+	ClaimedBy      string
+	ClaimExpiresAt *time.Time
+	LabelIDs       []string // sorted
 	// CustomFields holds custom field values by app id, then key.
 	CustomFields map[string]map[string]any
 	CreatedBy    string
@@ -107,7 +111,7 @@ const itemColumns = `i.id::text, i.project_id::text, i.number, i.title, i.body_m
 	coalesce(i.assignee_actor_id::text, ''), coalesce(i.cycle_id::text, ''), coalesce(i.release_id::text, ''), coalesce(i.parent_item_id::text, ''),
 	i.start_on, i.due_on, i.estimate, i.rank, i.confidential, i.embargo_until, i.archived_at,
 	(SELECT coalesce(array_agg(il.label_id::text ORDER BY il.label_id::text), '{}') FROM item_labels il WHERE il.item_id = i.id),
-	i.created_by::text, i.created_at, i.updated_at, i.version, ` + customFieldsColumn
+	i.created_by::text, i.created_at, i.updated_at, i.version, coalesce(i.claimed_by_actor_id::text, ''), i.claim_expires_at, ` + customFieldsColumn
 
 // customFieldsColumn is an item's custom field values as one JSON object
 // by app id, then key.
@@ -124,7 +128,7 @@ func scanItem(row pgx.Row) (Item, error) {
 func (it *Item) scanTargets() []any {
 	return []any{&it.ID, &it.ProjectID, &it.Number, &it.Title, &it.BodyMD, &it.StatusID, &it.Priority,
 		&it.AssigneeActorID, &it.CycleID, &it.ReleaseID, &it.ParentItemID, &it.StartOn, &it.DueOn, &it.Estimate, &it.Rank, &it.Confidential, &it.EmbargoUntil, &it.ArchivedAt,
-		&it.LabelIDs, &it.CreatedBy, &it.CreatedAt, &it.UpdatedAt, &it.Version, &it.CustomFields}
+		&it.LabelIDs, &it.CreatedBy, &it.CreatedAt, &it.UpdatedAt, &it.Version, &it.ClaimedBy, &it.ClaimExpiresAt, &it.CustomFields}
 }
 
 // GetItem returns an item the viewer can see, or ErrNotFound.

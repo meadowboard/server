@@ -1566,6 +1566,8 @@ components:
         start_on: { type: [string, 'null'], format: date, description: 'The day work is planned to start, in the workspace''s calendar; null when not planned.' }
         due_on: { type: [string, 'null'], format: date, description: 'The day the item is due; never before start_on. Null when it has no due date.' }
         estimate: { type: [integer, 'null'], minimum: 0, maximum: 1000, description: 'Estimated size on the project''s estimate scale (Project.estimate_scale); null when not estimated.' }
+        claimed_by_actor_id: { type: [string, 'null'], format: uuid, description: 'The actor working on the item under a claim (claimItem), or null. Always present in responses and events; export documents may leave it out.' }
+        claim_expires_at: { type: [string, 'null'], format: date-time, description: 'When the claim lapses unless renewed; null exactly when claimed_by_actor_id is. A claim whose time has passed is free and may still be shown until someone claims or releases the item.' }
         label_ids: { type: array, items: { type: string, format: uuid } }
         custom_fields: { type: object, additionalProperties: { type: object, additionalProperties: { $ref: '#/components/schemas/CustomFieldValue' } }, description: 'Values of custom fields by namespace, then field key: an app''s manifest id (App.manifest_id) for the app''s fields, and workspace for fields defined in the workspace (specs/fields.md). Empty when there are none. Set with setCustomFieldValue.' }
         rank: { type: string, description: 'Position within the project, compared as a byte string. Computed by the server; see moveItem.' }
@@ -1728,6 +1730,8 @@ components:
       - unwatchItem
       - followProject
       - unfollowProject
+      - claimItem
+      - releaseClaim
       - markNotificationsRead
       - markNotificationsUnread
       - archiveNotifications
@@ -4236,6 +4240,34 @@ components:
           type: string
           format: uuid
           description: The human actor.
+    ClaimItemArgs:
+      type: object
+      description: Claim an item while working on it, or renew one's own claim. See specs/mutations/claimItem.md.
+      additionalProperties: false
+      required:
+      - item_id
+      properties:
+        item_id:
+          type: string
+          format: uuid
+          description: The item.
+        lease_minutes:
+          type: integer
+          minimum: 1
+          maximum: 240
+          default: 30
+          description: How long the claim holds unless it is renewed, in minutes.
+    ReleaseClaimArgs:
+      type: object
+      description: Release a claim on an item. See specs/mutations/releaseClaim.md.
+      additionalProperties: false
+      required:
+      - item_id
+      properties:
+        item_id:
+          type: string
+          format: uuid
+          description: The item.
     FollowProjectArgs:
       type: object
       description: Follow a project to be notified about its updates. See specs/mutations/followProject.md.
@@ -7991,6 +8023,77 @@ components:
         proposable: false
         actors:
         - human
+    ClaimItemMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - claimItem
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/ClaimItemArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'items:write'
+        events:
+        - item.updated
+        risk: low
+        commutative: true
+        config: null
+        reasons:
+          item.not_found: 404
+          item.archived: 400
+          item.claimed: 422
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    ReleaseClaimMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - releaseClaim
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/ReleaseClaimArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'items:write'
+        events:
+        - item.updated
+        risk: low
+        commutative: true
+        config: null
+        reasons:
+          item.not_found: 404
+          item.claimed: 422
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
     FollowProjectMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -8682,6 +8785,8 @@ components:
       - $ref: '#/components/schemas/RemoveMemberMutation'
       - $ref: '#/components/schemas/WatchItemMutation'
       - $ref: '#/components/schemas/UnwatchItemMutation'
+      - $ref: '#/components/schemas/ClaimItemMutation'
+      - $ref: '#/components/schemas/ReleaseClaimMutation'
       - $ref: '#/components/schemas/FollowProjectMutation'
       - $ref: '#/components/schemas/UnfollowProjectMutation'
       - $ref: '#/components/schemas/MarkNotificationsReadMutation'
@@ -8796,6 +8901,8 @@ components:
           removeMember: '#/components/schemas/RemoveMemberMutation'
           watchItem: '#/components/schemas/WatchItemMutation'
           unwatchItem: '#/components/schemas/UnwatchItemMutation'
+          claimItem: '#/components/schemas/ClaimItemMutation'
+          releaseClaim: '#/components/schemas/ReleaseClaimMutation'
           followProject: '#/components/schemas/FollowProjectMutation'
           unfollowProject: '#/components/schemas/UnfollowProjectMutation'
           markNotificationsRead: '#/components/schemas/MarkNotificationsReadMutation'
@@ -11125,6 +11232,40 @@ components:
                   type:
                   - integer
                   - 'null'
+            claimed_by_actor_id:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type:
+                  - string
+                  - 'null'
+                  format: uuid
+                to:
+                  type:
+                  - string
+                  - 'null'
+                  format: uuid
+            claim_expires_at:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type:
+                  - string
+                  - 'null'
+                  format: date-time
+                to:
+                  type:
+                  - string
+                  - 'null'
+                  format: date-time
             project_id:
               type: object
               required:

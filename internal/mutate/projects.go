@@ -69,6 +69,8 @@ func Handlers() map[string]Handler {
 		"createItem":                 createItem,
 		"setStatus":                  setStatus,
 		"assign":                     assign,
+		"claimItem":                  claimItem,
+		"releaseClaim":               releaseClaim,
 		"updateItemFields":           updateItemFields,
 		"addLabel":                   addLabel,
 		"removeLabel":                removeLabel,

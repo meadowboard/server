@@ -179,6 +179,15 @@ type ItemChanges struct {
 	Estimate        **int       // a nil inner pointer clears the estimate
 	Rank            *string
 	ArchivedAt      **time.Time // a nil inner pointer restores an archived item
+	// Claim sets the claim's holder and expiry together; a nil inner
+	// pointer releases it.
+	Claim **Claim
+}
+
+// Claim is an actor's claim on an item, until it expires.
+type Claim struct {
+	ActorID   string
+	ExpiresAt time.Time
 }
 
 // UpdateItem applies changes to an item, bumps its version and returns
@@ -228,6 +237,15 @@ func (tx *Tx) UpdateItem(ctx context.Context, id string, c ItemChanges, at time.
 	}
 	if c.ArchivedAt != nil {
 		set("archived_at", *c.ArchivedAt)
+	}
+	if c.Claim != nil {
+		if *c.Claim == nil {
+			set("claimed_by_actor_id", nil)
+			set("claim_expires_at", nil)
+		} else {
+			set("claimed_by_actor_id", (*c.Claim).ActorID)
+			set("claim_expires_at", (*c.Claim).ExpiresAt)
+		}
 	}
 	var version int64
 	err := tx.tx.QueryRow(ctx, `UPDATE items SET `+strings.Join(sets, ", ")+` WHERE id = $1 RETURNING version`, args...).Scan(&version)
