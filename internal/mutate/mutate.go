@@ -128,6 +128,9 @@ type Mutation struct {
 	// applier is the person applying or previewing the change set this
 	// step belongs to; nil for a mutation submitted directly.
 	applier *Caller
+	// serverWritten marks events the server writes by itself, such as
+	// due-date reminders: they have no mutation reference.
+	serverWritten bool
 }
 
 // Reject rejects the mutation with one of its own reasons, answered with
@@ -201,7 +204,7 @@ func (m *Mutation) emitScoped(ctx context.Context, eventType string, subject sto
 // as automatic watching, in the same transaction.
 func (m *Mutation) emitTo(ctx context.Context, eventType string, subject store.Subject, payload any, visibility, audience string, outbox ...string) error {
 	ref := m.ref
-	if ref == nil {
+	if ref == nil && !m.serverWritten {
 		ref = &store.MutationRef{Name: m.Request.Name, ClientMutationID: m.Request.ClientMutationID}
 	}
 	raw, err := json.Marshal(payload)

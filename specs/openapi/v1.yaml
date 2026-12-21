@@ -4647,6 +4647,10 @@ components:
               type: boolean
             status_changed:
               type: boolean
+            due_soon:
+              type: boolean
+            overdue:
+              type: boolean
             project_update_posted:
               type: boolean
             change_set_waiting:
@@ -10353,6 +10357,8 @@ components:
           - replied
           - commented
           - status_changed
+          - due_soon
+          - overdue
           - project_update_posted
           - change_set_waiting
           - change_set_decided
@@ -10495,6 +10501,8 @@ components:
       - access.revoked
       - access.granted
       - item.embargo_ended
+      - item.due_soon
+      - item.overdue
       description: Every stored event type. Consumers ignore types they do not know.
     ProjectCreatedPayload:
       type: object
@@ -11693,6 +11701,28 @@ components:
           format: date-time
           description: The embargo that ended. The item itself is unchanged, so its version stays the same.
       description: Payload of `item.embargo_ended`. Written by the server when an item's embargo passes, attributed to the actor who set the embargo; it has no `mutation`.
+    ItemDueSoonPayload:
+      type: object
+      required:
+      - due_on
+      additionalProperties: false
+      properties:
+        due_on:
+          type: string
+          format: date
+          description: The due day the reminder is about, tomorrow or today in the workspace's time zone. The item itself is unchanged, so its version stays the same.
+      description: Payload of `item.due_soon`. Written by the server on the morning before an open item's due day (`specs/notifications.md`, Due dates), attributed to the actor who last set `due_on`; it has no `mutation`.
+    ItemOverduePayload:
+      type: object
+      required:
+      - due_on
+      additionalProperties: false
+      properties:
+        due_on:
+          type: string
+          format: date
+          description: The due day that passed, yesterday in the workspace's time zone. The item itself is unchanged, so its version stays the same.
+      description: Payload of `item.overdue`. Written by the server on the morning after an open item's due day passed (`specs/notifications.md`, Due dates), attributed to the actor who last set `due_on`; it has no `mutation`.
     AccessGrantedPayload:
       type: object
       required:
@@ -12686,7 +12716,7 @@ components:
           description: A daily window in which nothing is pushed to the person's devices, or null.
         push:
           type: object
-          required: [mentioned, assigned, review_requested, proposal_decided, replied, commented, status_changed, project_update_posted, change_set_waiting, change_set_decided]
+          required: [mentioned, assigned, review_requested, proposal_decided, replied, commented, status_changed, due_soon, overdue, project_update_posted, change_set_waiting, change_set_decided]
           additionalProperties: false
           properties:
             mentioned: { type: boolean }
@@ -12696,6 +12726,8 @@ components:
             replied: { type: boolean }
             commented: { type: boolean }
             status_changed: { type: boolean }
+            due_soon: { type: boolean }
+            overdue: { type: boolean }
             project_update_posted: { type: boolean }
             change_set_waiting: { type: boolean }
             change_set_decided: { type: boolean }
@@ -12996,6 +13028,8 @@ components:
         access.revoked: '#/components/schemas/AccessRevokedPayload'
         access.granted: '#/components/schemas/AccessGrantedPayload'
         item.embargo_ended: '#/components/schemas/ItemEmbargoEndedPayload'
+        item.due_soon: '#/components/schemas/ItemDueSoonPayload'
+        item.overdue: '#/components/schemas/ItemOverduePayload'
     Agent:
       type: object
       required: [actor, status, details]

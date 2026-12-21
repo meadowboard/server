@@ -22,6 +22,7 @@ import (
 	"github.com/meadowboard/server/internal/metrics"
 	"github.com/meadowboard/server/internal/models"
 	"github.com/meadowboard/server/internal/push"
+	"github.com/meadowboard/server/internal/reminders"
 	"github.com/meadowboard/server/internal/store"
 	"github.com/meadowboard/server/internal/system"
 	"github.com/meadowboard/server/internal/tenancy"
@@ -63,6 +64,9 @@ const importInterval = 3 * time.Second
 
 // embedInterval is how often items are checked for embeddings to compute.
 const embedInterval = 30 * time.Second
+
+// reminderInterval is how often due-date reminders are looked for.
+const reminderInterval = time.Minute
 
 // memberChangeInterval is how often membership changes that were
 // committed but not applied to the control plane are retried.
@@ -207,6 +211,9 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 	automationRunner := &automation.Runner{Routes: controlPlane, Pools: pools, Executor: publicAPI.Executor, IDs: system.UUIDv7{},
 		Now: system.Clock{}.Now, Log: log, Metrics: automation.NewMetrics(reg)}
 	go automationRunner.Run(sweepCtx, automationInterval)
+
+	dueReminders := &reminders.Writer{Routes: controlPlane, Pools: pools, Executor: publicAPI.Executor, Now: system.Clock{}.Now, Log: log}
+	go dueReminders.Run(sweepCtx, reminderInterval)
 
 	appRefresher := &events.AppRefresher{Routes: controlPlane, Pools: pools, Log: log,
 		Updater: &apps.Updater{Fetcher: &appmanifest.Fetcher{TrustedHosts: cfg.TrustedAppHosts}, IDs: system.UUIDv7{}, Now: system.Clock{}.Now}}
