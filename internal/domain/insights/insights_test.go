@@ -53,9 +53,9 @@ func TestBuckets(t *testing.T) {
 // B is created on day 2 and cancelled on day 3, C goes straight to done
 // on day 3.
 var items = []Item{
-	{CreatedAt: at(1, 1), Estimate: ptr(3), Transitions: []Transition{{at(1, 1), "todo"}, {at(1, 10), "in_progress"}, {at(2, 10), "done"}}},
-	{CreatedAt: at(2, 1), Transitions: []Transition{{at(2, 1), "backlog"}, {at(3, 5), "cancelled"}}},
-	{CreatedAt: at(1, 2), Estimate: ptr(5), Transitions: []Transition{{at(1, 2), "todo"}, {at(3, 5), "done"}}},
+	{CreatedAt: at(1, 1), Estimate: ptr(3), Transitions: []Transition{{At: at(1, 1), Category: "todo"}, {At: at(1, 10), Category: "in_progress"}, {At: at(2, 10), Category: "done"}}},
+	{CreatedAt: at(2, 1), Transitions: []Transition{{At: at(2, 1), Category: "backlog"}, {At: at(3, 5), Category: "cancelled"}}},
+	{CreatedAt: at(1, 2), Estimate: ptr(5), Transitions: []Transition{{At: at(1, 2), Category: "todo"}, {At: at(3, 5), Category: "done"}}},
 }
 
 func TestSeries(t *testing.T) {
@@ -105,8 +105,8 @@ func TestSeries(t *testing.T) {
 func TestCycleTimeReopened(t *testing.T) {
 	// Done, reopened, done again: completed at the last entry into done,
 	// started at the first entry into in_progress.
-	it := Item{CreatedAt: at(1, 0), Transitions: []Transition{{at(1, 0), "todo"}, {at(1, 2), "in_progress"}, {at(1, 4), "done"},
-		{at(1, 5), "in_progress"}, {at(1, 8), "done"}}}
+	it := Item{CreatedAt: at(1, 0), Transitions: []Transition{{At: at(1, 0), Category: "todo"}, {At: at(1, 2), Category: "in_progress"}, {At: at(1, 4), Category: "done"},
+		{At: at(1, 5), Category: "in_progress"}, {At: at(1, 8), Category: "done"}}}
 	done, d, ok := it.cycle()
 	if !ok || !done.Equal(at(1, 8)) || d != 6*time.Hour {
 		t.Fatalf("cycle = %v %v %v", done, d, ok)
@@ -115,7 +115,7 @@ func TestCycleTimeReopened(t *testing.T) {
 
 func TestCycleTimeStartsInReview(t *testing.T) {
 	// An item that skips in_progress is started when it enters review.
-	it := Item{CreatedAt: at(1, 0), Transitions: []Transition{{at(1, 0), "todo"}, {at(1, 3), "review"}, {at(1, 7), "done"}}}
+	it := Item{CreatedAt: at(1, 0), Transitions: []Transition{{At: at(1, 0), Category: "todo"}, {At: at(1, 3), Category: "review"}, {At: at(1, 7), Category: "done"}}}
 	done, d, ok := it.cycle()
 	if !ok || !done.Equal(at(1, 7)) || d != 4*time.Hour {
 		t.Fatalf("cycle = %v %v %v", done, d, ok)

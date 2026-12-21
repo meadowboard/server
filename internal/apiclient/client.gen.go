@@ -3914,6 +3914,7 @@ const (
 	InsightQueryChartBurnUp         InsightQueryChart = "burn_up"
 	InsightQueryChartCumulativeFlow InsightQueryChart = "cumulative_flow"
 	InsightQueryChartCycleTime      InsightQueryChart = "cycle_time"
+	InsightQueryChartFlow           InsightQueryChart = "flow"
 )
 
 // Valid indicates whether the value is a known member of the InsightQueryChart enum.
@@ -3924,6 +3925,8 @@ func (e InsightQueryChart) Valid() bool {
 	case InsightQueryChartCumulativeFlow:
 		return true
 	case InsightQueryChartCycleTime:
+		return true
+	case InsightQueryChartFlow:
 		return true
 	default:
 		return false
@@ -3971,6 +3974,7 @@ const (
 	InsightSeriesChartBurnUp         InsightSeriesChart = "burn_up"
 	InsightSeriesChartCumulativeFlow InsightSeriesChart = "cumulative_flow"
 	InsightSeriesChartCycleTime      InsightSeriesChart = "cycle_time"
+	InsightSeriesChartFlow           InsightSeriesChart = "flow"
 )
 
 // Valid indicates whether the value is a known member of the InsightSeriesChart enum.
@@ -3981,6 +3985,8 @@ func (e InsightSeriesChart) Valid() bool {
 	case InsightSeriesChartCumulativeFlow:
 		return true
 	case InsightSeriesChartCycleTime:
+		return true
+	case InsightSeriesChartFlow:
 		return true
 	default:
 		return false
@@ -12619,7 +12625,7 @@ type InsightPoint struct {
 	// Date The first day of the bucket.
 	Date openapi_types.Date `json:"date"`
 
-	// Values The chart's values for the bucket, by name: scope and completed (burn_up); backlog, todo, in_progress, review, done and cancelled (cumulative_flow); completed, p50_hours and p85_hours (cycle_time).
+	// Values The chart's values for the bucket, by name: scope and completed (burn_up); backlog, todo, in_progress, review, done and cancelled (cumulative_flow); completed, p50_hours and p85_hours (cycle_time); completed, by_agents, first_pass, reworked, lead_p50_hours, lead_p85_hours and review_p50_hours (flow).
 	Values map[string]*float32 `json:"values"`
 }
 
@@ -12640,7 +12646,7 @@ type InsightQuery struct {
 	IncludeArchived *bool                 `json:"include_archived,omitempty"`
 	Interval        *InsightQueryInterval `json:"interval,omitempty"`
 
-	// Measure Count items, or sum their estimates. Ignored by cycle_time.
+	// Measure Count items, or sum their estimates. Ignored by cycle_time and flow.
 	Measure *InsightQueryMeasure `json:"measure,omitempty"`
 
 	// TimeZone IANA time zone name that decides where days begin.
@@ -12659,7 +12665,7 @@ type InsightQueryChart string
 // InsightQueryInterval defines model for InsightQuery.Interval.
 type InsightQueryInterval string
 
-// InsightQueryMeasure Count items, or sum their estimates. Ignored by cycle_time.
+// InsightQueryMeasure Count items, or sum their estimates. Ignored by cycle_time and flow.
 type InsightQueryMeasure string
 
 // InsightSeries A chart series (specs/insights.md).
