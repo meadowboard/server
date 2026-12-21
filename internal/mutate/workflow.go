@@ -212,7 +212,12 @@ func lockStatus(ctx context.Context, m *Mutation, id string) (store.Status, []st
 	return statuses[i], statuses, nil
 }
 
+// lastInCategory reports whether s is the only status of its category, for
+// a category every project must keep.
 func lastInCategory(statuses []store.Status, s store.Status) bool {
+	if domain.OptionalStatusCategory(s.Category) {
+		return false
+	}
 	for _, o := range statuses {
 		if o.ID != s.ID && o.Category == s.Category {
 			return false
@@ -310,12 +315,14 @@ func deleteStatus(ctx context.Context, m *Mutation) error {
 		return m.Reject("status.last_in_category")
 	}
 	replacement := ""
-	for _, o := range statuses {
-		if a.ReplacementStatusID != "" && o.ID == a.ReplacementStatusID && o.ID != s.ID {
-			replacement = o.ID
-		}
-		if a.ReplacementStatusID == "" && replacement == "" && o.ID != s.ID && o.Category == s.Category {
-			replacement = o.ID
+	for _, cat := range []string{s.Category, domain.StandInCategory(s.Category)} {
+		for _, o := range statuses {
+			if a.ReplacementStatusID != "" && o.ID == a.ReplacementStatusID && o.ID != s.ID {
+				replacement = o.ID
+			}
+			if a.ReplacementStatusID == "" && replacement == "" && o.ID != s.ID && o.Category == cat {
+				replacement = o.ID
+			}
 		}
 	}
 	if replacement == "" {

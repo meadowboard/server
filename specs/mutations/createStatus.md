@@ -11,7 +11,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `status_id` | string (uuid) | yes | Id of the new status, a client-generated UUIDv7. |
 | `project_id` | string (uuid) | yes | The project. |
 | `name` | string | yes | (1–100 characters) |
-| `category` | `backlog` \| `todo` \| `in_progress` \| `done` \| `cancelled` | yes |  |
+| `category` | `backlog` \| `todo` \| `in_progress` \| `review` \| `done` \| `cancelled` | yes |  |
 | `after_status_id` | string \| null (uuid) | no | Place it after this status of the project, or null to place it first. Default: last. |
 
 ## Permissions

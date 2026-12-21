@@ -111,7 +111,7 @@ const CustomPrefix = "field:"
 
 var customKeyRE = regexp.MustCompile(`^[a-z][a-z0-9_]{0,31}$`)
 
-var categories = []string{"backlog", "todo", "in_progress", "done", "cancelled"}
+var categories = []string{"backlog", "todo", "in_progress", "review", "done", "cancelled"}
 
 var (
 	uuidRE     = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)

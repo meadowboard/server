@@ -203,3 +203,19 @@ func TestCycles_CreateUpdateDelete(t *testing.T) {
 	}
 	env.lastEvent(t, "cycle.deleted")
 }
+
+func TestStatuses_ReviewCategoryIsOptional(t *testing.T) {
+	env := newItemsEnv(t)
+	decodeResult(t, env.send(t, "createStatus", map[string]any{"status_id": statusReview, "project_id": newProject, "name": "In review", "category": "review", "after_status_id": env.statuses["in_progress"]}))
+	decodeResult(t, env.send(t, "createItem", map[string]any{"item_id": item1, "project_id": newProject, "title": "x", "status_id": statusReview}))
+
+	// The only review status can change category and back: review is optional.
+	decodeResult(t, env.send(t, "updateStatus", map[string]any{"status_id": statusReview, "fields": map[string]any{"category": "in_progress"}}))
+	decodeResult(t, env.send(t, "updateStatus", map[string]any{"status_id": statusReview, "fields": map[string]any{"category": "review"}}))
+
+	// Deleting the only review status moves its items to the first in-progress status.
+	decodeResult(t, env.send(t, "deleteStatus", map[string]any{"status_id": statusReview}))
+	if got := env.item(t, item1).Item.StatusID; got != env.statuses["in_progress"] {
+		t.Fatalf("item status = %s, want the in-progress status %s", got, env.statuses["in_progress"])
+	}
+}

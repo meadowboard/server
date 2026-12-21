@@ -191,7 +191,8 @@ func createProject(ctx context.Context, m *Mutation) error {
 	}
 
 	var seen []string
-	for _, c := range domain.StatusCategories {
+	for _, d := range domain.DefaultStatuses() {
+		c := d.Category
 		id, ok := a.StatusIDs[c]
 		if !ok {
 			continue

@@ -53,7 +53,7 @@ Clients offer a few views that are not stored, so every project and person has t
 | Where | Name | Filter | Layout and grouping |
 |---|---|---|---|
 | Project | All | `{"all": []}` | list |
-| Project | Active | `status_category` in `todo`, `in_progress` | list, grouped by status |
+| Project | Active | `status_category` in `todo`, `in_progress`, `review` | list, grouped by status |
 | Project | Backlog | `status_category` in `backlog`, `todo`; with cycles on, also `cycle` in `null` or one of the project's open cycles | list in rank order; with cycles on, grouped by cycle (see below) |
 | Project (cycles on) | Current cycle | the project's current cycle | board, grouped by status |
 | My work | Assigned | `assignee` in `@me`, `status_category` not in `done`, `cancelled` | list, grouped by project |

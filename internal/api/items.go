@@ -30,7 +30,7 @@ type itemCursor struct {
 // valid rejects forged positions: cursors are not signed.
 func (c *itemCursor) valid() bool { return validText(c.Rank) }
 
-var statusCategories = map[string]bool{"backlog": true, "todo": true, "in_progress": true, "done": true, "cancelled": true}
+var statusCategories = map[string]bool{"backlog": true, "todo": true, "in_progress": true, "review": true, "done": true, "cancelled": true}
 
 func (a *API) listItems(w http.ResponseWriter, r *http.Request) {
 	p, ok := a.requireScope(w, r, "items:read")

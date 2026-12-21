@@ -11,7 +11,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `status_id` | string (uuid) | yes | The status. |
 | `fields` | object | yes | Only the fields to change. |
 | `fields.name` | string | no | A custom name. It replaces the translated default name for every locale. (1–100 characters) |
-| `fields.category` | `backlog` \| `todo` \| `in_progress` \| `done` \| `cancelled` | no |  |
+| `fields.category` | `backlog` \| `todo` \| `in_progress` \| `review` \| `done` \| `cancelled` | no |  |
 | `fields.after_status_id` | string \| null (uuid) | no | Move it after this status of the project, or null to move it first. |
 
 ## Permissions
@@ -28,7 +28,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 |---|---|
 | `status.not_found` | The status does not exist or the actor cannot see its project. |
 | `status.name_taken` | The project already has a status with this custom name, compared ignoring case. Default statuses, which have no custom name, never clash. |
-| `status.last_in_category` | Changing the category would leave the old category without a status. |
+| `status.last_in_category` | Changing the category would leave the old category without a status, and the old category is not `review`. |
 | `status.anchor_not_found` | `after_status_id` is not a status of the project. |
 
 ## Effects

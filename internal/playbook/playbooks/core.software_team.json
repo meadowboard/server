@@ -114,7 +114,7 @@
         "name": {
           "$t": "playbook.software_team.status_review"
         },
-        "category": "in_progress",
+        "category": "review",
         "after_status_id": {
           "$new": "status_in_progress"
         }

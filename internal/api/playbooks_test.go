@@ -79,7 +79,7 @@ func TestPlaybooks_SoftwareTeam(t *testing.T) {
 	if app == nil || app.Project.Name != "Mobile app" || len(app.Statuses) != 6 || len(app.Labels) != 4 || len(app.Releases) != 1 {
 		t.Fatalf("project = %+v", app)
 	}
-	if s := app.Statuses[3]; s.Name == nil || *s.Name != "msg:playbook.software_team.status_review" || s.Category != "in_progress" {
+	if s := app.Statuses[3]; s.Name == nil || *s.Name != "msg:playbook.software_team.status_review" || s.Category != "review" {
 		t.Fatalf("statuses = %+v", app.Statuses)
 	}
 	if len(cfg.Fields) != 1 || cfg.Fields[0].Key != "severity" || len(cfg.Fields[0].Options) != 4 {

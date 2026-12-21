@@ -20,7 +20,7 @@ const (
 )
 
 // Categories are the status categories, in workflow order.
-var Categories = []string{"backlog", "todo", "in_progress", "done", "cancelled"}
+var Categories = []string{"backlog", "todo", "in_progress", "review", "done", "cancelled"}
 
 // Transition is an item entering a status category.
 type Transition struct {
@@ -113,7 +113,8 @@ func (it Item) weight(byEstimate bool) float64 {
 }
 
 // cycle returns when the item was completed and how long it took, or
-// false when it is not done or was never started.
+// false when it is not done or was never started (never in progress or
+// in review).
 func (it Item) cycle() (time.Time, time.Duration, bool) {
 	n := len(it.Transitions)
 	if n == 0 || it.Transitions[n-1].Category != "done" {
@@ -124,7 +125,7 @@ func (it Item) cycle() (time.Time, time.Duration, bool) {
 		done--
 	}
 	for _, tr := range it.Transitions[:done] {
-		if tr.Category == "in_progress" {
+		if tr.Category == "in_progress" || tr.Category == "review" {
 			return it.Transitions[done].At, it.Transitions[done].At.Sub(tr.At), true
 		}
 	}
@@ -168,7 +169,7 @@ func Series(chart string, items []Item, buckets []Bucket, byEstimate bool) []Poi
 		}
 		values := map[string]*float64{}
 		if chart == BurnUp {
-			values["scope"] = value(sums["backlog"] + sums["todo"] + sums["in_progress"] + sums["done"])
+			values["scope"] = value(sums["backlog"] + sums["todo"] + sums["in_progress"] + sums["review"] + sums["done"])
 			values["completed"] = value(sums["done"])
 		} else {
 			for _, c := range Categories {
