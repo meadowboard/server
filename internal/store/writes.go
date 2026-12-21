@@ -98,11 +98,18 @@ func (tx *Tx) TakeItemNumber(ctx context.Context, projectID string) (int, error)
 // InsertItem adds an item with its labels. CreatedAt is also its
 // UpdatedAt, and its version is 1.
 func (tx *Tx) InsertItem(ctx context.Context, it Item) error {
+	var frequency, anchorOn *string
+	var interval *int
+	if r := it.Recurrence; r != nil {
+		frequency, interval, anchorOn = &r.Frequency, &r.Interval, &r.AnchorOn
+	}
 	_, err := tx.tx.Exec(ctx, `INSERT INTO items (id, project_id, number, title, body_md, status_id, priority, assignee_actor_id, cycle_id,
-			release_id, parent_item_id, start_on, due_on, estimate, rank, confidential, embargo_until, created_by, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $19)`,
+			release_id, parent_item_id, start_on, due_on, estimate, rank, confidential, embargo_until, created_by, created_at, updated_at,
+			recurrence_frequency, recurrence_interval, recurrence_anchor_on)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $19, $20, $21, $22)`,
 		it.ID, it.ProjectID, it.Number, it.Title, it.BodyMD, it.StatusID, it.Priority, nullIfEmpty(it.AssigneeActorID), nullIfEmpty(it.CycleID),
-		nullIfEmpty(it.ReleaseID), nullIfEmpty(it.ParentItemID), it.StartOn, it.DueOn, it.Estimate, it.Rank, it.Confidential, it.EmbargoUntil, it.CreatedBy, it.CreatedAt)
+		nullIfEmpty(it.ReleaseID), nullIfEmpty(it.ParentItemID), it.StartOn, it.DueOn, it.Estimate, it.Rank, it.Confidential, it.EmbargoUntil, it.CreatedBy, it.CreatedAt,
+		frequency, interval, anchorOn)
 	if err != nil {
 		return fmt.Errorf("store: insert item: %w", err)
 	}
@@ -182,6 +189,8 @@ type ItemChanges struct {
 	// Claim sets the claim's holder and expiry together; a nil inner
 	// pointer releases it.
 	Claim **Claim
+	// Recurrence sets how the item repeats; a nil inner pointer stops it.
+	Recurrence **Recurrence
 }
 
 // Claim is an actor's claim on an item, until it expires.
@@ -237,6 +246,17 @@ func (tx *Tx) UpdateItem(ctx context.Context, id string, c ItemChanges, at time.
 	}
 	if c.ArchivedAt != nil {
 		set("archived_at", *c.ArchivedAt)
+	}
+	if c.Recurrence != nil {
+		if r := *c.Recurrence; r == nil {
+			set("recurrence_frequency", nil)
+			set("recurrence_interval", nil)
+			set("recurrence_anchor_on", nil)
+		} else {
+			set("recurrence_frequency", r.Frequency)
+			set("recurrence_interval", r.Interval)
+			set("recurrence_anchor_on", r.AnchorOn)
+		}
 	}
 	if c.Claim != nil {
 		if *c.Claim == nil {

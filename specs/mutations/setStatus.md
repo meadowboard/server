@@ -28,9 +28,9 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 
 ## Effects
 
-Events: `item.updated`.
+Events: `item.updated`, and for a recurring item also `item.created` and `item.access_granted`.
 
-Setting the status the item already has is applied without an event.
+Setting the status the item already has is applied without an event. Moving a recurring item into a `done` or `cancelled` status creates its next occurrence (see [setItemRecurrence](setItemRecurrence.md#the-next-occurrence)).
 
 ## Concurrency
 

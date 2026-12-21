@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // HasExplicitAccess reports whether the viewer has explicit access to an
@@ -53,4 +55,18 @@ func (tx *Tx) RevokeItemAccess(ctx context.Context, itemID, actorID string) (boo
 		return false, fmt.Errorf("store: revoke item access: %w", err)
 	}
 	return tag.RowsAffected() == 1, nil
+}
+
+// ItemAccessList returns the actors on an item's access list, in id
+// order.
+func (tx *Tx) ItemAccessList(ctx context.Context, itemID string) ([]string, error) {
+	rows, err := tx.tx.Query(ctx, `SELECT actor_id::text FROM item_access WHERE item_id = $1 ORDER BY actor_id`, itemID)
+	if err != nil {
+		return nil, fmt.Errorf("store: read item access: %w", err)
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("store: read item access: %w", err)
+	}
+	return ids, nil
 }

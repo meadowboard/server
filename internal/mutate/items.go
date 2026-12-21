@@ -368,13 +368,28 @@ func setStatus(ctx context.Context, m *Mutation) error {
 	if it.StatusID == a.StatusID {
 		return nil
 	}
-	version, err := m.Tx.UpdateItem(ctx, it.ID, store.ItemChanges{StatusID: &a.StatusID}, m.Now)
+	closes, err := recurOnClose(ctx, m, it, a.StatusID)
 	if err != nil {
 		return err
 	}
-	return m.Emit(ctx, "item.updated", itemSubject(it), itemUpdatedPayload{
-		Changes: map[string]fieldChange{"status_id": {From: it.StatusID, To: a.StatusID}}, Version: version,
-	})
+	c := store.ItemChanges{StatusID: &a.StatusID}
+	changes := map[string]fieldChange{"status_id": {From: it.StatusID, To: a.StatusID}}
+	if closes {
+		// The recurrence moves to the next occurrence.
+		var none *store.Recurrence
+		c.Recurrence, changes["recurrence"] = &none, fieldChange{From: it.Recurrence, To: none}
+	}
+	version, err := m.Tx.UpdateItem(ctx, it.ID, c, m.Now)
+	if err != nil {
+		return err
+	}
+	if err := m.Emit(ctx, "item.updated", itemSubject(it), itemUpdatedPayload{Changes: changes, Version: version}); err != nil {
+		return err
+	}
+	if closes {
+		return createNextOccurrence(ctx, m, it)
+	}
+	return nil
 }
 
 type assignArgs struct {

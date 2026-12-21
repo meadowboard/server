@@ -151,10 +151,12 @@ type Item struct {
 	// both are null without one. A lapsed claim may still be shown.
 	ClaimedByActorID *string    `json:"claimed_by_actor_id"`
 	ClaimExpiresAt   *time.Time `json:"claim_expires_at"`
-	Version          int64      `json:"version"`
-	CreatedByActorID string     `json:"created_by_actor_id"`
-	CreatedAt        time.Time  `json:"created_at"`
-	UpdatedAt        time.Time  `json:"updated_at"`
+	// Recurrence is how the item repeats, or null.
+	Recurrence       *store.Recurrence `json:"recurrence"`
+	Version          int64             `json:"version"`
+	CreatedByActorID string            `json:"created_by_actor_id"`
+	CreatedAt        time.Time         `json:"created_at"`
+	UpdatedAt        time.Time         `json:"updated_at"`
 }
 
 // DatePtr formats a date as YYYY-MM-DD, or returns nil for nil.
@@ -193,7 +195,7 @@ func FromItem(it store.Item) Item {
 		Priority: it.Priority, AssigneeActorID: Nullable(it.AssigneeActorID), CycleID: Nullable(it.CycleID), ReleaseID: Nullable(it.ReleaseID),
 		ParentItemID: Nullable(it.ParentItemID), StartOn: DatePtr(it.StartOn), DueOn: DatePtr(it.DueOn), Estimate: it.Estimate, LabelIDs: labels, CustomFields: custom, Criteria: criteria, Rank: it.Rank, Confidential: it.Confidential,
 		EmbargoUntil: utcPtr(it.EmbargoUntil), ArchivedAt: utcPtr(it.ArchivedAt),
-		ClaimedByActorID: Nullable(it.ClaimedBy), ClaimExpiresAt: utcPtr(it.ClaimExpiresAt), Version: it.Version, CreatedByActorID: it.CreatedBy, CreatedAt: it.CreatedAt.UTC(), UpdatedAt: it.UpdatedAt.UTC(),
+		ClaimedByActorID: Nullable(it.ClaimedBy), ClaimExpiresAt: utcPtr(it.ClaimExpiresAt), Recurrence: it.Recurrence, Version: it.Version, CreatedByActorID: it.CreatedBy, CreatedAt: it.CreatedAt.UTC(), UpdatedAt: it.UpdatedAt.UTC(),
 	}
 }
 
