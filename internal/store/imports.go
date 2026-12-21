@@ -279,8 +279,8 @@ func (tx *Tx) FinishImportedProject(ctx context.Context, projectID string) error
 // ImportStatus adds a status. Documents carry no timestamps for statuses,
 // labels, cycles and releases, so they get at.
 func (tx *Tx) ImportStatus(ctx context.Context, s Status, at time.Time) error {
-	if _, err := tx.tx.Exec(ctx, `INSERT INTO statuses (id, project_id, name_key, name, category, position, created_at, updated_at, version)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $7, $8)`, s.ID, s.ProjectID, s.NameKey, s.Name, s.Category, s.Position, at, s.Version); err != nil {
+	if _, err := tx.tx.Exec(ctx, `INSERT INTO statuses (id, project_id, name_key, name, category, position, wip_limit, created_at, updated_at, version)
+		VALUES ($1, $2, $3, $4, $5, $6, $9, $7, $7, $8)`, s.ID, s.ProjectID, s.NameKey, s.Name, s.Category, s.Position, at, s.Version, s.WIPLimit); err != nil {
 		return fmt.Errorf("store: import status: %w", err)
 	}
 	return nil

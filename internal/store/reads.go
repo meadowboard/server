@@ -288,7 +288,10 @@ type Status struct {
 	Name      *string // set for custom names
 	Category  string
 	Position  int
-	Version   int64
+	// WIPLimit is how many items the status should hold at most; nil for
+	// no limit.
+	WIPLimit *int
+	Version  int64
 }
 
 // Label is a label of a project.
@@ -371,12 +374,12 @@ func (db *DB) GetProjectWorkflow(ctx context.Context, v Viewer, projectID string
 		return ProjectWorkflow{}, err
 	}
 	var wf ProjectWorkflow
-	rows, err := db.pool.Query(ctx, `SELECT id::text, project_id::text, name_key, name, category, position, version
+	rows, err := db.pool.Query(ctx, `SELECT id::text, project_id::text, name_key, name, category, position, wip_limit, version
 		FROM statuses WHERE project_id = $1 ORDER BY position, id`, projectID)
 	if err == nil {
 		wf.Statuses, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (Status, error) {
 			var s Status
-			err := r.Scan(&s.ID, &s.ProjectID, &s.NameKey, &s.Name, &s.Category, &s.Position, &s.Version)
+			err := r.Scan(&s.ID, &s.ProjectID, &s.NameKey, &s.Name, &s.Category, &s.Position, &s.WIPLimit, &s.Version)
 			return s, err
 		})
 	}

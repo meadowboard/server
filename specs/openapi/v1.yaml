@@ -2583,9 +2583,10 @@ components:
           - 'null'
           format: uuid
           description: 'Place it after this status of the project, or null to place it first. Default: last.'
+        wip_limit: { type: [integer, 'null'], minimum: 1, maximum: 999, description: 'How many items the status should hold at most, or null for no limit. Clients warn when it is passed; the server never rejects a change for it (specs/data-model.md, Rules).' }
     UpdateStatusArgs:
       type: object
-      description: Rename, recategorise or reorder a status. See specs/mutations/updateStatus.md.
+      description: Rename, recategorise or reorder a status, or change its limit. See specs/mutations/updateStatus.md.
       additionalProperties: false
       required:
       - status_id
@@ -2621,6 +2622,7 @@ components:
               - 'null'
               format: uuid
               description: Move it after this status of the project, or null to move it first.
+            wip_limit: { type: [integer, 'null'], minimum: 1, maximum: 999, description: 'How many items the status should hold at most, or null for no limit. Clients warn when it is passed; the server never rejects a change for it (specs/data-model.md, Rules).' }
     DeleteStatusArgs:
       type: object
       description: Delete a status and move its items to another one. See specs/mutations/deleteStatus.md.
@@ -9080,6 +9082,11 @@ components:
           - cancelled
         position:
           type: integer
+        wip_limit:
+          type:
+          - integer
+          - 'null'
+          description: How many items the status should hold at most, or null for no limit. Always present in responses and events; export documents written before limits existed leave it out.
         version:
           type: integer
     Label:
@@ -10464,6 +10471,21 @@ components:
           description: Only the fields that changed, each with its value before and after.
           additionalProperties: false
           properties:
+            wip_limit:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type:
+                  - integer
+                  - 'null'
+                to:
+                  type:
+                  - integer
+                  - 'null'
             name_key:
               type: object
               required:

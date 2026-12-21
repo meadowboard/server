@@ -123,6 +123,7 @@ type createStatusArgs struct {
 	Name          string          `json:"name"`
 	Category      string          `json:"category"`
 	AfterStatusID json.RawMessage `json:"after_status_id"`
+	WIPLimit      *int            `json:"wip_limit"`
 }
 
 // createStatus implements specs/mutations/createStatus.md.
@@ -170,7 +171,7 @@ func createStatus(ctx context.Context, m *Mutation) error {
 	if err != nil {
 		return err
 	}
-	s := store.Status{ID: a.StatusID, ProjectID: p.ID, Name: &name, Category: a.Category, Position: pos, Version: 1}
+	s := store.Status{ID: a.StatusID, ProjectID: p.ID, Name: &name, Category: a.Category, Position: pos, WIPLimit: a.WIPLimit, Version: 1}
 	if err := m.Tx.InsertStatus(ctx, s, m.Now); err != nil {
 		return err
 	}
@@ -185,6 +186,7 @@ type updateStatusArgs struct {
 		Name          *string         `json:"name"`
 		Category      *string         `json:"category"`
 		AfterStatusID json.RawMessage `json:"after_status_id"`
+		WIPLimit      json.RawMessage `json:"wip_limit"`
 	} `json:"fields"`
 }
 
@@ -264,6 +266,16 @@ func updateStatus(ctx context.Context, m *Mutation) error {
 		}
 		c.Category = cat
 		changes["category"] = fieldChange{From: s.Category, To: *cat}
+	}
+	if raw := a.Fields.WIPLimit; raw != nil {
+		var limit *int
+		if err := json.Unmarshal(raw, &limit); err != nil {
+			return InvalidArg("/fields/wip_limit")
+		}
+		if !sameLimit(limit, s.WIPLimit) {
+			c.WIPLimit = &limit
+			changes["wip_limit"] = fieldChange{From: s.WIPLimit, To: limit}
+		}
 	}
 	if after != nil {
 		anchor := ""
@@ -749,4 +761,12 @@ func deleteCycle(ctx context.Context, m *Mutation) error {
 		return err
 	}
 	return m.Emit(ctx, "cycle.deleted", cycleSubject(c), struct{}{})
+}
+
+// sameLimit reports whether two status limits are equal, nil meaning none.
+func sameLimit(a, b *int) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return *a == *b
 }

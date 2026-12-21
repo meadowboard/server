@@ -232,7 +232,7 @@ func (w writer) project(ctx context.Context, doc export.Document, p wire.Project
 	inProject := func(projectID string) bool { return projectID == p.ID }
 	statuses := filter(doc.Statuses, func(s wire.Status) bool { return inProject(s.ProjectID) })
 	for _, s := range statuses {
-		if err := tx.ImportStatus(ctx, store.Status{ID: s.ID, ProjectID: s.ProjectID, NameKey: s.NameKey, Name: s.Name, Category: s.Category,
+		if err := tx.ImportStatus(ctx, store.Status{ID: s.ID, ProjectID: s.ProjectID, NameKey: s.NameKey, Name: s.Name, Category: s.Category, WIPLimit: s.WIPLimit,
 			Position: s.Position, Version: s.Version}, w.now); err != nil {
 			return err
 		}

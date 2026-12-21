@@ -60,12 +60,14 @@ type Status struct {
 	Name      *string `json:"name"`
 	Category  string  `json:"category"`
 	Position  int     `json:"position"`
-	Version   int64   `json:"version"`
+	// WIPLimit is how many items the status should hold at most, or nil.
+	WIPLimit *int  `json:"wip_limit"`
+	Version  int64 `json:"version"`
 }
 
 // FromStatus converts a store status.
 func FromStatus(s store.Status) Status {
-	return Status{ID: s.ID, ProjectID: s.ProjectID, NameKey: s.NameKey, Name: s.Name, Category: s.Category, Position: s.Position, Version: s.Version}
+	return Status{ID: s.ID, ProjectID: s.ProjectID, NameKey: s.NameKey, Name: s.Name, Category: s.Category, Position: s.Position, WIPLimit: s.WIPLimit, Version: s.Version}
 }
 
 // Label is the Label schema.

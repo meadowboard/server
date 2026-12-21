@@ -12,14 +12,14 @@ import (
 // ProjectStatuses returns a project's statuses by position, locked until
 // the transaction ends.
 func (tx *Tx) ProjectStatuses(ctx context.Context, projectID string) ([]Status, error) {
-	rows, err := tx.tx.Query(ctx, `SELECT id::text, project_id::text, name_key, name, category, position, version
+	rows, err := tx.tx.Query(ctx, `SELECT id::text, project_id::text, name_key, name, category, position, wip_limit, version
 		FROM statuses WHERE project_id = $1 ORDER BY position, id FOR UPDATE`, projectID)
 	if err != nil {
 		return nil, fmt.Errorf("store: project statuses: %w", err)
 	}
 	statuses, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (Status, error) {
 		var s Status
-		err := r.Scan(&s.ID, &s.ProjectID, &s.NameKey, &s.Name, &s.Category, &s.Position, &s.Version)
+		err := r.Scan(&s.ID, &s.ProjectID, &s.NameKey, &s.Name, &s.Category, &s.Position, &s.WIPLimit, &s.Version)
 		return s, err
 	})
 	if err != nil {
@@ -33,6 +33,7 @@ type StatusChanges struct {
 	Name     *string // a custom name; it also clears name_key
 	Category *string
 	Position *int
+	WIPLimit **int // a nil inner pointer removes the limit
 }
 
 // UpdateStatus changes a status and bumps its version.
@@ -41,8 +42,9 @@ func (tx *Tx) UpdateStatus(ctx context.Context, id string, c StatusChanges, at t
 	err := tx.tx.QueryRow(ctx, `UPDATE statuses SET
 			name = coalesce($2, name), name_key = CASE WHEN $2::text IS NULL THEN name_key END,
 			category = coalesce($3, category), position = coalesce($4, position),
+			wip_limit = CASE WHEN $6 THEN $7::integer ELSE wip_limit END,
 			updated_at = $5, version = version + 1
-		WHERE id = $1 RETURNING version`, id, c.Name, c.Category, c.Position, at).Scan(&version)
+		WHERE id = $1 RETURNING version`, id, c.Name, c.Category, c.Position, at, c.WIPLimit != nil, limitArg(c.WIPLimit)).Scan(&version)
 	if err != nil {
 		return 0, fmt.Errorf("store: update status: %w", err)
 	}
@@ -220,4 +222,12 @@ func nullUUID(id string) any {
 		return "00000000-0000-0000-0000-000000000000"
 	}
 	return id
+}
+
+// limitArg is the new limit of a StatusChanges.WIPLimit, or nil.
+func limitArg(l **int) *int {
+	if l == nil {
+		return nil
+	}
+	return *l
 }
