@@ -1572,6 +1572,7 @@ components:
         claim_expires_at: { type: [string, 'null'], format: date-time, description: 'When the claim lapses unless renewed; null exactly when claimed_by_actor_id is. A claim whose time has passed is free and may still be shown until someone claims or releases the item.' }
         label_ids: { type: array, items: { type: string, format: uuid } }
         custom_fields: { type: object, additionalProperties: { type: object, additionalProperties: { $ref: '#/components/schemas/CustomFieldValue' } }, description: 'Values of custom fields by namespace, then field key: an app''s manifest id (App.manifest_id) for the app''s fields, and workspace for fields defined in the workspace (specs/fields.md). Empty when there are none. Set with setCustomFieldValue.' }
+        criteria: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/Criterion' }, description: 'Acceptance criteria: what must be true for the item to be done, in the order they were added (specs/data-model.md, Rules). Always present in responses and events, empty when there are none; export documents may leave it out. Changed with addCriterion, updateCriterion and removeCriterion.' }
         rank: { type: string, description: 'Position within the project, compared as a byte string. Computed by the server; see moveItem.' }
         confidential: { type: boolean }
         embargo_until: { type: [string, 'null'], format: date-time }
@@ -1734,6 +1735,9 @@ components:
       - unfollowProject
       - claimItem
       - releaseClaim
+      - addCriterion
+      - updateCriterion
+      - removeCriterion
       - markNotificationsRead
       - markNotificationsUnread
       - archiveNotifications
@@ -4259,6 +4263,23 @@ components:
           type: [string, 'null']
           enum: [review_full, empty, null]
           description: 'Null when an item was claimed. review_full: a review status of the project holds at least its limit, so people should review before more work starts. empty: no item fits.'
+    CriterionValue:
+      type: object
+      description: An acceptance criterion as an item.updated event records it.
+      additionalProperties: false
+      required: [text, met]
+      properties:
+        text: { type: string }
+        met: { type: boolean }
+    Criterion:
+      type: object
+      description: An acceptance criterion of an item.
+      additionalProperties: false
+      required: [id, text, met]
+      properties:
+        id: { type: string, format: uuid }
+        text: { type: string, minLength: 1, maxLength: 500, description: What must be true for the item to be done. }
+        met: { type: boolean, description: Whether whoever did the work marked the criterion as met. }
     ClaimItemArgs:
       type: object
       description: Claim an item while working on it, or renew one's own claim. See specs/mutations/claimItem.md.
@@ -4287,6 +4308,74 @@ components:
           type: string
           format: uuid
           description: The item.
+    AddCriterionArgs:
+      type: object
+      description: Add an acceptance criterion to an item. See specs/mutations/addCriterion.md.
+      additionalProperties: false
+      required:
+      - criterion_id
+      - item_id
+      - text
+      properties:
+        criterion_id:
+          type: string
+          format: uuid
+          description: The new criterion's id, chosen by the client.
+        item_id:
+          type: string
+          format: uuid
+          description: The item.
+        text:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: What must be true for the item to be done.
+    UpdateCriterionArgs:
+      type: object
+      description: Change an acceptance criterion's text, or mark it met or not met. See specs/mutations/updateCriterion.md.
+      additionalProperties: false
+      required:
+      - item_id
+      - criterion_id
+      - fields
+      properties:
+        item_id:
+          type: string
+          format: uuid
+          description: The item.
+        criterion_id:
+          type: string
+          format: uuid
+          description: One of the item's criteria.
+        fields:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          properties:
+            text:
+              type: string
+              minLength: 1
+              maxLength: 500
+              description: The new text.
+            met:
+              type: boolean
+              description: Whether the work meets the criterion.
+    RemoveCriterionArgs:
+      type: object
+      description: Remove an acceptance criterion from an item. See specs/mutations/removeCriterion.md.
+      additionalProperties: false
+      required:
+      - item_id
+      - criterion_id
+      properties:
+        item_id:
+          type: string
+          format: uuid
+          description: The item.
+        criterion_id:
+          type: string
+          format: uuid
+          description: The criterion to remove.
     FollowProjectArgs:
       type: object
       description: Follow a project to be notified about its updates. See specs/mutations/followProject.md.
@@ -8078,6 +8167,111 @@ components:
         - human
         - agent
         - app
+    AddCriterionMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - addCriterion
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/AddCriterionArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'items:write'
+        events:
+        - item.updated
+        risk: low
+        commutative: true
+        config: null
+        reasons:
+          item.not_found: 404
+          item.criteria_limit: 422
+          mutation.id_conflict: 400
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
+    UpdateCriterionMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - updateCriterion
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/UpdateCriterionArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'items:write'
+        events:
+        - item.updated
+        risk: low
+        commutative: false
+        config: null
+        reasons:
+          item.not_found: 404
+          criterion.not_found: 404
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
+    RemoveCriterionMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - removeCriterion
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/RemoveCriterionArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'items:write'
+        events:
+        - item.updated
+        risk: low
+        commutative: true
+        config: null
+        reasons:
+          item.not_found: 404
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
     ReleaseClaimMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -8681,6 +8875,9 @@ components:
           - addLabel
           - removeLabel
           - setCustomFieldValue
+          - addCriterion
+          - updateCriterion
+          - removeCriterion
           - linkItems
           - unlinkItems
           - moveItem
@@ -8806,6 +9003,9 @@ components:
       - $ref: '#/components/schemas/UnwatchItemMutation'
       - $ref: '#/components/schemas/ClaimItemMutation'
       - $ref: '#/components/schemas/ReleaseClaimMutation'
+      - $ref: '#/components/schemas/AddCriterionMutation'
+      - $ref: '#/components/schemas/UpdateCriterionMutation'
+      - $ref: '#/components/schemas/RemoveCriterionMutation'
       - $ref: '#/components/schemas/FollowProjectMutation'
       - $ref: '#/components/schemas/UnfollowProjectMutation'
       - $ref: '#/components/schemas/MarkNotificationsReadMutation'
@@ -8922,6 +9122,9 @@ components:
           unwatchItem: '#/components/schemas/UnwatchItemMutation'
           claimItem: '#/components/schemas/ClaimItemMutation'
           releaseClaim: '#/components/schemas/ReleaseClaimMutation'
+          addCriterion: '#/components/schemas/AddCriterionMutation'
+          updateCriterion: '#/components/schemas/UpdateCriterionMutation'
+          removeCriterion: '#/components/schemas/RemoveCriterionMutation'
           followProject: '#/components/schemas/FollowProjectMutation'
           unfollowProject: '#/components/schemas/UnfollowProjectMutation'
           markNotificationsRead: '#/components/schemas/MarkNotificationsReadMutation'
@@ -11111,7 +11314,7 @@ components:
       properties:
         changes:
           type: object
-          description: Only the fields that changed. label_ids records the set change instead of before and after; custom_fields is nested by app and key.
+          description: Only the fields that changed. label_ids records the set change instead of before and after; custom_fields is nested by app and key; criteria is keyed by criterion id.
           additionalProperties: false
           properties:
             title:
@@ -11371,6 +11574,24 @@ components:
                       $ref: '#/components/schemas/CustomFieldValue'
                     to:
                       $ref: '#/components/schemas/CustomFieldValue'
+            criteria:
+              type: object
+              description: Changed acceptance criteria by criterion id. from is null for a new criterion and to is null for a removed one.
+              additionalProperties:
+                type: object
+                required:
+                - from
+                - to
+                additionalProperties: false
+                properties:
+                  from:
+                    oneOf:
+                    - type: 'null'
+                    - $ref: '#/components/schemas/CriterionValue'
+                  to:
+                    oneOf:
+                    - type: 'null'
+                    - $ref: '#/components/schemas/CriterionValue'
             archived_at:
               type: object
               required:

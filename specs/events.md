@@ -107,7 +107,7 @@ Consumers skip event types they do not know: new types are added in minor specs 
 | `view.updated` | view | `ViewUpdatedPayload` |  |
 | `view.deleted` | view | `ViewDeletedPayload` |  |
 | `item.created` | item | `ItemCreatedPayload` | Full snapshot. |
-| `item.updated` | item | `ItemUpdatedPayload` | `changes` holds only the changed fields: `{from, to}` per field, `{added, removed}` for `label_ids`, and `custom_fields` nested by the app's manifest id and key. |
+| `item.updated` | item | `ItemUpdatedPayload` | `changes` holds only the changed fields: `{from, to}` per field, `{added, removed}` for `label_ids`, , `custom_fields` nested by the app's manifest id and key, and `criteria` keyed by criterion id with `null` for a criterion that did not exist or was removed. |
 | `item.deleted` | item | `ItemDeletedPayload` | Tombstone. Carries no content. |
 | `item.confidentiality_changed` | item | `ItemConfidentialityChangedPayload` |  |
 | `item.access_granted` | item | `ItemAccessGrantedPayload` | Visible to viewers with explicit access to the item. |

@@ -313,7 +313,8 @@ func (tx *Tx) ImportRelease(ctx context.Context, r Release, at time.Time) error 
 	return nil
 }
 
-// ImportItem adds an item with its labels and custom field values. Its
+// ImportItem adds an item with its labels, custom field values and
+// acceptance criteria. Its
 // parent must be imported first.
 func (tx *Tx) ImportItem(ctx context.Context, it Item) error {
 	_, err := tx.tx.Exec(ctx, `INSERT INTO items (id, project_id, number, title, body_md, status_id, priority, assignee_actor_id, cycle_id,
@@ -340,6 +341,11 @@ func (tx *Tx) ImportItem(ctx context.Context, it Item) error {
 				it.ID, namespace, key, raw, it.UpdatedAt); err != nil {
 				return fmt.Errorf("store: import custom field value: %w", err)
 			}
+		}
+	}
+	for _, c := range it.Criteria {
+		if err := tx.AddCriterion(ctx, it.ID, c, it.UpdatedAt); err != nil {
+			return err
 		}
 	}
 	return nil

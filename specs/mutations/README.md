@@ -103,6 +103,7 @@ Each mutation also has a page here (`<name>.md`) with its permissions, validatio
 | [`removeMember`](removeMember.md) | owners and admins, or the member | `member.removed`, `actor.disabled` | yes |
 | [`watchItem`](watchItem.md) / [`unwatchItem`](unwatchItem.md) | `items:read`, humans only | `item.watch_changed` | yes |
 | [`claimItem`](claimItem.md) / [`releaseClaim`](releaseClaim.md) | `items:write`, any autonomy level | `item.updated` | yes |
+| [`addCriterion`](addCriterion.md) / [`updateCriterion`](updateCriterion.md) / [`removeCriterion`](removeCriterion.md) | `items:write` | `item.updated` | yes / per criterion / yes |
 | [`followProject`](followProject.md) / [`unfollowProject`](unfollowProject.md) | `projects:read`, humans only | `project.follow_changed` | yes |
 | [`markNotificationsRead`](markNotificationsRead.md) | humans only | `notification.read` | yes |
 | [`markNotificationsUnread`](markNotificationsUnread.md) | humans only | `notification.unread` | yes |
