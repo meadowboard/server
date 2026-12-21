@@ -4341,6 +4341,54 @@ func (e ItemOrderDirection) Valid() bool {
 	}
 }
 
+// Defines values for ItemRecurrenceFrequency.
+const (
+	ItemRecurrenceFrequencyDaily   ItemRecurrenceFrequency = "daily"
+	ItemRecurrenceFrequencyMonthly ItemRecurrenceFrequency = "monthly"
+	ItemRecurrenceFrequencyWeekly  ItemRecurrenceFrequency = "weekly"
+	ItemRecurrenceFrequencyYearly  ItemRecurrenceFrequency = "yearly"
+)
+
+// Valid indicates whether the value is a known member of the ItemRecurrenceFrequency enum.
+func (e ItemRecurrenceFrequency) Valid() bool {
+	switch e {
+	case ItemRecurrenceFrequencyDaily:
+		return true
+	case ItemRecurrenceFrequencyMonthly:
+		return true
+	case ItemRecurrenceFrequencyWeekly:
+		return true
+	case ItemRecurrenceFrequencyYearly:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ItemRecurrenceRuleFrequency.
+const (
+	ItemRecurrenceRuleFrequencyDaily   ItemRecurrenceRuleFrequency = "daily"
+	ItemRecurrenceRuleFrequencyMonthly ItemRecurrenceRuleFrequency = "monthly"
+	ItemRecurrenceRuleFrequencyWeekly  ItemRecurrenceRuleFrequency = "weekly"
+	ItemRecurrenceRuleFrequencyYearly  ItemRecurrenceRuleFrequency = "yearly"
+)
+
+// Valid indicates whether the value is a known member of the ItemRecurrenceRuleFrequency enum.
+func (e ItemRecurrenceRuleFrequency) Valid() bool {
+	switch e {
+	case ItemRecurrenceRuleFrequencyDaily:
+		return true
+	case ItemRecurrenceRuleFrequencyMonthly:
+		return true
+	case ItemRecurrenceRuleFrequencyWeekly:
+		return true
+	case ItemRecurrenceRuleFrequencyYearly:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LabelColor.
 const (
 	LabelColorBlue   LabelColor = "blue"
@@ -4964,6 +5012,7 @@ const (
 	MutationNameSetConfidential            MutationName = "setConfidential"
 	MutationNameSetCustomFieldValue        MutationName = "setCustomFieldValue"
 	MutationNameSetFavorites               MutationName = "setFavorites"
+	MutationNameSetItemRecurrence          MutationName = "setItemRecurrence"
 	MutationNameSetNotificationPreferences MutationName = "setNotificationPreferences"
 	MutationNameSetPreferences             MutationName = "setPreferences"
 	MutationNameSetStatus                  MutationName = "setStatus"
@@ -5168,6 +5217,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameSetCustomFieldValue:
 		return true
 	case MutationNameSetFavorites:
+		return true
+	case MutationNameSetItemRecurrence:
 		return true
 	case MutationNameSetNotificationPreferences:
 		return true
@@ -6717,6 +6768,36 @@ const (
 func (e SetFavoritesMutationVersion) Valid() bool {
 	switch e {
 	case SetFavoritesMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SetItemRecurrenceMutationName.
+const (
+	SetItemRecurrenceMutationNameSetItemRecurrence SetItemRecurrenceMutationName = "setItemRecurrence"
+)
+
+// Valid indicates whether the value is a known member of the SetItemRecurrenceMutationName enum.
+func (e SetItemRecurrenceMutationName) Valid() bool {
+	switch e {
+	case SetItemRecurrenceMutationNameSetItemRecurrence:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SetItemRecurrenceMutationVersion.
+const (
+	SetItemRecurrenceMutationVersionN1 SetItemRecurrenceMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the SetItemRecurrenceMutationVersion enum.
+func (e SetItemRecurrenceMutationVersion) Valid() bool {
+	switch e {
+	case SetItemRecurrenceMutationVersionN1:
 		return true
 	default:
 		return false
@@ -12817,6 +12898,9 @@ type Item struct {
 	// Rank Position within the project, compared as a byte string. Computed by the server; see moveItem.
 	Rank string `json:"rank"`
 
+	// Recurrence How the item repeats (setItemRecurrence), or null. When the item is done or cancelled, the server creates its next occurrence and moves the recurrence there. Always present in responses and events; export documents may leave it out.
+	Recurrence nullable.Nullable[ItemRecurrence] `json:"recurrence,omitempty"`
+
 	// ReleaseId The release of the item's project it is planned for
 	ReleaseId nullable.Nullable[openapi_types.UUID] `json:"release_id"`
 
@@ -12995,6 +13079,30 @@ type ItemQuery struct {
 	Today *openapi_types.Date `json:"today,omitempty"`
 }
 
+// ItemRecurrence How an item repeats. Its occurrences fall on anchor_on plus a whole number of intervals; see specs/mutations/setItemRecurrence.md.
+type ItemRecurrence struct {
+	// AnchorOn The due day the schedule counts from: the item's due day when the recurrence or the due day was last set. Set by the server.
+	AnchorOn  openapi_types.Date      `json:"anchor_on"`
+	Frequency ItemRecurrenceFrequency `json:"frequency"`
+
+	// Interval Every how many days, weeks, months or years.
+	Interval int `json:"interval"`
+}
+
+// ItemRecurrenceFrequency defines model for ItemRecurrence.Frequency.
+type ItemRecurrenceFrequency string
+
+// ItemRecurrenceRule How an item should repeat, as a client sets it.
+type ItemRecurrenceRule struct {
+	Frequency ItemRecurrenceRuleFrequency `json:"frequency"`
+
+	// Interval Every how many days, weeks, months or years.
+	Interval *int `json:"interval,omitempty"`
+}
+
+// ItemRecurrenceRuleFrequency defines model for ItemRecurrenceRule.Frequency.
+type ItemRecurrenceRuleFrequency string
+
 // ItemTemplate A project's starting point for new items. See specs/item-templates.md.
 type ItemTemplate struct {
 	// AssigneeActorId Who new items are assigned to; null for nobody. Optional in export documents written before templates had an assignee.
@@ -13108,6 +13216,10 @@ type ItemUpdatedPayload struct {
 			From string `json:"from"`
 			To   string `json:"to"`
 		} `json:"rank,omitempty"`
+		Recurrence *struct {
+			From nullable.Nullable[ItemRecurrence] `json:"from"`
+			To   nullable.Nullable[ItemRecurrence] `json:"to"`
+		} `json:"recurrence,omitempty"`
 		ReleaseId *struct {
 			From nullable.Nullable[openapi_types.UUID] `json:"from"`
 			To   nullable.Nullable[openapi_types.UUID] `json:"to"`
@@ -15246,6 +15358,44 @@ type SetFavoritesMutationName string
 
 // SetFavoritesMutationVersion defines model for SetFavoritesMutation.Version.
 type SetFavoritesMutationVersion int
+
+// SetItemRecurrenceArgs Make an item repeat, change how, or stop it. See specs/mutations/setItemRecurrence.md.
+type SetItemRecurrenceArgs struct {
+	// ItemId The item.
+	ItemId openapi_types.UUID `json:"item_id"`
+
+	// Recurrence How the item repeats, or null to stop it.
+	Recurrence nullable.Nullable[ItemRecurrenceRule] `json:"recurrence"`
+}
+
+// SetItemRecurrenceMutation defines model for SetItemRecurrenceMutation.
+type SetItemRecurrenceMutation struct {
+	// Args Make an item repeat, change how, or stop it. See specs/mutations/setItemRecurrence.md.
+	Args SetItemRecurrenceArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                       `json:"issued_at,omitempty"`
+	Name     SetItemRecurrenceMutationName    `json:"name"`
+	Version  SetItemRecurrenceMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// SetItemRecurrenceMutationName defines model for SetItemRecurrenceMutation.Name.
+type SetItemRecurrenceMutationName string
+
+// SetItemRecurrenceMutationVersion defines model for SetItemRecurrenceMutation.Version.
+type SetItemRecurrenceMutationVersion int
 
 // SetNotificationPreferencesArgs Choose which notifications are also pushed to the caller's devices, and pause pushes for a while. See specs/mutations/setNotificationPreferences.md.
 type SetNotificationPreferencesArgs struct {
@@ -22492,6 +22642,40 @@ func (t *Mutation) MergeClaimItemMutation(v ClaimItemMutation) error {
 	return err
 }
 
+// AsSetItemRecurrenceMutation returns the union data inside the Mutation as a SetItemRecurrenceMutation
+func (t Mutation) AsSetItemRecurrenceMutation() (SetItemRecurrenceMutation, error) {
+	var body SetItemRecurrenceMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSetItemRecurrenceMutation overwrites any union data inside the Mutation as the provided SetItemRecurrenceMutation
+func (t *Mutation) FromSetItemRecurrenceMutation(v SetItemRecurrenceMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"setItemRecurrence"}`))
+	t.union = b
+	return err
+}
+
+// MergeSetItemRecurrenceMutation performs a merge with any union data inside the Mutation, using the provided SetItemRecurrenceMutation
+func (t *Mutation) MergeSetItemRecurrenceMutation(v SetItemRecurrenceMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"setItemRecurrence"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsReleaseClaimMutation returns the union data inside the Mutation as a ReleaseClaimMutation
 func (t Mutation) AsReleaseClaimMutation() (ReleaseClaimMutation, error) {
 	var body ReleaseClaimMutation
@@ -23184,6 +23368,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsSetCustomFieldValueMutation()
 	case "setFavorites":
 		return t.AsSetFavoritesMutation()
+	case "setItemRecurrence":
+		return t.AsSetItemRecurrenceMutation()
 	case "setNotificationPreferences":
 		return t.AsSetNotificationPreferencesMutation()
 	case "setPreferences":

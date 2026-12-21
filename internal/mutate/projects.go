@@ -70,6 +70,7 @@ func Handlers() map[string]Handler {
 		"setStatus":                  setStatus,
 		"assign":                     assign,
 		"claimItem":                  claimItem,
+		"setItemRecurrence":          setItemRecurrence,
 		"releaseClaim":               releaseClaim,
 		"addCriterion":               addCriterion,
 		"updateCriterion":            updateCriterion,

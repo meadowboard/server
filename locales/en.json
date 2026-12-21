@@ -31,6 +31,7 @@
   "item.not_found": "This item doesn't exist or you can't see it.",
   "item.archived": "This item is archived. Restore it first.",
   "item.claimed": "Someone else is working on this item right now.",
+  "item.recurrence_needs_due_day": "Give the item a due date before making it repeat.",
   "mutation.unknown": "This change isn't supported.",
   "mutation.version_unsupported": "This app is too old for the server. Update it and try again.",
   "model_provider.api_key_unreadable": "The stored API key can't be used, because the server's secret key is missing or changed. Enter the key again.",

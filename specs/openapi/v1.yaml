@@ -1570,6 +1570,9 @@ components:
         estimate: { type: [integer, 'null'], minimum: 0, maximum: 1000, description: 'Estimated size on the project''s estimate scale (Project.estimate_scale); null when not estimated.' }
         claimed_by_actor_id: { type: [string, 'null'], format: uuid, description: 'The actor working on the item under a claim (claimItem), or null. Always present in responses and events; export documents may leave it out.' }
         claim_expires_at: { type: [string, 'null'], format: date-time, description: 'When the claim lapses unless renewed; null exactly when claimed_by_actor_id is. A claim whose time has passed is free and may still be shown until someone claims or releases the item.' }
+        recurrence:
+          oneOf: [ { $ref: '#/components/schemas/ItemRecurrence' }, { type: 'null' } ]
+          description: 'How the item repeats (setItemRecurrence), or null. When the item is done or cancelled, the server creates its next occurrence and moves the recurrence there. Always present in responses and events; export documents may leave it out.'
         label_ids: { type: array, items: { type: string, format: uuid } }
         custom_fields: { type: object, additionalProperties: { type: object, additionalProperties: { $ref: '#/components/schemas/CustomFieldValue' } }, description: 'Values of custom fields by namespace, then field key: an app''s manifest id (App.manifest_id) for the app''s fields, and workspace for fields defined in the workspace (specs/fields.md). Empty when there are none. Set with setCustomFieldValue.' }
         criteria: { type: array, maxItems: 50, items: { $ref: '#/components/schemas/Criterion' }, description: 'Acceptance criteria: what must be true for the item to be done, in the order they were added (specs/data-model.md, Rules). Always present in responses and events, empty when there are none; export documents may leave it out. Changed with addCriterion, updateCriterion and removeCriterion.' }
@@ -1738,6 +1741,7 @@ components:
       - addCriterion
       - updateCriterion
       - removeCriterion
+      - setItemRecurrence
       - markNotificationsRead
       - markNotificationsUnread
       - archiveNotifications
@@ -1913,6 +1917,38 @@ components:
               minimum: 0
               maximum: 1000
               description: Estimated size in the project's own units, or null to clear.
+    ItemRecurrence:
+      type: object
+      description: How an item repeats. Its occurrences fall on anchor_on plus a whole number of intervals; see specs/mutations/setItemRecurrence.md.
+      required: [frequency, interval, anchor_on]
+      additionalProperties: false
+      properties:
+        frequency: { type: string, enum: [daily, weekly, monthly, yearly] }
+        interval: { type: integer, minimum: 1, maximum: 99, description: 'Every how many days, weeks, months or years.' }
+        anchor_on: { type: string, format: date, description: 'The due day the schedule counts from: the item''s due day when the recurrence or the due day was last set. Set by the server.' }
+    ItemRecurrenceRule:
+      type: object
+      description: How an item should repeat, as a client sets it.
+      required: [frequency]
+      additionalProperties: false
+      properties:
+        frequency: { type: string, enum: [daily, weekly, monthly, yearly] }
+        interval: { type: integer, minimum: 1, maximum: 99, default: 1, description: 'Every how many days, weeks, months or years.' }
+    SetItemRecurrenceArgs:
+      type: object
+      description: Make an item repeat, change how, or stop it. See specs/mutations/setItemRecurrence.md.
+      additionalProperties: false
+      required:
+      - item_id
+      - recurrence
+      properties:
+        item_id:
+          type: string
+          format: uuid
+          description: The item.
+        recurrence:
+          oneOf: [ { $ref: '#/components/schemas/ItemRecurrenceRule' }, { type: 'null' } ]
+          description: How the item repeats, or null to stop it.
     SetStatusArgs:
       type: object
       description: Move an item to another status of its project. See specs/mutations/setStatus.md.
@@ -4704,6 +4740,42 @@ components:
         - human
         - agent
         - app
+    SetItemRecurrenceMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - setItemRecurrence
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/SetItemRecurrenceArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'items:write'
+        events:
+        - item.updated
+        risk: low
+        commutative: false
+        config: null
+        reasons:
+          item.not_found: 404
+          item.archived: 400
+          item.recurrence_needs_due_day: 422
+        proposable: true
+        actors:
+        - human
+        - agent
+        - app
     UpdateItemFieldsMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -4768,6 +4840,8 @@ components:
         - 'items:write'
         events:
         - item.updated
+        - item.created
+        - item.access_granted
         risk: high
         commutative: false
         config: null
@@ -9006,6 +9080,7 @@ components:
       - $ref: '#/components/schemas/WatchItemMutation'
       - $ref: '#/components/schemas/UnwatchItemMutation'
       - $ref: '#/components/schemas/ClaimItemMutation'
+      - $ref: '#/components/schemas/SetItemRecurrenceMutation'
       - $ref: '#/components/schemas/ReleaseClaimMutation'
       - $ref: '#/components/schemas/AddCriterionMutation'
       - $ref: '#/components/schemas/UpdateCriterionMutation'
@@ -9125,6 +9200,7 @@ components:
           watchItem: '#/components/schemas/WatchItemMutation'
           unwatchItem: '#/components/schemas/UnwatchItemMutation'
           claimItem: '#/components/schemas/ClaimItemMutation'
+          setItemRecurrence: '#/components/schemas/SetItemRecurrenceMutation'
           releaseClaim: '#/components/schemas/ReleaseClaimMutation'
           addCriterion: '#/components/schemas/AddCriterionMutation'
           updateCriterion: '#/components/schemas/UpdateCriterionMutation'
@@ -11516,6 +11592,17 @@ components:
                   - string
                   - 'null'
                   format: date-time
+            recurrence:
+              type: object
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  oneOf: [ { $ref: '#/components/schemas/ItemRecurrence' }, { type: 'null' } ]
+                to:
+                  oneOf: [ { $ref: '#/components/schemas/ItemRecurrence' }, { type: 'null' } ]
             project_id:
               type: object
               required:

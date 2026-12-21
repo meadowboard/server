@@ -150,6 +150,15 @@ func updateItemFields(ctx context.Context, m *Mutation) error {
 		current["due_on"] = wire.DatePtr(it.DueOn)
 		if !sameDate(*dueOn, it.DueOn) {
 			c.DueOn, changes["due_on"] = dueOn, fieldChange{From: wire.DatePtr(it.DueOn), To: wire.DatePtr(*dueOn)}
+			if r := it.Recurrence; r != nil {
+				// The schedule counts from the new due day; without one,
+				// the item stops repeating.
+				var next *store.Recurrence
+				if *dueOn != nil {
+					next = &store.Recurrence{Frequency: r.Frequency, Interval: r.Interval, AnchorOn: (*dueOn).Format(time.DateOnly)}
+				}
+				c.Recurrence, changes["recurrence"] = &next, fieldChange{From: r, To: next}
+			}
 		}
 	}
 	if !domain.DatesInOrder(newStart, newDue) {

@@ -17,7 +17,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `fields.release_id` | string \| null (uuid) | no | Release of the item's project, or null to clear. |
 | `fields.parent_item_id` | string \| null (uuid) | no | Parent in the same project, or null to clear. |
 | `fields.start_on` | string \| null (date) | no | Planned start day, or null to clear. |
-| `fields.due_on` | string \| null (date) | no | Due day, or null to clear. Must not be before the item's start day after the change. |
+| `fields.due_on` | string \| null (date) | no | Due day, or null to clear. Must not be before the item's start day after the change. On a recurring item, a new due day moves the recurrence's `anchor_on` to it, and clearing it clears the recurrence (see [setItemRecurrence](setItemRecurrence.md)). |
 | `fields.estimate` | integer \| null | no | Estimated size in the project's own units, or null to clear. (0–1000) Must be a value of the project's estimate scale. |
 
 ## Permissions
