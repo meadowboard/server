@@ -2301,6 +2301,7 @@ const (
 	CreateStatusArgsCategoryCancelled  CreateStatusArgsCategory = "cancelled"
 	CreateStatusArgsCategoryDone       CreateStatusArgsCategory = "done"
 	CreateStatusArgsCategoryInProgress CreateStatusArgsCategory = "in_progress"
+	CreateStatusArgsCategoryReview     CreateStatusArgsCategory = "review"
 	CreateStatusArgsCategoryTodo       CreateStatusArgsCategory = "todo"
 )
 
@@ -2314,6 +2315,8 @@ func (e CreateStatusArgsCategory) Valid() bool {
 	case CreateStatusArgsCategoryDone:
 		return true
 	case CreateStatusArgsCategoryInProgress:
+		return true
+	case CreateStatusArgsCategoryReview:
 		return true
 	case CreateStatusArgsCategoryTodo:
 		return true
@@ -6672,6 +6675,7 @@ const (
 	StatusCategoryCancelled  StatusCategory = "cancelled"
 	StatusCategoryDone       StatusCategory = "done"
 	StatusCategoryInProgress StatusCategory = "in_progress"
+	StatusCategoryReview     StatusCategory = "review"
 	StatusCategoryTodo       StatusCategory = "todo"
 )
 
@@ -6686,6 +6690,8 @@ func (e StatusCategory) Valid() bool {
 		return true
 	case StatusCategoryInProgress:
 		return true
+	case StatusCategoryReview:
+		return true
 	case StatusCategoryTodo:
 		return true
 	default:
@@ -6699,6 +6705,7 @@ const (
 	StatusUpdatedPayloadChangesCategoryFromCancelled  StatusUpdatedPayloadChangesCategoryFrom = "cancelled"
 	StatusUpdatedPayloadChangesCategoryFromDone       StatusUpdatedPayloadChangesCategoryFrom = "done"
 	StatusUpdatedPayloadChangesCategoryFromInProgress StatusUpdatedPayloadChangesCategoryFrom = "in_progress"
+	StatusUpdatedPayloadChangesCategoryFromReview     StatusUpdatedPayloadChangesCategoryFrom = "review"
 	StatusUpdatedPayloadChangesCategoryFromTodo       StatusUpdatedPayloadChangesCategoryFrom = "todo"
 )
 
@@ -6713,6 +6720,8 @@ func (e StatusUpdatedPayloadChangesCategoryFrom) Valid() bool {
 		return true
 	case StatusUpdatedPayloadChangesCategoryFromInProgress:
 		return true
+	case StatusUpdatedPayloadChangesCategoryFromReview:
+		return true
 	case StatusUpdatedPayloadChangesCategoryFromTodo:
 		return true
 	default:
@@ -6726,6 +6735,7 @@ const (
 	StatusUpdatedPayloadChangesCategoryToCancelled  StatusUpdatedPayloadChangesCategoryTo = "cancelled"
 	StatusUpdatedPayloadChangesCategoryToDone       StatusUpdatedPayloadChangesCategoryTo = "done"
 	StatusUpdatedPayloadChangesCategoryToInProgress StatusUpdatedPayloadChangesCategoryTo = "in_progress"
+	StatusUpdatedPayloadChangesCategoryToReview     StatusUpdatedPayloadChangesCategoryTo = "review"
 	StatusUpdatedPayloadChangesCategoryToTodo       StatusUpdatedPayloadChangesCategoryTo = "todo"
 )
 
@@ -6739,6 +6749,8 @@ func (e StatusUpdatedPayloadChangesCategoryTo) Valid() bool {
 	case StatusUpdatedPayloadChangesCategoryToDone:
 		return true
 	case StatusUpdatedPayloadChangesCategoryToInProgress:
+		return true
+	case StatusUpdatedPayloadChangesCategoryToReview:
 		return true
 	case StatusUpdatedPayloadChangesCategoryToTodo:
 		return true
@@ -7755,6 +7767,7 @@ const (
 	UpdateStatusArgsFieldsCategoryCancelled  UpdateStatusArgsFieldsCategory = "cancelled"
 	UpdateStatusArgsFieldsCategoryDone       UpdateStatusArgsFieldsCategory = "done"
 	UpdateStatusArgsFieldsCategoryInProgress UpdateStatusArgsFieldsCategory = "in_progress"
+	UpdateStatusArgsFieldsCategoryReview     UpdateStatusArgsFieldsCategory = "review"
 	UpdateStatusArgsFieldsCategoryTodo       UpdateStatusArgsFieldsCategory = "todo"
 )
 
@@ -7768,6 +7781,8 @@ func (e UpdateStatusArgsFieldsCategory) Valid() bool {
 	case UpdateStatusArgsFieldsCategoryDone:
 		return true
 	case UpdateStatusArgsFieldsCategoryInProgress:
+		return true
+	case UpdateStatusArgsFieldsCategoryReview:
 		return true
 	case UpdateStatusArgsFieldsCategoryTodo:
 		return true
@@ -8274,6 +8289,7 @@ const (
 	ListItemsParamsStatusCategoryCancelled  ListItemsParamsStatusCategory = "cancelled"
 	ListItemsParamsStatusCategoryDone       ListItemsParamsStatusCategory = "done"
 	ListItemsParamsStatusCategoryInProgress ListItemsParamsStatusCategory = "in_progress"
+	ListItemsParamsStatusCategoryReview     ListItemsParamsStatusCategory = "review"
 	ListItemsParamsStatusCategoryTodo       ListItemsParamsStatusCategory = "todo"
 )
 
@@ -8287,6 +8303,8 @@ func (e ListItemsParamsStatusCategory) Valid() bool {
 	case ListItemsParamsStatusCategoryDone:
 		return true
 	case ListItemsParamsStatusCategoryInProgress:
+		return true
+	case ListItemsParamsStatusCategoryReview:
 		return true
 	case ListItemsParamsStatusCategoryTodo:
 		return true
@@ -8343,6 +8361,7 @@ const (
 	SearchItemsParamsStatusCategoryCancelled  SearchItemsParamsStatusCategory = "cancelled"
 	SearchItemsParamsStatusCategoryDone       SearchItemsParamsStatusCategory = "done"
 	SearchItemsParamsStatusCategoryInProgress SearchItemsParamsStatusCategory = "in_progress"
+	SearchItemsParamsStatusCategoryReview     SearchItemsParamsStatusCategory = "review"
 	SearchItemsParamsStatusCategoryTodo       SearchItemsParamsStatusCategory = "todo"
 )
 
@@ -8356,6 +8375,8 @@ func (e SearchItemsParamsStatusCategory) Valid() bool {
 	case SearchItemsParamsStatusCategoryDone:
 		return true
 	case SearchItemsParamsStatusCategoryInProgress:
+		return true
+	case SearchItemsParamsStatusCategoryReview:
 		return true
 	case SearchItemsParamsStatusCategoryTodo:
 		return true
@@ -12277,7 +12298,7 @@ type InsightPoint struct {
 	// Date The first day of the bucket.
 	Date openapi_types.Date `json:"date"`
 
-	// Values The chart's values for the bucket, by name: scope and completed (burn_up); backlog, todo, in_progress, done and cancelled (cumulative_flow); completed, p50_hours and p85_hours (cycle_time).
+	// Values The chart's values for the bucket, by name: scope and completed (burn_up); backlog, todo, in_progress, review, done and cancelled (cumulative_flow); completed, p50_hours and p85_hours (cycle_time).
 	Values map[string]*float32 `json:"values"`
 }
 
@@ -15031,7 +15052,7 @@ type Status struct {
 	// Name Custom name; null for a default status shown through name_key.
 	Name nullable.Nullable[string] `json:"name"`
 
-	// NameKey Message key of a default status (status.backlog, status.todo, status.in_progress, status.done or status.cancelled; see specs/data-model.md); null when the status has a custom name. Clients that do not know a key show it through their fallback catalogue.
+	// NameKey Message key of a default status (status.backlog, status.todo, status.in_progress, status.review, status.done or status.cancelled; see specs/data-model.md); null when the status has a custom name. Clients that do not know a key show it through their fallback catalogue.
 	NameKey   nullable.Nullable[string] `json:"name_key"`
 	Position  int                       `json:"position"`
 	ProjectId openapi_types.UUID        `json:"project_id"`

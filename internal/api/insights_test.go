@@ -85,7 +85,7 @@ func TestInsightSeries(t *testing.T) {
 	}
 
 	values, _ = seriesValues(t, env.insights(t, env.token, map[string]any{"chart": "cumulative_flow", "from": day(0), "to": day(1)}))
-	if *values[0]["in_progress"] != 1 || *values[0]["done"] != 0 || *values[1]["done"] != 2 || len(values[1]) != 5 {
+	if *values[0]["in_progress"] != 1 || *values[0]["done"] != 0 || *values[1]["done"] != 2 || len(values[1]) != 6 {
 		t.Fatalf("cumulative flow = %v", values)
 	}
 

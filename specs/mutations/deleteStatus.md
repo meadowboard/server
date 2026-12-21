@@ -9,7 +9,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | Field | Type | Required | Notes |
 |---|---|---|---|
 | `status_id` | string (uuid) | yes | The status to delete. |
-| `replacement_status_id` | string (uuid) | no | Status of the same project that its items move to. Default: the first other status of the same category. |
+| `replacement_status_id` | string (uuid) | no | Status of the same project that its items move to. Default: the first other status of the same category, or for the last `review` status the first `in_progress` status. |
 
 ## Permissions
 
@@ -24,7 +24,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 | `reason_key` | When |
 |---|---|
 | `status.not_found` | The status does not exist or the actor cannot see its project. |
-| `status.last_in_category` | It is the only status of its category. |
+| `status.last_in_category` | It is the only status of its category, and the category is not `review`. |
 | `status.not_in_project` | The replacement does not exist, belongs to another project, or is the status being deleted. |
 
 ## Effects

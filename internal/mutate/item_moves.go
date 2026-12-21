@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/meadowboard/server/internal/domain"
 	"github.com/meadowboard/server/internal/domain/rank"
 	"github.com/meadowboard/server/internal/store"
 )
@@ -161,7 +162,8 @@ func rankAfter(ctx context.Context, m *Mutation, it store.Item, target string, a
 }
 
 // mapStatus returns the first status of the target project in the same
-// category as statusID.
+// category as statusID, or in its stand-in category when the target has
+// none (specs/data-model.md).
 func mapStatus(ctx context.Context, m *Mutation, statusID, target string) (string, error) {
 	category, err := m.Tx.StatusCategory(ctx, statusID)
 	if err != nil {
@@ -170,6 +172,11 @@ func mapStatus(ctx context.Context, m *Mutation, statusID, target string) (strin
 	id, err := m.Tx.FirstStatusInCategory(ctx, target, category)
 	if err != nil {
 		return "", err
+	}
+	if id == "" && domain.StandInCategory(category) != category {
+		if id, err = m.Tx.FirstStatusInCategory(ctx, target, domain.StandInCategory(category)); err != nil {
+			return "", err
+		}
 	}
 	if id == "" {
 		return "", errors.New("mutate: target project has no status in category " + category)

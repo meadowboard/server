@@ -71,10 +71,10 @@ func TestSeries(t *testing.T) {
 		{"burn-up by estimate", BurnUp, true, []map[string]any{
 			{"scope": 8.0, "completed": 0.0}, {"scope": 8.0, "completed": 3.0}, {"scope": 8.0, "completed": 8.0}, {"scope": 8.0, "completed": 8.0}}},
 		{"cumulative flow", CumulativeFlow, false, []map[string]any{
-			{"backlog": 0.0, "todo": 1.0, "in_progress": 1.0, "done": 0.0, "cancelled": 0.0},
-			{"backlog": 1.0, "todo": 1.0, "in_progress": 0.0, "done": 1.0, "cancelled": 0.0},
-			{"backlog": 0.0, "todo": 0.0, "in_progress": 0.0, "done": 2.0, "cancelled": 1.0},
-			{"backlog": 0.0, "todo": 0.0, "in_progress": 0.0, "done": 2.0, "cancelled": 1.0}}},
+			{"backlog": 0.0, "todo": 1.0, "in_progress": 1.0, "review": 0.0, "done": 0.0, "cancelled": 0.0},
+			{"backlog": 1.0, "todo": 1.0, "in_progress": 0.0, "review": 0.0, "done": 1.0, "cancelled": 0.0},
+			{"backlog": 0.0, "todo": 0.0, "in_progress": 0.0, "review": 0.0, "done": 2.0, "cancelled": 1.0},
+			{"backlog": 0.0, "todo": 0.0, "in_progress": 0.0, "review": 0.0, "done": 2.0, "cancelled": 1.0}}},
 		{"cycle time skips items never started", CycleTime, true, []map[string]any{
 			{"completed": 0.0, "p50_hours": nil, "p85_hours": nil},
 			{"completed": 1.0, "p50_hours": 24.0, "p85_hours": 24.0},
@@ -109,6 +109,15 @@ func TestCycleTimeReopened(t *testing.T) {
 		{at(1, 5), "in_progress"}, {at(1, 8), "done"}}}
 	done, d, ok := it.cycle()
 	if !ok || !done.Equal(at(1, 8)) || d != 6*time.Hour {
+		t.Fatalf("cycle = %v %v %v", done, d, ok)
+	}
+}
+
+func TestCycleTimeStartsInReview(t *testing.T) {
+	// An item that skips in_progress is started when it enters review.
+	it := Item{CreatedAt: at(1, 0), Transitions: []Transition{{at(1, 0), "todo"}, {at(1, 3), "review"}, {at(1, 7), "done"}}}
+	done, d, ok := it.cycle()
+	if !ok || !done.Equal(at(1, 7)) || d != 4*time.Hour {
 		t.Fatalf("cycle = %v %v %v", done, d, ok)
 	}
 }

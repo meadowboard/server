@@ -176,3 +176,22 @@ func TestDeleteItem_HiddenItemIsNotFound(t *testing.T) {
 		t.Fatal("hidden item was deleted")
 	}
 }
+
+func TestMoveItem_ReviewFallsBackToInProgress(t *testing.T) {
+	env := newItemsEnv(t)
+	env.withWorkflow(t)
+	var app projectDetailJSON
+	_ = json.Unmarshal(env.get("/v1/projects/"+otherProj, "Bearer "+env.token).Body.Bytes(), &app)
+	appInProgress := ""
+	for _, s := range app.Statuses {
+		if s.Category == "in_progress" && appInProgress == "" {
+			appInProgress = s.ID
+		}
+	}
+	decodeResult(t, env.send(t, "createStatus", map[string]any{"status_id": statusReview, "project_id": newProject, "name": "In review", "category": "review"}))
+	decodeResult(t, env.send(t, "createItem", map[string]any{"item_id": item1, "project_id": newProject, "title": "x", "status_id": statusReview}))
+	decodeResult(t, env.send(t, "moveItem", map[string]any{"item_id": item1, "project_id": otherProj}))
+	if got := env.item(t, item1).Item.StatusID; got != appInProgress {
+		t.Fatalf("status = %s, want the target's in-progress status %s", got, appInProgress)
+	}
+}

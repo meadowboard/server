@@ -36,10 +36,10 @@ Each point has the bucket's first day as `date`, and its `values` as listed belo
 | Chart | Values |
 |---|---|
 | `burn_up` | `scope`: the items that existed, other than cancelled ones. `completed`: the items in the done category. |
-| `cumulative_flow` | `backlog`, `todo`, `in_progress`, `done`, `cancelled`: the items in each category. |
+| `cumulative_flow` | `backlog`, `todo`, `in_progress`, `review`, `done`, `cancelled`: the items in each category. |
 | `cycle_time` | `completed`: the items completed within the bucket that had been started. `p50_hours`, `p85_hours`: the 50th and 85th percentiles of their cycle times, in hours to one decimal, or `null` when none were completed. |
 
-An item is completed when it last entered the done category, if it is still there. It was started when it first entered the in-progress category before that. Items that went straight to done, without being started, have no cycle time and are not counted in `cycle_time`. Percentiles use the nearest-rank method.
+An item is completed when it last entered the done category, if it is still there. It was started when it first entered the in-progress or review category before that. Items that went straight to done, without being started, have no cycle time and are not counted in `cycle_time`. Percentiles use the nearest-rank method.
 
 ## Permissions
 

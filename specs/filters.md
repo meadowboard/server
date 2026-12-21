@@ -35,7 +35,7 @@ Every field of an item has a value, which may be null. `in` matches when the ite
 | `project` | the item's project | `in`, `not_in` | project ids |
 | `team` | the team of the item's project, or null | `in`, `not_in` | team ids, `null` |
 | `status` | the status | `in`, `not_in` | status ids |
-| `status_category` | the category of the status | `in`, `not_in` | `backlog`, `todo`, `in_progress`, `done`, `cancelled` |
+| `status_category` | the category of the status | `in`, `not_in` | `backlog`, `todo`, `in_progress`, `review`, `done`, `cancelled` |
 | `priority` | 0 (none) to 4 (low) | `in`, `not_in` | integers 0–4 |
 | `assignee` | the assignee, or null | `in`, `not_in` | actor ids, `"@me"`, `null` |
 | `created_by` | the creator | `in`, `not_in` | actor ids, `"@me"` |
