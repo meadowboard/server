@@ -8370,6 +8370,7 @@ func (e ViewGroupField0) Valid() bool {
 // Defines values for ViewLayout.
 const (
 	ViewLayoutBoard    ViewLayout = "board"
+	ViewLayoutCalendar ViewLayout = "calendar"
 	ViewLayoutList     ViewLayout = "list"
 	ViewLayoutTable    ViewLayout = "table"
 	ViewLayoutTimeline ViewLayout = "timeline"
@@ -8379,6 +8380,8 @@ const (
 func (e ViewLayout) Valid() bool {
 	switch e {
 	case ViewLayoutBoard:
+		return true
+	case ViewLayoutCalendar:
 		return true
 	case ViewLayoutList:
 		return true
@@ -11513,7 +11516,7 @@ type CreateViewArgs struct {
 	Filter  *ItemFilter                       `json:"filter,omitempty"`
 	GroupBy nullable.Nullable[ViewGroupField] `json:"group_by,omitempty"`
 
-	// Layout How a view shows its items. Default: list.
+	// Layout How a view shows its items. Default: list. calendar places items on their due day; see specs/views.md, Calendar.
 	Layout *ViewLayout `json:"layout,omitempty"`
 	Name   string      `json:"name"`
 
@@ -17030,7 +17033,7 @@ type UpdateViewArgs struct {
 		Filter  *ItemFilter                       `json:"filter,omitempty"`
 		GroupBy nullable.Nullable[ViewGroupField] `json:"group_by,omitempty"`
 
-		// Layout How a view shows its items. Default: list.
+		// Layout How a view shows its items. Default: list. calendar places items on their due day; see specs/views.md, Calendar.
 		Layout *ViewLayout `json:"layout,omitempty"`
 		Name   *string     `json:"name,omitempty"`
 
@@ -17142,7 +17145,7 @@ type View struct {
 	GroupBy nullable.Nullable[ViewGroupField] `json:"group_by"`
 	Id      openapi_types.UUID                `json:"id"`
 
-	// Layout How a view shows its items. Default: list.
+	// Layout How a view shows its items. Default: list. calendar places items on their due day; see specs/views.md, Calendar.
 	Layout  ViewLayout `json:"layout"`
 	Name    string     `json:"name"`
 	OrderBy struct {
@@ -17189,7 +17192,7 @@ type ViewGroupField0 string
 // ViewGroupField1 defines model for ViewGroupField.1.
 type ViewGroupField1 = string
 
-// ViewLayout How a view shows its items. Default: list.
+// ViewLayout How a view shows its items. Default: list. calendar places items on their due day; see specs/views.md, Calendar.
 type ViewLayout string
 
 // ViewProperty An item property a view shows. field:<key> shows the value of a custom field defined in the workspace.

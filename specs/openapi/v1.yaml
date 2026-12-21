@@ -9431,8 +9431,8 @@ components:
           type: integer
     ViewLayout:
       type: string
-      enum: [list, board, table, timeline]
-      description: 'How a view shows its items. Default: list.'
+      enum: [list, board, table, timeline, calendar]
+      description: 'How a view shows its items. Default: list. calendar places items on their due day; see specs/views.md, Calendar.'
     ViewGroupField:
       description: A field items can be grouped by. Items with several labels appear in the group of each label. field:<key> groups by a custom field defined in the workspace; see specs/views.md, Custom fields.
       anyOf:
