@@ -11144,6 +11144,9 @@ type CreateStatusArgs struct {
 
 	// StatusId Id of the new status, a client-generated UUIDv7.
 	StatusId openapi_types.UUID `json:"status_id"`
+
+	// WipLimit How many items the status should hold at most, or null for no limit. Clients warn when it is passed; the server never rejects a change for it (specs/data-model.md, Rules).
+	WipLimit nullable.Nullable[int] `json:"wip_limit,omitempty"`
 }
 
 // CreateStatusArgsCategory defines model for CreateStatusArgs.Category.
@@ -15250,6 +15253,9 @@ type Status struct {
 	Position  int                       `json:"position"`
 	ProjectId openapi_types.UUID        `json:"project_id"`
 	Version   int                       `json:"version"`
+
+	// WipLimit How many items the status should hold at most, or null for no limit. Always present in responses and events; export documents written before limits existed leave it out.
+	WipLimit nullable.Nullable[int] `json:"wip_limit,omitempty"`
 }
 
 // StatusCategory defines model for Status.Category.
@@ -15285,6 +15291,10 @@ type StatusUpdatedPayload struct {
 			From int `json:"from"`
 			To   int `json:"to"`
 		} `json:"position,omitempty"`
+		WipLimit *struct {
+			From nullable.Nullable[int] `json:"from"`
+			To   nullable.Nullable[int] `json:"to"`
+		} `json:"wip_limit,omitempty"`
 	} `json:"changes"`
 
 	// Version The status version after this change.
@@ -16432,7 +16442,7 @@ type UpdateReleaseMutationName string
 // UpdateReleaseMutationVersion defines model for UpdateReleaseMutation.Version.
 type UpdateReleaseMutationVersion int
 
-// UpdateStatusArgs Rename, recategorise or reorder a status. See specs/mutations/updateStatus.md.
+// UpdateStatusArgs Rename, recategorise or reorder a status, or change its limit. See specs/mutations/updateStatus.md.
 type UpdateStatusArgs struct {
 	// Fields Only the fields to change.
 	Fields struct {
@@ -16442,6 +16452,9 @@ type UpdateStatusArgs struct {
 
 		// Name A custom name. It replaces the translated default name for every locale.
 		Name *string `json:"name,omitempty"`
+
+		// WipLimit How many items the status should hold at most, or null for no limit. Clients warn when it is passed; the server never rejects a change for it (specs/data-model.md, Rules).
+		WipLimit nullable.Nullable[int] `json:"wip_limit,omitempty"`
 	} `json:"fields"`
 
 	// StatusId The status.
@@ -16453,7 +16466,7 @@ type UpdateStatusArgsFieldsCategory string
 
 // UpdateStatusMutation defines model for UpdateStatusMutation.
 type UpdateStatusMutation struct {
-	// Args Rename, recategorise or reorder a status. See specs/mutations/updateStatus.md.
+	// Args Rename, recategorise or reorder a status, or change its limit. See specs/mutations/updateStatus.md.
 	Args UpdateStatusArgs `json:"args"`
 
 	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.

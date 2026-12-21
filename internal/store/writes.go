@@ -40,8 +40,8 @@ func (tx *Tx) AddProjectMember(ctx context.Context, projectID, actorID, addedBy 
 
 // InsertStatus adds a status to a project.
 func (tx *Tx) InsertStatus(ctx context.Context, s Status, at time.Time) error {
-	_, err := tx.tx.Exec(ctx, `INSERT INTO statuses (id, project_id, name_key, name, category, position, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $7)`, s.ID, s.ProjectID, s.NameKey, s.Name, s.Category, s.Position, at)
+	_, err := tx.tx.Exec(ctx, `INSERT INTO statuses (id, project_id, name_key, name, category, position, wip_limit, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $8, $7, $7)`, s.ID, s.ProjectID, s.NameKey, s.Name, s.Category, s.Position, at, s.WIPLimit)
 	if err != nil {
 		return fmt.Errorf("store: insert status: %w", err)
 	}

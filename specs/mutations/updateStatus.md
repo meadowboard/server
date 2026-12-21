@@ -1,6 +1,6 @@
 # updateStatus (version 1)
 
-Rename, recategorise or reorder a status.
+Rename, recategorise or reorder a status, or change its limit.
 
 Status: draft for maintainer review. Shared rules are in [`README.md`](README.md). The args schema is `UpdateStatusArgs` in `specs/openapi/v1.yaml`.
 
@@ -11,6 +11,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `status_id` | string (uuid) | yes | The status. |
 | `fields` | object | yes | Only the fields to change. |
 | `fields.name` | string | no | A custom name. It replaces the translated default name for every locale. (1–100 characters) |
+| `fields.wip_limit` | integer \| null | no | How many items the status should hold at most, or null for no limit (`specs/data-model.md`, Rules). (1–999) |
 | `fields.category` | `backlog` \| `todo` \| `in_progress` \| `review` \| `done` \| `cancelled` | no |  |
 | `fields.after_status_id` | string \| null (uuid) | no | Move it after this status of the project, or null to move it first. |
 

@@ -68,8 +68,8 @@ func takeSnapshot(ctx context.Context, tx pgx.Tx, v Viewer, projectIDs []string,
 	}
 	if s.Statuses, err = collect(ctx, tx, func(r pgx.Row) (Status, error) {
 		var st Status
-		return st, r.Scan(&st.ID, &st.ProjectID, &st.NameKey, &st.Name, &st.Category, &st.Position, &st.Version)
-	}, `SELECT id::text, project_id::text, name_key, name, category, position, version
+		return st, r.Scan(&st.ID, &st.ProjectID, &st.NameKey, &st.Name, &st.Category, &st.Position, &st.WIPLimit, &st.Version)
+	}, `SELECT id::text, project_id::text, name_key, name, category, position, wip_limit, version
 		FROM statuses WHERE project_id = ANY($1::uuid[]) ORDER BY project_id, position, id`, ids); err != nil {
 		return Snapshot{}, fmt.Errorf("store: snapshot statuses: %w", err)
 	}

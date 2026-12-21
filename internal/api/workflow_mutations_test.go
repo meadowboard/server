@@ -219,3 +219,35 @@ func TestStatuses_ReviewCategoryIsOptional(t *testing.T) {
 		t.Fatalf("item status = %s, want the in-progress status %s", got, env.statuses["in_progress"])
 	}
 }
+
+func TestStatuses_Limits(t *testing.T) {
+	env := newItemsEnv(t)
+	decodeResult(t, env.send(t, "createStatus", map[string]any{"status_id": statusReview, "project_id": newProject, "name": "In review", "category": "review", "wip_limit": 3}))
+	limitOf := func(id string) *int {
+		for _, s := range env.workflow(t).Statuses {
+			if s.ID == id {
+				return s.WIPLimit
+			}
+		}
+		t.Fatalf("status %s not listed", id)
+		return nil
+	}
+	if l := limitOf(statusReview); l == nil || *l != 3 {
+		t.Fatalf("limit = %v", l)
+	}
+
+	decodeResult(t, env.send(t, "updateStatus", map[string]any{"status_id": statusReview, "fields": map[string]any{"wip_limit": 5}}))
+	var p struct {
+		Changes map[string]struct{ From, To any } `json:"changes"`
+	}
+	_ = json.Unmarshal(env.lastEvent(t, "status.updated").Payload, &p)
+	if len(p.Changes) != 1 || p.Changes["wip_limit"].From != 3.0 || p.Changes["wip_limit"].To != 5.0 {
+		t.Fatalf("payload = %+v", p)
+	}
+	decodeResult(t, env.send(t, "updateStatus", map[string]any{"status_id": statusReview, "fields": map[string]any{"wip_limit": nil}}))
+	if l := limitOf(statusReview); l != nil {
+		t.Fatalf("limit after clearing = %v", *l)
+	}
+	assertProblem(t, env.send(t, "updateStatus", map[string]any{"status_id": statusReview, "fields": map[string]any{"wip_limit": 0}}), 400, "mutation.args_invalid")
+	assertProblem(t, env.send(t, "createStatus", map[string]any{"status_id": statusQA, "project_id": newProject, "name": "QA", "category": "todo", "wip_limit": 1000}), 400, "mutation.args_invalid")
+}
