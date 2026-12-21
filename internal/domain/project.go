@@ -8,6 +8,44 @@ var ProjectStates = []string{"planned", "active", "paused", "completed", "cancel
 // IsProjectState reports whether s is one of ProjectStates.
 func IsProjectState(s string) bool { return slices.Contains(ProjectStates, s) }
 
+// ProjectMethods are the ways a project can plan its work
+// (specs/data-model.md, Methods).
+var ProjectMethods = []string{"scrum", "kanban", "relay"}
+
+// IsProjectMethod reports whether s is one of ProjectMethods.
+func IsProjectMethod(s string) bool { return slices.Contains(ProjectMethods, s) }
+
+// MethodFeatures returns the features a new project of the method gets
+// when its creator names none: cycles and estimates for scrum, none for
+// kanban and relay.
+func MethodFeatures(method string) []string {
+	if method == "scrum" {
+		return []string{"cycles", "estimates"}
+	}
+	return []string{}
+}
+
+// MethodStatuses returns the default statuses of a new project of the
+// method: the default set, plus a review status after in progress for
+// relay, whose flow is limited by review.
+func MethodStatuses(method string) []DefaultStatus {
+	out := DefaultStatuses()
+	if method != "relay" {
+		return out
+	}
+	var with []DefaultStatus
+	for _, d := range out {
+		if d.Category == "done" {
+			with = append(with, DefaultStatus{NameKey: "status.review", Category: "review"})
+		}
+		with = append(with, d)
+	}
+	for i := range with {
+		with[i].Position = i + 1
+	}
+	return with
+}
+
 // EstimateScales are the ways a project can size its items
 // (specs/data-model.md, Estimates).
 var EstimateScales = []string{"points", "fibonacci", "tshirt", "hours"}

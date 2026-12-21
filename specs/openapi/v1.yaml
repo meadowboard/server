@@ -2369,6 +2369,8 @@ components:
           $ref: '#/components/schemas/ProjectState'
         estimate_scale:
           $ref: '#/components/schemas/EstimateScale'
+        method:
+          $ref: '#/components/schemas/ProjectMethod'
         description_md:
           type: string
           maxLength: 20000
@@ -2403,6 +2405,7 @@ components:
             backlog: { type: string, format: uuid }
             todo: { type: string, format: uuid }
             in_progress: { type: string, format: uuid }
+            review: { type: string, format: uuid, description: Only for relay projects. }
             done: { type: string, format: uuid }
             cancelled: { type: string, format: uuid }
     UpdateProjectArgs:
@@ -2457,6 +2460,8 @@ components:
               $ref: '#/components/schemas/ProjectState'
             estimate_scale:
               $ref: '#/components/schemas/EstimateScale'
+            method:
+              $ref: '#/components/schemas/ProjectMethod'
             description_md:
               type: string
               maxLength: 20000
@@ -8821,6 +8826,14 @@ components:
       - hours
       default: points
       description: How a project sizes its items, and so which values an item's `estimate` may take. `points` and `hours` take 0–1000; `fibonacci` takes 0, 1, 2, 3, 5, 8, 13, 21, 34, 55 and 89; `tshirt` takes 1–6, shown as XS, S, M, L, XL and XXL. New estimates outside the scale are rejected with `item.estimate_not_in_scale`; changing the scale keeps existing estimates. Always present in responses and events; export documents written before estimate scales existed leave it out, and those projects import with `points`. See specs/data-model.md.
+    ProjectMethod:
+      type: string
+      enum:
+      - scrum
+      - kanban
+      - relay
+      default: relay
+      description: How the project plans its work. `scrum` plans in cycles with estimates, `kanban` pulls work and limits what is in progress, and `relay` is built for agents doing the work while people brief and review it. The method decides a new project's default statuses and features and what clients put first; it never limits what the API accepts, and changing it changes nothing else. Always present in responses and events; export documents written before methods existed leave it out, and those projects import with `kanban`, or `scrum` when they have the `cycles` feature. See specs/data-model.md.
     ProjectState:
       type: string
       enum:
@@ -8876,6 +8889,8 @@ components:
           $ref: '#/components/schemas/ProjectState'
         estimate_scale:
           $ref: '#/components/schemas/EstimateScale'
+        method:
+          $ref: '#/components/schemas/ProjectMethod'
         description_md:
           type: string
         lead_actor_id:
@@ -10236,6 +10251,13 @@ components:
               properties:
                 from: { $ref: '#/components/schemas/EstimateScale' }
                 to: { $ref: '#/components/schemas/EstimateScale' }
+            method:
+              type: object
+              required: [from, to]
+              additionalProperties: false
+              properties:
+                from: { $ref: '#/components/schemas/ProjectMethod' }
+                to: { $ref: '#/components/schemas/ProjectMethod' }
             name:
               type: object
               required:

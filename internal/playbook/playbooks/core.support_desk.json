@@ -47,6 +47,7 @@
       "mutation": "createProject",
       "version": 1,
       "args": {
+        "method": "kanban",
         "project_id": {
           "$new": "project"
         },

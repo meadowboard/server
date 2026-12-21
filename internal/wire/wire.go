@@ -22,6 +22,8 @@ type Project struct {
 	State string `json:"state"`
 	// EstimateScale is points, fibonacci, tshirt or hours.
 	EstimateScale string `json:"estimate_scale"`
+	// Method is scrum, kanban or relay.
+	Method string `json:"method"`
 	// StartsOn and TargetOn are the planned days, as YYYY-MM-DD.
 	StartsOn *string `json:"starts_on"`
 	TargetOn *string `json:"target_on"`
@@ -45,7 +47,7 @@ func features(f []string) []string {
 
 // FromProject converts a store project.
 func FromProject(p store.Project) Project {
-	return Project{ID: p.ID, Key: p.Key, Name: p.Name, Visibility: p.Visibility, Icon: Nullable(p.Icon), State: p.State, EstimateScale: p.EstimateScale,
+	return Project{ID: p.ID, Key: p.Key, Name: p.Name, Visibility: p.Visibility, Icon: Nullable(p.Icon), State: p.State, EstimateScale: p.EstimateScale, Method: p.Method,
 		StartsOn: DatePtr(p.StartsOn), TargetOn: DatePtr(p.TargetOn), DescriptionMD: p.DescriptionMD,
 		LeadActorID: Nullable(p.LeadActorID), Features: features(p.Features), TeamID: Nullable(p.TeamID), ArchivedAt: utcPtr(p.ArchivedAt), Version: p.Version, CreatedAt: p.CreatedAt.UTC(), UpdatedAt: p.UpdatedAt.UTC()}
 }
