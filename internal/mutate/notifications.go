@@ -142,7 +142,8 @@ func unsnoozeNotifications(ctx context.Context, m *Mutation) error {
 }
 
 type setNotificationPreferencesArgs struct {
-	Push map[string]bool `json:"push"`
+	Push  map[string]bool `json:"push"`
+	Email map[string]bool `json:"email"`
 	// PushPausedUntil is set when the args name push_paused_until, to
 	// the time or to nil (null).
 	PushPausedUntil optionalTime `json:"push_paused_until"`
@@ -191,6 +192,7 @@ func (o *optionalTime) UnmarshalJSON(data []byte) error {
 
 type notificationPreferencesPayload struct {
 	Push            map[string]bool   `json:"push"`
+	Email           map[string]bool   `json:"email"`
 	PushPausedUntil *time.Time        `json:"push_paused_until"`
 	PushQuietHours  *store.QuietHours `json:"push_quiet_hours"`
 }
@@ -202,7 +204,7 @@ func setNotificationPreferences(ctx context.Context, m *Mutation) error {
 	if err := m.DecodeArgs(&a); err != nil {
 		return InvalidArg("")
 	}
-	if len(a.Push) == 0 && !a.PushPausedUntil.Set && !a.PushQuietHours.Set {
+	if len(a.Push) == 0 && len(a.Email) == 0 && !a.PushPausedUntil.Set && !a.PushQuietHours.Set {
 		return InvalidArg("")
 	}
 	if q := a.PushQuietHours.Value; q != nil && !validQuietHours(*q) {
@@ -212,6 +214,11 @@ func setNotificationPreferences(ctx context.Context, m *Mutation) error {
 	if err != nil {
 		return err
 	}
+	email, emailChanged, err := m.Tx.SetEmailPreferences(ctx, m.Caller.Actor.ID, a.Email, m.Now)
+	if err != nil {
+		return err
+	}
+	changed = changed || emailChanged
 	var paused *time.Time
 	if a.PushPausedUntil.Set {
 		var pauseChanged bool
@@ -237,5 +244,5 @@ func setNotificationPreferences(ctx context.Context, m *Mutation) error {
 		return err
 	}
 	return m.EmitToPerson(ctx, "notification.preferences_changed", store.Subject{Kind: "actor", ID: m.Caller.Actor.ID}, m.Caller.Actor.ID,
-		notificationPreferencesPayload{Push: push, PushPausedUntil: paused, PushQuietHours: quiet})
+		notificationPreferencesPayload{Push: push, Email: email, PushPausedUntil: paused, PushQuietHours: quiet})
 }

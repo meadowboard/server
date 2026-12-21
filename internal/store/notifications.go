@@ -280,44 +280,64 @@ var NotificationReasons = []string{"mentioned", "assigned", "review_requested", 
 var defaultPush = map[string]bool{"mentioned": true, "assigned": true, "review_requested": true, "replied": true,
 	"due_soon": true, "overdue": true, "change_set_waiting": true, "change_set_decided": true}
 
+// defaultEmail is whether a reason is emailed when the person never chose
+// (specs/notifications.md, Email delivery).
+var defaultEmail = map[string]bool{"mentioned": true, "assigned": true, "review_requested": true, "replied": true,
+	"overdue": true, "change_set_waiting": true}
+
 // PushPreferences returns, for every reason, whether the person wants it
 // pushed.
 func (db *DB) PushPreferences(ctx context.Context, actorID string) (map[string]bool, error) {
-	return pushPreferences(ctx, db.pool, actorID)
+	push, _, err := notificationPreferences(ctx, db.pool, actorID)
+	return push, err
+}
+
+// EmailPreferences returns, for every reason, whether the person wants it
+// emailed.
+func (db *DB) EmailPreferences(ctx context.Context, actorID string) (map[string]bool, error) {
+	_, email, err := notificationPreferences(ctx, db.pool, actorID)
+	return email, err
 }
 
 type querier interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }
 
-func pushPreferences(ctx context.Context, q querier, actorID string) (map[string]bool, error) {
-	out := map[string]bool{}
+// notificationPreferences returns the push and the email setting for
+// every reason, with the defaults where the person never chose.
+func notificationPreferences(ctx context.Context, q querier, actorID string) (push, email map[string]bool, err error) {
+	push, email = map[string]bool{}, map[string]bool{}
 	for _, r := range NotificationReasons {
-		out[r] = defaultPush[r]
+		push[r] = defaultPush[r]
+		email[r] = defaultEmail[r]
 	}
-	rows, err := q.Query(ctx, `SELECT reason, push FROM notification_preferences WHERE actor_id = $1`, actorID)
+	rows, err := q.Query(ctx, `SELECT reason, push, email FROM notification_preferences WHERE actor_id = $1`, actorID)
 	if err != nil {
-		return nil, fmt.Errorf("store: read notification preferences: %w", err)
+		return nil, nil, fmt.Errorf("store: read notification preferences: %w", err)
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var reason string
-		var push bool
-		if err := rows.Scan(&reason, &push); err != nil {
-			return nil, fmt.Errorf("store: read notification preferences: %w", err)
+		var p bool
+		var e *bool
+		if err := rows.Scan(&reason, &p, &e); err != nil {
+			return nil, nil, fmt.Errorf("store: read notification preferences: %w", err)
 		}
-		out[reason] = push
+		push[reason] = p
+		if e != nil {
+			email[reason] = *e
+		}
 	}
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("store: read notification preferences: %w", err)
+		return nil, nil, fmt.Errorf("store: read notification preferences: %w", err)
 	}
-	return out, nil
+	return push, email, nil
 }
 
 // SetPushPreferences stores the given choices and returns the full set
 // after the change, and whether anything changed.
 func (tx *Tx) SetPushPreferences(ctx context.Context, actorID string, push map[string]bool, at time.Time) (map[string]bool, bool, error) {
-	before, err := pushPreferences(ctx, tx.tx, actorID)
+	before, _, err := notificationPreferences(ctx, tx.tx, actorID)
 	if err != nil {
 		return nil, false, err
 	}
@@ -328,6 +348,29 @@ func (tx *Tx) SetPushPreferences(ctx context.Context, actorID string, push map[s
 		}
 		_, err := tx.tx.Exec(ctx, `INSERT INTO notification_preferences (actor_id, reason, push, updated_at) VALUES ($1, $2, $3, $4)
 			ON CONFLICT (actor_id, reason) DO UPDATE SET push = excluded.push, updated_at = excluded.updated_at`, actorID, reason, on, at)
+		if err != nil {
+			return nil, false, fmt.Errorf("store: set notification preferences: %w", err)
+		}
+		before[reason] = on
+	}
+	return before, changed, nil
+}
+
+// SetEmailPreferences stores the given email choices and returns the
+// full email setting after the change, and whether anything changed.
+func (tx *Tx) SetEmailPreferences(ctx context.Context, actorID string, email map[string]bool, at time.Time) (map[string]bool, bool, error) {
+	_, before, err := notificationPreferences(ctx, tx.tx, actorID)
+	if err != nil {
+		return nil, false, err
+	}
+	changed := false
+	for reason, on := range email {
+		if before[reason] != on {
+			changed = true
+		}
+		_, err := tx.tx.Exec(ctx, `INSERT INTO notification_preferences (actor_id, reason, push, email, updated_at) VALUES ($1, $2, $3, $4, $5)
+			ON CONFLICT (actor_id, reason) DO UPDATE SET email = excluded.email, updated_at = excluded.updated_at`,
+			actorID, reason, defaultPush[reason], on, at)
 		if err != nil {
 			return nil, false, fmt.Errorf("store: set notification preferences: %w", err)
 		}

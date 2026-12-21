@@ -59,7 +59,7 @@ Reading state changes through mutations, so it syncs across a person's devices:
 - `markNotificationsRead` marks notifications as read, by ids or everything up to a time. `markNotificationsUnread` marks them unread again.
 - `archiveNotifications` takes notifications out of the inbox: `GET /v1/notifications` and the unread count leave archived ones out. `unarchiveNotifications` brings them back. Archived notifications are still deleted when the retention period ends.
 - `snoozeNotifications` hides notifications until a time, then they are back in the inbox, unread. The list and the unread count leave them out until then. `unsnoozeNotifications` brings them back early.
-- `setNotificationPreferences` chooses, per reason, whether a notification is also pushed. `GET /v1/notifications/preferences` returns the current choice for every reason.
+- `setNotificationPreferences` chooses, per reason, whether a notification is also pushed and whether it is also emailed. `GET /v1/notifications/preferences` returns the current choice for every reason.
 
 Notifications and their read state reach the person's own clients on the sync stream as `notification.created`, `notification.read`, `notification.unread`, `notification.archived`, `notification.unarchived`, `notification.snoozed` and `notification.unsnoozed` events. These events are delivered only to the recipient, never to anyone else, never to apps and never by webhook.
 
@@ -118,8 +118,19 @@ Push goes through a delivery abstraction with one channel per platform. v0 has `
 - Delivery goes through the outbox: the `notification.created` event gets one outbox row per device, written in the same transaction. A worker sends them, and checks again just before sending that the person may still see the notification, so access revoked in the meantime means no push. `mentioned`, `assigned`, `review_requested`, `replied` and `change_set_waiting` are sent with `Urgency: high`, the rest with `normal`, and with a `TTL` of 24 hours.
 - A failed attempt (a network error, `408`, `429` or `5xx`) is retried after 30 seconds, doubling up to an hour, for at most 8 attempts. Other `4xx` answers are not retried. Push services are only contacted on public addresses: an endpoint that resolves to a loopback, private or link-local address is never called, and redirects are not followed.
 
+## Email delivery
+
+A person who doesn't open Meadowboard for a while still hears about what needs them, by email. Email is sent only when the deployment has a mail server (`MB_SMTP_URL`) and a public URL for the workspace (`MB_BASE_DOMAIN` or `MB_PUBLIC_URL`, `specs/operations.md`), because every email links back to the client.
+
+- A notification is emailed when, 10 minutes after it was created, it is still unread, not archived and not snoozed, the person's preferences allow email for its reason, the person is an active human member, and they may still see the event (`specs/permissions.md`). Reading it on any device within those 10 minutes means no email.
+- Defaults: email on for `mentioned`, `assigned`, `review_requested`, `replied`, `overdue` and `change_set_waiting`, and off for the rest. The push pause and quiet hours don't apply to email.
+- Each notification is considered for email once. One that is not emailed then (read, archived, snoozed, turned off or no longer visible) is never emailed later. One the server could not consider within 24 hours of its creation (for example because mail was not configured yet) is never emailed.
+- The notifications that become due for one person in one workspace at the same time go out together, as one email. It lists at most 20, oldest first, and says how many more are in the inbox.
+- The email goes to the person's account email address, in their locale. Each line holds the item's reference and title (or the change set's title, or the project's name) and the reason, with a link to the item (`/projects/{key}/items/{id}`) or, for anything else, to the inbox (`/inbox`). An item that is confidential or under embargo, or that was deleted, is listed only with the generic text "You have a new notification" and a link to the inbox, because email is not a private channel. The email ends with links to the inbox and to the notification preferences (`/preferences`).
+- A failed send is tried again on the next pass, until 24 hours after the notification was created. An email is never sent twice for the same notification.
+
 ## Rules
 
 - Notification text is never stored. Clients and push build it from the reason, the event and the message catalogue at display time, so it follows the reader's locale.
 - Notifications are kept for 90 days, read or not.
-- Every rule here is tested with a confidential item, proving that a person without access gets no notification, no push and no event.
+- Every rule here is tested with a confidential item, proving that a person without access gets no notification, no push, no email and no event.

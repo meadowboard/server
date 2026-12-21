@@ -44,6 +44,10 @@ const pushInterval = 5 * time.Second
 // invitation emails to send.
 const invitationEmailInterval = 10 * time.Second
 
+// notificationEmailInterval is how often unread notifications are checked
+// for email (specs/notifications.md, Email delivery).
+const notificationEmailInterval = time.Minute
+
 // webhookInterval is how often the outbox is checked for webhooks to
 // deliver.
 const webhookInterval = 2 * time.Second
@@ -234,6 +238,11 @@ func serve(ctx context.Context, cfg config, ln net.Listener, getenv func(string)
 		invitations := &events.InvitationMailer{Routes: controlPlane, Pools: pools, Members: controlPlane, Text: catalog,
 			Mailer: mailer, WorkspaceURL: cfg.workspaceURL, Now: system.Clock{}.Now, Log: log}
 		go invitations.Run(sweepCtx, invitationEmailInterval)
+		if cfg.BaseDomain != "" || cfg.PublicURL != nil {
+			notificationEmails := &events.NotificationMailer{Routes: controlPlane, Pools: pools, Members: controlPlane,
+				Accounts: controlPlane, Text: catalog, Mailer: mailer, WorkspaceURL: cfg.workspaceURL, Now: system.Clock{}.Now, Log: log}
+			go notificationEmails.Run(sweepCtx, notificationEmailInterval)
+		}
 	}
 
 	errc := make(chan error, 1)
