@@ -8396,20 +8396,21 @@ func (e ViewLayout) Valid() bool {
 
 // Defines values for ViewProperty0.
 const (
-	ViewProperty0Assignee  ViewProperty0 = "assignee"
-	ViewProperty0CreatedAt ViewProperty0 = "created_at"
-	ViewProperty0Cycle     ViewProperty0 = "cycle"
-	ViewProperty0DueOn     ViewProperty0 = "due_on"
-	ViewProperty0Estimate  ViewProperty0 = "estimate"
-	ViewProperty0Key       ViewProperty0 = "key"
-	ViewProperty0Labels    ViewProperty0 = "labels"
-	ViewProperty0Parent    ViewProperty0 = "parent"
-	ViewProperty0Priority  ViewProperty0 = "priority"
-	ViewProperty0Project   ViewProperty0 = "project"
-	ViewProperty0Release   ViewProperty0 = "release"
-	ViewProperty0StartOn   ViewProperty0 = "start_on"
-	ViewProperty0Status    ViewProperty0 = "status"
-	ViewProperty0UpdatedAt ViewProperty0 = "updated_at"
+	ViewProperty0Assignee        ViewProperty0 = "assignee"
+	ViewProperty0CreatedAt       ViewProperty0 = "created_at"
+	ViewProperty0Cycle           ViewProperty0 = "cycle"
+	ViewProperty0DueOn           ViewProperty0 = "due_on"
+	ViewProperty0Estimate        ViewProperty0 = "estimate"
+	ViewProperty0Key             ViewProperty0 = "key"
+	ViewProperty0Labels          ViewProperty0 = "labels"
+	ViewProperty0Parent          ViewProperty0 = "parent"
+	ViewProperty0Priority        ViewProperty0 = "priority"
+	ViewProperty0Project         ViewProperty0 = "project"
+	ViewProperty0Release         ViewProperty0 = "release"
+	ViewProperty0StartOn         ViewProperty0 = "start_on"
+	ViewProperty0Status          ViewProperty0 = "status"
+	ViewProperty0StatusChangedAt ViewProperty0 = "status_changed_at"
+	ViewProperty0UpdatedAt       ViewProperty0 = "updated_at"
 )
 
 // Valid indicates whether the value is a known member of the ViewProperty0 enum.
@@ -8440,6 +8441,8 @@ func (e ViewProperty0) Valid() bool {
 	case ViewProperty0StartOn:
 		return true
 	case ViewProperty0Status:
+		return true
+	case ViewProperty0StatusChangedAt:
 		return true
 	case ViewProperty0UpdatedAt:
 		return true
@@ -12908,11 +12911,14 @@ type Item struct {
 	ReleaseId nullable.Nullable[openapi_types.UUID] `json:"release_id"`
 
 	// StartOn The day work is planned to start, in the workspace's calendar; null when not planned.
-	StartOn   nullable.Nullable[openapi_types.Date] `json:"start_on"`
-	StatusId  openapi_types.UUID                    `json:"status_id"`
-	Title     string                                `json:"title"`
-	UpdatedAt time.Time                             `json:"updated_at"`
-	Version   int                                   `json:"version"`
+	StartOn nullable.Nullable[openapi_types.Date] `json:"start_on"`
+
+	// StatusChangedAt When the item entered its current status: when it was created, or its status last changed (setStatus, or moveItem to another project). Moving the items of a deleted status to its replacement keeps it. Always present in responses and events; export documents may leave it out, and such items import with their created_at (specs/data-model.md, Rules).
+	StatusChangedAt *time.Time         `json:"status_changed_at,omitempty"`
+	StatusId        openapi_types.UUID `json:"status_id"`
+	Title           string             `json:"title"`
+	UpdatedAt       time.Time          `json:"updated_at"`
+	Version         int                `json:"version"`
 }
 
 // ItemAccessGrantedPayload Payload of `item.access_granted`. Visible to viewers with explicit access to the item.
@@ -13231,6 +13237,12 @@ type ItemUpdatedPayload struct {
 			From nullable.Nullable[openapi_types.Date] `json:"from"`
 			To   nullable.Nullable[openapi_types.Date] `json:"to"`
 		} `json:"start_on,omitempty"`
+
+		// StatusChangedAt Changes together with status_id, except when a deleted status's items move to its replacement.
+		StatusChangedAt *struct {
+			From time.Time `json:"from"`
+			To   time.Time `json:"to"`
+		} `json:"status_changed_at,omitempty"`
 		StatusId *struct {
 			From openapi_types.UUID `json:"from"`
 			To   openapi_types.UUID `json:"to"`

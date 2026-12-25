@@ -31,7 +31,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 
 Events: `status.deleted`, `item.updated`.
 
-Each moved item gets an `item.updated` event, then `status.deleted` is emitted.
+Each moved item gets an `item.updated` event, then `status.deleted` is emitted. The moved items keep their `status_changed_at`.
 
 ## Concurrency
 

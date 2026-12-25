@@ -587,7 +587,7 @@ func toItem(it wire.Item) store.Item {
 	return store.Item{ID: it.ID, ProjectID: it.ProjectID, Number: it.Number, Title: it.Title, BodyMD: it.BodyMD, StatusID: it.StatusID, Priority: it.Priority,
 		AssigneeActorID: deref(it.AssigneeActorID), CycleID: deref(it.CycleID), ReleaseID: deref(it.ReleaseID), ParentItemID: deref(it.ParentItemID),
 		StartOn: date(it.StartOn), DueOn: date(it.DueOn), Estimate: it.Estimate, Rank: it.Rank, Confidential: it.Confidential, EmbargoUntil: it.EmbargoUntil,
-		LabelIDs: it.LabelIDs, CustomFields: it.CustomFields, Criteria: it.Criteria, CreatedBy: it.CreatedByActorID, CreatedAt: it.CreatedAt, UpdatedAt: it.UpdatedAt, Version: it.Version}
+		LabelIDs: it.LabelIDs, CustomFields: it.CustomFields, Criteria: it.Criteria, CreatedBy: it.CreatedByActorID, CreatedAt: it.CreatedAt, UpdatedAt: it.UpdatedAt, StatusChangedAt: it.StatusChangedAt, Version: it.Version}
 }
 
 func toProposal(p wire.Proposal, projectID string) store.Proposal {

@@ -30,7 +30,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 
 Events: `item.updated`, and for a recurring item also `item.created` and `item.access_granted`.
 
-Setting the status the item already has is applied without an event. Moving a recurring item into a `done` or `cancelled` status creates its next occurrence (see [setItemRecurrence](setItemRecurrence.md#the-next-occurrence)).
+The item's `status_changed_at` becomes the time of the change, and `item.updated` carries it in `changes` with `status_id`. Setting the status the item already has is applied without an event. Moving a recurring item into a `done` or `cancelled` status creates its next occurrence (see [setItemRecurrence](setItemRecurrence.md#the-next-occurrence)).
 
 ## Concurrency
 
@@ -38,4 +38,4 @@ Conflicts if `status_id` changed after `base.item_version`.
 
 ## Optimistic client effect
 
-Set `status_id`.
+Set `status_id`, and set `status_changed_at` to the current time.
