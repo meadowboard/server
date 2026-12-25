@@ -298,7 +298,7 @@ func createItem(ctx context.Context, m *Mutation) error {
 		ID: a.ItemID, ProjectID: project.ID, Number: number, Title: a.Title, BodyMD: a.BodyMD, StatusID: a.StatusID,
 		Priority: a.Priority, AssigneeActorID: deref(a.AssigneeActorID), CycleID: deref(a.CycleID), ReleaseID: deref(a.ReleaseID), ParentItemID: deref(a.ParentItemID),
 		StartOn: startOn, DueOn: dueOn, Estimate: a.Estimate, Rank: r, Confidential: a.Confidential, EmbargoUntil: a.EmbargoUntil, LabelIDs: labels,
-		CreatedBy: m.Caller.Actor.ID, CreatedAt: m.Now, UpdatedAt: m.Now, Version: 1,
+		CreatedBy: m.Caller.Actor.ID, CreatedAt: m.Now, UpdatedAt: m.Now, StatusChangedAt: m.Now, Version: 1,
 	}
 	if err := m.Tx.InsertItem(ctx, it); err != nil {
 		return err
@@ -337,6 +337,12 @@ type fieldChange struct {
 	To   any `json:"to"`
 }
 
+// statusChangedAt is the status_changed_at change that goes with every
+// change of an item's status: the item enters its new status at now.
+func statusChangedAt(it store.Item, now time.Time) fieldChange {
+	return fieldChange{From: it.StatusChangedAt.UTC(), To: now.UTC()}
+}
+
 type itemUpdatedPayload struct {
 	Changes map[string]fieldChange `json:"changes"`
 	Version int64                  `json:"version"`
@@ -373,7 +379,10 @@ func setStatus(ctx context.Context, m *Mutation) error {
 		return err
 	}
 	c := store.ItemChanges{StatusID: &a.StatusID}
-	changes := map[string]fieldChange{"status_id": {From: it.StatusID, To: a.StatusID}}
+	changes := map[string]fieldChange{
+		"status_id":         {From: it.StatusID, To: a.StatusID},
+		"status_changed_at": statusChangedAt(it, m.Now),
+	}
 	if closes {
 		// The recurrence moves to the next occurrence.
 		var none *store.Recurrence

@@ -157,6 +157,8 @@ type Item struct {
 	CreatedByActorID string            `json:"created_by_actor_id"`
 	CreatedAt        time.Time         `json:"created_at"`
 	UpdatedAt        time.Time         `json:"updated_at"`
+	// StatusChangedAt is when the item entered its current status.
+	StatusChangedAt time.Time `json:"status_changed_at"`
 }
 
 // DatePtr formats a date as YYYY-MM-DD, or returns nil for nil.
@@ -196,6 +198,7 @@ func FromItem(it store.Item) Item {
 		ParentItemID: Nullable(it.ParentItemID), StartOn: DatePtr(it.StartOn), DueOn: DatePtr(it.DueOn), Estimate: it.Estimate, LabelIDs: labels, CustomFields: custom, Criteria: criteria, Rank: it.Rank, Confidential: it.Confidential,
 		EmbargoUntil: utcPtr(it.EmbargoUntil), ArchivedAt: utcPtr(it.ArchivedAt),
 		ClaimedByActorID: Nullable(it.ClaimedBy), ClaimExpiresAt: utcPtr(it.ClaimExpiresAt), Recurrence: it.Recurrence, Version: it.Version, CreatedByActorID: it.CreatedBy, CreatedAt: it.CreatedAt.UTC(), UpdatedAt: it.UpdatedAt.UTC(),
+		StatusChangedAt: it.StatusChangedAt.UTC(),
 	}
 }
 

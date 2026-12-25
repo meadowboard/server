@@ -114,6 +114,7 @@ func moveItem(ctx context.Context, m *Mutation) error {
 	}
 	if statusID != it.StatusID {
 		changes["status_id"] = fieldChange{From: it.StatusID, To: statusID}
+		changes["status_changed_at"] = statusChangedAt(it, m.Now)
 	}
 	if it.CycleID != "" {
 		changes["cycle_id"] = fieldChange{From: it.CycleID, To: nil}

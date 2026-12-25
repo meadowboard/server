@@ -38,7 +38,7 @@ At least one of `project_id` and `after_item_id` must be given. The server compu
 
 When the project changes, the server:
 
-- maps the status to the target project's first status of the same category (see `specs/data-model.md`);
+- maps the status to the target project's first status of the same category (see `specs/data-model.md`), and sets `status_changed_at` to the time of the move;
 - removes the item's labels and clears its cycle and release, since they belong to the old project;
 - clears the item's parent, and clears the parent of its children, which stay in the old project (each child gets its own `item.updated` event);
 - assigns a new `number` in the target project. Links to other items are kept;

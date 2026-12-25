@@ -313,16 +313,29 @@ func (tx *Tx) ImportRelease(ctx context.Context, r Release, at time.Time) error 
 	return nil
 }
 
+// statusChangedAt is when an imported item entered its status: as the
+// export document says, else when the item was created. It is never
+// outside created_at to updated_at.
+func statusChangedAt(it Item) time.Time {
+	switch {
+	case it.StatusChangedAt.IsZero() || it.StatusChangedAt.Before(it.CreatedAt):
+		return it.CreatedAt
+	case it.StatusChangedAt.After(it.UpdatedAt):
+		return it.UpdatedAt
+	}
+	return it.StatusChangedAt
+}
+
 // ImportItem adds an item with its labels, custom field values and
 // acceptance criteria. Its
 // parent must be imported first.
 func (tx *Tx) ImportItem(ctx context.Context, it Item) error {
 	_, err := tx.tx.Exec(ctx, `INSERT INTO items (id, project_id, number, title, body_md, status_id, priority, assignee_actor_id, cycle_id,
-			release_id, parent_item_id, start_on, due_on, estimate, rank, confidential, embargo_until, created_by, created_at, updated_at, version)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)`,
+			release_id, parent_item_id, start_on, due_on, estimate, rank, confidential, embargo_until, created_by, created_at, updated_at, version, status_changed_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22)`,
 		it.ID, it.ProjectID, it.Number, it.Title, it.BodyMD, it.StatusID, it.Priority, nullIfEmpty(it.AssigneeActorID), nullIfEmpty(it.CycleID),
 		nullIfEmpty(it.ReleaseID), nullIfEmpty(it.ParentItemID), it.StartOn, it.DueOn, it.Estimate, it.Rank, it.Confidential, it.EmbargoUntil,
-		it.CreatedBy, it.CreatedAt, it.UpdatedAt, it.Version)
+		it.CreatedBy, it.CreatedAt, it.UpdatedAt, it.Version, statusChangedAt(it))
 	if err != nil {
 		return fmt.Errorf("store: import item: %w", err)
 	}

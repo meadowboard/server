@@ -124,7 +124,7 @@ func createNextOccurrence(ctx context.Context, m *Mutation, it store.Item) error
 		ID: m.NewID(), ProjectID: it.ProjectID, Number: number, Title: it.Title, BodyMD: it.BodyMD, StatusID: statusID,
 		Priority: it.Priority, AssigneeActorID: it.AssigneeActorID, ParentItemID: it.ParentItemID, StartOn: start, DueOn: &due,
 		Estimate: it.Estimate, Rank: position, Confidential: it.Confidential, LabelIDs: it.LabelIDs, Recurrence: r,
-		CreatedBy: m.Caller.Actor.ID, CreatedAt: m.Now, UpdatedAt: m.Now, Version: 1,
+		CreatedBy: m.Caller.Actor.ID, CreatedAt: m.Now, UpdatedAt: m.Now, StatusChangedAt: m.Now, Version: 1,
 	}
 	if err := m.Tx.InsertItem(ctx, next); err != nil {
 		return err

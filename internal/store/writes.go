@@ -105,8 +105,8 @@ func (tx *Tx) InsertItem(ctx context.Context, it Item) error {
 	}
 	_, err := tx.tx.Exec(ctx, `INSERT INTO items (id, project_id, number, title, body_md, status_id, priority, assignee_actor_id, cycle_id,
 			release_id, parent_item_id, start_on, due_on, estimate, rank, confidential, embargo_until, created_by, created_at, updated_at,
-			recurrence_frequency, recurrence_interval, recurrence_anchor_on)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $19, $20, $21, $22)`,
+			recurrence_frequency, recurrence_interval, recurrence_anchor_on, status_changed_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $19, $20, $21, $22, $19)`,
 		it.ID, it.ProjectID, it.Number, it.Title, it.BodyMD, it.StatusID, it.Priority, nullIfEmpty(it.AssigneeActorID), nullIfEmpty(it.CycleID),
 		nullIfEmpty(it.ReleaseID), nullIfEmpty(it.ParentItemID), it.StartOn, it.DueOn, it.Estimate, it.Rank, it.Confidential, it.EmbargoUntil, it.CreatedBy, it.CreatedAt,
 		frequency, interval, anchorOn)
@@ -191,6 +191,10 @@ type ItemChanges struct {
 	Claim **Claim
 	// Recurrence sets how the item repeats; a nil inner pointer stops it.
 	Recurrence **Recurrence
+	// KeepStatusChangedAt keeps status_changed_at when StatusID is set,
+	// for a status change that is not the item's own (a deleted status's
+	// items moving to its replacement).
+	KeepStatusChangedAt bool
 }
 
 // Claim is an actor's claim on an item, until it expires.
@@ -218,7 +222,12 @@ func (tx *Tx) UpdateItem(ctx context.Context, id string, c ItemChanges, at time.
 		set("priority", *c.Priority)
 	}
 	if c.StatusID != nil {
+		// Callers set a status only when it changes, so the item enters it
+		// now.
 		set("status_id", *c.StatusID)
+		if !c.KeepStatusChangedAt {
+			sets = append(sets, "status_changed_at = $2")
+		}
 	}
 	if c.AssigneeActorID != nil {
 		set("assignee_actor_id", *c.AssigneeActorID)
@@ -447,7 +456,8 @@ func (tx *Tx) MoveItem(ctx context.Context, id, projectID string, number int, ra
 	}
 	var version int64
 	err := tx.tx.QueryRow(ctx, `UPDATE items SET project_id = $2, number = $3, rank = $4, status_id = $5, cycle_id = NULL, release_id = NULL,
-		parent_item_id = NULL, updated_at = $6, version = version + 1 WHERE id = $1 RETURNING version`,
+		parent_item_id = NULL, updated_at = $6, version = version + 1,
+		status_changed_at = CASE WHEN status_id IS DISTINCT FROM $5::uuid THEN $6 ELSE status_changed_at END WHERE id = $1 RETURNING version`,
 		id, projectID, number, rank, statusID, at).Scan(&version)
 	if err != nil {
 		return 0, fmt.Errorf("store: move item: %w", err)

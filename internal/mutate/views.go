@@ -19,7 +19,7 @@ import (
 var (
 	viewLayouts     = []string{"list", "board", "table", "timeline", "calendar"}
 	viewGroupFields = []string{"status", "status_category", "priority", "assignee", "label", "cycle", "release", "project", "team", "parent"}
-	viewProperties  = []string{"key", "status", "priority", "assignee", "labels", "cycle", "release", "start_on", "due_on", "estimate", "project", "parent", "created_at", "updated_at"}
+	viewProperties  = []string{"key", "status", "priority", "assignee", "labels", "cycle", "release", "start_on", "due_on", "estimate", "project", "parent", "created_at", "updated_at", "status_changed_at"}
 	// defaultViewProperties are the properties of a view created without any.
 	defaultViewProperties = []string{"key", "status", "priority", "assignee"}
 )

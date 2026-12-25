@@ -345,7 +345,7 @@ func deleteStatus(ctx context.Context, m *Mutation) error {
 		return err
 	}
 	for _, id := range items {
-		version, err := m.Tx.UpdateItem(ctx, id, store.ItemChanges{StatusID: &replacement}, m.Now)
+		version, err := m.Tx.UpdateItem(ctx, id, store.ItemChanges{StatusID: &replacement, KeepStatusChangedAt: true}, m.Now)
 		if err != nil {
 			return err
 		}

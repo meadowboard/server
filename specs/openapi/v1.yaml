@@ -1584,6 +1584,7 @@ components:
         created_by_actor_id: { type: string, format: uuid }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+        status_changed_at: { type: string, format: date-time, description: 'When the item entered its current status: when it was created, or its status last changed (setStatus, or moveItem to another project). Moving the items of a deleted status to its replacement keeps it. Always present in responses and events; export documents may leave it out, and such items import with their created_at (specs/data-model.md, Rules).' }
     ModelProviderInput:
       type: object
       additionalProperties: false
@@ -9471,7 +9472,7 @@ components:
     ViewProperty:
       description: An item property a view shows. field:<key> shows the value of a custom field defined in the workspace.
       anyOf:
-      - { type: string, enum: [key, status, priority, assignee, labels, cycle, release, start_on, due_on, estimate, project, parent, created_at, updated_at] }
+      - { type: string, enum: [key, status, priority, assignee, labels, cycle, release, start_on, due_on, estimate, project, parent, created_at, updated_at, status_changed_at] }
       - { type: string, pattern: '^field:[a-z][a-z0-9_]{0,31}$' }
     ViewScope:
       type: object
@@ -11481,6 +11482,20 @@ components:
                 to:
                   type: string
                   format: uuid
+            status_changed_at:
+              type: object
+              description: Changes together with status_id, except when a deleted status's items move to its replacement.
+              required:
+              - from
+              - to
+              additionalProperties: false
+              properties:
+                from:
+                  type: string
+                  format: date-time
+                to:
+                  type: string
+                  format: date-time
             assignee_actor_id:
               type: object
               required:
