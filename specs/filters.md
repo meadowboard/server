@@ -46,6 +46,7 @@ Every field of an item has a value, which may be null. `in` matches when the ite
 | `start_on`, `due_on` | a date, or null | `before`, `on_or_before`, `after`, `on_or_after`, `is_set`, `is_not_set` | a date |
 | `estimate` | an integer, or null | `eq`, `lt`, `lte`, `gt`, `gte`, `is_set`, `is_not_set` | an integer 0–1000 |
 | `created_at`, `updated_at` | an instant | `before`, `after` | an instant |
+| `status_changed_at` | when the item entered its status; its `created_at` when the item has none (`specs/data-model.md`, Rules) | `before`, `after` | an instant |
 | `confidential` | true or false | `eq` | `true`, `false` |
 | `field:<key>` | the value of a custom field, or not set | see [Custom fields](#custom-fields) | |
 
@@ -98,6 +99,7 @@ A query or view also has an order: `{"field": f, "direction": "asc" | "desc"}`, 
 | `priority` | urgent (1) first in `asc`; items without a priority (0) always come last |
 | `due_on`, `start_on`, `estimate` | the value; items without one always come last |
 | `created_at`, `updated_at` | the instant |
+| `status_changed_at` | the instant the item entered its status, or its `created_at` when it has none; `asc` puts the longest in its status first |
 | `number` | the item number within its project |
 | `field:<key>` | the item's value of a custom field defined in the workspace, by the rules below |
 

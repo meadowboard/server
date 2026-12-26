@@ -213,6 +213,42 @@
       "expect": [
         "0193a5e0-0000-7000-8000-0000000f0069"
       ]
+    },
+    {
+      "name": "in its status since before an instant (strict)",
+      "filter": {
+        "field": "status_changed_at",
+        "op": "before",
+        "value": "2026-11-28T10:00:00Z"
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0069",
+        "0193a5e0-0000-7000-8000-0000000f0066"
+      ]
+    },
+    {
+      "name": "in its status for under 3 days",
+      "filter": {
+        "field": "status_changed_at",
+        "op": "after",
+        "value": "@now-3d"
+      },
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f0065",
+        "0193a5e0-0000-7000-8000-0000000f006a"
+      ]
+    },
+    {
+      "name": "an item without status_changed_at counts from its creation",
+      "filter": {
+        "field": "status_changed_at",
+        "op": "before",
+        "value": "2026-10-01T00:00:00Z"
+      },
+      "include_archived": true,
+      "expect": [
+        "0193a5e0-0000-7000-8000-0000000f006b"
+      ]
     }
   ]
 }

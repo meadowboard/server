@@ -62,8 +62,10 @@ type fixtureItem struct {
 	Estimate     *int
 	CreatedAt    time.Time `json:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at"`
-	Confidential bool
-	CustomFields map[string]map[string]json.RawMessage `json:"custom_fields"`
+	// StatusChangedAt is null for an item written before it was recorded.
+	StatusChangedAt *time.Time `json:"status_changed_at"`
+	Confidential    bool
+	CustomFields    map[string]map[string]json.RawMessage `json:"custom_fields"`
 }
 
 type filterCase struct {
@@ -129,10 +131,10 @@ func loadFilterFixture(t *testing.T, db *DB) filterFixture {
 	})
 	for _, it := range items {
 		exec(`INSERT INTO items (id, project_id, number, title, status_id, priority, assignee_actor_id, cycle_id, release_id, parent_item_id,
-				start_on, due_on, estimate, rank, confidential, created_by, created_at, updated_at)
-			VALUES ($1, $2, $3, 'x', $4, $5, $6, $7, $8, $9, $10::date, $11::date, $12, $13, $14, $15, $16, $17)`,
+				start_on, due_on, estimate, rank, confidential, created_by, created_at, updated_at, status_changed_at)
+			VALUES ($1, $2, $3, 'x', $4, $5, $6, $7, $8, $9, $10::date, $11::date, $12, $13, $14, $15, $16, $17, $18)`,
 			it.ID, it.ProjectID, it.Number, it.StatusID, it.Priority, it.Assignee, it.CycleID, it.ReleaseID, it.ParentItemID,
-			it.StartOn, it.DueOn, it.Estimate, it.Rank, it.Confidential, it.CreatedBy, it.CreatedAt, it.UpdatedAt)
+			it.StartOn, it.DueOn, it.Estimate, it.Rank, it.Confidential, it.CreatedBy, it.CreatedAt, it.UpdatedAt, it.StatusChangedAt)
 		for _, l := range it.LabelIDs {
 			exec(`INSERT INTO item_labels (item_id, label_id, created_at) VALUES ($1, $2, $3)`, it.ID, l, testTime)
 		}

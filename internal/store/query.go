@@ -122,12 +122,18 @@ func sortKeyOf(q *visibility, o filter.Order) sortKey {
 	}
 }
 
+// statusChangedAtColumn is when an item entered its status; items written
+// before the column existed count from their creation.
+const statusChangedAtColumn = "coalesce(i.status_changed_at, i.created_at)"
+
 func orderExpr(field string) string {
 	switch field {
 	case "priority":
 		return "nullif(i.priority, 0)"
 	case "due_on", "start_on", "estimate", "created_at", "updated_at", "number":
 		return "i." + field
+	case "status_changed_at":
+		return statusChangedAtColumn
 	}
 	return `i.rank COLLATE "C"`
 }
@@ -138,7 +144,7 @@ func orderType(field string) string {
 		return "integer"
 	case "due_on", "start_on":
 		return "date"
-	case "created_at", "updated_at":
+	case "created_at", "updated_at", "status_changed_at":
 		return "timestamptz"
 	}
 	return "text"
@@ -222,6 +228,8 @@ func condition(q *visibility, n filter.Node) string {
 		return compare("i.estimate", n.Op, func() string { return q.arg(n.Int) + "::integer" })
 	case "created_at", "updated_at":
 		return compare("i."+n.Field, n.Op, func() string { return q.arg(n.Instant) + "::timestamptz" })
+	case "status_changed_at":
+		return compare(statusChangedAtColumn, n.Op, func() string { return q.arg(n.Instant) + "::timestamptz" })
 	case "confidential":
 		return "i.confidential = " + q.arg(n.Bool) + "::boolean"
 	}

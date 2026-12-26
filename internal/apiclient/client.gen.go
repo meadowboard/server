@@ -4139,23 +4139,24 @@ func (e InviteMemberMutationVersion) Valid() bool {
 
 // Defines values for ItemFilterConditionField0.
 const (
-	ItemFilterConditionField0Assignee       ItemFilterConditionField0 = "assignee"
-	ItemFilterConditionField0Confidential   ItemFilterConditionField0 = "confidential"
-	ItemFilterConditionField0CreatedAt      ItemFilterConditionField0 = "created_at"
-	ItemFilterConditionField0CreatedBy      ItemFilterConditionField0 = "created_by"
-	ItemFilterConditionField0Cycle          ItemFilterConditionField0 = "cycle"
-	ItemFilterConditionField0DueOn          ItemFilterConditionField0 = "due_on"
-	ItemFilterConditionField0Estimate       ItemFilterConditionField0 = "estimate"
-	ItemFilterConditionField0Label          ItemFilterConditionField0 = "label"
-	ItemFilterConditionField0Parent         ItemFilterConditionField0 = "parent"
-	ItemFilterConditionField0Priority       ItemFilterConditionField0 = "priority"
-	ItemFilterConditionField0Project        ItemFilterConditionField0 = "project"
-	ItemFilterConditionField0Release        ItemFilterConditionField0 = "release"
-	ItemFilterConditionField0StartOn        ItemFilterConditionField0 = "start_on"
-	ItemFilterConditionField0Status         ItemFilterConditionField0 = "status"
-	ItemFilterConditionField0StatusCategory ItemFilterConditionField0 = "status_category"
-	ItemFilterConditionField0Team           ItemFilterConditionField0 = "team"
-	ItemFilterConditionField0UpdatedAt      ItemFilterConditionField0 = "updated_at"
+	ItemFilterConditionField0Assignee        ItemFilterConditionField0 = "assignee"
+	ItemFilterConditionField0Confidential    ItemFilterConditionField0 = "confidential"
+	ItemFilterConditionField0CreatedAt       ItemFilterConditionField0 = "created_at"
+	ItemFilterConditionField0CreatedBy       ItemFilterConditionField0 = "created_by"
+	ItemFilterConditionField0Cycle           ItemFilterConditionField0 = "cycle"
+	ItemFilterConditionField0DueOn           ItemFilterConditionField0 = "due_on"
+	ItemFilterConditionField0Estimate        ItemFilterConditionField0 = "estimate"
+	ItemFilterConditionField0Label           ItemFilterConditionField0 = "label"
+	ItemFilterConditionField0Parent          ItemFilterConditionField0 = "parent"
+	ItemFilterConditionField0Priority        ItemFilterConditionField0 = "priority"
+	ItemFilterConditionField0Project         ItemFilterConditionField0 = "project"
+	ItemFilterConditionField0Release         ItemFilterConditionField0 = "release"
+	ItemFilterConditionField0StartOn         ItemFilterConditionField0 = "start_on"
+	ItemFilterConditionField0Status          ItemFilterConditionField0 = "status"
+	ItemFilterConditionField0StatusCategory  ItemFilterConditionField0 = "status_category"
+	ItemFilterConditionField0StatusChangedAt ItemFilterConditionField0 = "status_changed_at"
+	ItemFilterConditionField0Team            ItemFilterConditionField0 = "team"
+	ItemFilterConditionField0UpdatedAt       ItemFilterConditionField0 = "updated_at"
 )
 
 // Valid indicates whether the value is a known member of the ItemFilterConditionField0 enum.
@@ -4190,6 +4191,8 @@ func (e ItemFilterConditionField0) Valid() bool {
 	case ItemFilterConditionField0Status:
 		return true
 	case ItemFilterConditionField0StatusCategory:
+		return true
+	case ItemFilterConditionField0StatusChangedAt:
 		return true
 	case ItemFilterConditionField0Team:
 		return true
@@ -13057,7 +13060,7 @@ type ItemLinkRemovedPayloadKind string
 type ItemOrder struct {
 	Direction *ItemOrderDirection `json:"direction,omitempty"`
 
-	// Field A built-in field (rank, priority, due_on, start_on, estimate, created_at, updated_at or number), or field:<key> for a custom field defined in the workspace (specs/filters.md, Ordering by a custom field).
+	// Field A built-in field (rank, priority, due_on, start_on, estimate, created_at, updated_at, status_changed_at or number), or field:<key> for a custom field defined in the workspace (specs/filters.md, Ordering by a custom field).
 	Field string `json:"field"`
 }
 

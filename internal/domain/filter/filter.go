@@ -37,7 +37,7 @@ type Node struct {
 	Ints []int // priority values
 	// Value of a comparison, after resolving relative values.
 	Date    time.Time // start_on, due_on: midnight UTC of the day
-	Instant time.Time // created_at, updated_at
+	Instant time.Time // created_at, updated_at, status_changed_at
 	Int     int       // estimate
 	Bool    bool      // confidential
 
@@ -81,23 +81,24 @@ type field struct {
 }
 
 var fields = map[string]field{
-	"project":         {ops: []string{"in", "not_in"}, kind: "id"},
-	"team":            {ops: []string{"in", "not_in"}, kind: "id", nullable: true},
-	"status":          {ops: []string{"in", "not_in"}, kind: "id"},
-	"status_category": {ops: []string{"in", "not_in"}, kind: "category"},
-	"priority":        {ops: []string{"in", "not_in"}, kind: "priority"},
-	"assignee":        {ops: []string{"in", "not_in"}, kind: "id", nullable: true, me: true},
-	"created_by":      {ops: []string{"in", "not_in"}, kind: "id", me: true},
-	"label":           {ops: []string{"has_any", "has_all", "has_none"}, kind: "id"},
-	"cycle":           {ops: []string{"in", "not_in"}, kind: "id", nullable: true},
-	"release":         {ops: []string{"in", "not_in"}, kind: "id", nullable: true},
-	"parent":          {ops: []string{"in", "not_in"}, kind: "id", nullable: true},
-	"start_on":        {ops: []string{"before", "on_or_before", "after", "on_or_after", "is_set", "is_not_set"}, kind: "date"},
-	"due_on":          {ops: []string{"before", "on_or_before", "after", "on_or_after", "is_set", "is_not_set"}, kind: "date"},
-	"estimate":        {ops: []string{"eq", "lt", "lte", "gt", "gte", "is_set", "is_not_set"}, kind: "estimate"},
-	"created_at":      {ops: []string{"before", "after"}, kind: "instant"},
-	"updated_at":      {ops: []string{"before", "after"}, kind: "instant"},
-	"confidential":    {ops: []string{"eq"}, kind: "bool"},
+	"project":           {ops: []string{"in", "not_in"}, kind: "id"},
+	"team":              {ops: []string{"in", "not_in"}, kind: "id", nullable: true},
+	"status":            {ops: []string{"in", "not_in"}, kind: "id"},
+	"status_category":   {ops: []string{"in", "not_in"}, kind: "category"},
+	"priority":          {ops: []string{"in", "not_in"}, kind: "priority"},
+	"assignee":          {ops: []string{"in", "not_in"}, kind: "id", nullable: true, me: true},
+	"created_by":        {ops: []string{"in", "not_in"}, kind: "id", me: true},
+	"label":             {ops: []string{"has_any", "has_all", "has_none"}, kind: "id"},
+	"cycle":             {ops: []string{"in", "not_in"}, kind: "id", nullable: true},
+	"release":           {ops: []string{"in", "not_in"}, kind: "id", nullable: true},
+	"parent":            {ops: []string{"in", "not_in"}, kind: "id", nullable: true},
+	"start_on":          {ops: []string{"before", "on_or_before", "after", "on_or_after", "is_set", "is_not_set"}, kind: "date"},
+	"due_on":            {ops: []string{"before", "on_or_before", "after", "on_or_after", "is_set", "is_not_set"}, kind: "date"},
+	"estimate":          {ops: []string{"eq", "lt", "lte", "gt", "gte", "is_set", "is_not_set"}, kind: "estimate"},
+	"created_at":        {ops: []string{"before", "after"}, kind: "instant"},
+	"updated_at":        {ops: []string{"before", "after"}, kind: "instant"},
+	"status_changed_at": {ops: []string{"before", "after"}, kind: "instant"},
+	"confidential":      {ops: []string{"eq"}, kind: "bool"},
 }
 
 // customField is a field:<key> condition. Its operators don't depend on
@@ -428,7 +429,7 @@ func (o Order) CustomKey() (string, bool) {
 	return strings.CutPrefix(o.Field, CustomPrefix)
 }
 
-var orderFields = []string{"rank", "priority", "due_on", "start_on", "estimate", "created_at", "updated_at", "number"}
+var orderFields = []string{"rank", "priority", "due_on", "start_on", "estimate", "created_at", "updated_at", "status_changed_at", "number"}
 
 // ParseOrder checks an order; an empty field means rank.
 func ParseOrder(field, direction string) (Order, bool) {

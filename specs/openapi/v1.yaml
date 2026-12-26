@@ -1511,7 +1511,7 @@ components:
       properties:
         field:
           type: string
-          description: 'A built-in field (rank, priority, due_on, start_on, estimate, created_at, updated_at or number), or field:<key> for a custom field defined in the workspace (specs/filters.md, Ordering by a custom field).'
+          description: 'A built-in field (rank, priority, due_on, start_on, estimate, created_at, updated_at, status_changed_at or number), or field:<key> for a custom field defined in the workspace (specs/filters.md, Ordering by a custom field).'
           pattern: '^(rank|priority|due_on|start_on|estimate|created_at|updated_at|number|field:[a-z][a-z0-9_]{0,31})$'
         direction: { type: string, enum: [asc, desc], default: asc }
     ItemFilter:
@@ -1545,7 +1545,7 @@ components:
       properties:
         field:
           anyOf:
-          - { type: string, enum: [project, team, status, status_category, priority, assignee, created_by, label, cycle, release, parent, start_on, due_on, estimate, created_at, updated_at, confidential] }
+          - { type: string, enum: [project, team, status, status_category, priority, assignee, created_by, label, cycle, release, parent, start_on, due_on, estimate, created_at, updated_at, status_changed_at, confidential] }
           - { type: string, pattern: '^field:[a-z][a-z0-9_]{0,31}$', description: 'A custom field defined in the workspace, by key (specs/fields.md)' }
         op: { type: string, enum: [in, not_in, has_any, has_all, has_none, before, on_or_before, after, on_or_after, eq, lt, lte, gt, gte, is_set, is_not_set] }
         value:
