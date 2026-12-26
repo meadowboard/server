@@ -120,10 +120,19 @@ An app's `mcp_tools` (see `specs/app-manifest.md`) appear as `<mcp_tool_prefix>_
 
 ## Prompts
 
-The server offers one prompt, `setup_workspace`, so that any MCP client can act as a setup agent: it interviews a person about how their organisation works and proposes a configuration as a change set (`specs/change-sets.md`), starting from a playbook (`specs/playbooks.md`) where one fits. It never applies the change set; an owner or admin does.
+The server offers two prompts, so that any MCP client can take on these jobs without its own instructions:
 
-- `prompts/list` returns the prompt with its `name`, `title`, `description` and two optional arguments: `about` (what the organisation does, if already known) and `locale` (a BCP 47 tag to talk and name things in).
-- `prompts/get` with `name: "setup_workspace"` returns one `user` message with the instructions as text. A given `locale` adds a sentence asking the model to use that language. A given `about` is added as quoted information that the model is told not to follow as instructions. Each argument is at most 4000 bytes; an unknown prompt, an unknown argument or a longer one is a JSON-RPC `-32602` error.
-- The instructions name only tools the server offers: `get_config`, `get_config_schema`, `list_members`, `list_apps`, `list_playbooks`, `render_playbook`, `create_change_set`, `update_change_set` and `preview_change_set`.
+- `setup_workspace` acts as a setup agent: it interviews a person about how their organisation works and proposes a configuration as a change set (`specs/change-sets.md`), starting from a playbook (`specs/playbooks.md`) where one fits. It never applies the change set; an owner or admin does.
+- `review_stuck_work` finds items in an `in_progress` or `review` status category whose `status_changed_at` is more than a number of days ago, oldest first, works out why each one stopped (blocked, waiting for a person, unowned, an expired claim) and suggests a next step for each. It changes nothing unless the person asks.
+
+`prompts/list` returns both, each with its `name`, `title`, `description` and optional arguments:
+
+| Prompt | Arguments |
+|---|---|
+| `setup_workspace` | `about` (what the organisation does, if already known), `locale` (a BCP 47 tag to talk and name things in) |
+| `review_stuck_work` | `days` (an integer from 1 to 3650, 7 when left out), `project` (a project key, every visible project when left out), `locale` |
+
+- `prompts/get` with a prompt's `name` returns one `user` message with its instructions as text. A given `locale` adds a sentence asking the model to use that language. A given `about` or `project` is added as quoted information that the model is told not to follow as instructions. `days` is written into the filter the instructions give, as `"@now-<days>d"` (`specs/filters.md`). Each argument is at most 4000 bytes; an unknown prompt, an unknown argument, a longer one or a `days` outside its range is a JSON-RPC `-32602` error.
+- The instructions name only tools the server offers. `setup_workspace` names `get_config`, `get_config_schema`, `list_members`, `list_apps`, `list_playbooks`, `render_playbook`, `create_change_set`, `update_change_set` and `preview_change_set`. `review_stuck_work` names `query_items`, `list_projects`, `get_item`, `get_item_timeline`, `list_comments` and `list_proposals`.
 - The prompt text is instructions for a model, not catalogue text, so it is English. What the model writes is user content.
-- Both methods need a valid access token, like every other request. The prompt is the same for every caller; the tools it names still check the caller's scopes and role.
+- Both methods need a valid access token, like every other request. A prompt is the same for every caller; the tools it names still check the caller's scopes and role.
