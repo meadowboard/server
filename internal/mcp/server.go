@@ -191,7 +191,7 @@ func (s *Server) dispatch(ctx context.Context, c *apiclient.ClientWithResponses,
 		if _, err := s.caller(ctx, c); err != nil {
 			return nil, callError{codeInternalError, err}
 		}
-		return map[string]any{"prompts": []map[string]any{setupWorkspace}}, callError{}
+		return map[string]any{"prompts": prompts}, callError{}
 	case "prompts/get":
 		var p struct {
 			Name      string            `json:"name"`
