@@ -188,6 +188,17 @@ func Series(chart string, items []Item, buckets []Bucket, byEstimate bool) []Poi
 	return out
 }
 
+// Summary computes the chart's values over all the buckets as if they
+// were one: the percentiles of everything completed in the range, or the
+// state at its end. It returns nil when there are no buckets.
+func Summary(chart string, items []Item, buckets []Bucket, byEstimate bool) map[string]*float64 {
+	if len(buckets) == 0 {
+		return nil
+	}
+	whole := Bucket{Date: buckets[0].Date, Start: buckets[0].Start, End: buckets[len(buckets)-1].End}
+	return Series(chart, items, []Bucket{whole}, byEstimate)[0].Values
+}
+
 func value(f float64) *float64 { return &f }
 
 // percentile returns the nearest-rank percentile of sorted hours, to one

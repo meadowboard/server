@@ -12776,9 +12776,12 @@ type InsightSeries struct {
 	Interval InsightSeriesInterval `json:"interval"`
 
 	// Items The number of items charted.
-	Items    int                  `json:"items"`
-	Measure  InsightSeriesMeasure `json:"measure"`
-	Points   []InsightPoint       `json:"points"`
+	Items   int                  `json:"items"`
+	Measure InsightSeriesMeasure `json:"measure"`
+	Points  []InsightPoint       `json:"points"`
+
+	// Summary The chart's values over the whole range, as if it were one bucket: for cycle_time and flow, the counts and percentiles of everything completed in it; for burn_up and cumulative_flow, the state at its end. Left out when no bucket was charted.
+	Summary  *map[string]*float32 `json:"summary,omitempty"`
 	TimeZone string               `json:"time_zone"`
 }
 
