@@ -1493,6 +1493,10 @@ components:
         points:
           type: array
           items: { $ref: '#/components/schemas/InsightPoint' }
+        summary:
+          type: object
+          description: 'The chart''s values over the whole range, as if it were one bucket: for cycle_time and flow, the counts and percentiles of everything completed in it; for burn_up and cumulative_flow, the state at its end. Left out when no bucket was charted.'
+          additionalProperties: { type: [number, 'null'] }
     InsightPoint:
       type: object
       additionalProperties: false

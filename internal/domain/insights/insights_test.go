@@ -102,6 +102,22 @@ func TestSeries(t *testing.T) {
 	}
 }
 
+func TestSummary(t *testing.T) {
+	buckets, _ := Buckets(day(1), day(4), 1, time.UTC, at(30, 0))
+	got := Summary(CycleTime, items, buckets, false)
+	if *got["completed"] != 1 || *got["p50_hours"] != 24 || *got["p85_hours"] != 24 {
+		t.Errorf("cycle time summary = %v", got)
+	}
+	// The state at the end of the range, like the last point.
+	got = Summary(BurnUp, items, buckets, false)
+	if *got["scope"] != 2 || *got["completed"] != 2 {
+		t.Errorf("burn-up summary = %v", got)
+	}
+	if got := Summary(CycleTime, items, nil, false); got != nil {
+		t.Errorf("summary of no buckets = %v", got)
+	}
+}
+
 func TestCycleTimeReopened(t *testing.T) {
 	// Done, reopened, done again: completed at the last entry into done,
 	// started at the first entry into in_progress.

@@ -33,12 +33,13 @@ type insightPointJSON struct {
 }
 
 type insightSeriesJSON struct {
-	Chart    string             `json:"chart"`
-	Interval string             `json:"interval"`
-	Measure  string             `json:"measure"`
-	TimeZone string             `json:"time_zone"`
-	Items    int                `json:"items"`
-	Points   []insightPointJSON `json:"points"`
+	Chart    string              `json:"chart"`
+	Interval string              `json:"interval"`
+	Measure  string              `json:"measure"`
+	TimeZone string              `json:"time_zone"`
+	Items    int                 `json:"items"`
+	Points   []insightPointJSON  `json:"points"`
+	Summary  map[string]*float64 `json:"summary,omitempty"`
 }
 
 // getInsightSeries implements POST /v1/insights/series (specs/insights.md).
@@ -135,5 +136,6 @@ func (a *API) getInsightSeries(w http.ResponseWriter, r *http.Request) {
 	for _, pt := range insights.Series(body.Chart, items, buckets, body.Measure == "estimate") {
 		out.Points = append(out.Points, insightPointJSON{Date: pt.Date.Format(time.DateOnly), Values: pt.Values})
 	}
+	out.Summary = insights.Summary(body.Chart, items, buckets, body.Measure == "estimate")
 	writeJSON(w, http.StatusOK, out)
 }

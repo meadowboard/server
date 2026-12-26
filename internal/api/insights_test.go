@@ -95,6 +95,11 @@ func TestInsightSeries(t *testing.T) {
 	if len(values) != 1 || *values[0]["completed"] != 1 || num(values[0]["p50_hours"]) != 30.0 || num(values[0]["p85_hours"]) != 30.0 {
 		t.Fatalf("cycle time = %v", values)
 	}
+	// Daily buckets, with a summary over the whole range.
+	_, out = seriesValues(t, env.insights(t, env.token, map[string]any{"chart": "cycle_time", "from": day(0), "to": day(6)}))
+	if s := out.Summary; len(s) != 3 || *s["completed"] != 1 || num(s["p85_hours"]) != 30.0 {
+		t.Fatalf("cycle time summary = %v", out.Summary)
+	}
 
 	// Flow counts item a, which went from in progress straight to done.
 	values, _ = seriesValues(t, env.insights(t, env.token, map[string]any{"chart": "flow", "from": day(0), "to": day(1)}))
