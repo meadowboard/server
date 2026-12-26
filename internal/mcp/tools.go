@@ -15,6 +15,16 @@ import (
 	"github.com/meadowboard/server/internal/apiclient"
 )
 
+// readAnnotations are a read tool's hints (specs/mcp.md, Read tools). A
+// read tool whose operation needs a write scope changes something, so it is
+// not read-only; it neither deletes nor gives the same result twice.
+func readAnnotations(t *readTool) map[string]any {
+	if t.Writes {
+		return map[string]any{"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": t.OpenWorld}
+	}
+	return map[string]any{"readOnlyHint": true, "openWorldHint": t.OpenWorld}
+}
+
 // list returns the tools the caller could use (specs/mcp.md, Which tools a
 // caller sees).
 func (s *Server) list(who caller) []map[string]any {
@@ -25,7 +35,7 @@ func (s *Server) list(who caller) []map[string]any {
 				"name":        t.Name,
 				"description": t.Description,
 				"inputSchema": t.InputSchema,
-				"annotations": map[string]any{"readOnlyHint": true, "openWorldHint": false},
+				"annotations": readAnnotations(t),
 			}
 			if t.OutputSchema != nil {
 				tool["outputSchema"] = t.OutputSchema

@@ -28,6 +28,8 @@ type readTool struct {
 	Path         string // relative to the API base, such as /items/{itemId}
 	Params       []param
 	Body         []string // properties sent as the JSON request body
+	Writes       bool     // the operation needs a write scope, such as next_item, which claims
+	OpenWorld    bool     // the operation sends data outside the workspace
 	InputSchema  map[string]any
 	OutputSchema map[string]any
 }
@@ -59,6 +61,10 @@ var destructive = map[string]bool{
 	"deleteItem": true, "deleteComment": true, "deleteStatus": true, "deleteLabel": true, "deleteCycle": true, "deleteRelease": true, "deleteTeam": true, "deleteView": true,
 	"removeAttachment": true, "removeProjectMember": true, "revokeItemAccess": true, "archiveProject": true,
 }
+
+// openWorldReads are the read tools that send data outside the workspace:
+// find_similar_items sends its text to the workspace's embedding provider.
+var openWorldReads = map[string]bool{"find_similar_items": true}
 
 // mutationExtras are the properties a mutation tool takes besides the
 // mutation's args.
@@ -202,7 +208,13 @@ func (r resolver) resolve(v any, seen []string) (any, error) {
 }
 
 func (r resolver) readTool(name, method, path string, op map[string]any) (*readTool, error) {
-	t := &readTool{Name: name, Method: method, Path: path}
+	t := &readTool{Name: name, Method: method, Path: path, OpenWorld: openWorldReads[name]}
+	scopes, _ := op["x-meadowboard-scopes"].([]any)
+	for _, sc := range scopes {
+		if s, _ := sc.(string); strings.HasSuffix(s, ":write") {
+			t.Writes = true
+		}
+	}
 	summary, _ := op["summary"].(string)
 	description, _ := op["description"].(string)
 	t.Description = strings.TrimSpace(strings.Join(slices.DeleteFunc([]string{summary, strings.TrimSpace(description)}, func(s string) bool { return s == "" }), "\n\n"))

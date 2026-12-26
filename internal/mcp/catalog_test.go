@@ -2,6 +2,9 @@ package mcp
 
 import (
 	"encoding/json"
+	"maps"
+	"os"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -76,6 +79,53 @@ func TestSnake(t *testing.T) {
 	for in, want := range map[string]string{"setStatus": "set_status", "createItem": "create_item", "assign": "assign", "updateItemFields": "update_item_fields"} {
 		if got := snake(in); got != want {
 			t.Errorf("snake(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+// The read tools listed in specs/mcp.md are exactly those the OpenAPI
+// document marks with x-meadowboard-mcp-tool, so the list doesn't drift.
+func TestCatalog_ReadToolsListed(t *testing.T) {
+	c, err := loadCatalog(server.OpenAPI)
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, err := os.ReadFile("../../specs/mcp.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	section := string(doc)
+	start := strings.Index(section, "\n## Read tools\n")
+	if start < 0 {
+		t.Fatal("specs/mcp.md has no Read tools section")
+	}
+	section = section[start+1:]
+	if end := strings.Index(section[1:], "\n## "); end >= 0 {
+		section = section[:end+1]
+	}
+	listed := []string{}
+	for _, m := range regexp.MustCompile("(?m)^\\| `([a-z_]+)` \\| `[A-Za-z]+` \\|$").FindAllStringSubmatch(section, -1) {
+		listed = append(listed, m[1])
+	}
+	slices.Sort(listed)
+	if want := slices.Sorted(maps.Keys(c.reads)); !slices.Equal(listed, want) {
+		t.Errorf("specs/mcp.md lists %v, the spec has %v", listed, want)
+	}
+}
+
+func TestReadAnnotations(t *testing.T) {
+	c, err := loadCatalog(server.OpenAPI)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, want := range map[string]map[string]any{
+		"get_item":           {"readOnlyHint": true, "openWorldHint": false},
+		"insight_series":     {"readOnlyHint": true, "openWorldHint": false},
+		"find_similar_items": {"readOnlyHint": true, "openWorldHint": true},
+		"next_item":          {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
+	} {
+		if got := readAnnotations(c.reads[name]); !maps.Equal(got, want) {
+			t.Errorf("%s annotations = %v, want %v", name, got, want)
 		}
 	}
 }
