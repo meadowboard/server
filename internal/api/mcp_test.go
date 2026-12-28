@@ -277,6 +277,72 @@ func TestMCP_ReviewStuckWorkPrompt(t *testing.T) {
 	}
 }
 
+func TestMCP_PlanCyclePrompt(t *testing.T) {
+	env := newMCPEnv(t)
+	// get returns the prompt's text, or the JSON-RPC error code (0 for none).
+	get := func(args map[string]string) (string, int) {
+		t.Helper()
+		res := env.rpc(t, env.agent, "prompts/get", map[string]any{"name": "plan_cycle", "arguments": args})
+		if res.Error != nil {
+			return "", res.Error.Code
+		}
+		var got struct {
+			Messages []struct {
+				Role    string `json:"role"`
+				Content struct {
+					Type, Text string
+				} `json:"content"`
+			} `json:"messages"`
+		}
+		if err := json.Unmarshal(res.Result, &got); err != nil || len(got.Messages) != 1 || got.Messages[0].Role != "user" {
+			t.Fatalf("prompts/get = %s", res.Result)
+		}
+		return got.Messages[0].Content.Text, 0
+	}
+
+	text, code := get(map[string]string{"project": "WEB", "cycle": "Sprint ``` 4", "locale": "cs"})
+	if code != 0 || !strings.Contains(text, "```\nWEB\n```") || !strings.Contains(text, "````\nSprint ``` 4\n````") || !strings.Contains(text, "```\ncs\n```") {
+		t.Fatalf("prompt = %d %s", code, text)
+	}
+	// Every tool the prompt names is a tool the server has.
+	for _, tool := range []string{"list_projects", "get_project", "query_items", "update_item_fields"} {
+		if !strings.Contains(text, "`"+tool+"`") {
+			t.Errorf("prompt doesn't name %s", tool)
+		}
+		if env.rpc(t, env.agent, "tools/call", map[string]any{"name": tool, "arguments": map[string]any{}}).Error != nil {
+			t.Errorf("%s is not a tool", tool)
+		}
+	}
+	// The filters the prompt gives are ones the server accepts.
+	cycle := "0190f3a4-0000-7000-8000-000000000001"
+	for _, filter := range []map[string]any{
+		{"all": []any{
+			map[string]any{"field": "cycle", "op": "in", "value": []any{cycle}},
+			map[string]any{"field": "status_category", "op": "in", "value": []any{"done"}},
+		}},
+		{"all": []any{
+			map[string]any{"field": "cycle", "op": "in", "value": []any{cycle}},
+			map[string]any{"field": "status_category", "op": "not_in", "value": []any{"done", "cancelled"}},
+		}},
+		{"all": []any{map[string]any{"field": "cycle", "op": "in", "value": []any{nil}}}},
+	} {
+		if got := env.call(t, env.agent, "query_items", map[string]any{"filter": filter, "order_by": map[string]any{"field": "priority", "direction": "asc"}}); got.IsError {
+			t.Errorf("query_items with %v = %+v", filter, got)
+		}
+	}
+
+	for _, args := range []map[string]string{
+		nil,
+		{"project": "  "},
+		{"project": "WEB", "days": "7"},
+		{"project": "WEB", "cycle": strings.Repeat("x", 4001)},
+	} {
+		if _, code := get(args); code != -32602 {
+			t.Errorf("prompts/get %v = %d", args, code)
+		}
+	}
+}
+
 func TestMCP_ListApps(t *testing.T) {
 	env := newMCPEnv(t)
 	got := env.call(t, env.agent, "list_apps", map[string]any{})
@@ -306,7 +372,7 @@ func TestMCP_SetupWorkspacePrompt(t *testing.T) {
 			} `json:"arguments"`
 		} `json:"prompts"`
 	}
-	if err := json.Unmarshal(env.rpc(t, env.agent, "prompts/list", nil).Result, &list); err != nil || len(list.Prompts) != 2 || list.Prompts[0].Name != "setup_workspace" || len(list.Prompts[0].Arguments) != 2 || list.Prompts[1].Name != "review_stuck_work" || len(list.Prompts[1].Arguments) != 3 {
+	if err := json.Unmarshal(env.rpc(t, env.agent, "prompts/list", nil).Result, &list); err != nil || len(list.Prompts) != 3 || list.Prompts[0].Name != "setup_workspace" || len(list.Prompts[0].Arguments) != 2 || list.Prompts[1].Name != "review_stuck_work" || len(list.Prompts[1].Arguments) != 3 || list.Prompts[2].Name != "plan_cycle" || len(list.Prompts[2].Arguments) != 3 {
 		t.Fatalf("prompts/list = %+v", list)
 	}
 
