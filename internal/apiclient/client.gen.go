@@ -2934,6 +2934,24 @@ func (e DeleteWorklogMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for DeletedContentKind.
+const (
+	DeletedContentKindComment DeletedContentKind = "comment"
+	DeletedContentKindItem    DeletedContentKind = "item"
+)
+
+// Valid indicates whether the value is a known member of the DeletedContentKind enum.
+func (e DeletedContentKind) Valid() bool {
+	switch e {
+	case DeletedContentKindComment:
+		return true
+	case DeletedContentKindItem:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DisableAgentMutationName.
 const (
 	DisableAgentMutationNameDisableAgent DisableAgentMutationName = "disableAgent"
@@ -12372,6 +12390,38 @@ type DeleteWorklogMutationName string
 // DeleteWorklogMutationVersion defines model for DeleteWorklogMutation.Version.
 type DeleteWorklogMutationVersion int
 
+// DeletedContent A deleted item or comment that the event log remembers. See specs/erasure.md.
+type DeletedContent struct {
+	// AuthorId The actor that created it.
+	AuthorId  openapi_types.UUID `json:"author_id"`
+	DeletedAt time.Time          `json:"deleted_at"`
+	DeletedBy openapi_types.UUID `json:"deleted_by"`
+
+	// ErasedAt When its text was erased.
+	ErasedAt nullable.Nullable[time.Time]          `json:"erased_at"`
+	ErasedBy nullable.Nullable[openapi_types.UUID] `json:"erased_by"`
+
+	// Held Whether an erasure hold keeps it from being erased.
+	Held bool               `json:"held"`
+	Id   openapi_types.UUID `json:"id"`
+
+	// ItemId The item of a comment. Null for an item.
+	ItemId nullable.Nullable[openapi_types.UUID] `json:"item_id"`
+	Kind   DeletedContentKind                    `json:"kind"`
+
+	// ProjectId The project it was in when it was deleted.
+	ProjectId openapi_types.UUID `json:"project_id"`
+
+	// Reference The reference of the item, or of the comment's item, such as MEAD-42.
+	Reference string `json:"reference"`
+
+	// Title The item's last title. Null for a comment and once the text was erased.
+	Title nullable.Nullable[string] `json:"title"`
+}
+
+// DeletedContentKind defines model for DeletedContent.Kind.
+type DeletedContentKind string
+
 // DisableAgentArgs Disable an agent and revoke its credentials. See specs/mutations/disableAgent.md.
 type DisableAgentArgs struct {
 	// AgentId The agent's actor id.
@@ -18309,6 +18359,22 @@ type ListChangeSetsParams struct {
 
 // ListChangeSetsParamsStatus defines parameters for ListChangeSets.
 type ListChangeSetsParamsStatus string
+
+// ListDeletedContentParams defines parameters for ListDeletedContent.
+type ListDeletedContentParams struct {
+	// ProjectId Only content that was in this project when it was deleted.
+	ProjectId *openapi_types.UUID `form:"project_id,omitempty" json:"project_id,omitempty"`
+
+	// AuthorId Only content this actor created.
+	AuthorId *openapi_types.UUID `form:"author_id,omitempty" json:"author_id,omitempty"`
+
+	// Erased Only content whose text was erased (true) or wasn't (false).
+	Erased *bool `form:"erased,omitempty" json:"erased,omitempty"`
+
+	// Cursor Opaque cursor from a previous next_cursor
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
 
 // CreateExportJSONBody defines body for CreateExport for application/json ContentType.
 type CreateExportJSONBody struct {
@@ -25204,6 +25270,16 @@ type ClientInterface interface {
 	// Corresponds with GET /config/schema (the `GetConfigSchema` operationId).
 	GetConfigSchema(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListDeletedContent List deleted items and comments
+	//
+	// Owners and admins only, with a session. Latest deletion first. What
+	// was deleted together with its item is covered by the item and not
+	// listed on its own. Erase the text of an entry with the eraseItem and
+	// eraseComment mutations. See specs/erasure.md.
+	//
+	// Corresponds with GET /deleted-content (the `ListDeletedContent` operationId).
+	ListDeletedContent(ctx context.Context, params *ListDeletedContentParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetDocument Get a document
 	//
 	// A document is visible exactly when its project is; one the caller cannot see is document.not_found.
@@ -26727,6 +26803,26 @@ func (c *Client) GetConfig(ctx context.Context, reqEditors ...RequestEditorFn) (
 // Corresponds with GET /config/schema (the `GetConfigSchema` operationId).
 func (c *Client) GetConfigSchema(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetConfigSchemaRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListDeletedContent List deleted items and comments
+//
+// Owners and admins only, with a session. Latest deletion first. What
+// was deleted together with its item is covered by the item and not
+// listed on its own. Erase the text of an entry with the eraseItem and
+// eraseComment mutations. See specs/erasure.md.
+//
+// Corresponds with GET /deleted-content (the `ListDeletedContent` operationId).
+func (c *Client) ListDeletedContent(ctx context.Context, params *ListDeletedContentParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListDeletedContentRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -29777,6 +29873,108 @@ func NewGetConfigSchemaRequest(server string) (*http.Request, error) {
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListDeletedContentRequest constructs an http.Request for the ListDeletedContent method
+func NewListDeletedContentRequest(server string, params *ListDeletedContentParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/deleted-content"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.ProjectId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "project_id", *params.ProjectId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.AuthorId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "author_id", *params.AuthorId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Erased != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "erased", *params.Erased, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -33733,6 +33931,18 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /config/schema (the `GetConfigSchema` operationId).
 	GetConfigSchemaWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetConfigSchemaResponse, error)
 
+	// ListDeletedContentWithResponse List deleted items and comments
+	//
+	// Owners and admins only, with a session. Latest deletion first. What
+	// was deleted together with its item is covered by the item and not
+	// listed on its own. Erase the text of an entry with the eraseItem and
+	// eraseComment mutations. See specs/erasure.md.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /deleted-content (the `ListDeletedContent` operationId).
+	ListDeletedContentWithResponse(ctx context.Context, params *ListDeletedContentParams, reqEditors ...RequestEditorFn) (*ListDeletedContentResponse, error)
+
 	// GetDocumentWithResponse Get a document
 	//
 	// A document is visible exactly when its project is; one the caller cannot see is document.not_found.
@@ -36316,6 +36526,67 @@ func (r GetConfigSchemaResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetConfigSchemaResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListDeletedContentResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		DeletedContent []DeletedContent          `json:"deleted_content"`
+		NextCursor     nullable.Nullable[string] `json:"next_cursor"`
+	}
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListDeletedContentResponse) GetJSON200() *struct {
+	DeletedContent []DeletedContent          `json:"deleted_content"`
+	NextCursor     nullable.Nullable[string] `json:"next_cursor"`
+} {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r ListDeletedContentResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ListDeletedContentResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r ListDeletedContentResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListDeletedContentResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListDeletedContentResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListDeletedContentResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -41118,6 +41389,24 @@ func (c *ClientWithResponses) GetConfigSchemaWithResponse(ctx context.Context, r
 	return ParseGetConfigSchemaResponse(rsp)
 }
 
+// ListDeletedContentWithResponse List deleted items and comments
+//
+// Owners and admins only, with a session. Latest deletion first. What
+// was deleted together with its item is covered by the item and not
+// listed on its own. Erase the text of an entry with the eraseItem and
+// eraseComment mutations. See specs/erasure.md.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /deleted-content (the `ListDeletedContent` operationId).
+func (c *ClientWithResponses) ListDeletedContentWithResponse(ctx context.Context, params *ListDeletedContentParams, reqEditors ...RequestEditorFn) (*ListDeletedContentResponse, error) {
+	rsp, err := c.ListDeletedContent(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListDeletedContentResponse(rsp)
+}
+
 // GetDocumentWithResponse Get a document
 //
 // A document is visible exactly when its project is; one the caller cannot see is document.not_found.
@@ -43753,6 +44042,49 @@ func ParseGetConfigSchemaResponse(rsp *http.Response) (*GetConfigSchemaResponse,
 			return nil, err
 		}
 		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListDeletedContentResponse parses an HTTP response from a ListDeletedContentWithResponse call
+func ParseListDeletedContentResponse(rsp *http.Response) (*ListDeletedContentResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListDeletedContentResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			DeletedContent []DeletedContent          `json:"deleted_content"`
+			NextCursor     nullable.Nullable[string] `json:"next_cursor"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
 		var dest Problem
