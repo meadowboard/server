@@ -480,6 +480,58 @@ func TestMCP_WriteProjectUpdatePrompt(t *testing.T) {
 	}
 }
 
+func TestMCP_WorkNextItemPrompt(t *testing.T) {
+	env := newMCPEnv(t)
+	// get returns the prompt's text, or the JSON-RPC error code (0 for none).
+	get := func(args map[string]string) (string, int) {
+		t.Helper()
+		res := env.rpc(t, env.agent, "prompts/get", map[string]any{"name": "work_next_item", "arguments": args})
+		if res.Error != nil {
+			return "", res.Error.Code
+		}
+		var got struct {
+			Messages []struct {
+				Role    string `json:"role"`
+				Content struct {
+					Type, Text string
+				} `json:"content"`
+			} `json:"messages"`
+		}
+		if err := json.Unmarshal(res.Result, &got); err != nil || len(got.Messages) != 1 || got.Messages[0].Role != "user" {
+			t.Fatalf("prompts/get = %s", res.Result)
+		}
+		return got.Messages[0].Content.Text, 0
+	}
+
+	text, code := get(map[string]string{"project": "OPS", "labels": "backend, ``` docs", "locale": "de"})
+	if code != 0 || !strings.Contains(text, "```\nOPS\n```") || !strings.Contains(text, "````\nbackend, ``` docs\n````") || !strings.Contains(text, "```\nde\n```") {
+		t.Fatalf("prompt = %d %s", code, text)
+	}
+	if plain, _ := get(map[string]string{"project": "OPS"}); strings.Contains(plain, "Take only items with one of the labels") {
+		t.Errorf("prompt without labels narrows by labels: %s", plain)
+	}
+	// Every tool the prompt names is a tool the server has.
+	for _, tool := range []string{"list_projects", "get_project", "next_item", "get_item", "list_comments", "set_status", "claim_item", "add_comment", "update_criterion", "release_claim"} {
+		if !strings.Contains(text, "`"+tool+"`") {
+			t.Errorf("prompt doesn't name %s", tool)
+		}
+		if env.rpc(t, env.agent, "tools/call", map[string]any{"name": tool, "arguments": map[string]any{}}).Error != nil {
+			t.Errorf("%s is not a tool", tool)
+		}
+	}
+
+	for _, args := range []map[string]string{
+		nil,
+		{"project": "  "},
+		{"project": "OPS", "cycle": "Sprint 1"},
+		{"project": "OPS", "labels": strings.Repeat("x", 4001)},
+	} {
+		if _, code := get(args); code != -32602 {
+			t.Errorf("prompts/get %v = %d", args, code)
+		}
+	}
+}
+
 func TestMCP_ListApps(t *testing.T) {
 	env := newMCPEnv(t)
 	got := env.call(t, env.agent, "list_apps", map[string]any{})
@@ -509,7 +561,7 @@ func TestMCP_SetupWorkspacePrompt(t *testing.T) {
 			} `json:"arguments"`
 		} `json:"prompts"`
 	}
-	if err := json.Unmarshal(env.rpc(t, env.agent, "prompts/list", nil).Result, &list); err != nil || len(list.Prompts) != 5 || list.Prompts[0].Name != "setup_workspace" || len(list.Prompts[0].Arguments) != 2 || list.Prompts[1].Name != "review_stuck_work" || len(list.Prompts[1].Arguments) != 3 || list.Prompts[2].Name != "plan_cycle" || len(list.Prompts[2].Arguments) != 3 || list.Prompts[3].Name != "review_cycle" || len(list.Prompts[3].Arguments) != 3 || list.Prompts[4].Name != "write_project_update" || len(list.Prompts[4].Arguments) != 2 {
+	if err := json.Unmarshal(env.rpc(t, env.agent, "prompts/list", nil).Result, &list); err != nil || len(list.Prompts) != 6 || list.Prompts[0].Name != "setup_workspace" || len(list.Prompts[0].Arguments) != 2 || list.Prompts[1].Name != "review_stuck_work" || len(list.Prompts[1].Arguments) != 3 || list.Prompts[2].Name != "plan_cycle" || len(list.Prompts[2].Arguments) != 3 || list.Prompts[3].Name != "review_cycle" || len(list.Prompts[3].Arguments) != 3 || list.Prompts[4].Name != "write_project_update" || len(list.Prompts[4].Arguments) != 2 || list.Prompts[5].Name != "work_next_item" || len(list.Prompts[5].Arguments) != 3 {
 		t.Fatalf("prompts/list = %+v", list)
 	}
 
