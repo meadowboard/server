@@ -17,13 +17,14 @@ type Actor struct {
 	DisplayName string
 	Status      string // active or disabled
 	AccountID   string // empty unless Kind is human
+	Erased      bool   // the person's data was erased (specs/erasure.md)
 }
 
 // GetActor returns an actor, or ErrNotFound.
 func (db *DB) GetActor(ctx context.Context, id string) (Actor, error) {
 	var a Actor
-	err := db.pool.QueryRow(ctx, `SELECT id::text, kind, display_name, status, coalesce(account_id::text, '')
-		FROM actors WHERE id = $1`, id).Scan(&a.ID, &a.Kind, &a.DisplayName, &a.Status, &a.AccountID)
+	err := db.pool.QueryRow(ctx, `SELECT id::text, kind, display_name, status, coalesce(account_id::text, ''), erased
+		FROM actors WHERE id = $1`, id).Scan(&a.ID, &a.Kind, &a.DisplayName, &a.Status, &a.AccountID, &a.Erased)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Actor{}, ErrNotFound
 	}

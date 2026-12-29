@@ -496,6 +496,12 @@ type Actor struct {
 	ID          string `json:"id"`
 	Kind        string `json:"kind"`
 	DisplayName string `json:"display_name"`
+	Erased      bool   `json:"erased,omitempty"` // the person's data was erased
+}
+
+// FromActor converts an actor.
+func FromActor(a store.Actor) Actor {
+	return Actor{ID: a.ID, Kind: a.Kind, DisplayName: a.DisplayName, Erased: a.Erased}
 }
 
 // AgentDetails is the AgentDetails schema.

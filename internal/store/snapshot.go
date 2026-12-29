@@ -171,8 +171,8 @@ func takeSnapshot(ctx context.Context, tx pgx.Tx, v Viewer, projectIDs []string,
 	slices.Sort(actorIDs)
 	if s.Actors, err = collect(ctx, tx, func(r pgx.Row) (Actor, error) {
 		var a Actor
-		return a, r.Scan(&a.ID, &a.Kind, &a.DisplayName, &a.Status)
-	}, `SELECT id::text, kind, display_name, status FROM actors WHERE id = ANY($1::uuid[]) ORDER BY id`, actorIDs); err != nil {
+		return a, r.Scan(&a.ID, &a.Kind, &a.DisplayName, &a.Status, &a.Erased)
+	}, `SELECT id::text, kind, display_name, status, erased FROM actors WHERE id = ANY($1::uuid[]) ORDER BY id`, actorIDs); err != nil {
 		return Snapshot{}, fmt.Errorf("store: snapshot actors: %w", err)
 	}
 	return s, nil

@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/meadowboard/server/internal/store"
+	"github.com/meadowboard/server/internal/wire"
 )
 
 // eraseItem implements specs/mutations/eraseItem.md.
@@ -105,4 +106,63 @@ func setErasureHold(ctx context.Context, m *Mutation) error {
 	return m.EmitToAdmins(ctx, "project.erasure_hold_changed", projectSubject(a.ProjectID), struct {
 		Held bool `json:"held"`
 	}{a.Held})
+}
+
+// erasePerson implements specs/mutations/erasePerson.md.
+func erasePerson(ctx context.Context, m *Mutation) error {
+	var a struct {
+		ActorID string `json:"actor_id"`
+	}
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	if err := requireSession(m); err != nil {
+		return err
+	}
+	if !privileged(m) {
+		return Reject(http.StatusForbidden, "permission.denied")
+	}
+	person, role, err := memberChangeStart(ctx, m, a.ActorID)
+	if err != nil {
+		return err
+	}
+	if person.Erased {
+		return nil
+	}
+	if role != "" || person.Status == "active" {
+		return m.Reject("member.still_member")
+	}
+	if err := m.Tx.LockErasure(ctx); err != nil {
+		return err
+	}
+	if held, err := m.Tx.PersonHeld(ctx, person.ID); err != nil {
+		return err
+	} else if held {
+		return m.Reject("erasure.held")
+	}
+	var email string
+	if person.AccountID != "" {
+		acc, err := m.exec.Members.GetAccount(ctx, person.AccountID)
+		if err != nil && !errors.Is(err, store.ErrNotFound) {
+			return err
+		}
+		email = acc.Email
+	}
+	person.DisplayName, person.Erased = "msg:actor.erased_name", true
+	if m.exec.Message != nil {
+		settings, err := m.DB.Settings(ctx)
+		if err != nil {
+			return err
+		}
+		person.DisplayName = m.exec.Message(settings.DefaultLocale, "actor.erased_name")
+	}
+	if err := m.Tx.ErasePerson(ctx, person.ID, email, person.DisplayName, m.Now); err != nil {
+		return err
+	}
+	if err := m.emitMemberChange(ctx, "actor.erased", person.ID, struct {
+		Actor wire.Actor `json:"actor"`
+	}{wire.FromActor(person)}); err != nil {
+		return err
+	}
+	return m.Tx.DiscardExportFiles(ctx, m.Now)
 }

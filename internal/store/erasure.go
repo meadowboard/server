@@ -14,7 +14,7 @@ import (
 )
 
 // erasureEvents are the events that record an erasure.
-const erasureEvents = `('item.erased', 'comment.erased')`
+const erasureEvents = `('item.erased', 'comment.erased', 'actor.erased')`
 
 // Erasure is what EraseContent erases: a deleted item with everything
 // that belonged to it, or one deleted comment.
@@ -69,16 +69,17 @@ func (tx *Tx) EraseContent(ctx context.Context, e Erasure, at time.Time) error {
 	if err != nil {
 		return err
 	}
-	if _, err := tx.tx.Exec(ctx, `SELECT set_config('meadowboard.erasing', 'on', true)`); err != nil {
-		return fmt.Errorf("store: erase content: %w", err)
-	}
-	if err := tx.eraseEvents(ctx, subjects, at); err != nil {
+	// The events of the subjects, and the notification events that carry a
+	// copy of one.
+	if err := tx.eraseEvents(ctx, domain.ErasePayload, at, `(subject_kind IN ('item', 'comment', 'attachment', 'worklog', 'proposal') AND subject_id = ANY($1::uuid[]))
+			OR (type = 'notification.created' AND payload->'notification'->'event'->'subject'->>'id' = ANY($1::text[]))`, subjects); err != nil {
 		return err
 	}
-	if _, err := tx.tx.Exec(ctx, `SELECT set_config('meadowboard.erasing', 'off', true)`); err != nil {
-		return fmt.Errorf("store: erase content: %w", err)
+	where, args := `subject_id = ANY($1::uuid[])`, []any{subjects}
+	if e.Kind == "item" {
+		where, args = where+` OR item_id = $2`, append(args, e.ID)
 	}
-	if err := tx.eraseImportedEvents(ctx, e, subjects, at); err != nil {
+	if err := tx.eraseImportedEvents(ctx, domain.ErasePayload, at, where, args...); err != nil {
 		return err
 	}
 	if _, err := tx.tx.Exec(ctx, `DELETE FROM proposals WHERE id = ANY($1::uuid[])`, subjects); err != nil {
@@ -132,13 +133,13 @@ type erasableEvent struct {
 	hasEvidence bool
 }
 
-// eraseEvents erases the text of the subjects' events, and of the
-// notification events that carry a copy of one. Events without text are
-// left alone.
-func (tx *Tx) eraseEvents(ctx context.Context, subjects []string, at time.Time) error {
-	rows, err := tx.tx.Query(ctx, `SELECT seq, type, payload, evidence IS NOT NULL FROM events
-		WHERE (subject_kind IN ('item', 'comment', 'attachment', 'worklog', 'proposal') AND subject_id = ANY($1::uuid[]))
-			OR (type = 'notification.created' AND payload->'notification'->'event'->'subject'->>'id' = ANY($1::text[]))`, subjects)
+// eraser returns an event payload without what is erased.
+type eraser func(eventType string, payload json.RawMessage) (json.RawMessage, error)
+
+// eraseEvents erases the payloads and evidence of the events that match
+// where. Events that hold nothing to erase are left alone.
+func (tx *Tx) eraseEvents(ctx context.Context, erase eraser, at time.Time, where string, args ...any) error {
+	rows, err := tx.tx.Query(ctx, `SELECT seq, type, payload, evidence IS NOT NULL FROM events WHERE `+where, args...)
 	if err != nil {
 		return fmt.Errorf("store: events to erase: %w", err)
 	}
@@ -149,8 +150,11 @@ func (tx *Tx) eraseEvents(ctx context.Context, subjects []string, at time.Time) 
 	if err != nil {
 		return fmt.Errorf("store: events to erase: %w", err)
 	}
+	if _, err := tx.tx.Exec(ctx, `SELECT set_config('meadowboard.erasing', 'on', true)`); err != nil {
+		return fmt.Errorf("store: declare erasure: %w", err)
+	}
 	for _, e := range events {
-		erased, changed, err := erasePayload(e.eventType, e.payload)
+		erased, changed, err := erasePayload(erase, e.eventType, e.payload)
 		if err != nil {
 			return err
 		}
@@ -161,17 +165,14 @@ func (tx *Tx) eraseEvents(ctx context.Context, subjects []string, at time.Time) 
 			return fmt.Errorf("store: erase event %d: %w", e.seq, err)
 		}
 	}
+	if _, err := tx.tx.Exec(ctx, `SELECT set_config('meadowboard.erasing', 'off', true)`); err != nil {
+		return fmt.Errorf("store: end erasure: %w", err)
+	}
 	return nil
 }
 
 // eraseImportedEvents does the same for the history imports brought.
-func (tx *Tx) eraseImportedEvents(ctx context.Context, e Erasure, subjects []string, at time.Time) error {
-	where := `subject_id = ANY($1::uuid[])`
-	args := []any{subjects}
-	if e.Kind == "item" {
-		where += ` OR item_id = $2`
-		args = append(args, e.ID)
-	}
+func (tx *Tx) eraseImportedEvents(ctx context.Context, erase eraser, at time.Time, where string, args ...any) error {
 	rows, err := tx.tx.Query(ctx, `SELECT import_id::text, position, event FROM imported_events WHERE `+where, args...)
 	if err != nil {
 		return fmt.Errorf("store: imported events to erase: %w", err)
@@ -197,7 +198,7 @@ func (tx *Tx) eraseImportedEvents(ctx context.Context, e Erasure, subjects []str
 		if err := json.Unmarshal(event["type"], &eventType); err != nil {
 			return fmt.Errorf("store: erase imported event: %w", err)
 		}
-		erased, changed, err := erasePayload(eventType, event["payload"])
+		erased, changed, err := erasePayload(erase, eventType, event["payload"])
 		if err != nil {
 			return err
 		}
@@ -221,7 +222,7 @@ func (tx *Tx) eraseImportedEvents(ctx context.Context, e Erasure, subjects []str
 
 // erasePayload returns the payload without its text, and whether there was
 // any.
-func erasePayload(eventType string, payload []byte) (json.RawMessage, bool, error) {
+func erasePayload(erase eraser, eventType string, payload []byte) (json.RawMessage, bool, error) {
 	var before any
 	if err := json.Unmarshal(payload, &before); err != nil {
 		return nil, false, fmt.Errorf("store: erase %s: %w", eventType, err)
@@ -230,7 +231,7 @@ func erasePayload(eventType string, payload []byte) (json.RawMessage, bool, erro
 	if err != nil {
 		return nil, false, err
 	}
-	erased, err := domain.ErasePayload(eventType, canonical)
+	erased, err := erase(eventType, canonical)
 	if err != nil {
 		return nil, false, err
 	}

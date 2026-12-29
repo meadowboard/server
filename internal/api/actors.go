@@ -128,7 +128,7 @@ func (a *API) listActors(w http.ResponseWriter, r *http.Request) {
 	}
 	for _, ac := range actors {
 		out.Actors = append(out.Actors, actorEntryJSON{
-			Actor:  wire.Actor{ID: ac.ID, Kind: ac.Kind, DisplayName: ac.DisplayName},
+			Actor:  wire.FromActor(ac),
 			Status: ac.Status,
 		})
 	}

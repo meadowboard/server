@@ -39,13 +39,30 @@ Erasing an item covers the item and everything that was deleted with it or remov
 ### What it can't reach
 
 - **Clients** dropped the item or comment when they received its deletion, and keep no copy of its events. A client that was offline does so when it reconnects.
-- **Apps** that received the content by webhook or through the API may have stored it. They get `item.erased` or `comment.erased` by webhook when they subscribe to it, and must then delete their copies. Issues and comments an app wrote to another service have to be removed there.
+- **Apps** that received the content by webhook or through the API may have stored it. They get `item.erased`, `comment.erased` or `actor.erased` by webhook when they subscribe to it, and must then delete their copies. Issues and comments an app wrote to another service have to be removed there.
 - **Text someone copied elsewhere**, such as another item, a document or a downloaded export, is not found or changed. Importing an old export brings its content back.
 - **Database backups** keep the text until they expire. See `docs/self-hosting.md`.
 
+## Erasing a person
+
+An owner or admin erases the personal data of someone who left with [`erasePerson`](mutations/erasePerson.md). The person must not be a member any more: remove them first with [`removeMember`](mutations/removeMember.md). People an import brought (`export.md`) can be erased too, but not agents or apps.
+
+| Where | What happens |
+|---|---|
+| Their actor | It stays, because the log and the content refer to it. Its name becomes a placeholder and it is marked `erased`; clients show a translated text such as "Erased person". Its link to the account is removed. |
+| Event payloads | Their name in `actor.created` and their email address in `invitation.created` become an empty string. So do the names and descriptions of their personal views, and the filters of these views are emptied. The events carry `erased_at`. |
+| Invitations to their email address | Deleted, also a pending one. |
+| What only they could see | Deleted: notifications and their settings, devices for push, preferences, favourites, watched items, followed projects, a running timer and personal views. |
+| Their account | In every case, what it holds about this workspace is deleted: sessions, sign-in codes, the sign-in history and sign-in through the workspace's own OIDC provider. If the account belongs to no other workspace, it is deleted with its email address, name, passkeys and everything else. |
+| Export files | Deleted, as when content is erased. |
+
+What they wrote stays, under the placeholder name: items, comments and other content belong to the workspace. Delete and erase what has to go; `GET /v1/deleted-content` can list what one person wrote. Their name can still be in text that others wrote, for example where they were mentioned. Agents they owned keep the names they were given, which an admin can change.
+
+The erasure is recorded as `actor.erased` with who did it and when. If the person comes back later, they get a new actor that has no link to the old one.
+
 ## Holds
 
-Sometimes content must be kept, for example during a legal dispute. A workspace owner can put a project on hold with [`setErasureHold`](mutations/setErasureHold.md), and only an owner can release it. While the hold is set, nothing that is in the project or ever was can be erased: `eraseItem` and `eraseComment` are rejected with `erasure.held`. A hold and an erasure can't pass each other: whichever comes first is complete before the other starts.
+Sometimes content must be kept, for example during a legal dispute. A workspace owner can put a project on hold with [`setErasureHold`](mutations/setErasureHold.md), and only an owner can release it. While the hold is set, nothing that is in the project or ever was can be erased, and neither can a person who did anything in it: `eraseItem`, `eraseComment` and `erasePerson` are rejected with `erasure.held`. A hold and an erasure can't pass each other: whichever comes first is complete before the other starts.
 
 Setting and releasing a hold are events that only owners and admins receive. They see the current holds with `GET /v1/erasure-holds`. Other members aren't told that a project is on hold.
 

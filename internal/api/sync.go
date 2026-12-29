@@ -118,9 +118,7 @@ func (a *API) syncSnapshot(w http.ResponseWriter, r *http.Request) {
 		Teams:  mapTo(s.Teams, wire.FromTeam), Views: mapTo(s.Views, wire.FromView), Favorites: mapTo(s.Favorites, func(f store.Favorite) favoriteJSON { return favoriteJSON(f) }), Preferences: s.Preferences, Items: mapTo(s.Items, wire.FromItem),
 		ItemLinks: mapTo(s.ItemLinks, func(l store.ItemLink) wire.ItemLink { return wire.ItemLink(l) }),
 		Comments:  mapTo(s.Comments, wire.FromComment), Attachments: mapTo(s.Attachments, wire.FromAttachment),
-		Actors: mapTo(s.Actors, func(ac store.Actor) wire.Actor {
-			return wire.Actor{ID: ac.ID, Kind: ac.Kind, DisplayName: ac.DisplayName}
-		})}
+		Actors: mapTo(s.Actors, wire.FromActor)}
 	writeJSON(w, http.StatusOK, out)
 }
 

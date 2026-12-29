@@ -3162,6 +3162,36 @@ func (e EraseItemMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for ErasePersonMutationName.
+const (
+	ErasePersonMutationNameErasePerson ErasePersonMutationName = "erasePerson"
+)
+
+// Valid indicates whether the value is a known member of the ErasePersonMutationName enum.
+func (e ErasePersonMutationName) Valid() bool {
+	switch e {
+	case ErasePersonMutationNameErasePerson:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ErasePersonMutationVersion.
+const (
+	ErasePersonMutationVersionN1 ErasePersonMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the ErasePersonMutationVersion enum.
+func (e ErasePersonMutationVersion) Valid() bool {
+	switch e {
+	case ErasePersonMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EstimateScale.
 const (
 	Fibonacci EstimateScale = "fibonacci"
@@ -3289,6 +3319,7 @@ const (
 	EventTypeActorCreated                   EventType = "actor.created"
 	EventTypeActorDisabled                  EventType = "actor.disabled"
 	EventTypeActorEnabled                   EventType = "actor.enabled"
+	EventTypeActorErased                    EventType = "actor.erased"
 	EventTypeAgentClientSecretCreated       EventType = "agent.client_secret_created"
 	EventTypeAgentPaused                    EventType = "agent.paused"
 	EventTypeAgentResumed                   EventType = "agent.resumed"
@@ -3426,6 +3457,8 @@ func (e EventType) Valid() bool {
 	case EventTypeActorDisabled:
 		return true
 	case EventTypeActorEnabled:
+		return true
+	case EventTypeActorErased:
 		return true
 	case EventTypeAgentClientSecretCreated:
 		return true
@@ -5127,6 +5160,7 @@ const (
 	MutationNameEnableAgent                MutationName = "enableAgent"
 	MutationNameEraseComment               MutationName = "eraseComment"
 	MutationNameEraseItem                  MutationName = "eraseItem"
+	MutationNameErasePerson                MutationName = "erasePerson"
 	MutationNameFollowProject              MutationName = "followProject"
 	MutationNameGrantItemAccess            MutationName = "grantItemAccess"
 	MutationNameInviteMember               MutationName = "inviteMember"
@@ -5309,6 +5343,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameEraseComment:
 		return true
 	case MutationNameEraseItem:
+		return true
+	case MutationNameErasePerson:
 		return true
 	case MutationNameFollowProject:
 		return true
@@ -8997,9 +9033,12 @@ type AccessRevokedPayloadReason string
 
 // Actor defines model for Actor.
 type Actor struct {
-	DisplayName string             `json:"display_name"`
-	Id          openapi_types.UUID `json:"id"`
-	Kind        ActorKind          `json:"kind"`
+	DisplayName string `json:"display_name"`
+
+	// Erased Present and true when the person's data was erased (specs/erasure.md). display_name is then a placeholder in the workspace's default language; clients show their own translation instead.
+	Erased *bool              `json:"erased,omitempty"`
+	Id     openapi_types.UUID `json:"id"`
+	Kind   ActorKind          `json:"kind"`
 }
 
 // ActorKind defines model for Actor.Kind.
@@ -9017,12 +9056,20 @@ type ActorDisabledPayload = map[string]any
 // ActorEnabledPayload Payload of `actor.enabled`.
 type ActorEnabledPayload = map[string]any
 
+// ActorErasedPayload Payload of `actor.erased`. The person's data was erased (specs/erasure.md). Holds none of it.
+type ActorErasedPayload struct {
+	Actor Actor `json:"actor"`
+}
+
 // ActorListEntry defines model for ActorListEntry.
 type ActorListEntry struct {
-	DisplayName string               `json:"display_name"`
-	Id          openapi_types.UUID   `json:"id"`
-	Kind        ActorListEntryKind   `json:"kind"`
-	Status      ActorListEntryStatus `json:"status"`
+	DisplayName string `json:"display_name"`
+
+	// Erased Present and true when the person's data was erased (specs/erasure.md). display_name is then a placeholder in the workspace's default language; clients show their own translation instead.
+	Erased *bool                `json:"erased,omitempty"`
+	Id     openapi_types.UUID   `json:"id"`
+	Kind   ActorListEntryKind   `json:"kind"`
+	Status ActorListEntryStatus `json:"status"`
 }
 
 // ActorListEntryKind defines model for ActorListEntry.Kind.
@@ -12703,6 +12750,41 @@ type EraseItemMutationName string
 // EraseItemMutationVersion defines model for EraseItemMutation.Version.
 type EraseItemMutationVersion int
 
+// ErasePersonArgs Erase the personal data of someone who left the workspace. See specs/mutations/erasePerson.md.
+type ErasePersonArgs struct {
+	// ActorId The person's human actor.
+	ActorId openapi_types.UUID `json:"actor_id"`
+}
+
+// ErasePersonMutation defines model for ErasePersonMutation.
+type ErasePersonMutation struct {
+	// Args Erase the personal data of someone who left the workspace. See specs/mutations/erasePerson.md.
+	Args ErasePersonArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                 `json:"issued_at,omitempty"`
+	Name     ErasePersonMutationName    `json:"name"`
+	Version  ErasePersonMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// ErasePersonMutationName defines model for ErasePersonMutation.Name.
+type ErasePersonMutationName string
+
+// ErasePersonMutationVersion defines model for ErasePersonMutation.Version.
+type ErasePersonMutationVersion int
+
 // ErasureHold A project whose content can't be erased for now. See specs/erasure.md.
 type ErasureHold struct {
 	HeldAt time.Time `json:"held_at"`
@@ -12814,10 +12896,13 @@ type ExportCreatedPayload struct {
 type ExportDocument struct {
 	// Actors Every actor the document refers to. Never emails, credentials or secrets.
 	Actors []struct {
-		DisplayName string                     `json:"display_name"`
-		Id          openapi_types.UUID         `json:"id"`
-		Kind        ExportDocumentActorsKind   `json:"kind"`
-		Status      ExportDocumentActorsStatus `json:"status"`
+		DisplayName string `json:"display_name"`
+
+		// Erased Present and true when the person's data was erased (specs/erasure.md). display_name is then a placeholder in the workspace's default language; clients show their own translation instead.
+		Erased *bool                      `json:"erased,omitempty"`
+		Id     openapi_types.UUID         `json:"id"`
+		Kind   ExportDocumentActorsKind   `json:"kind"`
+		Status ExportDocumentActorsStatus `json:"status"`
 	} `json:"actors"`
 	Attachments []Attachment `json:"attachments"`
 	Comments    []Comment    `json:"comments"`
@@ -13220,7 +13305,8 @@ type InvitationAcceptedPayload struct {
 
 // InvitationCreatedPayload Payload of `invitation.created`. Visible to owners and admins only, because it contains an email address.
 type InvitationCreatedPayload struct {
-	Email     openapi_types.Email          `json:"email"`
+	// Email The address the invitation was sent to. Empty once the person's data was erased (specs/erasure.md).
+	Email     string                       `json:"email"`
 	ExpiresAt time.Time                    `json:"expires_at"`
 	Role      InvitationCreatedPayloadRole `json:"role"`
 }
@@ -22054,6 +22140,40 @@ func (t *Mutation) MergeSetErasureHoldMutation(v SetErasureHoldMutation) error {
 	return err
 }
 
+// AsErasePersonMutation returns the union data inside the Mutation as a ErasePersonMutation
+func (t Mutation) AsErasePersonMutation() (ErasePersonMutation, error) {
+	var body ErasePersonMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromErasePersonMutation overwrites any union data inside the Mutation as the provided ErasePersonMutation
+func (t *Mutation) FromErasePersonMutation(v ErasePersonMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"erasePerson"}`))
+	t.union = b
+	return err
+}
+
+// MergeErasePersonMutation performs a merge with any union data inside the Mutation, using the provided ErasePersonMutation
+func (t *Mutation) MergeErasePersonMutation(v ErasePersonMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"erasePerson"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsStartTimerMutation returns the union data inside the Mutation as a StartTimerMutation
 func (t Mutation) AsStartTimerMutation() (StartTimerMutation, error) {
 	var body StartTimerMutation
@@ -24218,6 +24338,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsEraseCommentMutation()
 	case "eraseItem":
 		return t.AsEraseItemMutation()
+	case "erasePerson":
+		return t.AsErasePersonMutation()
 	case "followProject":
 		return t.AsFollowProjectMutation()
 	case "grantItemAccess":
