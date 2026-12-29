@@ -21,6 +21,26 @@ type worklogCursor struct {
 	ID        string    `json:"i"`
 }
 
+// worklogPaging reads the limit and cursor of a list of worklogs, the
+// latest day first.
+func worklogPaging(r *http.Request) (*store.WorklogCursor, int, error) {
+	var after worklogCursor
+	limit, hasCursor, err := paging(r, &after)
+	if err != nil || !hasCursor {
+		return nil, limit, err
+	}
+	spentOn, err := time.Parse(time.DateOnly, after.SpentOn)
+	if err != nil || !isUUID(after.ID) {
+		return nil, 0, errBadCursor
+	}
+	return &store.WorklogCursor{SpentOn: spentOn, CreatedAt: after.CreatedAt, ID: after.ID}, limit, nil
+}
+
+// nextWorklogCursor is the cursor of the page after one that ends with last.
+func nextWorklogCursor(r *http.Request, last store.Worklog) *string {
+	return encodeCursor(r, worklogCursor{SpentOn: last.SpentOn.Format(time.DateOnly), CreatedAt: last.CreatedAt, ID: last.ID})
+}
+
 // listWorklogs is GET /v1/items/{itemId}/worklogs: the time logged on an
 // item the caller can see, the latest day first, with the total.
 func (a *API) listWorklogs(w http.ResponseWriter, r *http.Request) {
@@ -33,23 +53,10 @@ func (a *API) listWorklogs(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, r, a.opts.Messages, http.StatusNotFound, "item.not_found")
 		return
 	}
-	var after worklogCursor
-	limit, hasCursor, err := paging(r, &after)
-	var spentOn time.Time
-	if err == nil && hasCursor {
-		var perr error
-		spentOn, perr = time.Parse(time.DateOnly, after.SpentOn)
-		if perr != nil || !isUUID(after.ID) {
-			err = errBadCursor
-		}
-	}
+	cursor, limit, err := worklogPaging(r)
 	if err != nil {
 		a.pagingProblem(w, r, err)
 		return
-	}
-	var cursor *store.WorklogCursor
-	if hasCursor {
-		cursor = &store.WorklogCursor{SpentOn: spentOn, CreatedAt: after.CreatedAt, ID: after.ID}
 	}
 	ws, _ := WorkspaceFrom(r.Context())
 	logs, total, err := ws.DB.ListWorklogs(r.Context(), p.Viewer(a.opts.Clock.Now()), itemID, cursor, limit+1)
@@ -64,8 +71,7 @@ func (a *API) listWorklogs(w http.ResponseWriter, r *http.Request) {
 	out := worklogListJSON{Worklogs: []wire.Worklog{}, TotalMinutes: total}
 	if len(logs) > limit {
 		logs = logs[:limit]
-		last := logs[limit-1]
-		out.NextCursor = encodeCursor(r, worklogCursor{SpentOn: last.SpentOn.Format(time.DateOnly), CreatedAt: last.CreatedAt, ID: last.ID})
+		out.NextCursor = nextWorklogCursor(r, logs[limit-1])
 	}
 	for _, l := range logs {
 		out.Worklogs = append(out.Worklogs, wire.FromWorklog(l))

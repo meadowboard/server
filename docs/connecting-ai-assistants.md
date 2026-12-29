@@ -21,6 +21,10 @@ Everything the client does is recorded as that agent, on your behalf, in the ite
 
 `tools/list` holds only the tools the agent may use: read tools such as `list_items`, `query_items` and `get_item`, one tool per mutation it may make or propose (`set_status`, `add_comment`, …), and the tools of installed apps whose scopes it has. The list changes when the agent's scopes change.
 
+## Tracking time
+
+An assistant can keep your timesheet for you. Ask it to start or stop your timer on an item (it is the same timer you see in the web client), to log time you spent, or to sum up a week. Time it logs for you counts as yours, and the history shows that the agent wrote it. See [`specs/time-tracking.md`](../specs/time-tracking.md).
+
 ## Ready-made prompts
 
 The server also offers prompts, which most clients show as commands. Each one gives the model instructions for a common job, using only tools the server offers:

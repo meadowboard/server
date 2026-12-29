@@ -16227,6 +16227,41 @@ type TimerStoppedPayload struct {
 	WorklogId nullable.Nullable[openapi_types.UUID] `json:"worklog_id"`
 }
 
+// Timesheet Time spent per person, project and day. See specs/time-tracking.md.
+type Timesheet struct {
+	From openapi_types.Date `json:"from"`
+	Rows []TimesheetRow     `json:"rows"`
+	To   openapi_types.Date `json:"to"`
+
+	// TotalMinutes The minutes of every row
+	TotalMinutes int64 `json:"total_minutes"`
+}
+
+// TimesheetEntry A worklog with the item it is about.
+type TimesheetEntry struct {
+	// ItemRef The item's reference, such as MDW-12
+	ItemRef   string             `json:"item_ref"`
+	ItemTitle string             `json:"item_title"`
+	ProjectId openapi_types.UUID `json:"project_id"`
+
+	// Worklog Time spent on an item on one day. See specs/time-tracking.md.
+	Worklog Worklog `json:"worklog"`
+}
+
+// TimesheetRow The time one person or agent spent in one project.
+type TimesheetRow struct {
+	// Days The days with time on them, earliest first.
+	Days []struct {
+		Date    openapi_types.Date `json:"date"`
+		Minutes int64              `json:"minutes"`
+	} `json:"days"`
+	ProjectId openapi_types.UUID `json:"project_id"`
+
+	// SpentByActorId Whose time it is
+	SpentByActorId openapi_types.UUID `json:"spent_by_actor_id"`
+	TotalMinutes   int64              `json:"total_minutes"`
+}
+
 // TokenIssuedPayload Payload of `token.issued`. Never contains the token. Visible to admins only.
 type TokenIssuedPayload struct {
 	ExpiresAt nullable.Nullable[time.Time] `json:"expires_at"`
@@ -18307,6 +18342,40 @@ type SyncStreamParams struct {
 
 // ListTeamsParams defines parameters for ListTeams.
 type ListTeamsParams struct {
+	// Cursor Opaque cursor from a previous next_cursor
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// GetTimesheetParams defines parameters for GetTimesheet.
+type GetTimesheetParams struct {
+	// From The first day covered
+	From openapi_types.Date `form:"from" json:"from"`
+
+	// To The last day covered, at most 366 days in all
+	To openapi_types.Date `form:"to" json:"to"`
+
+	// ProjectId Only time spent in these projects
+	ProjectId *[]openapi_types.UUID `form:"project_id,omitempty" json:"project_id,omitempty"`
+
+	// SpentBy Only the time of these people or agents (actor ids)
+	SpentBy *[]openapi_types.UUID `form:"spent_by,omitempty" json:"spent_by,omitempty"`
+}
+
+// ListTimesheetEntriesParams defines parameters for ListTimesheetEntries.
+type ListTimesheetEntriesParams struct {
+	// From The first day covered
+	From openapi_types.Date `form:"from" json:"from"`
+
+	// To The last day covered, at most 366 days in all
+	To openapi_types.Date `form:"to" json:"to"`
+
+	// ProjectId Only time spent in these projects
+	ProjectId *[]openapi_types.UUID `form:"project_id,omitempty" json:"project_id,omitempty"`
+
+	// SpentBy Only the time of these people or agents (actor ids)
+	SpentBy *[]openapi_types.UUID `form:"spent_by,omitempty" json:"spent_by,omitempty"`
+
 	// Cursor Opaque cursor from a previous next_cursor
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
 	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
@@ -25470,6 +25539,20 @@ type ClientInterface interface {
 	// Corresponds with GET /timer (the `GetTimer` operationId).
 	GetTimer(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetTimesheet Get the time spent per person, project and day
+	//
+	// Adds up the worklogs on items the caller can see. Each row is one person (or agent) in one project, ordered by spent_by_actor_id and then project_id, with the days that have time on them. See specs/time-tracking.md.
+	//
+	// Corresponds with GET /timesheet (the `GetTimesheet` operationId).
+	GetTimesheet(ctx context.Context, params *GetTimesheetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListTimesheetEntries List the worklogs a timesheet adds up, latest day first
+	//
+	// The worklogs behind getTimesheet for the same parameters, each with its item. Ordered by spent_on, latest first, then by created_at and id, descending. See specs/time-tracking.md.
+	//
+	// Corresponds with GET /timesheet/entries (the `ListTimesheetEntries` operationId).
+	ListTimesheetEntries(ctx context.Context, params *ListTimesheetEntriesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListViews List the saved views the caller can see
 	//
 	// Shared views whose scope the caller can see, and the caller's own personal views, oldest first. scope_kind and scope_id narrow the list to one scope.
@@ -27782,6 +27865,40 @@ func (c *Client) GetTeam(ctx context.Context, teamId TeamId, reqEditors ...Reque
 // Corresponds with GET /timer (the `GetTimer` operationId).
 func (c *Client) GetTimer(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetTimerRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetTimesheet Get the time spent per person, project and day
+//
+// Adds up the worklogs on items the caller can see. Each row is one person (or agent) in one project, ordered by spent_by_actor_id and then project_id, with the days that have time on them. See specs/time-tracking.md.
+//
+// Corresponds with GET /timesheet (the `GetTimesheet` operationId).
+func (c *Client) GetTimesheet(ctx context.Context, params *GetTimesheetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetTimesheetRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListTimesheetEntries List the worklogs a timesheet adds up, latest day first
+//
+// The worklogs behind getTimesheet for the same parameters, each with its item. Ordered by spent_on, latest first, then by created_at and id, descending. See specs/time-tracking.md.
+//
+// Corresponds with GET /timesheet/entries (the `ListTimesheetEntries` operationId).
+func (c *Client) ListTimesheetEntries(ctx context.Context, params *ListTimesheetEntriesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListTimesheetEntriesRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -32427,6 +32544,194 @@ func NewGetTimerRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewGetTimesheetRequest constructs an http.Request for the GetTimesheet method
+func NewGetTimesheetRequest(server string, params *GetTimesheetParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/timesheet"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.ProjectId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", false, "project_id", *params.ProjectId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.SpentBy != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", false, "spent_by", *params.SpentBy, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListTimesheetEntriesRequest constructs an http.Request for the ListTimesheetEntries method
+func NewListTimesheetEntriesRequest(server string, params *ListTimesheetEntriesParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/timesheet/entries"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "from", params.From, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "to", params.To, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date"}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.ProjectId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", false, "project_id", *params.ProjectId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.SpentBy != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", false, "spent_by", *params.SpentBy, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListViewsRequest constructs an http.Request for the ListViews method
 func NewListViewsRequest(server string, params *ListViewsParams) (*http.Request, error) {
 	var err error
@@ -33817,6 +34122,24 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /timer (the `GetTimer` operationId).
 	GetTimerWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetTimerResponse, error)
+
+	// GetTimesheetWithResponse Get the time spent per person, project and day
+	//
+	// Adds up the worklogs on items the caller can see. Each row is one person (or agent) in one project, ordered by spent_by_actor_id and then project_id, with the days that have time on them. See specs/time-tracking.md.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /timesheet (the `GetTimesheet` operationId).
+	GetTimesheetWithResponse(ctx context.Context, params *GetTimesheetParams, reqEditors ...RequestEditorFn) (*GetTimesheetResponse, error)
+
+	// ListTimesheetEntriesWithResponse List the worklogs a timesheet adds up, latest day first
+	//
+	// The worklogs behind getTimesheet for the same parameters, each with its item. Ordered by spent_on, latest first, then by created_at and id, descending. See specs/time-tracking.md.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /timesheet/entries (the `ListTimesheetEntries` operationId).
+	ListTimesheetEntriesWithResponse(ctx context.Context, params *ListTimesheetEntriesParams, reqEditors ...RequestEditorFn) (*ListTimesheetEntriesResponse, error)
 
 	// ListViewsWithResponse List the saved views the caller can see
 	//
@@ -39417,6 +39740,122 @@ func (r GetTimerResponse) ContentType() string {
 	return ""
 }
 
+type GetTimesheetResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Timesheet
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetTimesheetResponse) GetJSON200() *Timesheet {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r GetTimesheetResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r GetTimesheetResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r GetTimesheetResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetTimesheetResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetTimesheetResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetTimesheetResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListTimesheetEntriesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Entries    []TimesheetEntry          `json:"entries"`
+		NextCursor nullable.Nullable[string] `json:"next_cursor"`
+	}
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListTimesheetEntriesResponse) GetJSON200() *struct {
+	Entries    []TimesheetEntry          `json:"entries"`
+	NextCursor nullable.Nullable[string] `json:"next_cursor"`
+} {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r ListTimesheetEntriesResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ListTimesheetEntriesResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r ListTimesheetEntriesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListTimesheetEntriesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListTimesheetEntriesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListTimesheetEntriesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListViewsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -41492,6 +41931,36 @@ func (c *ClientWithResponses) GetTimerWithResponse(ctx context.Context, reqEdito
 		return nil, err
 	}
 	return ParseGetTimerResponse(rsp)
+}
+
+// GetTimesheetWithResponse Get the time spent per person, project and day
+//
+// Adds up the worklogs on items the caller can see. Each row is one person (or agent) in one project, ordered by spent_by_actor_id and then project_id, with the days that have time on them. See specs/time-tracking.md.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /timesheet (the `GetTimesheet` operationId).
+func (c *ClientWithResponses) GetTimesheetWithResponse(ctx context.Context, params *GetTimesheetParams, reqEditors ...RequestEditorFn) (*GetTimesheetResponse, error) {
+	rsp, err := c.GetTimesheet(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetTimesheetResponse(rsp)
+}
+
+// ListTimesheetEntriesWithResponse List the worklogs a timesheet adds up, latest day first
+//
+// The worklogs behind getTimesheet for the same parameters, each with its item. Ordered by spent_on, latest first, then by created_at and id, descending. See specs/time-tracking.md.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /timesheet/entries (the `ListTimesheetEntries` operationId).
+func (c *ClientWithResponses) ListTimesheetEntriesWithResponse(ctx context.Context, params *ListTimesheetEntriesParams, reqEditors ...RequestEditorFn) (*ListTimesheetEntriesResponse, error) {
+	rsp, err := c.ListTimesheetEntries(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListTimesheetEntriesResponse(rsp)
 }
 
 // ListViewsWithResponse List the saved views the caller can see
@@ -45605,6 +46074,89 @@ func ParseGetTimerResponse(rsp *http.Response) (*GetTimerResponse, error) {
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetTimesheetResponse parses an HTTP response from a GetTimesheetWithResponse call
+func ParseGetTimesheetResponse(rsp *http.Response) (*GetTimesheetResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetTimesheetResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Timesheet
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListTimesheetEntriesResponse parses an HTTP response from a ListTimesheetEntriesWithResponse call
+func ParseListTimesheetEntriesResponse(rsp *http.Response) (*ListTimesheetEntriesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListTimesheetEntriesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Entries    []TimesheetEntry          `json:"entries"`
+			NextCursor nullable.Nullable[string] `json:"next_cursor"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
 		var dest Problem
