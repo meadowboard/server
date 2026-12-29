@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/meadowboard/server/internal/domain"
 	"github.com/meadowboard/server/internal/store"
@@ -29,40 +30,59 @@ func logWork(ctx context.Context, m *Mutation) error {
 	if err := m.DecodeArgs(&a); err != nil {
 		return InvalidArg("")
 	}
-	if a.Minutes < 1 || a.Minutes > 1440 {
+	if a.Minutes < 1 || a.Minutes > domain.MaxWorklogMinutes {
 		return InvalidArg("/minutes")
 	}
-	spentOn, err := parseDate(a.SpentOn, "/spent_on")
+	spentOn, note, err := worklogDetails(a.SpentOn, a.Note)
 	if err != nil {
 		return err
-	}
-	a.Note = domain.NormalizeText(a.Note)
-	if !domain.TextLengthBetween(a.Note, 0, 2000) {
-		return InvalidArg("/note")
 	}
 	it, err := lockItem(ctx, m, a.ItemID)
 	if err != nil {
 		return err
 	}
-	if taken, err := m.Tx.EntityIDTaken(ctx, "worklogs", a.WorklogID); err != nil {
-		return err
-	} else if taken {
-		return &Rejection{HTTPStatus: http.StatusBadRequest, ReasonKey: "mutation.id_conflict", Detail: "/worklog_id"}
-	}
-	principal := m.Caller.Viewer.PrincipalID
-	if principal == "" {
-		principal = m.Caller.Actor.ID
-	}
 	spentBy := m.Caller.Actor.ID
 	switch a.SpentBy {
 	case "", "actor":
 	case "principal":
-		spentBy = principal
+		spentBy = principalOf(m)
 	default:
 		return InvalidArg("/spent_by")
 	}
-	w := store.Worklog{ID: a.WorklogID, ItemID: it.ID, ProjectID: it.ProjectID, ActorID: m.Caller.Actor.ID, OnBehalfOfID: principal, SpentByID: spentBy,
-		Minutes: a.Minutes, SpentOn: spentOn, Note: a.Note, CreatedAt: m.Now}
+	return addWorklog(ctx, m, it, a.WorklogID, spentBy, a.Minutes, spentOn, note)
+}
+
+// worklogDetails checks the day and note of a new worklog.
+func worklogDetails(spentOn, note string) (time.Time, string, error) {
+	day, err := parseDate(spentOn, "/spent_on")
+	if err != nil {
+		return time.Time{}, "", err
+	}
+	note = domain.NormalizeText(note)
+	if !domain.TextLengthBetween(note, 0, 2000) {
+		return time.Time{}, "", InvalidArg("/note")
+	}
+	return day, note, nil
+}
+
+// principalOf returns the actor the caller acts for: itself, unless it is
+// an agent or app acting on someone's behalf.
+func principalOf(m *Mutation) string {
+	if p := m.Caller.Viewer.PrincipalID; p != "" {
+		return p
+	}
+	return m.Caller.Actor.ID
+}
+
+// addWorklog writes a worklog of spentBy's time on an item and its event.
+func addWorklog(ctx context.Context, m *Mutation, it store.Item, id, spentBy string, minutes int, spentOn time.Time, note string) error {
+	if taken, err := m.Tx.EntityIDTaken(ctx, "worklogs", id); err != nil {
+		return err
+	} else if taken {
+		return &Rejection{HTTPStatus: http.StatusBadRequest, ReasonKey: "mutation.id_conflict", Detail: "/worklog_id"}
+	}
+	w := store.Worklog{ID: id, ItemID: it.ID, ProjectID: it.ProjectID, ActorID: m.Caller.Actor.ID, OnBehalfOfID: principalOf(m), SpentByID: spentBy,
+		Minutes: minutes, SpentOn: spentOn, Note: note, CreatedAt: m.Now}
 	if err := m.Tx.InsertWorklog(ctx, w); err != nil {
 		return err
 	}

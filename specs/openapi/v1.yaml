@@ -370,6 +370,17 @@ paths:
     get: { operationId: listComments, security: [ {}, { oauth2: [] }, { session: [] } ], x-meadowboard-scopes: [comments:read], x-meadowboard-mcp-tool: list_comments, summary: 'List the comments of an item, oldest first', description: 'Ordered by created_at, then by id.', tags: [items], parameters: [ { $ref: '#/components/parameters/itemId' }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/CommentList' }, '400': { $ref: '#/components/responses/Problem' }, '403': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } } }
   /items/{itemId}/worklogs:
     get: { operationId: listWorklogs, x-meadowboard-scopes: [items:read], x-meadowboard-mcp-tool: list_worklogs, summary: 'List the time logged on an item, latest day first', description: 'Ordered by spent_on, latest first, then by created_at and id, descending. total_minutes adds up every worklog of the item, not only this page. item.not_found when the caller cannot see the item. See specs/mutations/logWork.md.', tags: [items], parameters: [ { $ref: '#/components/parameters/itemId' }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/WorklogList' }, '400': { $ref: '#/components/responses/Problem' }, '403': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } } }
+  /timer:
+    get:
+      operationId: getTimer
+      x-meadowboard-scopes: [items:read]
+      x-meadowboard-mcp-tool: get_timer
+      summary: Get the caller's running timer
+      description: The timer of the caller, or of the person an agent or app acts for. timer is null when none is running, or when it runs on an item the caller can't see. permission.denied for an app acting for itself. Changed with startTimer, stopTimer and discardTimer. See specs/time-tracking.md.
+      tags: [items]
+      responses:
+        '200': { description: The timer, content: { application/json: { schema: { type: object, required: [timer], properties: { timer: { oneOf: [ { $ref: '#/components/schemas/WorkTimer' }, { type: 'null' } ] } } } } } }
+        '403': { $ref: '#/components/responses/Problem' }
   /items/{itemId}/events:
     get: { operationId: getItemTimeline, security: [ {}, { oauth2: [] }, { session: [] } ], x-meadowboard-scopes: [items:read], x-meadowboard-mcp-tool: get_item_timeline, summary: 'Get the audit timeline of an item', description: 'The events about the item, its comments, attachments, proposals and links, newest first, followed by the history an import brought for it (marked imported; specs/export.md). Each event is included only if the caller may receive it in the pull feed (specs/permissions.md and specs/events.md): comment events need comments:read, item.access_* events need explicit access, and link events need the other item to be visible. 404 when the caller cannot see the item, and for every caller once the item is deleted (specs/events.md, Retention).', tags: [audit], parameters: [ { $ref: '#/components/parameters/itemId' }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/Timeline' }, '400': { $ref: '#/components/responses/Problem' }, '403': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } } }
   /change-sets:
@@ -1699,6 +1710,9 @@ components:
       - deleteDocument
       - logWork
       - deleteWorklog
+      - startTimer
+      - stopTimer
+      - discardTimer
       - addProjectLink
       - removeProjectLink
       - createItemTemplate
@@ -3133,6 +3147,54 @@ components:
           type: string
           format: uuid
           description: The worklog.
+    StartTimerArgs:
+      type: object
+      description: Start a person's timer on an item, the caller's own or that of the person an agent acts for. They have at most one. See specs/mutations/startTimer.md.
+      additionalProperties: false
+      required:
+      - item_id
+      properties:
+        item_id:
+          type: string
+          format: uuid
+          description: The item the person starts working on.
+    StopTimerArgs:
+      type: object
+      description: Stop a person's timer and log the time it ran as theirs. Read the timer with getTimer first. See specs/mutations/stopTimer.md.
+      additionalProperties: false
+      required:
+      - item_id
+      - worklog_id
+      - spent_on
+      properties:
+        item_id:
+          type: string
+          format: uuid
+          description: The item the timer runs on.
+        worklog_id:
+          type: string
+          format: uuid
+          description: Id of the new worklog, a client-generated UUIDv7.
+        spent_on:
+          type: string
+          format: date
+          description: The day to log the time on, normally the day the timer was started in the person's time zone.
+        note:
+          type: string
+          maxLength: 2000
+          default: ''
+          description: Plain text on what the time went into.
+    DiscardTimerArgs:
+      type: object
+      description: Stop a person's timer without logging any time. See specs/mutations/discardTimer.md.
+      additionalProperties: false
+      required:
+      - item_id
+      properties:
+        item_id:
+          type: string
+          format: uuid
+          description: The item the timer runs on.
     AddProjectLinkArgs:
       type: object
       description: Add a link to a project. See specs/mutations/addProjectLink.md.
@@ -6640,6 +6702,113 @@ components:
         - human
         - agent
         - app
+    StartTimerMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - startTimer
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/StartTimerArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'items:write'
+        events:
+        - timer.started
+        risk: low
+        commutative: false
+        config: null
+        reasons:
+          item.not_found: 404
+          project.archived: 400
+          timer.already_running: 422
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    StopTimerMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - stopTimer
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/StopTimerArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'items:write'
+        events:
+        - worklog.logged
+        - timer.stopped
+        risk: low
+        commutative: false
+        config: null
+        reasons:
+          item.not_found: 404
+          project.archived: 400
+          timer.not_running: 422
+          timer.too_long: 422
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    DiscardTimerMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - discardTimer
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/DiscardTimerArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'items:write'
+        events:
+        - timer.stopped
+        risk: low
+        commutative: true
+        config: null
+        reasons: {}
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
     AddProjectLinkMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -9084,6 +9253,9 @@ components:
       - $ref: '#/components/schemas/DeleteDocumentMutation'
       - $ref: '#/components/schemas/LogWorkMutation'
       - $ref: '#/components/schemas/DeleteWorklogMutation'
+      - $ref: '#/components/schemas/StartTimerMutation'
+      - $ref: '#/components/schemas/StopTimerMutation'
+      - $ref: '#/components/schemas/DiscardTimerMutation'
       - $ref: '#/components/schemas/AddProjectLinkMutation'
       - $ref: '#/components/schemas/RemoveProjectLinkMutation'
       - $ref: '#/components/schemas/CreateItemTemplateMutation'
@@ -9204,6 +9376,9 @@ components:
           deleteDocument: '#/components/schemas/DeleteDocumentMutation'
           logWork: '#/components/schemas/LogWorkMutation'
           deleteWorklog: '#/components/schemas/DeleteWorklogMutation'
+          startTimer: '#/components/schemas/StartTimerMutation'
+          stopTimer: '#/components/schemas/StopTimerMutation'
+          discardTimer: '#/components/schemas/DiscardTimerMutation'
           addProjectLink: '#/components/schemas/AddProjectLinkMutation'
           removeProjectLink: '#/components/schemas/RemoveProjectLinkMutation'
           createItemTemplate: '#/components/schemas/CreateItemTemplateMutation'
@@ -10171,6 +10346,21 @@ components:
           items:
             type: string
             format: uuid
+    WorkTimer:
+      type: object
+      description: The timer a person has running on an item. See specs/time-tracking.md.
+      required:
+      - item_id
+      - started_at
+      properties:
+        item_id:
+          type: string
+          format: uuid
+          description: The item the person is working on.
+        started_at:
+          type: string
+          format: date-time
+          description: When the timer was started, by the server's clock.
     Worklog:
       type: object
       description: Time spent on an item on one day. See specs/time-tracking.md.
@@ -10565,6 +10755,8 @@ components:
       - attachment.removed
       - worklog.logged
       - worklog.deleted
+      - timer.started
+      - timer.stopped
       - proposal.created
       - proposal.approved
       - proposal.rejected
@@ -12046,6 +12238,32 @@ components:
           type: string
           format: uuid
       description: Payload of `attachment.removed`.
+    TimerStartedPayload:
+      type: object
+      description: Payload of `timer.started`. Delivered only to the person.
+      required:
+      - timer
+      additionalProperties: false
+      properties:
+        timer:
+          $ref: '#/components/schemas/WorkTimer'
+    TimerStoppedPayload:
+      type: object
+      description: Payload of `timer.stopped`. Delivered only to the person.
+      required:
+      - item_id
+      - worklog_id
+      additionalProperties: false
+      properties:
+        item_id:
+          type: string
+          format: uuid
+        worklog_id:
+          type:
+          - string
+          - 'null'
+          format: uuid
+          description: The worklog the time was logged as, or null when the timer was discarded.
     WorklogLoggedPayload:
       type: object
       description: Payload of `worklog.logged`.
@@ -13142,6 +13360,8 @@ components:
         attachment.removed: '#/components/schemas/AttachmentRemovedPayload'
         worklog.logged: '#/components/schemas/WorklogLoggedPayload'
         worklog.deleted: '#/components/schemas/WorklogDeletedPayload'
+        timer.started: '#/components/schemas/TimerStartedPayload'
+        timer.stopped: '#/components/schemas/TimerStoppedPayload'
         proposal.created: '#/components/schemas/ProposalCreatedPayload'
         proposal.approved: '#/components/schemas/ProposalApprovedPayload'
         proposal.rejected: '#/components/schemas/ProposalRejectedPayload'

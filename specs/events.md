@@ -125,6 +125,8 @@ Consumers skip event types they do not know: new types are added in minor specs 
 | `attachment.removed` | attachment | `AttachmentRemovedPayload` |  |
 | `worklog.logged` | worklog | `WorklogLoggedPayload` | Carries the whole worklog. Seen by whoever can see the item. |
 | `worklog.deleted` | worklog | `WorklogDeletedPayload` |  |
+| `timer.started` | actor | `TimerStartedPayload` | Delivered only to the person whose timer it is (`specs/time-tracking.md`). |
+| `timer.stopped` | actor | `TimerStoppedPayload` | Delivered only to the person. `worklog_id` is null when the timer was discarded. |
 | `proposal.created` | proposal | `ProposalCreatedPayload` |  |
 | `proposal.approved` | proposal | `ProposalApprovedPayload` | Followed by the events of the applied mutation. |
 | `proposal.rejected` | proposal | `ProposalRejectedPayload` |  |
