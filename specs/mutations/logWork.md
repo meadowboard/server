@@ -4,7 +4,7 @@ Log time spent on an item.
 
 Status: draft for maintainer review. Shared rules are in [`README.md`](README.md). The args schema is `LogWorkArgs` in `specs/openapi/v1.yaml`.
 
-A worklog records that an actor spent some minutes on an item on one day, with an optional note. People log their own time; an agent or app logs the time it spent itself, and the person it works for is recorded as `on_behalf_of_actor_id`. `GET /v1/items/{itemId}/worklogs` lists an item's worklogs, the latest day first, with `total_minutes` for the whole item.
+A worklog records that someone spent some minutes on an item on one day, with an optional note. People log their own time. An agent or app logs the time it spent itself, or the time the person it works for spent ([`../time-tracking.md`](../time-tracking.md)). `GET /v1/items/{itemId}/worklogs` lists an item's worklogs, the latest day first, with `total_minutes` for the whole item.
 
 ## Args
 
@@ -15,12 +15,13 @@ A worklog records that an actor spent some minutes on an item on one day, with a
 | `minutes` | integer | yes | 1–1440: at most one day per entry. |
 | `spent_on` | string (date) | yes | The day the time was spent, in the workspace's calendar. Any day, past or future. |
 | `note` | string | no | Plain text on what the time went into, up to 2000 characters after trimming. Empty by default. |
+| `spent_by` | `actor` or `principal` | no | Whose time it is: `actor` (the default) is the caller, `principal` is the person the caller acts for. The same when a person logs their own time. |
 
 ## Permissions
 
-Scopes: `items:write`. The actor must be able to see the item; one it may not see is reported as `item.not_found`. Guests can log time on items they can see.
+Scopes: `items:write`. The actor must be able to see the item; one it may not see is reported as `item.not_found`. Guests can't log time.
 
-Risk: **low**. This mutation cannot be proposed: agents at autonomy level `auto_low_risk` or `auto` apply it directly, and below that they are rejected with `permission.denied`. Apps are not limited by an autonomy level.
+Risk: **low**. This mutation cannot be proposed, and no autonomy level holds it back: a worklog changes nothing about the item (see [Autonomy](README.md#autonomy)).
 
 ## Validation
 

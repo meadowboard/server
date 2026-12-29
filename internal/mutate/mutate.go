@@ -433,6 +433,10 @@ var draftingMutations = []string{"createChangeSet", "updateChangeSet", "discardC
 // (specs/mutations/README.md, Autonomy).
 var claimMutations = []string{"claimItem", "releaseClaim"}
 
+// timeMutations record time spent on an item, which changes nothing about
+// the item either (specs/time-tracking.md, Agents).
+var timeMutations = []string{"logWork"}
+
 // checkPaused rejects every mutation of an agent a person paused, proposals
 // included (specs/mutations/pauseAgent.md).
 func (e *Executor) checkPaused(ctx context.Context, c Caller) *Rejection {
@@ -448,10 +452,12 @@ func (e *Executor) checkPaused(ctx context.Context, c Caller) *Rejection {
 
 // decideAutonomy applies the autonomy table in specs/mutations/README.md
 // and reports whether the mutation must be proposed. Mutations that can't
-// be proposed are denied. Proposing itself, drafting a change set and
-// claiming an item are never held back: none of them changes the work.
+// be proposed are denied. Proposing itself, drafting a change set, claiming
+// an item and logging time are never held back: none of them changes the
+// work.
 func (e *Executor) decideAutonomy(ctx context.Context, c Caller, s *spec.Mutation) (bool, *Rejection) {
-	if c.Actor.Kind != "agent" || s.Name == "createProposal" || slices.Contains(draftingMutations, s.Name) || slices.Contains(claimMutations, s.Name) {
+	if c.Actor.Kind != "agent" || s.Name == "createProposal" || slices.Contains(draftingMutations, s.Name) || slices.Contains(claimMutations, s.Name) ||
+		slices.Contains(timeMutations, s.Name) {
 		return false, nil
 	}
 	agent, err := e.DB.GetAgent(ctx, c.Actor.ID)

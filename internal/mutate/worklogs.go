@@ -20,6 +20,7 @@ type logWorkArgs struct {
 	Minutes   int    `json:"minutes"`
 	SpentOn   string `json:"spent_on"`
 	Note      string `json:"note"`
+	SpentBy   string `json:"spent_by"`
 }
 
 // logWork implements specs/mutations/logWork.md.
@@ -52,7 +53,15 @@ func logWork(ctx context.Context, m *Mutation) error {
 	if principal == "" {
 		principal = m.Caller.Actor.ID
 	}
-	w := store.Worklog{ID: a.WorklogID, ItemID: it.ID, ProjectID: it.ProjectID, ActorID: m.Caller.Actor.ID, OnBehalfOfID: principal,
+	spentBy := m.Caller.Actor.ID
+	switch a.SpentBy {
+	case "", "actor":
+	case "principal":
+		spentBy = principal
+	default:
+		return InvalidArg("/spent_by")
+	}
+	w := store.Worklog{ID: a.WorklogID, ItemID: it.ID, ProjectID: it.ProjectID, ActorID: m.Caller.Actor.ID, OnBehalfOfID: principal, SpentByID: spentBy,
 		Minutes: a.Minutes, SpentOn: spentOn, Note: a.Note, CreatedAt: m.Now}
 	if err := m.Tx.InsertWorklog(ctx, w); err != nil {
 		return err

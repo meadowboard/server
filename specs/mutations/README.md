@@ -74,7 +74,7 @@ Each mutation also has a page here (`<name>.md`) with its permissions, validatio
 | [`deleteDocument`](deleteDocument.md) | `projects:write` | `document.deleted` | yes |
 | [`addProjectLink`](addProjectLink.md) | `projects:write` | `project_link.added` | (creates) |
 | [`removeProjectLink`](removeProjectLink.md) | `projects:write` | `project_link.removed` | yes |
-| [`logWork`](logWork.md) | `items:write` | `worklog.logged` | (creates) |
+| [`logWork`](logWork.md) | `items:write`, any autonomy level | `worklog.logged` | (creates) |
 | [`deleteWorklog`](deleteWorklog.md) | `items:write` | `worklog.deleted` | yes |
 | [`createItemTemplate`](createItemTemplate.md) | `projects:write` | `item_template.created` | (creates) |
 | [`updateItemTemplate`](updateItemTemplate.md) | `projects:write` | `item_template.updated` | last writer wins |
@@ -169,7 +169,7 @@ When an agent submits a mutation it has the scope for, its `autonomy_level` deci
 | `auto_low_risk` | applied | proposal |
 | `auto` | applied | applied |
 
-A proposal is created by the server and the result is `proposed`; a human approves or rejects it (`approveProposal`, `rejectProposal`). Actors whose token has `items:propose` but not the write scope always get a proposal. Apps are not limited by an autonomy level: an admin approved their scopes at install. Claims (`claimItem`, `releaseClaim`) are never held back either: they say who is working on an item and change nothing about it. Mutations that cannot be proposed (projects, teams, views, members, statuses, labels, cycles, releases, item access) need `auto`; agent management is for humans only.
+A proposal is created by the server and the result is `proposed`; a human approves or rejects it (`approveProposal`, `rejectProposal`). Actors whose token has `items:propose` but not the write scope always get a proposal. Apps are not limited by an autonomy level: an admin approved their scopes at install. Claims (`claimItem`, `releaseClaim`) are never held back either: they say who is working on an item and change nothing about it. Neither is logging time (`logWork`, [`../time-tracking.md`](../time-tracking.md)). Mutations that cannot be proposed (projects, teams, views, members, statuses, labels, cycles, releases, item access) need `auto`; agent management is for humans only.
 
 ## Rejections
 

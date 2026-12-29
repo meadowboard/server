@@ -14,7 +14,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 
 Scopes: `items:write`. The actor must be able to see the worklog's item. Only the worklog's actor, the person it was logged for, or a workspace owner or admin may delete it.
 
-Risk: **low**, not proposable, as for [`logWork`](logWork.md).
+Risk: **low**. This mutation cannot be proposed: agents at autonomy level `auto_low_risk` or `auto` apply it directly, and below that they are rejected with `permission.denied`. Apps are not limited by an autonomy level.
 
 ## Validation
 

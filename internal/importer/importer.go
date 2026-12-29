@@ -420,6 +420,12 @@ func Check(doc export.Document, opts Options, ex Existing) []Problem {
 		r.entity(ptrf("worklogs", i, "item_id"), wl.ItemID, "items")
 		r.actor(ptrf("worklogs", i, "actor_id"), wl.ActorID)
 		r.optActor(ptrf("worklogs", i, "on_behalf_of_actor_id"), wl.OnBehalfOfActorID)
+		if wl.SpentByActorID != "" {
+			r.actor(ptrf("worklogs", i, "spent_by_actor_id"), wl.SpentByActorID)
+			if wl.SpentByActorID != wl.ActorID && (wl.OnBehalfOfActorID == nil || wl.SpentByActorID != *wl.OnBehalfOfActorID) {
+				c.add(ReasonInvalid, ptrf("worklogs", i, "spent_by_actor_id"), "neither the actor nor its principal")
+			}
+		}
 		if _, err := time.Parse(time.DateOnly, wl.SpentOn); err != nil {
 			c.add(ReasonInvalid, ptrf("worklogs", i, "spent_on"), "not a date")
 		}

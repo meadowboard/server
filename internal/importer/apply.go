@@ -345,7 +345,11 @@ func (w writer) project(ctx context.Context, doc export.Document, p wire.Project
 		if wl.OnBehalfOfActorID != nil {
 			onBehalf = *wl.OnBehalfOfActorID
 		}
-		if err := tx.InsertWorklog(ctx, store.Worklog{ID: wl.ID, ItemID: wl.ItemID, ActorID: wl.ActorID, OnBehalfOfID: onBehalf,
+		if wl.SpentByActorID == "" {
+			// Exported before worklogs said whose time they are.
+			wl.SpentByActorID = wl.ActorID
+		}
+		if err := tx.InsertWorklog(ctx, store.Worklog{ID: wl.ID, ItemID: wl.ItemID, ActorID: wl.ActorID, OnBehalfOfID: onBehalf, SpentByID: wl.SpentByActorID,
 			Minutes: wl.Minutes, SpentOn: spentOn, Note: wl.Note, CreatedAt: wl.CreatedAt}); err != nil {
 			return err
 		}
