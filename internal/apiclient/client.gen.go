@@ -9741,6 +9741,9 @@ type AppManifest struct {
 	// McpToolPrefix Prefix of the app's MCP tool names, which the core MCP server exposes as <mcp_tool_prefix>__<name>. Required when mcp_tools is present. Unique among the apps installed in a workspace. See specs/mcp.md.
 	McpToolPrefix *string `json:"mcp_tool_prefix,omitempty"`
 	McpTools      *[]struct {
+		// ActForCaller Calls carry an access_token with which the app acts for the caller, with the caller's visibility and autonomy level, until the call ends. See specs/app-manifest.md (Acting for the caller).
+		ActForCaller *bool `json:"act_for_caller,omitempty"`
+
 		// DescriptionKey Key in the app's own message catalogue
 		DescriptionKey AppMessageKey `json:"description_key"`
 

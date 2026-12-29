@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/meadowboard/server/internal/mutate"
 	"github.com/meadowboard/server/internal/store"
 )
 
@@ -22,6 +23,9 @@ type Principal struct {
 	SessionID    string // set when signed in with the mb_session cookie
 	// SignedInAt is when the session signed in; zero without a session.
 	SignedInAt time.Time
+	// ToolCaller is the actor that called an app's tool, when the app acts
+	// for it with the call's access token; nil otherwise.
+	ToolCaller *store.Actor
 }
 
 // Has reports whether the principal was granted scope.
@@ -29,7 +33,20 @@ func (p Principal) Has(scope string) bool { return p.AllScopes || slices.Contain
 
 // Viewer returns the store viewer that reads for this principal use.
 func (p Principal) Viewer(now time.Time) store.Viewer {
-	return store.Viewer{ActorID: p.Actor.ID, PrincipalID: p.OnBehalfOfID, Role: p.Role, Scopes: p.Scopes, AllScopes: p.AllScopes, Now: now}
+	v := store.Viewer{ActorID: p.Actor.ID, PrincipalID: p.OnBehalfOfID, Role: p.Role, Scopes: p.Scopes, AllScopes: p.AllScopes, Now: now}
+	if p.ToolCaller != nil {
+		v.ToolCallerID = p.ToolCaller.ID
+	}
+	return v
+}
+
+// mutateCaller returns the caller that submits this principal's mutations.
+func (p Principal) mutateCaller(now time.Time) mutate.Caller {
+	c := mutate.Caller{Actor: p.Actor, Viewer: p.Viewer(now)}
+	if p.ToolCaller != nil && p.ToolCaller.Kind == "agent" {
+		c.ToolAgentID = p.ToolCaller.ID
+	}
+	return c
 }
 
 // requireScope writes a 403 problem and returns false when the request's
@@ -95,6 +112,10 @@ func (a *API) authenticate(next http.Handler) http.Handler {
 		// What an authenticated response holds depends on the caller's
 		// permissions, so no cache may keep it.
 		w.Header().Set("Cache-Control", "no-store")
+		if p.ToolCaller != nil && !callTokenAllows(r) {
+			writeProblem(w, r, a.opts.Messages, http.StatusForbidden, "permission.denied")
+			return
+		}
 		ws, _ := WorkspaceFrom(r.Context())
 		if !a.limits.allow(w, r, a.opts.Messages, ws.ID+"/"+p.Actor.ID, a.limits.forRequest(r, p)...) {
 			return
@@ -116,6 +137,9 @@ func (a *API) principalFromBearer(r *http.Request) (Principal, error) {
 	ws, ok := WorkspaceFrom(r.Context())
 	if !ok {
 		return Principal{}, errors.New("api: no workspace in request context")
+	}
+	if strings.HasPrefix(token, callTokenPrefix) {
+		return a.principalFromCallToken(r.Context(), ws, token)
 	}
 	hash := sha256.Sum256([]byte(token))
 	g, err := ws.DB.GetTokenByHash(r.Context(), hash[:])

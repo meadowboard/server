@@ -53,7 +53,7 @@ func (a *API) submitMutation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ex := a.executor(ws, catalog)
-	res, err := ex.Submit(r.Context(), mutate.Caller{Actor: p.Actor, Viewer: p.Viewer(a.opts.Clock.Now())}, req)
+	res, err := ex.Submit(r.Context(), p.mutateCaller(a.opts.Clock.Now()), req)
 	if err != nil && r.Context().Err() != nil {
 		return // the client went away
 	}

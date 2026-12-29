@@ -56,6 +56,20 @@ type Caller struct {
 	// run submits a mutation; every event the mutation writes records it
 	// (specs/automations.md). Requests never set it.
 	AutomationID string
+	// ToolAgentID is the agent whose call of an app's tool the app is
+	// answering. The app acts for it, so the agent's autonomy level and
+	// pause apply to what the app submits (specs/app-manifest.md, Acting
+	// for the caller).
+	ToolAgentID string
+}
+
+// agentID returns the agent whose autonomy level and pause apply to the
+// caller's mutations, or "" when there is none.
+func (c Caller) agentID() string {
+	if c.Actor.Kind == "agent" {
+		return c.Actor.ID
+	}
+	return c.ToolAgentID
 }
 
 // Has reports whether the caller was granted scope.
@@ -440,10 +454,11 @@ var timeMutations = []string{"logWork", "startTimer", "stopTimer", "discardTimer
 // checkPaused rejects every mutation of an agent a person paused, proposals
 // included (specs/mutations/pauseAgent.md).
 func (e *Executor) checkPaused(ctx context.Context, c Caller) *Rejection {
-	if c.Actor.Kind != "agent" {
+	id := c.agentID()
+	if id == "" {
 		return nil
 	}
-	agent, err := e.DB.GetAgent(ctx, c.Actor.ID)
+	agent, err := e.DB.GetAgent(ctx, id)
 	if err == nil && agent.PausedAt != nil {
 		return Reject(http.StatusForbidden, "agent.paused")
 	}
@@ -456,11 +471,12 @@ func (e *Executor) checkPaused(ctx context.Context, c Caller) *Rejection {
 // an item and logging time are never held back: none of them changes the
 // work.
 func (e *Executor) decideAutonomy(ctx context.Context, c Caller, s *spec.Mutation) (bool, *Rejection) {
-	if c.Actor.Kind != "agent" || s.Name == "createProposal" || slices.Contains(draftingMutations, s.Name) || slices.Contains(claimMutations, s.Name) ||
+	id := c.agentID()
+	if id == "" || s.Name == "createProposal" || slices.Contains(draftingMutations, s.Name) || slices.Contains(claimMutations, s.Name) ||
 		slices.Contains(timeMutations, s.Name) {
 		return false, nil
 	}
-	agent, err := e.DB.GetAgent(ctx, c.Actor.ID)
+	agent, err := e.DB.GetAgent(ctx, id)
 	if err != nil {
 		return false, Reject(http.StatusForbidden, "permission.denied")
 	}
