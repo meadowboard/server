@@ -38,6 +38,7 @@ The server also offers prompts, which most clients show as commands. Each one gi
 | `write_project_update` | Drafts a project update from what was finished, what is stuck and what is due, and posts it once you approve the draft. |
 | `work_next_item` | Claims the project's next ready item, works on it and hands it over for review with evidence. |
 | `write_release_notes` | Drafts release notes from the work a release finished, for the people who use the project, and saves them on the release once you approve. |
+| `triage_new_items` | Goes through new backlog items without labels or a priority, spots likely duplicates, and suggests labels and a priority for each, applying only what you approve. |
 
 Their arguments are listed in [`specs/mcp.md`](../specs/mcp.md#prompts). All of them take an optional `locale`, such as `de` or `cs`, for the language the model should use.
 
