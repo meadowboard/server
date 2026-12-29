@@ -37,6 +37,7 @@ The server also offers prompts, which most clients show as commands. Each one gi
 | `review_cycle` | Says what a cycle finished and what it didn't, compared with recent cycles, and offers to move unfinished work on. |
 | `write_project_update` | Drafts a project update from what was finished, what is stuck and what is due, and posts it once you approve the draft. |
 | `work_next_item` | Claims the project's next ready item, works on it and hands it over for review with evidence. |
+| `write_release_notes` | Drafts release notes from the work a release finished, for the people who use the project, and saves them on the release once you approve. |
 
 Their arguments are listed in [`specs/mcp.md`](../specs/mcp.md#prompts). All of them take an optional `locale`, such as `de` or `cs`, for the language the model should use.
 
