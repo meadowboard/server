@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -233,23 +235,42 @@ func TestFinishExport_RefusesADocumentReadBeforeAnErasure(t *testing.T) {
 	}
 }
 
-// erasureHolds lists the holds as Ada, with a session and the given role.
-func (e *proposalsEnv) erasureHolds(t *testing.T, role string) (int, []erasureHoldJSON) {
+// adminGet calls a handler as Ada, with a session and the given role, and
+// decodes the response into out.
+func (e *proposalsEnv) adminGet(t *testing.T, role, target string, handler http.HandlerFunc, out any) int {
 	t.Helper()
 	actor, err := e.db.GetActor(t.Context(), testHumanID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	req := httptest.NewRequest(http.MethodGet, "/v1/erasure-holds", nil)
+	req := httptest.NewRequest(http.MethodGet, target, nil)
 	ctx := context.WithValue(req.Context(), workspaceKey{}, Workspace{DB: e.db})
 	ctx = context.WithValue(ctx, principalKey{}, Principal{Actor: actor, OnBehalfOfID: testHumanID, Role: role, AllScopes: true})
 	rec := httptest.NewRecorder()
-	e.api.listErasureHolds(rec, req.WithContext(ctx))
+	handler(rec, req.WithContext(ctx))
+	if err := json.Unmarshal(rec.Body.Bytes(), out); err != nil {
+		t.Fatalf("%s = %d %s", target, rec.Code, rec.Body)
+	}
+	return rec.Code
+}
+
+func (e *proposalsEnv) erasureHolds(t *testing.T, role string) (int, []erasureHoldJSON) {
+	t.Helper()
 	var out struct {
 		Holds []erasureHoldJSON `json:"holds"`
 	}
-	_ = json.Unmarshal(rec.Body.Bytes(), &out)
-	return rec.Code, out.Holds
+	code := e.adminGet(t, role, "/v1/erasure-holds", e.api.listErasureHolds, &out)
+	return code, out.Holds
+}
+
+func (e *proposalsEnv) deletedContent(t *testing.T, role, query string) (int, []deletedContentJSON, *string) {
+	t.Helper()
+	var out struct {
+		DeletedContent []deletedContentJSON `json:"deleted_content"`
+		NextCursor     *string              `json:"next_cursor"`
+	}
+	code := e.adminGet(t, role, "/v1/deleted-content"+query, e.api.listDeletedContent, &out)
+	return code, out.DeletedContent, out.NextCursor
 }
 
 func TestSetErasureHold_BlocksErasing(t *testing.T) {
@@ -303,5 +324,78 @@ func TestSetErasureHold_BlocksErasing(t *testing.T) {
 	wantApplied(t, erase("eraseItem", "item_id", item1))
 	if _, holds := env.erasureHolds(t, "owner"); len(holds) != 0 {
 		t.Fatalf("holds after releasing = %+v", holds)
+	}
+}
+
+func TestListDeletedContent(t *testing.T) {
+	env := newProposalsEnv(t)
+	env.token = env.issue(t, testHumanID, "", "projects:read", "projects:write", "items:read", "items:write", "comments:read", "comments:write")
+	env.reviewer = env.issue(t, reviewerID, "", "items:read", "items:write", "comments:read", "comments:write")
+	other := erase4
+	decodeResult(t, env.send(t, "createProject", map[string]any{"project_id": other, "key": "OTH", "name": "Other"}))
+	decodeResult(t, env.send(t, "createItem", map[string]any{"item_id": erase1, "project_id": newProject, "title": "First title"}))
+	decodeResult(t, env.send(t, "updateItemFields", map[string]any{"item_id": erase1, "fields": map[string]any{"title": "Last title"}}))
+	decodeResult(t, env.send(t, "moveItem", map[string]any{"item_id": erase1, "project_id": other}))
+	reference := "OTH-" + strconv.Itoa(env.item(t, erase1).Item.Number)
+	// A comment deleted before its item is covered by the item; one on an
+	// item that still exists is listed.
+	decodeResult(t, env.sendAs(t, env.reviewer, "addComment", map[string]any{"comment_id": erase2, "item_id": erase1, "body_md": "Gone with the item"}))
+	decodeResult(t, env.sendAs(t, env.reviewer, "deleteComment", map[string]any{"comment_id": erase2}))
+	decodeResult(t, env.send(t, "deleteItem", map[string]any{"item_id": erase1}))
+	decodeResult(t, env.sendAs(t, env.reviewer, "addComment", map[string]any{"comment_id": erase3, "item_id": item1, "body_md": "Hidden text"}))
+	decodeResult(t, env.sendAs(t, env.reviewer, "deleteComment", map[string]any{"comment_id": erase3}))
+	wantApplied(t, env.asSession(t, testHumanID, "owner", "setErasureHold", map[string]any{"project_id": newProject, "held": true}))
+
+	code, list, next := env.deletedContent(t, "admin", "")
+	if code != http.StatusOK || len(list) != 2 || next != nil {
+		t.Fatalf("list = %d %+v", code, list)
+	}
+	comment, item := list[0], list[1]
+	if comment.Kind != "comment" || comment.ID != erase3 || comment.ItemID == nil || *comment.ItemID != item1 || comment.Title != nil ||
+		comment.Reference != "WEB-1" || comment.AuthorID != reviewerID || comment.DeletedBy != reviewerID || comment.ErasedAt != nil || !comment.Held {
+		t.Fatalf("comment = %+v", comment)
+	}
+	if item.Kind != "item" || item.ID != erase1 || item.ItemID != nil || item.Title == nil || *item.Title != "Last title" || item.Reference != reference ||
+		item.ProjectID != other || item.AuthorID != testHumanID || !item.Held {
+		t.Fatalf("item = %+v, want reference %s", item, reference)
+	}
+
+	wantApplied(t, env.asSession(t, testHumanID, "owner", "setErasureHold", map[string]any{"project_id": newProject, "held": false}))
+	wantApplied(t, env.asSession(t, testHumanID, "admin", "eraseItem", map[string]any{"item_id": erase1}))
+	for query, want := range map[string][]string{
+		"?erased=true":                         {erase1},
+		"?erased=false":                        {erase3},
+		"?author_id=" + reviewerID:             {erase3},
+		"?project_id=" + other:                 {erase1},
+		"?project_id=" + erase3:                nil,
+		"?erased=true&author_id=" + reviewerID: nil,
+	} {
+		_, list, _ := env.deletedContent(t, "owner", query)
+		var ids []string
+		for _, d := range list {
+			ids = append(ids, d.ID)
+		}
+		if !slices.Equal(ids, want) {
+			t.Errorf("%s = %v, want %v", query, ids, want)
+		}
+	}
+	_, list, _ = env.deletedContent(t, "owner", "?erased=true")
+	if d := list[0]; d.Title != nil || d.ErasedAt == nil || d.ErasedBy == nil || *d.ErasedBy != testHumanID || d.Held {
+		t.Fatalf("erased item = %+v", d)
+	}
+	_, page, next := env.deletedContent(t, "owner", "?limit=1")
+	if len(page) != 1 || page[0].ID != erase3 || next == nil {
+		t.Fatalf("first page = %+v %v", page, next)
+	}
+	if _, page, next = env.deletedContent(t, "owner", "?limit=1&cursor="+*next); len(page) != 1 || page[0].ID != erase1 || next != nil {
+		t.Fatalf("second page = %+v %v", page, next)
+	}
+	for query, want := range map[string]int{"?erased=maybe": 400, "?author_id=x": 400, "?cursor=x": 400} {
+		if code, _, _ := env.deletedContent(t, "owner", query); code != want {
+			t.Errorf("%s = %d, want %d", query, code, want)
+		}
+	}
+	if code, _, _ := env.deletedContent(t, "member", ""); code != http.StatusForbidden {
+		t.Errorf("a member's list = %d, want 403", code)
 	}
 }

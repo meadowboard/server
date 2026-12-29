@@ -34,13 +34,19 @@ func (tx *Tx) SetErasureHold(ctx context.Context, projectID string, held bool, b
 // on hold. A comment was wherever its item was.
 func (tx *Tx) ErasureHeld(ctx context.Context, d DeletedContent) (bool, error) {
 	var held bool
-	err := tx.tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM erasure_holds h JOIN events e ON e.subject_project_id = h.project_id
-		WHERE (e.subject_kind = $1 AND e.subject_id = $2) OR (e.subject_kind = 'item' AND e.subject_id = $3))`,
+	err := tx.tx.QueryRow(ctx, `SELECT `+heldContent("$1::text", "$2::uuid", "$3::uuid"),
 		d.Subject.Kind, d.Subject.ID, nullIfEmpty(d.ItemID)).Scan(&held)
 	if err != nil {
 		return false, fmt.Errorf("store: erasure held: %w", err)
 	}
 	return held, nil
+}
+
+// heldContent returns a predicate that is true when an item or comment was
+// ever in a project that is on hold. itemID is the item of a comment.
+func heldContent(kind, id, itemID string) string {
+	return `EXISTS (SELECT 1 FROM erasure_holds h JOIN events x ON x.subject_project_id = h.project_id
+		WHERE (x.subject_kind = ` + kind + ` AND x.subject_id = ` + id + `) OR (x.subject_kind = 'item' AND x.subject_id = ` + itemID + `))`
 }
 
 // ListErasureHolds returns the workspace's holds, oldest first.
