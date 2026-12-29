@@ -76,6 +76,7 @@ Each mutation also has a page here (`<name>.md`) with its permissions, validatio
 | [`removeProjectLink`](removeProjectLink.md) | `projects:write` | `project_link.removed` | yes |
 | [`logWork`](logWork.md) | `items:write`, any autonomy level | `worklog.logged` | (creates) |
 | [`deleteWorklog`](deleteWorklog.md) | `items:write` | `worklog.deleted` | yes |
+| [`eraseItem`](eraseItem.md) / [`eraseComment`](eraseComment.md) | owners and admins, people only | `item.erased` / `comment.erased` | yes |
 | [`startTimer`](startTimer.md) | `items:write`, any autonomy level | `timer.started` | no |
 | [`stopTimer`](stopTimer.md) | `items:write`, any autonomy level | `worklog.logged`, `timer.stopped` | no |
 | [`discardTimer`](discardTimer.md) | `items:write`, any autonomy level | `timer.stopped` | yes |

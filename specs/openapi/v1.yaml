@@ -1746,6 +1746,8 @@ components:
       - deleteDocument
       - logWork
       - deleteWorklog
+      - eraseItem
+      - eraseComment
       - startTimer
       - stopTimer
       - discardTimer
@@ -3183,6 +3185,28 @@ components:
           type: string
           format: uuid
           description: The worklog.
+    EraseItemArgs:
+      type: object
+      description: Erase the text of a deleted item from the event log. See specs/mutations/eraseItem.md.
+      additionalProperties: false
+      required:
+      - item_id
+      properties:
+        item_id:
+          type: string
+          format: uuid
+          description: The deleted item.
+    EraseCommentArgs:
+      type: object
+      description: Erase the text of a deleted comment from the event log. See specs/mutations/eraseComment.md.
+      additionalProperties: false
+      required:
+      - comment_id
+      properties:
+        comment_id:
+          type: string
+          format: uuid
+          description: The deleted comment.
     StartTimerArgs:
       type: object
       description: Start a person's timer on an item, the caller's own or that of the person an agent acts for. They have at most one. See specs/mutations/startTimer.md.
@@ -6738,6 +6762,70 @@ components:
         - human
         - agent
         - app
+    EraseItemMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - eraseItem
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/EraseItemArgs'
+      x-meadowboard-mutation:
+        scopes: []
+        events:
+        - item.erased
+        risk: high
+        commutative: true
+        config: null
+        reasons:
+          item.not_found: 404
+          item.not_deleted: 422
+        proposable: false
+        actors:
+        - human
+    EraseCommentMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - eraseComment
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/EraseCommentArgs'
+      x-meadowboard-mutation:
+        scopes: []
+        events:
+        - comment.erased
+        risk: high
+        commutative: true
+        config: null
+        reasons:
+          comment.not_found: 404
+          comment.not_deleted: 422
+        proposable: false
+        actors:
+        - human
     StartTimerMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -9289,6 +9377,8 @@ components:
       - $ref: '#/components/schemas/DeleteDocumentMutation'
       - $ref: '#/components/schemas/LogWorkMutation'
       - $ref: '#/components/schemas/DeleteWorklogMutation'
+      - $ref: '#/components/schemas/EraseItemMutation'
+      - $ref: '#/components/schemas/EraseCommentMutation'
       - $ref: '#/components/schemas/StartTimerMutation'
       - $ref: '#/components/schemas/StopTimerMutation'
       - $ref: '#/components/schemas/DiscardTimerMutation'
@@ -9412,6 +9502,8 @@ components:
           deleteDocument: '#/components/schemas/DeleteDocumentMutation'
           logWork: '#/components/schemas/LogWorkMutation'
           deleteWorklog: '#/components/schemas/DeleteWorklogMutation'
+          eraseItem: '#/components/schemas/EraseItemMutation'
+          eraseComment: '#/components/schemas/EraseCommentMutation'
           startTimer: '#/components/schemas/StartTimerMutation'
           stopTimer: '#/components/schemas/StopTimerMutation'
           discardTimer: '#/components/schemas/DiscardTimerMutation'
@@ -10826,6 +10918,8 @@ components:
       - attachment.removed
       - worklog.logged
       - worklog.deleted
+      - item.erased
+      - comment.erased
       - timer.started
       - timer.stopped
       - proposal.created
@@ -12354,6 +12448,21 @@ components:
         item_id:
           type: string
           format: uuid
+    ItemErasedPayload:
+      type: object
+      description: Payload of `item.erased`. The text of a deleted item was erased from the event log (specs/erasure.md). Carries no content.
+      additionalProperties: false
+      properties: {}
+    CommentErasedPayload:
+      type: object
+      description: Payload of `comment.erased`. The text of a deleted comment was erased from the event log (specs/erasure.md).
+      required:
+      - item_id
+      additionalProperties: false
+      properties:
+        item_id:
+          type: string
+          format: uuid
     ProposalCreatedPayload:
       type: object
       required:
@@ -13363,6 +13472,12 @@ components:
           type: string
           format: uuid
           description: Present when an automation's run caused the event (specs/automations.md).
+        erased_at:
+          type: string
+          format: date-time
+          description: >-
+            Present when the event's text was erased, with the time it was (specs/erasure.md). Text fields
+            in the payload are then empty strings or null; everything else is as it was.
         imported:
           type: boolean
           description: 'Present and true on an event from an imported document, which item timelines show as history after the item''s own events. Its seq, workspace_id and mutation are those of the workspace it came from; it is never in the event feed (specs/export.md).'
@@ -13431,6 +13546,8 @@ components:
         attachment.removed: '#/components/schemas/AttachmentRemovedPayload'
         worklog.logged: '#/components/schemas/WorklogLoggedPayload'
         worklog.deleted: '#/components/schemas/WorklogDeletedPayload'
+        item.erased: '#/components/schemas/ItemErasedPayload'
+        comment.erased: '#/components/schemas/CommentErasedPayload'
         timer.started: '#/components/schemas/TimerStartedPayload'
         timer.stopped: '#/components/schemas/TimerStoppedPayload'
         proposal.created: '#/components/schemas/ProposalCreatedPayload'

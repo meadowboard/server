@@ -112,7 +112,7 @@ func updateCriterion(ctx context.Context, m *Mutation) error {
 			return err
 		}
 		if changed {
-			return &Conflict{Current: map[string]any{"criteria": it.Criteria, "version": it.Version}}
+			return &Conflict{ItemID: it.ID, Current: map[string]any{"criteria": it.Criteria, "version": it.Version}}
 		}
 	}
 	next := was

@@ -1,0 +1,230 @@
+package api
+
+import (
+	"net/http"
+	"strings"
+	"testing"
+
+	"github.com/meadowboard/server/internal/store"
+	"github.com/meadowboard/server/internal/store/storetest"
+)
+
+const (
+	erase1 = "0193a5e0-0000-7000-8000-00000000fc01"
+	erase2 = "0193a5e0-0000-7000-8000-00000000fc02"
+	erase3 = "0193a5e0-0000-7000-8000-00000000fc03"
+	erase4 = "0193a5e0-0000-7000-8000-00000000fc04"
+	// canary is in every text of the content the tests erase.
+	canary = "xyzzy"
+)
+
+func TestEraseItem_LeavesNoTextInTheDatabase(t *testing.T) {
+	env := newProposalsEnv(t)
+	env.withApps(t)
+	env.token = env.issue(t, testHumanID, "", "projects:read", "items:read", "items:write", "comments:read", "comments:write", "attachments:write", "confidential:read")
+	env.reviewer = env.issue(t, reviewerID, "", "items:read", "items:write", "comments:read", "comments:write")
+	agent := env.issue(t, testAgentID, testHumanID, "items:read", "items:write", "comments:write")
+
+	// The item starts as an agent's proposal with evidence, edited on
+	// approval.
+	text := func(s string) string { return canary + " " + s }
+	env.n++
+	proposed := decodeResult(t, env.mutate(t, agent, map[string]any{"client_mutation_id": mutationID(env.n), "name": "createItem", "version": 1,
+		"args":     map[string]any{"item_id": erase1, "project_id": newProject, "title": text("title"), "body_md": text("body")},
+		"evidence": map[string]any{"commits": []map[string]any{{"sha": "abcdef1", "message": text("commit")}}}}))
+	decodeResult(t, env.sendAs(t, env.reviewer, "approveProposal", map[string]any{"proposal_id": proposed.ProposalID, "note_md": text("note"),
+		"args": map[string]any{"item_id": erase1, "project_id": newProject, "title": text("edited title"), "body_md": text("body")}}))
+	decodeResult(t, env.send(t, "updateItemFields", map[string]any{"item_id": erase1, "fields": map[string]any{"title": text("second title"), "body_md": text("second body")}}))
+	decodeResult(t, env.send(t, "addCriterion", map[string]any{"item_id": erase1, "criterion_id": erase2, "text": text("criterion")}))
+	decodeResult(t, env.send(t, "setCustomFieldValue", map[string]any{"item_id": erase1, "app": filesApp, "key": "path", "value": text("path")}))
+	decodeResult(t, env.send(t, "addComment", map[string]any{"comment_id": erase2, "item_id": erase1, "body_md": text("comment [@Grace](mention:" + reviewerID + ")")}))
+	decodeResult(t, env.send(t, "editComment", map[string]any{"comment_id": erase2, "body_md": text("edited comment")}))
+	decodeResult(t, env.send(t, "deleteComment", map[string]any{"comment_id": erase2}))
+	decodeResult(t, env.send(t, "addAttachment", map[string]any{"attachment_id": erase3, "item_id": erase1, "url": "https://example.org/" + canary, "name": text("file")}))
+	decodeResult(t, env.send(t, "logWork", map[string]any{"worklog_id": erase4, "item_id": erase1, "minutes": 5, "spent_on": "2027-01-04", "note": text("worklog")}))
+	rejected := decodeResult(t, env.as(t, agent, "updateItemFields", map[string]any{"item_id": erase1, "fields": map[string]any{"title": text("third title")}}))
+	decodeResult(t, env.sendAs(t, env.reviewer, "rejectProposal", map[string]any{"proposal_id": rejected.ProposalID, "reason_md": text("reason")}))
+	// A conflict, whose stored result carries the current title. The
+	// colleague's change is what it conflicts with.
+	decodeResult(t, env.sendAs(t, env.reviewer, "updateItemFields", map[string]any{"item_id": erase1, "fields": map[string]any{"title": text("Grace's title")}}))
+	if res := decodeResult(t, env.send(t, "updateItemFields", map[string]any{"item_id": erase1, "fields": map[string]any{"title": "mine"}}, 1)); res.Status != "conflict" {
+		t.Fatalf("conflicting edit = %+v", res)
+	}
+	conflicting := env.n
+	export := decodeJob(t, env.postJSON(t, env.token, "/v1/exports", `{"include_events":true}`))
+	env.buildExports(t)
+	if n := env.countEvents(t, "notification.created"); n == 0 {
+		t.Fatal("the comment notified nobody, so the test doesn't cover copies in notifications")
+	}
+
+	wantRejected(t, env.asSession(t, testHumanID, "admin", "eraseItem", map[string]any{"item_id": erase1}), "item.not_deleted")
+	decodeResult(t, env.send(t, "deleteItem", map[string]any{"item_id": erase1}))
+	if len(storetest.TablesWith(t, env.dsn, canary)) == 0 {
+		t.Fatal("no text to erase: the test finds nothing")
+	}
+	head := env.lastEvent(t, "item.deleted").Seq
+	before := storetest.EventsWithoutText(t, env.dsn, head)
+
+	wantRejected(t, env.asSession(t, testHumanID, "member", "eraseItem", map[string]any{"item_id": erase1}), "permission.denied")
+	wantRejected(t, env.asSession(t, testHumanID, "admin", "eraseItem", map[string]any{"item_id": item2}), "item.not_found")
+	assertProblem(t, env.send(t, "eraseItem", map[string]any{"item_id": erase1}), http.StatusForbidden, "permission.denied")
+	assertProblem(t, env.as(t, agent, "eraseItem", map[string]any{"item_id": erase1}), http.StatusForbidden, "permission.denied")
+
+	wantApplied(t, env.asSession(t, testHumanID, "admin", "eraseItem", map[string]any{"item_id": erase1}))
+	if found := storetest.TablesWith(t, env.dsn, canary); len(found) != 0 {
+		t.Fatalf("text left in %v", found)
+	}
+	after := storetest.EventsWithoutText(t, env.dsn, head)
+	if len(before) != len(after) {
+		t.Fatalf("events = %d, want %d", len(after), len(before))
+	}
+	for i := range before {
+		if before[i] != after[i] {
+			t.Fatalf("event changed:\n%s\n%s", before[i], after[i])
+		}
+	}
+	ev := env.lastEvent(t, "item.erased")
+	if ev.ActorID != testHumanID || ev.Subject.ID != erase1 || ev.Subject.ProjectID != newProject {
+		t.Fatalf("item.erased = %+v", ev)
+	}
+	if job := decodeJob(t, env.get("/v1/exports/"+export.ID, "Bearer "+env.token)); job.Status != "expired" {
+		t.Fatalf("export made before = %+v", job)
+	}
+	again := decodeResult(t, env.mutate(t, env.token, map[string]any{"client_mutation_id": mutationID(conflicting), "name": "updateItemFields", "version": 1,
+		"args": map[string]any{"item_id": erase1, "fields": map[string]any{"title": "mine"}}, "base": map[string]any{"item_version": 1}}))
+	if again.Status != "conflict" || strings.Contains(string(again.Current), "title") || !strings.Contains(string(again.Current), "version") {
+		t.Fatalf("resent conflict = %+v %s", again, again.Current)
+	}
+
+	// Members get the erasure like the deletion; erasing again does nothing.
+	got, _ := env.feed(t, env.reviewer, 100)
+	if last := got[len(got)-1]; last != "item.erased "+erase1 {
+		t.Fatalf("the reviewer's last event = %s", last)
+	}
+	wantApplied(t, env.asSession(t, testHumanID, "admin", "eraseItem", map[string]any{"item_id": erase1}))
+	if n := env.countEvents(t, "item.erased"); n != 1 {
+		t.Fatalf("item.erased events = %d, want 1", n)
+	}
+}
+
+func TestEraseItem_OfAConfidentialItemStaysWithAdmins(t *testing.T) {
+	env := newProposalsEnv(t)
+	decodeResult(t, env.send(t, "createItem", map[string]any{"item_id": erase1, "project_id": newProject, "title": "Secret", "confidential": true}))
+	decodeResult(t, env.send(t, "deleteItem", map[string]any{"item_id": erase1}))
+	wantApplied(t, env.asSession(t, testHumanID, "owner", "eraseItem", map[string]any{"item_id": erase1}))
+	got, _ := env.feed(t, env.reviewer, 100)
+	for _, e := range got {
+		if strings.HasSuffix(e, erase1) {
+			t.Fatalf("a member received %s about a confidential item", e)
+		}
+	}
+	env.setRole(reviewerAccount, "admin")
+	if got, _ = env.feed(t, env.reviewer, 100); got[len(got)-1] != "item.erased "+erase1 {
+		t.Fatalf("an admin's last event = %s", got[len(got)-1])
+	}
+}
+
+func TestEraseComment_ShowsAsErasedInTheTimeline(t *testing.T) {
+	env := newProposalsEnv(t)
+	env.token = env.issue(t, testHumanID, "", "projects:read", "items:read", "items:write", "comments:read", "comments:write")
+	env.reviewer = env.issue(t, reviewerID, "", "items:read", "items:write", "comments:read", "comments:write")
+	agent := env.issue(t, testAgentID, testHumanID, "items:read", "items:write", "comments:write")
+	decodeResult(t, env.send(t, "addComment", map[string]any{"comment_id": erase1, "item_id": item1, "body_md": "The password is " + canary}))
+	decodeResult(t, env.send(t, "addComment", map[string]any{"comment_id": erase2, "item_id": item1, "parent_comment_id": erase1, "body_md": "Please remove it"}))
+	res := decodeResult(t, env.as(t, agent, "addComment", map[string]any{"comment_id": erase3, "item_id": item1, "body_md": "Another " + canary}))
+	decodeResult(t, env.sendAs(t, env.reviewer, "approveProposal", map[string]any{"proposal_id": res.ProposalID}))
+	wantRejected(t, env.asSession(t, testHumanID, "admin", "eraseComment", map[string]any{"comment_id": erase1}), "comment.not_deleted")
+	wantRejected(t, env.asSession(t, testHumanID, "admin", "eraseComment", map[string]any{"comment_id": erase4}), "comment.not_found")
+	for _, id := range []string{erase1, erase3} {
+		// Grace deletes the agent's comment as an admin.
+		env.setRole(reviewerAccount, "admin")
+		decodeResult(t, env.sendAs(t, env.reviewer, "deleteComment", map[string]any{"comment_id": id}))
+		wantRejected(t, env.asSession(t, testHumanID, "member", "eraseComment", map[string]any{"comment_id": id}), "permission.denied")
+		wantApplied(t, env.asSession(t, testHumanID, "admin", "eraseComment", map[string]any{"comment_id": id}))
+	}
+	if found := storetest.TablesWith(t, env.dsn, canary); len(found) != 0 {
+		t.Fatalf("text left in %v", found)
+	}
+
+	var timeline struct {
+		Events []struct {
+			Type     string  `json:"type"`
+			ErasedAt *string `json:"erased_at"`
+			Subject  struct {
+				ID     string `json:"id"`
+				ItemID string `json:"item_id"`
+			} `json:"subject"`
+			Payload struct {
+				Comment struct {
+					BodyMD string `json:"body_md"`
+				} `json:"comment"`
+			} `json:"payload"`
+		} `json:"events"`
+	}
+	if code := env.getJSON(t, "/v1/items/"+item1+"/events", env.token, &timeline); code != http.StatusOK {
+		t.Fatalf("timeline = %d", code)
+	}
+	seen := map[string]bool{}
+	for _, e := range timeline.Events {
+		if e.Type == "comment.erased" && e.Subject.ItemID != item1 {
+			t.Fatalf("comment.erased = %+v", e)
+		}
+		if e.Type != "comment.created" {
+			continue
+		}
+		seen[e.Subject.ID] = true
+		if erased := e.Subject.ID != erase2; erased != (e.ErasedAt != nil) || erased != (e.Payload.Comment.BodyMD == "") {
+			t.Fatalf("comment.created = %+v", e)
+		}
+	}
+	if !seen[erase1] || !seen[erase2] {
+		t.Fatalf("timeline = %+v", timeline)
+	}
+}
+
+func TestEraseContent_CoversImportedHistory(t *testing.T) {
+	src := newProposalsEnv(t)
+	src.token = src.issue(t, testHumanID, "", "projects:read", "items:read", "items:write", "comments:read", "comments:write", "confidential:read")
+	decodeResult(t, src.send(t, "createItem", map[string]any{"item_id": erase1, "project_id": newProject, "title": canary}))
+	decodeResult(t, src.send(t, "addComment", map[string]any{"comment_id": erase2, "item_id": erase1, "body_md": canary}))
+	decodeResult(t, src.send(t, "editComment", map[string]any{"comment_id": erase2, "body_md": canary + " again"}))
+	job := decodeJob(t, src.postJSON(t, src.token, "/v1/exports", `{"include_events":true}`))
+	src.buildExports(t)
+	job = decodeJob(t, src.get("/v1/exports/"+job.ID, "Bearer "+src.token))
+	doc := src.download(t, *job.DownloadURL, false).Body.Bytes()
+
+	dst := &proposalsEnv{itemsEnv: &itemsEnv{testEnv: newTestEnv(t), n: 500}}
+	imported := dst.startImport(t, "", doc, nil)
+	dst.runImports(t)
+	if got := dst.importJob(t, imported.ID); got.Status != "done" {
+		t.Fatalf("import = %+v", got)
+	}
+	dst.token = dst.issue(t, testHumanID, "", "projects:read", "items:read", "items:write", "comments:read", "comments:write", "confidential:read")
+	if found := strings.Join(storetest.TablesWith(t, dst.dsn, canary), " "); !strings.Contains(found, "imported_events") {
+		t.Fatalf("no imported history to erase: %s", found)
+	}
+	decodeResult(t, dst.send(t, "deleteItem", map[string]any{"item_id": erase1}))
+	wantApplied(t, dst.asSession(t, testHumanID, "owner", "eraseItem", map[string]any{"item_id": erase1}))
+	if found := storetest.TablesWith(t, dst.dsn, canary); len(found) != 0 {
+		t.Fatalf("text left in %v", found)
+	}
+}
+
+func TestFinishExport_RefusesADocumentReadBeforeAnErasure(t *testing.T) {
+	env := newProposalsEnv(t)
+	job := decodeJob(t, env.postJSON(t, env.token, "/v1/exports", `{}`))
+	readAt := env.headSeq(t)
+	decodeResult(t, env.send(t, "deleteItem", map[string]any{"item_id": item1}))
+	wantApplied(t, env.asSession(t, testHumanID, "owner", "eraseItem", map[string]any{"item_id": item1}))
+	err := env.db.InTx(t.Context(), func(tx *store.Tx) error {
+		return tx.FinishExport(t.Context(), job.ID, readAt, nil, []byte("old"), env.clock.Now(), env.clock.Now())
+	})
+	if err == nil || !strings.Contains(err.Error(), store.ErrExportOutdated.Error()) {
+		t.Fatalf("FinishExport = %v, want ErrExportOutdated", err)
+	}
+	// The worker reads the workspace again and finishes.
+	env.buildExports(t)
+	if got := decodeJob(t, env.get("/v1/exports/"+job.ID, "Bearer "+env.token)); got.Status != "ready" || got.Counts["items"] != 0 {
+		t.Fatalf("export = %+v", got)
+	}
+}

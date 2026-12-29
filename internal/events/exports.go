@@ -84,7 +84,11 @@ func (b *ExportBuilder) BuildWorkspace(ctx context.Context, workspaceID string, 
 			}
 			continue
 		}
-		if err := b.build(ctx, workspaceID, db, job); err != nil {
+		err = b.build(ctx, workspaceID, db, job)
+		for retry := 1; errors.Is(err, store.ErrExportOutdated) && retry < exportAttempts; retry++ {
+			err = b.build(ctx, workspaceID, db, job)
+		}
+		if err != nil {
 			if ctx.Err() != nil {
 				return ctx.Err()
 			}

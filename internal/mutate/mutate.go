@@ -161,6 +161,9 @@ func (m *Mutation) Reject(reasonKey string) error {
 // values of the conflicting fields. Nothing is changed.
 type Conflict struct {
 	Current map[string]any
+	// ItemID is the item the values belong to, so that erasing the item
+	// also clears them from the stored result.
+	ItemID string
 	// then runs in the transaction that stores the conflict result, to
 	// record the conflict elsewhere (a proposal that could not be applied).
 	then func(ctx context.Context, m *Mutation) error
@@ -537,7 +540,9 @@ func (e *Executor) storeConflict(ctx context.Context, m *Mutation, conflict *Con
 			}
 		}
 		res = Result{Status: "conflict", Seq: seq, HTTPStatus: http.StatusOK, Current: current}
-		return tx.InsertMutationResult(ctx, toStored(c, req, res, e.Clock.Now()))
+		stored := toStored(c, req, res, e.Clock.Now())
+		stored.ItemID = conflict.ItemID
+		return tx.InsertMutationResult(ctx, stored)
 	})
 	if errors.Is(err, store.ErrDuplicateMutation) {
 		return e.Submit(ctx, c, req)

@@ -82,8 +82,9 @@ type Event struct {
 	Payload       json.RawMessage
 	Visibility    string
 	OccurredAt    time.Time
-	ImportID      string // the import that wrote it, if any
-	AutomationID  string // the automation whose run caused it, if any
+	ImportID      string     // the import that wrote it, if any
+	AutomationID  string     // the automation whose run caused it, if any
+	ErasedAt      *time.Time // when its text was erased (specs/erasure.md)
 }
 
 // eventLogLockKey is the transaction-level advisory lock that serialises

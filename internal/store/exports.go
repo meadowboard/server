@@ -111,12 +111,29 @@ func (db *DB) ClaimExport(ctx context.Context, now time.Time, lease time.Duratio
 	return j, nil
 }
 
-// FinishExport stores a built export's document. The caller appends
-// export.ready in the same transaction.
+// ErrExportOutdated means content was erased while an export was being
+// made, so its document may hold a copy and must be built again.
+var ErrExportOutdated = errors.New("store: content was erased since the export was read")
+
+// FinishExport stores a built export's document, read at seq. The caller
+// appends export.ready in the same transaction. It returns
+// ErrExportOutdated when content was erased since (specs/erasure.md).
 func (tx *Tx) FinishExport(ctx context.Context, id string, seq int64, counts map[string]int, document []byte, at, expiresAt time.Time) error {
 	raw, err := json.Marshal(counts)
 	if err != nil {
 		return err
+	}
+	// Erasures append their event under the same lock, so none can slip in
+	// between this check and the commit.
+	if _, err := tx.tx.Exec(ctx, "SELECT pg_advisory_xact_lock($1)", eventLogLockKey); err != nil {
+		return fmt.Errorf("store: lock event log: %w", err)
+	}
+	var outdated bool
+	if err := tx.tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM events WHERE seq > $1 AND type IN `+erasureEvents+`)`, seq).Scan(&outdated); err != nil {
+		return fmt.Errorf("store: finish export: %w", err)
+	}
+	if outdated {
+		return ErrExportOutdated
 	}
 	if _, err := tx.tx.Exec(ctx, `UPDATE exports SET status = 'ready', seq = $2, counts = $3, document = $4, ready_at = $5, expires_at = $6,
 		lease_until = NULL WHERE id = $1`, id, seq, raw, document, at, expiresAt); err != nil {

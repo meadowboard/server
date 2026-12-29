@@ -95,7 +95,7 @@ func checkConflicts(ctx context.Context, m *Mutation, it store.Item, current map
 	if base == nil || base.ItemVersion == nil || *base.ItemVersion >= it.Version {
 		return nil
 	}
-	conflict := &Conflict{Current: map[string]any{}}
+	conflict := &Conflict{ItemID: it.ID, Current: map[string]any{}}
 	for field, value := range current {
 		changed, err := m.Tx.ItemFieldChangedSince(ctx, it.ID, *base.ItemVersion, field, author(m))
 		if err != nil {
