@@ -72,5 +72,5 @@ Responses to authenticated requests carry `Cache-Control: no-store`, because wha
 
 ## Changes and deprecation
 
-- Within `/v1`, changes are additive: new operations, new optional request fields, new response fields, new enum values in responses, and new event types. Clients ignore response fields and event types they don't know.
+- Within `/v1`, changes are additive: new operations, new optional request fields, new response fields, new enum values in responses, and new event types. Clients ignore response fields and event types they don't know. A client shows an actor of a `kind` it doesn't know neutrally, by its display name and without the marks of a person, agent or app, and doesn't offer it as an assignee or in mentions.
 - An operation or field that will be removed is marked `deprecated: true` in the specs. Its responses carry a `Deprecation` header (RFC 9745) and, once a date is set, a `Sunset` header (RFC 8594). It keeps working for at least six months after it is marked.
