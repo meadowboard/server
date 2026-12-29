@@ -1011,6 +1011,16 @@ paths:
       responses:
         '200': { description: Pending invitations, content: { application/json: { schema: { type: object, required: [invitations, next_cursor], properties: { invitations: { type: array, items: { $ref: '#/components/schemas/Invitation' } }, next_cursor: { type: [string, 'null'] } } } } } }
         '403': { $ref: '#/components/responses/Problem' }
+  /erasure-holds:
+    get:
+      operationId: listErasureHolds
+      summary: List the projects whose content can't be erased
+      description: Owners and admins only, with a session. Set and release holds with the setErasureHold mutation. See specs/erasure.md.
+      tags: [settings]
+      security: [ { session: [] } ]
+      responses:
+        '200': { description: The holds (oldest first), content: { application/json: { schema: { type: object, required: [holds], properties: { holds: { type: array, items: { $ref: '#/components/schemas/ErasureHold' } } } } } } }
+        '403': { $ref: '#/components/responses/Problem' }
   /model-providers:
     get:
       operationId: listModelProviders
@@ -1437,6 +1447,14 @@ components:
         role: { type: string, enum: [owner, admin, member, guest] }
         joined_at: { type: string, format: date-time }
         email: { type: string, format: email, description: 'Present only when the caller is an owner or admin.' }
+    ErasureHold:
+      type: object
+      description: A project whose content can't be erased for now. See specs/erasure.md.
+      required: [project_id, held_by, held_at]
+      properties:
+        project_id: { type: string, format: uuid }
+        held_by: { type: string, format: uuid, description: The owner who set the hold. }
+        held_at: { type: string, format: date-time }
     Invitation:
       type: object
       required: [id, email, role, invited_by_actor_id, created_at, expires_at]
@@ -1748,6 +1766,7 @@ components:
       - deleteWorklog
       - eraseItem
       - eraseComment
+      - setErasureHold
       - startTimer
       - stopTimer
       - discardTimer
@@ -3207,6 +3226,21 @@ components:
           type: string
           format: uuid
           description: The deleted comment.
+    SetErasureHoldArgs:
+      type: object
+      description: Forbid or allow erasing content of a project. See specs/mutations/setErasureHold.md.
+      additionalProperties: false
+      required:
+      - project_id
+      - held
+      properties:
+        project_id:
+          type: string
+          format: uuid
+          description: The project.
+        held:
+          type: boolean
+          description: Whether content of the project is kept from being erased.
     StartTimerArgs:
       type: object
       description: Start a person's timer on an item, the caller's own or that of the person an agent acts for. They have at most one. See specs/mutations/startTimer.md.
@@ -6791,6 +6825,7 @@ components:
         reasons:
           item.not_found: 404
           item.not_deleted: 422
+          erasure.held: 422
         proposable: false
         actors:
         - human
@@ -6823,6 +6858,38 @@ components:
         reasons:
           comment.not_found: 404
           comment.not_deleted: 422
+          erasure.held: 422
+        proposable: false
+        actors:
+        - human
+    SetErasureHoldMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - setErasureHold
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/SetErasureHoldArgs'
+      x-meadowboard-mutation:
+        scopes: []
+        events:
+        - project.erasure_hold_changed
+        risk: high
+        commutative: true
+        config: null
+        reasons:
+          project.not_found: 404
         proposable: false
         actors:
         - human
@@ -9379,6 +9446,7 @@ components:
       - $ref: '#/components/schemas/DeleteWorklogMutation'
       - $ref: '#/components/schemas/EraseItemMutation'
       - $ref: '#/components/schemas/EraseCommentMutation'
+      - $ref: '#/components/schemas/SetErasureHoldMutation'
       - $ref: '#/components/schemas/StartTimerMutation'
       - $ref: '#/components/schemas/StopTimerMutation'
       - $ref: '#/components/schemas/DiscardTimerMutation'
@@ -9504,6 +9572,7 @@ components:
           deleteWorklog: '#/components/schemas/DeleteWorklogMutation'
           eraseItem: '#/components/schemas/EraseItemMutation'
           eraseComment: '#/components/schemas/EraseCommentMutation'
+          setErasureHold: '#/components/schemas/SetErasureHoldMutation'
           startTimer: '#/components/schemas/StartTimerMutation'
           stopTimer: '#/components/schemas/StopTimerMutation'
           discardTimer: '#/components/schemas/DiscardTimerMutation'
@@ -10920,6 +10989,7 @@ components:
       - worklog.deleted
       - item.erased
       - comment.erased
+      - project.erasure_hold_changed
       - timer.started
       - timer.stopped
       - proposal.created
@@ -12463,6 +12533,16 @@ components:
         item_id:
           type: string
           format: uuid
+    ProjectErasureHoldChangedPayload:
+      type: object
+      description: Payload of `project.erasure_hold_changed`.
+      required:
+      - held
+      additionalProperties: false
+      properties:
+        held:
+          type: boolean
+          description: Whether content of the project is kept from being erased (specs/erasure.md).
     ProposalCreatedPayload:
       type: object
       required:
@@ -13548,6 +13628,7 @@ components:
         worklog.deleted: '#/components/schemas/WorklogDeletedPayload'
         item.erased: '#/components/schemas/ItemErasedPayload'
         comment.erased: '#/components/schemas/CommentErasedPayload'
+        project.erasure_hold_changed: '#/components/schemas/ProjectErasureHoldChangedPayload'
         timer.started: '#/components/schemas/TimerStartedPayload'
         timer.stopped: '#/components/schemas/TimerStoppedPayload'
         proposal.created: '#/components/schemas/ProposalCreatedPayload'

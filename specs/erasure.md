@@ -41,6 +41,12 @@ Erasing an item covers the item and everything that was deleted with it or remov
 - **Text someone copied elsewhere**, such as another item, a document or a downloaded export, is not found or changed. Importing an old export brings its content back.
 - **Database backups** keep the text until they expire. See `docs/self-hosting.md`.
 
+## Holds
+
+Sometimes content must be kept, for example during a legal dispute. A workspace owner can put a project on hold with [`setErasureHold`](mutations/setErasureHold.md), and only an owner can release it. While the hold is set, nothing that is in the project or ever was can be erased: `eraseItem` and `eraseComment` are rejected with `erasure.held`. A hold and an erasure can't pass each other: whichever comes first is complete before the other starts.
+
+Setting and releasing a hold are events that only owners and admins receive. They see the current holds with `GET /v1/erasure-holds`. Other members aren't told that a project is on hold.
+
 ## The database's guard
 
 The database itself refuses to delete or truncate events, and refuses every update except one that sets `erased_at` and touches nothing but the payload and the evidence, in a transaction that declares an erasure. One store method does this.

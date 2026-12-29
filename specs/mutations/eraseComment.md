@@ -24,6 +24,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 |---|---|
 | `comment.not_found` | The comment never existed. |
 | `comment.not_deleted` | The comment still exists. Delete it first with [`deleteComment`](deleteComment.md). |
+| `erasure.held` | A project the comment's item is or was in has an [erasure hold](setErasureHold.md). |
 
 ## Effects
 

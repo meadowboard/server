@@ -127,6 +127,7 @@ Consumers skip event types they do not know: new types are added in minor specs 
 | `worklog.deleted` | worklog | `WorklogDeletedPayload` |  |
 | `item.erased` | item | `ItemErasedPayload` | The text of a deleted item was erased from the log (`specs/erasure.md`). Delivered like the item's `item.deleted`. Whoever stored a copy deletes it. |
 | `comment.erased` | comment | `CommentErasedPayload` | The text of a deleted comment was erased from the log. Whoever stored a copy deletes it. |
+| `project.erasure_hold_changed` | project | `ProjectErasureHoldChangedPayload` | An owner set or released the project's erasure hold (`specs/erasure.md`). Delivered only to owners and admins. |
 | `timer.started` | actor | `TimerStartedPayload` | Delivered only to the person whose timer it is (`specs/time-tracking.md`). |
 | `timer.stopped` | actor | `TimerStoppedPayload` | Delivered only to the person. `worklog_id` is null when the timer was discarded. |
 | `proposal.created` | proposal | `ProposalCreatedPayload` |  |
