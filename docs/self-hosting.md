@@ -71,6 +71,8 @@ docker compose -f deploy/compose.yaml exec postgres pg_dump -U meadowboard -Fc m
 docker compose -f deploy/compose.yaml exec postgres pg_dump -U meadowboard -Fc meadowboard_workspace > workspace.dump
 ```
 
+When an owner or admin erases content ([`specs/erasure.md`](../specs/erasure.md)), backups made before still hold it. Keep backups only as long as you need them, and after restoring one, erase again what was erased since it was made.
+
 ## Settings
 
 Every setting is an environment variable, listed in [`specs/operations.md`](../specs/operations.md). `deploy/compose.yaml` passes the common ones from `deploy/.env`; add others to the `x-meadowboard-env` block.

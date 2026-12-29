@@ -65,7 +65,7 @@ func setCustomFieldValue(ctx context.Context, m *Mutation) error {
 			return err
 		}
 		if changed {
-			return &Conflict{Current: map[string]any{"custom_fields": map[string]map[string]any{a.App: {a.Key: current}}, "version": it.Version}}
+			return &Conflict{ItemID: it.ID, Current: map[string]any{"custom_fields": map[string]map[string]any{a.App: {a.Key: current}}, "version": it.Version}}
 		}
 	}
 	var next any

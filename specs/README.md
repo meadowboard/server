@@ -35,6 +35,7 @@ Each release attaches `specs-vX.Y.Z.tar.gz`, which holds this directory and `loc
 | [`data-model.md`](data-model.md) | Tables and the rules they follow: statuses, priority, rank, item references. |
 | [`mutations/`](mutations/README.md) | One page per named mutation: args, permissions, validation, effects, concurrency and the optimistic client effect. The README holds the shared rules and the autonomy table. |
 | [`events.md`](events.md) | The event envelope, the event catalogue and retention. |
+| [`erasure.md`](erasure.md) | Erasing the text of deleted items and comments from the append-only event log. |
 | [`mutations-and-sync.md`](mutations-and-sync.md) | What a sync client does: its queue, confirmation, rollback, purges and gaps. |
 | [`sync/stream.md`](sync/stream.md) | The sync WebSocket wire protocol. |
 | [`sync/conformance/`](sync/conformance/README.md) | Test vectors every sync client must pass. |

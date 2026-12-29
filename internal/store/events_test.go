@@ -131,15 +131,30 @@ func TestAppendEvent_RejectsEventsWithoutProvenance(t *testing.T) {
 	}
 }
 
-func TestAppendEvent_EventsAreImmutable(t *testing.T) {
+func TestAppendEvent_TheLogIsAppendOnly(t *testing.T) {
 	ctx := context.Background()
 	db := migratedWorkspace(t)
 	appendEvents(t, db, 1)
 
-	for _, stmt := range []string{"UPDATE events SET type = 'item.deleted'", "DELETE FROM events"} {
-		if _, err := db.pool.Exec(ctx, stmt); err == nil {
+	const erasing = "SELECT set_config('meadowboard.erasing', 'on', true); "
+	for _, stmt := range []string{
+		"UPDATE events SET type = 'item.deleted'",
+		"DELETE FROM events",
+		"UPDATE events SET payload = '{}', erased_at = now()", // no declared erasure
+		erasing + "UPDATE events SET payload = '{}'",          // not marked as erased
+		erasing + "UPDATE events SET payload = '{}', erased_at = now(), occurred_at = now()",
+		erasing + "UPDATE events SET payload = '{}', erased_at = now(), type = 'item.deleted'",
+		erasing + "UPDATE events SET payload = '{}', erased_at = now(), visibility_scope = 'admins'",
+		erasing + "DELETE FROM events",
+		erasing + "TRUNCATE events CASCADE",
+	} {
+		if _, err := db.pool.Exec(ctx, "BEGIN; "+stmt+"; COMMIT"); err == nil {
 			t.Errorf("%s succeeded, want events to be append-only", stmt)
 		}
+		_, _ = db.pool.Exec(ctx, "ROLLBACK")
+	}
+	if _, err := db.pool.Exec(ctx, "BEGIN; "+erasing+"UPDATE events SET payload = '{}', evidence = NULL, erased_at = now(); COMMIT"); err != nil {
+		t.Errorf("an erasure failed: %v", err)
 	}
 }
 

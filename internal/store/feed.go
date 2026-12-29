@@ -23,7 +23,7 @@ import (
 //   - item events need the item to be visible; item.access_* events also
 //     need explicit access, and link events need the other item to be
 //     visible too. Once an item is deleted, only its item.deleted
-//     tombstone is delivered, to viewers of its project, and for an item
+//     tombstone (and item.erased) is delivered, to viewers of its project, and for an item
 //     that was last confidential only to owners and admins.
 //   - comment and attachment events need their item to be visible, found
 //     through the comment.created or attachment.added event so that events
@@ -87,7 +87,7 @@ func (q *visibility) eventVisibleTo(e string, notifications bool) string {
 		return `(EXISTS (SELECT 1 FROM items i JOIN projects p ON p.id = i.project_id WHERE i.id = ` + e + `.subject_id AND ` + q.item("i", "p") + `
 				AND (` + e + `.type NOT IN ('item.access_granted', 'item.access_revoked') OR ` + q.explicit("i") + `)
 				AND (` + e + `.type NOT IN ('item.link_added', 'item.link_removed') OR ` + itemVisible("("+e+".payload->>'to_item_id')::uuid") + `))
-			OR (` + e + `.type = 'item.deleted' AND NOT EXISTS (SELECT 1 FROM items i WHERE i.id = ` + e + `.subject_id)
+			OR (` + e + `.type IN ('item.deleted', 'item.erased') AND NOT EXISTS (SELECT 1 FROM items i WHERE i.id = ` + e + `.subject_id)
 				AND ` + projectOf(e+".subject_project_id") + `
 				AND (` + admin + ` OR NOT coalesce((SELECT coalesce((x.payload->'changes'->'confidential'->>'to')::boolean, (x.payload->'item'->>'confidential')::boolean)
 					FROM events x WHERE x.subject_kind = 'item' AND x.subject_id = ` + e + `.subject_id

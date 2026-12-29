@@ -3084,6 +3084,66 @@ func (e EnableAgentMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for EraseCommentMutationName.
+const (
+	EraseCommentMutationNameEraseComment EraseCommentMutationName = "eraseComment"
+)
+
+// Valid indicates whether the value is a known member of the EraseCommentMutationName enum.
+func (e EraseCommentMutationName) Valid() bool {
+	switch e {
+	case EraseCommentMutationNameEraseComment:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EraseCommentMutationVersion.
+const (
+	EraseCommentMutationVersionN1 EraseCommentMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the EraseCommentMutationVersion enum.
+func (e EraseCommentMutationVersion) Valid() bool {
+	switch e {
+	case EraseCommentMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EraseItemMutationName.
+const (
+	EraseItemMutationNameEraseItem EraseItemMutationName = "eraseItem"
+)
+
+// Valid indicates whether the value is a known member of the EraseItemMutationName enum.
+func (e EraseItemMutationName) Valid() bool {
+	switch e {
+	case EraseItemMutationNameEraseItem:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EraseItemMutationVersion.
+const (
+	EraseItemMutationVersionN1 EraseItemMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the EraseItemMutationVersion enum.
+func (e EraseItemMutationVersion) Valid() bool {
+	switch e {
+	case EraseItemMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EstimateScale.
 const (
 	Fibonacci EstimateScale = "fibonacci"
@@ -3235,6 +3295,7 @@ const (
 	EventTypeCommentCreated                 EventType = "comment.created"
 	EventTypeCommentDeleted                 EventType = "comment.deleted"
 	EventTypeCommentEdited                  EventType = "comment.edited"
+	EventTypeCommentErased                  EventType = "comment.erased"
 	EventTypeCommentReactionAdded           EventType = "comment.reaction_added"
 	EventTypeCommentReactionRemoved         EventType = "comment.reaction_removed"
 	EventTypeCommentResolved                EventType = "comment.resolved"
@@ -3268,6 +3329,7 @@ const (
 	EventTypeItemDeleted                    EventType = "item.deleted"
 	EventTypeItemDueSoon                    EventType = "item.due_soon"
 	EventTypeItemEmbargoEnded               EventType = "item.embargo_ended"
+	EventTypeItemErased                     EventType = "item.erased"
 	EventTypeItemLinkAdded                  EventType = "item.link_added"
 	EventTypeItemLinkRemoved                EventType = "item.link_removed"
 	EventTypeItemOverdue                    EventType = "item.overdue"
@@ -3394,6 +3456,8 @@ func (e EventType) Valid() bool {
 		return true
 	case EventTypeCommentEdited:
 		return true
+	case EventTypeCommentErased:
+		return true
 	case EventTypeCommentReactionAdded:
 		return true
 	case EventTypeCommentReactionRemoved:
@@ -3459,6 +3523,8 @@ func (e EventType) Valid() bool {
 	case EventTypeItemDueSoon:
 		return true
 	case EventTypeItemEmbargoEnded:
+		return true
+	case EventTypeItemErased:
 		return true
 	case EventTypeItemLinkAdded:
 		return true
@@ -5038,6 +5104,8 @@ const (
 	MutationNameDiscardTimer               MutationName = "discardTimer"
 	MutationNameEditComment                MutationName = "editComment"
 	MutationNameEnableAgent                MutationName = "enableAgent"
+	MutationNameEraseComment               MutationName = "eraseComment"
+	MutationNameEraseItem                  MutationName = "eraseItem"
 	MutationNameFollowProject              MutationName = "followProject"
 	MutationNameGrantItemAccess            MutationName = "grantItemAccess"
 	MutationNameInviteMember               MutationName = "inviteMember"
@@ -5215,6 +5283,10 @@ func (e MutationName) Valid() bool {
 	case MutationNameEditComment:
 		return true
 	case MutationNameEnableAgent:
+		return true
+	case MutationNameEraseComment:
+		return true
+	case MutationNameEraseItem:
 		return true
 	case MutationNameFollowProject:
 		return true
@@ -10758,6 +10830,11 @@ type CommentEditedPayload struct {
 	EditedAt time.Time `json:"edited_at"`
 }
 
+// CommentErasedPayload Payload of `comment.erased`. The text of a deleted comment was erased from the event log (specs/erasure.md).
+type CommentErasedPayload struct {
+	ItemId openapi_types.UUID `json:"item_id"`
+}
+
 // CommentReactionPayload Payload of `comment.reaction_added` and `comment.reaction_removed`.
 type CommentReactionPayload struct {
 	// ActorId Who reacted. For a live reaction this is the event's `actor_id`; an import is written by the importer on behalf of the original actors.
@@ -12470,6 +12547,76 @@ type EnableAgentMutationName string
 // EnableAgentMutationVersion defines model for EnableAgentMutation.Version.
 type EnableAgentMutationVersion int
 
+// EraseCommentArgs Erase the text of a deleted comment from the event log. See specs/mutations/eraseComment.md.
+type EraseCommentArgs struct {
+	// CommentId The deleted comment.
+	CommentId openapi_types.UUID `json:"comment_id"`
+}
+
+// EraseCommentMutation defines model for EraseCommentMutation.
+type EraseCommentMutation struct {
+	// Args Erase the text of a deleted comment from the event log. See specs/mutations/eraseComment.md.
+	Args EraseCommentArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                  `json:"issued_at,omitempty"`
+	Name     EraseCommentMutationName    `json:"name"`
+	Version  EraseCommentMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// EraseCommentMutationName defines model for EraseCommentMutation.Name.
+type EraseCommentMutationName string
+
+// EraseCommentMutationVersion defines model for EraseCommentMutation.Version.
+type EraseCommentMutationVersion int
+
+// EraseItemArgs Erase the text of a deleted item from the event log. See specs/mutations/eraseItem.md.
+type EraseItemArgs struct {
+	// ItemId The deleted item.
+	ItemId openapi_types.UUID `json:"item_id"`
+}
+
+// EraseItemMutation defines model for EraseItemMutation.
+type EraseItemMutation struct {
+	// Args Erase the text of a deleted item from the event log. See specs/mutations/eraseItem.md.
+	Args EraseItemArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time               `json:"issued_at,omitempty"`
+	Name     EraseItemMutationName    `json:"name"`
+	Version  EraseItemMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// EraseItemMutationName defines model for EraseItemMutation.Name.
+type EraseItemMutationName string
+
+// EraseItemMutationVersion defines model for EraseItemMutation.Version.
+type EraseItemMutationVersion int
+
 // EstimateScale How a project sizes its items, and so which values an item's `estimate` may take. `points` and `hours` take 0–1000; `fibonacci` takes 0, 1, 2, 3, 5, 8, 13, 21, 34, 55 and 89; `tshirt` takes 1–6, shown as XS, S, M, L, XL and XXL. New estimates outside the scale are rejected with `item.estimate_not_in_scale`; changing the scale keeps existing estimates. Always present in responses and events; export documents written before estimate scales existed leave it out, and those projects import with `points`. See specs/data-model.md.
 type EstimateScale string
 
@@ -12479,7 +12626,10 @@ type Event struct {
 
 	// AutomationId Present when an automation's run caused the event (specs/automations.md).
 	AutomationId *openapi_types.UUID `json:"automation_id,omitempty"`
-	Id           openapi_types.UUID  `json:"id"`
+
+	// ErasedAt Present when the event's text was erased, with the time it was (specs/erasure.md). Text fields in the payload are then empty strings or null; everything else is as it was.
+	ErasedAt *time.Time         `json:"erased_at,omitempty"`
+	Id       openapi_types.UUID `json:"id"`
 
 	// ImportId Present when the event was written by an import, or, with `imported`, brought in by one (specs/export.md).
 	ImportId *openapi_types.UUID `json:"import_id,omitempty"`
@@ -13135,6 +13285,9 @@ type ItemEmbargoEndedPayload struct {
 	// EmbargoUntil The embargo that ended. The item itself is unchanged, so its version stays the same.
 	EmbargoUntil time.Time `json:"embargo_until"`
 }
+
+// ItemErasedPayload Payload of `item.erased`. The text of a deleted item was erased from the event log (specs/erasure.md). Carries no content.
+type ItemErasedPayload = map[string]any
 
 // ItemFilter An item filter: a group (all, any, not) or a condition. The fields,
 // operators, values and limits are defined in specs/filters.md; this
@@ -21644,6 +21797,74 @@ func (t *Mutation) MergeDeleteWorklogMutation(v DeleteWorklogMutation) error {
 	return err
 }
 
+// AsEraseItemMutation returns the union data inside the Mutation as a EraseItemMutation
+func (t Mutation) AsEraseItemMutation() (EraseItemMutation, error) {
+	var body EraseItemMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEraseItemMutation overwrites any union data inside the Mutation as the provided EraseItemMutation
+func (t *Mutation) FromEraseItemMutation(v EraseItemMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"eraseItem"}`))
+	t.union = b
+	return err
+}
+
+// MergeEraseItemMutation performs a merge with any union data inside the Mutation, using the provided EraseItemMutation
+func (t *Mutation) MergeEraseItemMutation(v EraseItemMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"eraseItem"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEraseCommentMutation returns the union data inside the Mutation as a EraseCommentMutation
+func (t Mutation) AsEraseCommentMutation() (EraseCommentMutation, error) {
+	var body EraseCommentMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEraseCommentMutation overwrites any union data inside the Mutation as the provided EraseCommentMutation
+func (t *Mutation) FromEraseCommentMutation(v EraseCommentMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"eraseComment"}`))
+	t.union = b
+	return err
+}
+
+// MergeEraseCommentMutation performs a merge with any union data inside the Mutation, using the provided EraseCommentMutation
+func (t *Mutation) MergeEraseCommentMutation(v EraseCommentMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"eraseComment"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsStartTimerMutation returns the union data inside the Mutation as a StartTimerMutation
 func (t Mutation) AsStartTimerMutation() (StartTimerMutation, error) {
 	var body StartTimerMutation
@@ -23804,6 +24025,10 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsEditCommentMutation()
 	case "enableAgent":
 		return t.AsEnableAgentMutation()
+	case "eraseComment":
+		return t.AsEraseCommentMutation()
+	case "eraseItem":
+		return t.AsEraseItemMutation()
 	case "followProject":
 		return t.AsFollowProjectMutation()
 	case "grantItemAccess":

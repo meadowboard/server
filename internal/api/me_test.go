@@ -41,12 +41,14 @@ type testEnv struct {
 	db    *store.DB
 	clock *domaintest.FixedClock
 	ids   *domaintest.SequentialIDs
+	dsn   string // of the workspace database
 }
 
 func newTestEnv(t *testing.T) *testEnv {
 	t.Helper()
 	ctx := context.Background()
-	db, err := store.Open(ctx, storetest.NewDatabase(t))
+	dsn := storetest.NewDatabase(t)
+	db, err := store.Open(ctx, dsn)
 	if err != nil {
 		t.Fatalf("Open: %v", err)
 	}
@@ -64,7 +66,7 @@ func newTestEnv(t *testing.T) *testEnv {
 	if err != nil {
 		t.Fatalf("insert actors: %v", err)
 	}
-	env := &testEnv{db: db, clock: clock, ids: &domaintest.SequentialIDs{}}
+	env := &testEnv{db: db, clock: clock, ids: &domaintest.SequentialIDs{}, dsn: dsn}
 	env.api = New(Options{
 		Messages: echoMessages{},
 		Routing:  WorkspaceRouting{DefaultSlug: "acme"},
