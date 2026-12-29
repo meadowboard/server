@@ -13704,6 +13704,7 @@ components:
               description_key: { $ref: '#/components/schemas/AppMessageKey' }
               input_schema: { type: object, additionalProperties: true, description: 'JSON Schema 2020-12 for the arguments; must have type object' }
               endpoint: { $ref: '#/components/schemas/AppUrl' }
+              act_for_caller: { type: boolean, default: false, description: 'Calls carry an access_token with which the app acts for the caller, with the caller''s visibility and autonomy level, until the call ends. See specs/app-manifest.md (Acting for the caller).' }
         ui:
           type: object
           additionalProperties: false

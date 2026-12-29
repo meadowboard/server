@@ -37,6 +37,7 @@ type manifestTool struct {
 	DescriptionKey string          `json:"description_key"`
 	InputSchema    json.RawMessage `json:"input_schema"`
 	Endpoint       string          `json:"endpoint"`
+	ActForCaller   bool            `json:"act_for_caller"`
 }
 
 // appTool is one tool of an installed app the caller may call.
@@ -162,13 +163,21 @@ func (a *API) callAppTool(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	callID := a.opts.IDs.NewID().String()
-	body, err := json.Marshal(struct {
+	accessToken := ""
+	if tool.tool.ActForCaller {
+		if accessToken, err = a.issueCallToken(ws, tool.app, p, now); err != nil {
+			a.internalError(w, r, "issue app call token", err)
+			return
+		}
+	}
+	body, err := json.Marshal(struct { //nolint:gosec // The app needs the call token; it goes to nobody else.
 		CallID       string          `json:"call_id"`
 		Tool         string          `json:"tool"`
 		Arguments    json.RawMessage `json:"arguments"`
 		ActorID      string          `json:"actor_id"`
 		OnBehalfOfID string          `json:"on_behalf_of_actor_id"`
-	}{callID, tool.tool.Name, in.Arguments, p.Actor.ID, p.OnBehalfOfID})
+		AccessToken  string          `json:"access_token,omitempty"`
+	}{callID, tool.tool.Name, in.Arguments, p.Actor.ID, p.OnBehalfOfID, accessToken})
 	if err != nil {
 		a.internalError(w, r, "encode app tool call", err)
 		return

@@ -165,7 +165,7 @@ func (tx *Tx) RemoveTeamMember(ctx context.Context, teamID, actorID string) (boo
 func (tx *Tx) IsTeamMember(ctx context.Context, v Viewer, teamID string) (bool, error) {
 	var ok bool
 	err := tx.tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM team_members WHERE team_id = $1 AND actor_id IN ($2, $3))`,
-		teamID, v.ActorID, v.principal()).Scan(&ok)
+		teamID, v.member(), v.principal()).Scan(&ok)
 	if err != nil {
 		return false, fmt.Errorf("store: is team member: %w", err)
 	}

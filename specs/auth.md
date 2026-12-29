@@ -53,6 +53,8 @@ An agent's token acts for the agent, **on behalf of the agent's owner** (`agents
 | `unauthorized_client` | 400 | The client belongs to an actor that is neither an agent nor an app |
 | `invalid_scope` | 400 | A requested scope is not granted to the agent or app |
 
+An app also gets a short-lived token with each call of a tool that acts for its caller. It isn't issued by the token endpoint; see `specs/app-manifest.md` (Acting for the caller).
+
 ### Authorization code with PKCE (apps and MCP clients)
 
 Status: draft for maintainer review.

@@ -17,6 +17,8 @@ Every request resolves to a **viewer**:
 
 Workspace roles (`owner`, `admin`, `member`, `guest`) live in the control plane's `workspace_members`, because they belong to the account's membership of the workspace. The API resolves the role once per request and passes the viewer to `store/`. A human without a `workspace_members` row, or whose actor is disabled, can't use the workspace. If the principal is disabled or is no longer a member, a token acting for that principal is rejected too (`401`), and the token endpoint refuses to issue new ones (`invalid_client`), so an agent whose owner left stops at the token endpoint instead of retrying a `401` forever.
 
+An app that acts for the caller of one of its MCP tools (`specs/app-manifest.md`, Acting for the caller) has the caller's principal as its principal. Wherever the rules below name the actor's own memberships or access, the caller counts instead of the app, so the app sees exactly what the caller sees.
+
 A token never gives an agent or an app more than its principal could do. Scopes narrow it further.
 
 ## Anonymous readers

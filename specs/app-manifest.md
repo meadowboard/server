@@ -70,14 +70,28 @@ When an agent calls an app tool through the core MCP server (`specs/mcp.md`):
    }
    ```
 
-   `call_id` is a new UUIDv7 for every call. `tool` is the name from the manifest, without the prefix. `actor_id` is the calling agent and `on_behalf_of_actor_id` its principal, so the app can decide what to return for them. The agent's access token is never forwarded.
+   `call_id` is a new UUIDv7 for every call. `tool` is the name from the manifest, without the prefix. `actor_id` is the calling agent and `on_behalf_of_actor_id` its principal, so the app can decide what to return for them. The agent's access token is never forwarded. A tool with `act_for_caller` also gets an `access_token` of its own ([Acting for the caller](#acting-for-the-caller)).
 3. The app answers `200` with an MCP tool result: `content` (an array of `text` and `resource_link` blocks), optionally `structuredContent` (an object) and `isError`. The server drops other content block types and passes the rest to the agent unchanged, as untrusted content.
 
 The server waits at most 30 seconds and reads at most 1 MiB of the response. A call that times out, can't connect, answers anything but `200`, or answers with an invalid or larger body becomes a tool result with `isError: true` and reason `app_tool.failed`. The API answers these cases with the problems `app_tool.args_invalid` (422) and `app_tool.failed` (502), and the MCP server turns them into those tool results. The server does not retry, because tool calls need not be idempotent. Endpoints are checked against private and loopback addresses exactly like webhook targets.
 
 An error result the server makes itself has one `text` block with an English sentence followed by the `reason_key`, as for mutation tools in `specs/mcp.md`, and no `structuredContent`.
 
-A tool call changes nothing in Meadowboard by itself and records no event. A change the app makes while handling it is the app's own mutation through the public API, made with the app's token and audited with the app as its actor.
+A tool call changes nothing in Meadowboard by itself and records no event. A change the app makes while handling it is the app's own mutation through the public API, made with the app's token or the call's and audited with the app as its actor.
+
+### Acting for the caller
+
+An app's own token sees and changes what the app may, which is not what the caller may: the caller could name an item it can't see, and an agent whose changes need review could have the app make them directly. A tool that reads or changes workspace data for its caller therefore sets `act_for_caller: true`, and every call of it carries an `access_token` (it starts with `mbc_`) that the app uses for that call's API requests. An app never answers from its own token's view of an item the caller named.
+
+- **Who it acts as.** The actor is the app, `on_behalf_of` is the caller's principal, and the role is the principal's. The app sees exactly the projects and items the caller can see, within the scopes it was granted; what only the app itself was added to doesn't count.
+- **Changes.** They are audited with the app as actor and the principal as `on_behalf_of`. When the caller is an agent, its autonomy level decides whether a change applies or becomes a proposal ([Autonomy](mutations/README.md#autonomy)), and a paused agent's calls change nothing (`agent.paused`).
+- **How long.** It expires 30 seconds after the call, when the server stops waiting for the answer. It stops working at once when the app is uninstalled or the caller, its principal or the principal's membership is gone, and never holds a scope that was taken from the app since. The app must not store it, and there is no refresh token.
+- **What for.** `GET` operations, `POST /v1/mutations`, `POST /v1/items/query` and `POST /v1/search/similar`. Anything else, and everything that goes on after the call (the sync stream and feed, and exports), is `permission.denied`.
+- **Nothing is stored.** Issuing it records no event. It is encrypted with the server's secret key (`MB_SECRET_KEY`) and bound to the workspace.
+
+For example, a file storage app whose `attach_file` tool sets `act_for_caller` submits `addAttachment` with the call's token: the attachment names the app as its source, the item must be one the caller can see, and for an agent with autonomy `propose` the result is a proposal, which the app reports in its answer.
+
+`AppManifestPreview` returns the manifest with this setting, so a client can tell the admin before installing that agents and people can have the app act for them.
 
 ## Declarative UI
 

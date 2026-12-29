@@ -17,6 +17,19 @@ type Viewer struct {
 	Scopes      []string  // nil for sessions, which have every scope
 	AllScopes   bool      // true for sessions
 	Now         time.Time // the server clock, for embargoes
+	// ToolCallerID is set for an app that acts for the caller of one of its
+	// tools: the actor that called it. The app then sees what the caller
+	// sees, so what only the app itself was added to doesn't count.
+	ToolCallerID string
+}
+
+// member returns the actor whose memberships and explicit access count
+// besides the principal's: the actor, or the caller of the app's tool.
+func (v Viewer) member() string {
+	if v.ToolCallerID != "" {
+		return v.ToolCallerID
+	}
+	return v.ActorID
 }
 
 // ConfidentialRead reports whether the viewer may read restricted items at
@@ -55,9 +68,10 @@ func (q *visibility) arg(a any) string {
 
 func (q *visibility) admin() bool { return q.v.Role == "owner" || q.v.Role == "admin" }
 
-// actors is the SQL list of the viewer's actor and principal.
+// actors is the SQL list of the viewer's actor (or tool caller) and
+// principal.
 func (q *visibility) actors() string {
-	return "(" + q.arg(q.v.ActorID) + "::uuid, " + q.arg(q.v.principal()) + "::uuid)"
+	return "(" + q.arg(q.v.member()) + "::uuid, " + q.arg(q.v.principal()) + "::uuid)"
 }
 
 // project returns a predicate that is true when the viewer can see the

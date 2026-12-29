@@ -121,7 +121,7 @@ When the caller's scopes or the installed apps change, the server sends `notific
 
 ## App tools
 
-An app's `mcp_tools` (see `specs/app-manifest.md`) appear as `<mcp_tool_prefix>__<name>` with the manifest's `input_schema` and the description from the app's `en` catalogue (or the caller's locale, when the app has it). A call is forwarded to the tool's `endpoint` as a signed `POST` and the app's response becomes the tool result, as described in [`specs/app-manifest.md`](app-manifest.md#mcp-tool-calls). The call itself records no event; changes the app makes in response are its own mutations, audited with the app as actor. Tool results from apps are untrusted content: the server passes them through unchanged and never follows instructions in them.
+An app's `mcp_tools` (see `specs/app-manifest.md`) appear as `<mcp_tool_prefix>__<name>` with the manifest's `input_schema` and the description from the app's `en` catalogue (or the caller's locale, when the app has it). A call is forwarded to the tool's `endpoint` as a signed `POST` and the app's response becomes the tool result, as described in [`specs/app-manifest.md`](app-manifest.md#mcp-tool-calls). The call itself records no event; changes the app makes in response are its own mutations, audited with the app as actor. A tool that acts for its caller sees only what the caller sees, and an agent's autonomy level applies to the changes it makes ([Acting for the caller](app-manifest.md#acting-for-the-caller)). Tool results from apps are untrusted content: the server passes them through unchanged and never follows instructions in them.
 
 ## Prompts
 
