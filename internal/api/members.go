@@ -85,7 +85,7 @@ func (a *API) listMembers(w http.ResponseWriter, r *http.Request) {
 			continue // a membership whose actor the workspace hasn't created yet
 		}
 		entry := memberJSON{
-			Actor:    wire.Actor{ID: actor.ID, Kind: actor.Kind, DisplayName: actor.DisplayName},
+			Actor:    wire.FromActor(actor),
 			Role:     m.Role,
 			JoinedAt: m.JoinedAt,
 		}

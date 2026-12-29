@@ -77,7 +77,7 @@ func (db *DB) EnsureAccount(ctx context.Context, a NewAccount) (Account, error) 
 // change.
 func (db *DB) AddMember(ctx context.Context, workspaceID, accountID, role string, seq int64, at time.Time) error {
 	_, err := db.pool.Exec(ctx, `INSERT INTO workspace_members (workspace_id, account_id, role, event_seq, created_at, updated_at)
-		VALUES ($1, $2, $3, $4, $5, $5)
+		SELECT $1, id, $3, $4, $5, $5 FROM accounts WHERE id = $2 -- nothing if the account was erased meanwhile
 		ON CONFLICT (workspace_id, account_id) DO UPDATE SET role = excluded.role, event_seq = excluded.event_seq,
 			updated_at = excluded.updated_at, version = workspace_members.version + 1
 		WHERE workspace_members.event_seq IS NULL OR workspace_members.event_seq < excluded.event_seq`,

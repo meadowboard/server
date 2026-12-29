@@ -31,7 +31,8 @@ func (tx *Tx) LockMemberChanges(ctx context.Context) error {
 // control plane.
 type MemberChange struct {
 	Seq         int64
-	Type        string // member.added, member.role_changed or member.removed
+	Type        string // member.added, member.role_changed, member.removed or actor.erased
+	ActorID     string // the event is about
 	AccountID   string // of the member the event is about
 	ActorStatus string // of the member's human actor now
 	Payload     json.RawMessage
@@ -40,7 +41,7 @@ type MemberChange struct {
 // PendingMemberChanges returns up to limit changes to apply, oldest
 // first.
 func (db *DB) PendingMemberChanges(ctx context.Context, limit int) ([]MemberChange, error) {
-	rows, err := db.pool.Query(ctx, `SELECT e.seq, e.type, coalesce(a.account_id::text, ''), coalesce(a.status, ''), e.payload
+	rows, err := db.pool.Query(ctx, `SELECT e.seq, e.type, e.subject_id::text, coalesce(a.account_id::text, ''), coalesce(a.status, ''), e.payload
 		FROM outbox o JOIN events e ON e.seq = o.event_seq
 		LEFT JOIN actors a ON e.subject_kind = 'actor' AND a.id = e.subject_id
 		WHERE o.target = $1 AND o.delivered_at IS NULL
@@ -50,7 +51,7 @@ func (db *DB) PendingMemberChanges(ctx context.Context, limit int) ([]MemberChan
 	}
 	changes, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (MemberChange, error) {
 		var c MemberChange
-		return c, r.Scan(&c.Seq, &c.Type, &c.AccountID, &c.ActorStatus, &c.Payload)
+		return c, r.Scan(&c.Seq, &c.Type, &c.ActorID, &c.AccountID, &c.ActorStatus, &c.Payload)
 	})
 	if err != nil {
 		return nil, fmt.Errorf("store: pending member changes: %w", err)

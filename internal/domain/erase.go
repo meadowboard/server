@@ -11,7 +11,18 @@ import (
 // fields stay. It covers the events of items and of everything erased with
 // them; other payloads are returned unchanged.
 func ErasePayload(eventType string, payload json.RawMessage) (json.RawMessage, error) {
-	erase, ok := payloadErasers[eventType]
+	return eraseWith(payloadErasers, eventType, payload)
+}
+
+// ErasePersonPayload returns an event payload without a person's name and
+// email address, and without the text of their personal views. The caller
+// chooses the events that are about the person.
+func ErasePersonPayload(eventType string, payload json.RawMessage) (json.RawMessage, error) {
+	return eraseWith(personErasers, eventType, payload)
+}
+
+func eraseWith(erasers map[string]func(p map[string]any) error, eventType string, payload json.RawMessage) (json.RawMessage, error) {
+	erase, ok := erasers[eventType]
 	if !ok {
 		return payload, nil
 	}
@@ -99,6 +110,35 @@ var payloadErasers = map[string]func(p map[string]any) error{
 	},
 	"proposal.conflict": func(p map[string]any) error {
 		p["current"] = map[string]any{}
+		return nil
+	},
+}
+
+var personErasers = map[string]func(p map[string]any) error{
+	"actor.created": func(p map[string]any) error {
+		blank(object(p, "actor"), "display_name")
+		return nil
+	},
+	"invitation.created": func(p map[string]any) error {
+		blank(p, "email")
+		return nil
+	},
+	"view.created": func(p map[string]any) error {
+		v := object(p, "view")
+		blank(v, "name", "description")
+		if _, ok := v["filter"]; ok {
+			v["filter"] = map[string]any{"all": []any{}}
+		}
+		return nil
+	},
+	"view.updated": func(p map[string]any) error {
+		changes := object(p, "changes")
+		for _, field := range []string{"name", "description"} {
+			blank(object(changes, field), "from", "to")
+		}
+		if f := object(changes, "filter"); f != nil {
+			f["from"], f["to"] = map[string]any{"all": []any{}}, map[string]any{"all": []any{}}
+		}
 		return nil
 	},
 }

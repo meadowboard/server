@@ -17,14 +17,15 @@ import (
 type MemberDirectory interface {
 	events.MemberDirectory
 	CountWorkspaceOwners(ctx context.Context, workspaceID string) (int, error)
+	GetAccount(ctx context.Context, id string) (store.Account, error)
 	IsMemberEmail(ctx context.Context, workspaceID, email string) (bool, error)
 }
 
 var errNoMemberDirectory = Reject(http.StatusNotImplemented, "mutation.not_implemented")
 
-// memberMutations change workspace_members in the control plane, after
+// memberMutations change workspace_members or accounts in the control plane, after
 // their transaction commits.
-var memberMutations = []string{"changeMemberRole", "removeMember"}
+var memberMutations = []string{"changeMemberRole", "removeMember", "erasePerson"}
 
 // emitMemberChange appends a membership event with an outbox row for the
 // control plane.

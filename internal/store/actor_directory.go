@@ -109,7 +109,7 @@ func (db *DB) ListActors(ctx context.Context, v Viewer, f ActorFilter, after *Ac
 	if after != nil {
 		where = append(where, "(a.display_name COLLATE \"C\", a.id) > ("+q.arg(after.DisplayName)+", "+q.arg(after.ID)+"::uuid)")
 	}
-	rows, err := db.pool.Query(ctx, `SELECT a.id::text, a.kind, a.display_name, a.status FROM actors a
+	rows, err := db.pool.Query(ctx, `SELECT a.id::text, a.kind, a.display_name, a.status, a.erased FROM actors a
 		WHERE `+strings.Join(where, " AND ")+`
 		ORDER BY a.display_name COLLATE "C", a.id LIMIT `+q.arg(limit), q.args...)
 	if err != nil {
@@ -117,7 +117,7 @@ func (db *DB) ListActors(ctx context.Context, v Viewer, f ActorFilter, after *Ac
 	}
 	actors, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (Actor, error) {
 		var a Actor
-		return a, r.Scan(&a.ID, &a.Kind, &a.DisplayName, &a.Status)
+		return a, r.Scan(&a.ID, &a.Kind, &a.DisplayName, &a.Status, &a.Erased)
 	})
 	if err != nil {
 		return nil, fmt.Errorf("store: list actors: %w", err)

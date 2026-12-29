@@ -37,6 +37,8 @@ type WorkspaceDirectory interface {
 	CountWorkspaceOwners(ctx context.Context, workspaceID string) (int, error)
 	ApplyMemberChange(ctx context.Context, workspaceID, accountID, role string, seq int64, at time.Time) error
 	AddMember(ctx context.Context, workspaceID, accountID, role string, seq int64, at time.Time) error
+	EraseAccount(ctx context.Context, workspaceID, accountID string) error
+	GetAccount(ctx context.Context, id string) (store.Account, error)
 	IsMemberEmail(ctx context.Context, workspaceID, email string) (bool, error)
 }
 

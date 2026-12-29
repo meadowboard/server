@@ -81,6 +81,20 @@ func (f fakeDirectory) ApplyMemberChange(_ context.Context, _, accountID, role s
 	return nil
 }
 
+// EraseAccount remembers the account under "erased:".
+func (f fakeDirectory) EraseAccount(_ context.Context, _, accountID string) error {
+	if _, down := f["down"]; down {
+		return errors.New("control plane down")
+	}
+	f["erased:"+accountID] = store.WorkspaceBySlug{}
+	return nil
+}
+
+// GetAccount returns an account with the email <account id>@example.org.
+func (f fakeDirectory) GetAccount(_ context.Context, id string) (store.Account, error) {
+	return store.Account{ID: id, Email: id + "@example.org"}, nil
+}
+
 // AddMember sets the "role:" entry, ignoring seq. It fails while the key
 // "down" exists.
 func (f fakeDirectory) AddMember(_ context.Context, _, accountID, role string, _ int64, _ time.Time) error {

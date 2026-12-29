@@ -1408,6 +1408,7 @@ components:
         id: { type: string, format: uuid }
         kind: { type: string, enum: [human, agent, app] }
         display_name: { type: string }
+        erased: { type: boolean, description: 'Present and true when the person''s data was erased (specs/erasure.md). display_name is then a placeholder in the workspace''s default language; clients show their own translation instead.' }
     WebAuthnChallenge:
       type: object
       required: [challenge_id, options]
@@ -1805,6 +1806,7 @@ components:
       - eraseItem
       - eraseComment
       - setErasureHold
+      - erasePerson
       - startTimer
       - stopTimer
       - discardTimer
@@ -3279,6 +3281,17 @@ components:
         held:
           type: boolean
           description: Whether content of the project is kept from being erased.
+    ErasePersonArgs:
+      type: object
+      description: Erase the personal data of someone who left the workspace. See specs/mutations/erasePerson.md.
+      additionalProperties: false
+      required:
+      - actor_id
+      properties:
+        actor_id:
+          type: string
+          format: uuid
+          description: The person's human actor.
     StartTimerArgs:
       type: object
       description: Start a person's timer on an item, the caller's own or that of the person an agent acts for. They have at most one. See specs/mutations/startTimer.md.
@@ -6931,6 +6944,39 @@ components:
         proposable: false
         actors:
         - human
+    ErasePersonMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - erasePerson
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/ErasePersonArgs'
+      x-meadowboard-mutation:
+        scopes: []
+        events:
+        - actor.erased
+        risk: high
+        commutative: true
+        config: null
+        reasons:
+          actor.not_found: 404
+          member.still_member: 422
+          erasure.held: 422
+        proposable: false
+        actors:
+        - human
     StartTimerMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -9485,6 +9531,7 @@ components:
       - $ref: '#/components/schemas/EraseItemMutation'
       - $ref: '#/components/schemas/EraseCommentMutation'
       - $ref: '#/components/schemas/SetErasureHoldMutation'
+      - $ref: '#/components/schemas/ErasePersonMutation'
       - $ref: '#/components/schemas/StartTimerMutation'
       - $ref: '#/components/schemas/StopTimerMutation'
       - $ref: '#/components/schemas/DiscardTimerMutation'
@@ -9611,6 +9658,7 @@ components:
           eraseItem: '#/components/schemas/EraseItemMutation'
           eraseComment: '#/components/schemas/EraseCommentMutation'
           setErasureHold: '#/components/schemas/SetErasureHoldMutation'
+          erasePerson: '#/components/schemas/ErasePersonMutation'
           startTimer: '#/components/schemas/StartTimerMutation'
           stopTimer: '#/components/schemas/StopTimerMutation'
           discardTimer: '#/components/schemas/DiscardTimerMutation'
@@ -11028,6 +11076,7 @@ components:
       - item.erased
       - comment.erased
       - project.erasure_hold_changed
+      - actor.erased
       - timer.started
       - timer.stopped
       - proposal.created
@@ -12571,6 +12620,15 @@ components:
         item_id:
           type: string
           format: uuid
+    ActorErasedPayload:
+      type: object
+      description: Payload of `actor.erased`. The person's data was erased (specs/erasure.md). Holds none of it.
+      required:
+      - actor
+      additionalProperties: false
+      properties:
+        actor:
+          $ref: '#/components/schemas/Actor'
     ProjectErasureHoldChangedPayload:
       type: object
       description: Payload of `project.erasure_hold_changed`.
@@ -12865,7 +12923,7 @@ components:
       properties:
         email:
           type: string
-          format: email
+          description: The address the invitation was sent to. Empty once the person's data was erased (specs/erasure.md).
         role:
           type: string
           enum:
@@ -13667,6 +13725,7 @@ components:
         item.erased: '#/components/schemas/ItemErasedPayload'
         comment.erased: '#/components/schemas/CommentErasedPayload'
         project.erasure_hold_changed: '#/components/schemas/ProjectErasureHoldChangedPayload'
+        actor.erased: '#/components/schemas/ActorErasedPayload'
         timer.started: '#/components/schemas/TimerStartedPayload'
         timer.stopped: '#/components/schemas/TimerStoppedPayload'
         proposal.created: '#/components/schemas/ProposalCreatedPayload'

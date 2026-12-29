@@ -14,6 +14,7 @@ import (
 // *store.DB (control plane) implements it.
 type MemberDirectory interface {
 	ApplyMemberChange(ctx context.Context, workspaceID, accountID, role string, seq int64, at time.Time) error
+	EraseAccount(ctx context.Context, workspaceID, accountID string) error
 	AddMember(ctx context.Context, workspaceID, accountID, role string, seq int64, at time.Time) error
 }
 
@@ -51,12 +52,19 @@ func ApplyMemberChanges(ctx context.Context, db *store.DB, dir MemberDirectory, 
 					return fmt.Errorf("events: member change %d has no role", c.Seq)
 				}
 				role = p.Changes.Role.To
-			case "member.removed":
+			case "member.removed", "actor.erased":
 			default:
 				return fmt.Errorf("events: %s is not a member change", c.Type)
 			}
 			switch {
 			case c.AccountID == "":
+			case c.Type == "actor.erased":
+				if err := dir.EraseAccount(ctx, workspaceID, c.AccountID); err != nil {
+					return err
+				}
+				if err := db.UnlinkAccount(ctx, c.ActorID); err != nil {
+					return err
+				}
 			case c.Type == "member.added":
 				if add {
 					if err := dir.AddMember(ctx, workspaceID, c.AccountID, role, c.Seq, now); err != nil {

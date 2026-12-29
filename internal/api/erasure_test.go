@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/meadowboard/server/internal/events"
 	"github.com/meadowboard/server/internal/mutate"
 	"github.com/meadowboard/server/internal/store"
 	"github.com/meadowboard/server/internal/store/storetest"
@@ -397,5 +398,126 @@ func TestListDeletedContent(t *testing.T) {
 	}
 	if code, _, _ := env.deletedContent(t, "member", ""); code != http.StatusForbidden {
 		t.Errorf("a member's list = %d, want 403", code)
+	}
+}
+
+func TestErasePerson(t *testing.T) {
+	env := newSignInEnv(t)
+	env.setRole(testHumanAccount, "owner")
+	join := func(invitation, email string) string {
+		t.Helper()
+		wantApplied(t, env.asSession(t, testHumanID, "admin", "inviteMember", map[string]any{"invitation_id": invitation, "email": email, "role": "member"}))
+		env.requestCode(t, email, "")
+		rec := env.do(http.MethodPost, "/v1/auth/email-code/verify", `{"email":"`+email+`","code":"`+env.lastCode(t)+`"}`, "", "")
+		var me meJSON
+		if err := json.Unmarshal(rec.Body.Bytes(), &me); err != nil || rec.Code != http.StatusOK {
+			t.Fatalf("join = %d %s", rec.Code, rec.Body)
+		}
+		return me.Actor.ID
+	}
+	erase := func(role, id string) mutate.Result {
+		return env.asSession(t, testHumanID, role, "erasePerson", map[string]any{"actor_id": id})
+	}
+	const email = canary + "@example.com"
+	person := join(invite1, email)
+	wantApplied(t, env.asSession(t, person, "member", "createView", map[string]any{"view_id": erase1, "name": canary + "'s view", "description": canary,
+		"scope": map[string]any{"kind": "workspace"}}))
+	wantApplied(t, env.asSession(t, person, "member", "updateView", map[string]any{"view_id": erase1, "fields": map[string]any{"name": canary + " again"}}))
+	wantApplied(t, env.asSession(t, person, "member", "setPreferences", map[string]any{"preferences": map[string]any{"theme": "dark"}}))
+	wantApplied(t, env.asSession(t, person, "member", "createItem", map[string]any{"item_id": erase2, "project_id": newProject, "title": "Their work"}))
+	export := decodeJob(t, env.postJSON(t, env.token, "/v1/exports", `{}`))
+	env.buildExports(t)
+
+	wantRejected(t, erase("owner", person), "member.still_member")
+	wantApplied(t, env.asSession(t, testHumanID, "owner", "removeMember", map[string]any{"actor_id": person}))
+	// Invited again, but not back yet.
+	wantApplied(t, env.asSession(t, testHumanID, "admin", "inviteMember", map[string]any{"invitation_id": invite2, "email": strings.ToUpper(email), "role": "guest"}))
+	wantRejected(t, erase("member", person), "permission.denied")
+	wantRejected(t, erase("owner", testAgentID), "actor.not_found")
+	wantRejected(t, erase("owner", erase4), "actor.not_found")
+	wantApplied(t, env.asSession(t, testHumanID, "owner", "setErasureHold", map[string]any{"project_id": newProject, "held": true}))
+	wantRejected(t, erase("owner", person), "erasure.held")
+	wantApplied(t, env.asSession(t, testHumanID, "owner", "setErasureHold", map[string]any{"project_id": newProject, "held": false}))
+	before, err := env.db.GetActor(t.Context(), person)
+	if err != nil || !strings.Contains(before.DisplayName, canary) || before.AccountID == "" {
+		t.Fatalf("actor before = %+v, %v", before, err)
+	}
+	head := env.headSeq(t)
+	rows := storetest.EventsWithoutText(t, env.dsn, head)
+
+	wantApplied(t, erase("admin", person))
+	for _, text := range []string{canary, strings.ToUpper(canary), before.AccountID} {
+		if found := storetest.TablesWith(t, env.dsn, text); len(found) != 0 {
+			t.Errorf("%s left in %v", text, found)
+		}
+	}
+	if !slices.Equal(rows, storetest.EventsWithoutText(t, env.dsn, head)) {
+		t.Error("the erasure changed more than payloads")
+	}
+	if _, ok := env.api.opts.Directory.(fakeDirectory)["erased:"+before.AccountID]; !ok {
+		t.Error("the control plane didn't erase the account")
+	}
+	after, err := env.db.GetActor(t.Context(), person)
+	if err != nil || !after.Erased || after.DisplayName != "msg:actor.erased_name" || after.Status != "disabled" || after.AccountID != "" {
+		t.Fatalf("actor after = %+v, %v", after, err)
+	}
+	ev := env.lastEvent(t, "actor.erased")
+	if ev.ActorID != testHumanID || ev.Subject.ID != person || !strings.Contains(string(ev.Payload), `"erased": true`) {
+		t.Fatalf("actor.erased = %+v %s", ev, ev.Payload)
+	}
+	if job := decodeJob(t, env.get("/v1/exports/"+export.ID, "Bearer "+env.token)); job.Status != "expired" {
+		t.Fatalf("export = %+v", job)
+	}
+	if env.item(t, erase2).Item.Title != "Their work" {
+		t.Fatal("their work is gone")
+	}
+	// Guests hold the name too, so they get the event.
+	env.setRole(reviewerAccount, "guest")
+	if got, _ := env.feed(t, env.reviewer, 200); !slices.Contains(got, "actor.erased "+person) {
+		t.Fatalf("a guest's feed = %v", got)
+	}
+	wantApplied(t, erase("owner", person))
+	if n := env.countEvents(t, "actor.erased"); n != 1 {
+		t.Fatalf("actor.erased events = %d, want 1", n)
+	}
+
+	// Coming back makes a new person.
+	delete(env.accounts.accounts, email)
+	if again := join(invite3, email); again == person {
+		t.Fatal("the erased actor came back")
+	}
+}
+
+func TestErasePerson_FinishesWhenTheControlPlaneIsBack(t *testing.T) {
+	env := newProposalsEnv(t)
+	env.setRole(testHumanAccount, "owner")
+	wantApplied(t, env.asSession(t, testHumanID, "owner", "removeMember", map[string]any{"actor_id": reviewerID}))
+	dir := env.api.opts.Directory.(fakeDirectory)
+	if err := env.db.InTx(t.Context(), func(tx *store.Tx) error {
+		if err := tx.ErasePerson(t.Context(), reviewerID, "", "Erased", env.clock.Now()); err != nil {
+			return err
+		}
+		_, err := tx.AppendEvent(t.Context(), store.NewEvent{ID: erase1, Type: "actor.erased", SchemaVersion: 1, ActorID: testHumanID, OnBehalfOfID: testHumanID,
+			Subject: store.Subject{Kind: "actor", ID: reviewerID}, Payload: json.RawMessage(`{}`), OccurredAt: env.clock.Now(), Outbox: []string{store.ControlPlaneTarget}})
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	dir["down"] = store.WorkspaceBySlug{}
+	if err := events.ApplyMemberChanges(t.Context(), env.db, dir, testWorkspaceID, env.clock.Now()); err == nil {
+		t.Fatal("applied while the control plane is down")
+	}
+	if a, err := env.db.GetActor(t.Context(), reviewerID); err != nil || a.AccountID != reviewerAccount {
+		t.Fatalf("actor = %+v, %v: the account is still needed", a, err)
+	}
+	delete(dir, "down")
+	if err := events.ApplyMemberChanges(t.Context(), env.db, dir, testWorkspaceID, env.clock.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := dir["erased:"+reviewerAccount]; !ok {
+		t.Fatal("the account wasn't erased")
+	}
+	if a, err := env.db.GetActor(t.Context(), reviewerID); err != nil || a.AccountID != "" {
+		t.Fatalf("actor = %+v, %v", a, err)
 	}
 }

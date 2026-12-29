@@ -21,6 +21,7 @@ Status: draft for maintainer review. A person joins a workspace by accepting an 
 - `changeMemberRole` changes a member's role. `removeMember` removes a member. Owners and admins may use both, but only owners may give, change or take away the `owner` role. A workspace always keeps at least one owner (`member.last_owner`).
 - Any member may remove themselves, unless they are the last owner.
 - A removed person's human actor stays, so the history keeps its author, but it is disabled. Their sessions on the workspace end, and tokens acting on their behalf stop working, so their agents stop until an admin gives each one a new owner.
+- Removing someone keeps their name in the history. `erasePerson` then erases their personal data (`specs/erasure.md`).
 - A role change applies to the next request, also for agents and apps acting on the member's behalf. Whoever loses access to something gets `access.revoked` for it.
 
 ## Reading members
