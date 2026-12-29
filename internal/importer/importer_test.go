@@ -162,6 +162,8 @@ func TestCheck(t *testing.T) {
 			want: []Problem{{ReasonKey: ReasonInvalid, Pointer: "/project_links/0/url", Detail: "not https"}}},
 		{name: "worklog on a missing item", change: func(d *export.Document) { d.Worklogs[0].ItemID = other },
 			want: []Problem{{ReasonKey: ReasonReferenceMissing, Pointer: "/worklogs/0/item_id"}}},
+		{name: "worklog of someone else's time", change: func(d *export.Document) { d.Worklogs[0].OnBehalfOfActorID, d.Worklogs[0].SpentByActorID = nil, human },
+			want: []Problem{{ReasonKey: ReasonInvalid, Pointer: "/worklogs/0/spent_by_actor_id", Detail: "neither the actor nor its principal"}}},
 		{name: "worklog on no day", change: func(d *export.Document) { d.Worklogs[0].SpentOn = "soon" },
 			want: []Problem{{ReasonKey: ReasonInvalid, Pointer: "/worklogs/0/spent_on", Detail: "not a date"}}},
 		{name: "document for a missing project", change: func(d *export.Document) { d.Documents[0].ProjectID = other },

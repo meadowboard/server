@@ -4560,6 +4560,24 @@ func (e LinkItemsMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for LogWorkArgsSpentBy.
+const (
+	LogWorkArgsSpentByActor     LogWorkArgsSpentBy = "actor"
+	LogWorkArgsSpentByPrincipal LogWorkArgsSpentBy = "principal"
+)
+
+// Valid indicates whether the value is a known member of the LogWorkArgsSpentBy enum.
+func (e LogWorkArgsSpentBy) Valid() bool {
+	switch e {
+	case LogWorkArgsSpentByActor:
+		return true
+	case LogWorkArgsSpentByPrincipal:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LogWorkMutationName.
 const (
 	LogWorkMutationNameLogWork LogWorkMutationName = "logWork"
@@ -13381,12 +13399,18 @@ type LogWorkArgs struct {
 	// Note Plain text on what the time went into.
 	Note *string `json:"note,omitempty"`
 
+	// SpentBy Whose time it is. actor is time the caller spent itself. principal is time the person the caller acts for spent, for an agent or app logging it at their request. The same for a person logging their own time.
+	SpentBy *LogWorkArgsSpentBy `json:"spent_by,omitempty"`
+
 	// SpentOn The day the time was spent, in the workspace's calendar.
 	SpentOn openapi_types.Date `json:"spent_on"`
 
 	// WorklogId Id of the new worklog, a client-generated UUIDv7.
 	WorklogId openapi_types.UUID `json:"worklog_id"`
 }
+
+// LogWorkArgsSpentBy Whose time it is. actor is time the caller spent itself. principal is time the person the caller acts for spent, for an agent or app logging it at their request. The same for a person logging their own time.
+type LogWorkArgsSpentBy string
 
 // LogWorkMutation defines model for LogWorkMutation.
 type LogWorkMutation struct {
@@ -17373,9 +17397,9 @@ type WebhookSecret struct {
 	Secret string `json:"secret"`
 }
 
-// Worklog Time an actor spent on an item on one day. See specs/mutations/logWork.md.
+// Worklog Time spent on an item on one day. See specs/time-tracking.md.
 type Worklog struct {
-	// ActorId Who spent the time and logged it.
+	// ActorId Who logged the time.
 	ActorId   openapi_types.UUID `json:"actor_id"`
 	CreatedAt time.Time          `json:"created_at"`
 	Id        openapi_types.UUID `json:"id"`
@@ -17385,7 +17409,10 @@ type Worklog struct {
 
 	// OnBehalfOfActorId The principal an agent or app logged the time for; null when the actor logged it for itself.
 	OnBehalfOfActorId nullable.Nullable[openapi_types.UUID] `json:"on_behalf_of_actor_id"`
-	SpentOn           openapi_types.Date                    `json:"spent_on"`
+
+	// SpentByActorId Whose time it is, actor_id or its principal. Absent only in exports and events from before it existed, where it is actor_id.
+	SpentByActorId *openapi_types.UUID `json:"spent_by_actor_id,omitempty"`
+	SpentOn        openapi_types.Date  `json:"spent_on"`
 }
 
 // WorklogDeletedPayload Payload of `worklog.deleted`.
@@ -17395,7 +17422,7 @@ type WorklogDeletedPayload struct {
 
 // WorklogLoggedPayload Payload of `worklog.logged`.
 type WorklogLoggedPayload struct {
-	// Worklog Time an actor spent on an item on one day. See specs/mutations/logWork.md.
+	// Worklog Time spent on an item on one day. See specs/time-tracking.md.
 	Worklog Worklog `json:"worklog"`
 }
 

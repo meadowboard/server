@@ -415,19 +415,21 @@ type Document struct {
 
 // Worklog is time spent on an item (specs/openapi/v1.yaml Worklog).
 type Worklog struct {
-	ID                string    `json:"id"`
-	ItemID            string    `json:"item_id"`
-	ActorID           string    `json:"actor_id"`
-	OnBehalfOfActorID *string   `json:"on_behalf_of_actor_id"`
-	Minutes           int       `json:"minutes"`
-	SpentOn           string    `json:"spent_on"`
-	Note              string    `json:"note"`
-	CreatedAt         time.Time `json:"created_at"`
+	ID                string  `json:"id"`
+	ItemID            string  `json:"item_id"`
+	ActorID           string  `json:"actor_id"`
+	OnBehalfOfActorID *string `json:"on_behalf_of_actor_id"`
+	// SpentByActorID is empty only in exports from before it existed.
+	SpentByActorID string    `json:"spent_by_actor_id,omitempty"`
+	Minutes        int       `json:"minutes"`
+	SpentOn        string    `json:"spent_on"`
+	Note           string    `json:"note"`
+	CreatedAt      time.Time `json:"created_at"`
 }
 
 // FromWorklog converts a store worklog.
 func FromWorklog(w store.Worklog) Worklog {
-	out := Worklog{ID: w.ID, ItemID: w.ItemID, ActorID: w.ActorID, Minutes: w.Minutes, SpentOn: w.SpentOn.Format(time.DateOnly), Note: w.Note, CreatedAt: w.CreatedAt.UTC()}
+	out := Worklog{ID: w.ID, ItemID: w.ItemID, ActorID: w.ActorID, SpentByActorID: w.SpentByID, Minutes: w.Minutes, SpentOn: w.SpentOn.Format(time.DateOnly), Note: w.Note, CreatedAt: w.CreatedAt.UTC()}
 	if w.OnBehalfOfID != w.ActorID {
 		out.OnBehalfOfActorID = &w.OnBehalfOfID
 	}

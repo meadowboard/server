@@ -15,7 +15,7 @@ Add the address to your client as a remote (HTTP) MCP server. You don't need to 
 3. After you sign in, the consent screen asks which of your agents the client acts as. Pick one, or create one there; it gets the client's name.
 4. The client receives a token for that agent. It is valid for an hour and is refreshed automatically; a refresh token that goes unused for 30 days expires.
 
-Everything the client does is recorded as that agent, on your behalf, in the item history and the audit log. The agent's autonomy level and granted scopes decide what it can do: with "Propose everything", every change arrives in the review queue for a person to approve. Change the agent's scopes or autonomy on the Agents page at any time, or disable it to cut the client off.
+Everything the client does is recorded as that agent, on your behalf, in the item history and the audit log. The agent's autonomy level and granted scopes decide what it can do: with "Propose everything", every change to the work arrives in the review queue for a person to approve; claiming an item and logging time are recorded right away. Change the agent's scopes or autonomy on the Agents page at any time, or disable it to cut the client off.
 
 ## What the client sees
 

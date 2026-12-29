@@ -3112,6 +3112,16 @@ components:
           maxLength: 2000
           default: ''
           description: Plain text on what the time went into.
+        spent_by:
+          type: string
+          enum:
+          - actor
+          - principal
+          default: actor
+          description: >-
+            Whose time it is. actor is time the caller spent itself. principal is time the person the
+            caller acts for spent, for an agent or app logging it at their request. The same for a
+            person logging their own time.
     DeleteWorklogArgs:
       type: object
       description: Delete a worklog. See specs/mutations/deleteWorklog.md.
@@ -10163,7 +10173,7 @@ components:
             format: uuid
     Worklog:
       type: object
-      description: Time an actor spent on an item on one day. See specs/mutations/logWork.md.
+      description: Time spent on an item on one day. See specs/time-tracking.md.
       required:
       - id
       - item_id
@@ -10183,13 +10193,17 @@ components:
         actor_id:
           type: string
           format: uuid
-          description: Who spent the time and logged it.
+          description: Who logged the time.
         on_behalf_of_actor_id:
           type:
           - string
           - 'null'
           format: uuid
           description: The principal an agent or app logged the time for; null when the actor logged it for itself.
+        spent_by_actor_id:
+          type: string
+          format: uuid
+          description: Whose time it is, actor_id or its principal. Absent only in exports and events from before it existed, where it is actor_id.
         minutes:
           type: integer
           minimum: 1

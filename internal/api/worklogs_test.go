@@ -21,6 +21,7 @@ type worklogsResponse struct {
 		ItemID       string  `json:"item_id"`
 		ActorID      string  `json:"actor_id"`
 		OnBehalfOfID *string `json:"on_behalf_of_actor_id"`
+		SpentByID    string  `json:"spent_by_actor_id"`
 		Minutes      int     `json:"minutes"`
 		SpentOn      string  `json:"spent_on"`
 		Note         string  `json:"note"`
@@ -118,6 +119,7 @@ func TestWorklogs_Rejections(t *testing.T) {
 		{"no minutes", args(map[string]any{"minutes": 0}), 400, "mutation.args_invalid"},
 		{"more than a day", args(map[string]any{"minutes": 1441}), 400, "mutation.args_invalid"},
 		{"bad day", args(map[string]any{"spent_on": "2027-02-30"}), 400, "mutation.args_invalid"},
+		{"someone else's time", args(map[string]any{"spent_by": reviewerID}), 400, "mutation.args_invalid"},
 		{"unknown item", args(map[string]any{"item_id": item2}), 404, "item.not_found"},
 		{"id taken", args(map[string]any{"worklog_id": worklog1}), 400, "mutation.id_conflict"},
 	}
@@ -155,5 +157,41 @@ func TestWorklogs_ConfidentialItemsDontLeak(t *testing.T) {
 	}
 	if list, code := env.worklogs(t, env.token, ""); code != http.StatusOK || list.TotalMinutes != 60 {
 		t.Fatalf("creator's list = %d %+v", code, list)
+	}
+}
+
+// An agent logs its own time or, when asked to, the time of the person it
+// acts for. Its autonomy level holds neither back.
+func TestWorklogs_AgentLogsItsTimeOrItsPrincipals(t *testing.T) {
+	env := newProposalsEnv(t)
+	for id, args := range map[string]map[string]any{
+		worklog1: {"minutes": 10},
+		worklog2: {"minutes": 20, "spent_by": "actor"},
+		worklog3: {"minutes": 30, "spent_by": "principal"},
+	} {
+		args["worklog_id"], args["item_id"], args["spent_on"] = id, item1, "2027-01-04"
+		if res := decodeResult(t, env.as(t, env.agent, "logWork", args)); res.Status != "applied" {
+			t.Fatalf("logWork = %+v", res)
+		}
+	}
+	list, _ := env.worklogs(t, env.token, "")
+	want := map[string]string{worklog1: testAgentID, worklog2: testAgentID, worklog3: testHumanID}
+	if len(list.Worklogs) != len(want) {
+		t.Fatalf("list = %+v", list)
+	}
+	for _, w := range list.Worklogs {
+		if w.SpentByID != want[w.ID] || w.ActorID != testAgentID || w.OnBehalfOfID == nil || *w.OnBehalfOfID != testHumanID {
+			t.Errorf("worklog %s = %+v, want time spent by %s", w.ID, w, want[w.ID])
+		}
+	}
+
+	// Deleting one is held back like any other change.
+	assertProblem(t, env.as(t, env.agent, "deleteWorklog", map[string]any{"worklog_id": worklog3}), 403, "permission.denied")
+
+	// A person's own time is theirs either way.
+	const own = "0193a5e0-0000-7000-8000-00000000fe04"
+	decodeResult(t, env.send(t, "logWork", map[string]any{"worklog_id": own, "item_id": item1, "minutes": 5, "spent_on": "2027-01-05", "spent_by": "principal"}))
+	if list, _ := env.worklogs(t, env.token, ""); list.Worklogs[0].ID != own || list.Worklogs[0].SpentByID != testHumanID || list.Worklogs[0].OnBehalfOfID != nil {
+		t.Fatalf("own worklog = %+v", list.Worklogs[0])
 	}
 }

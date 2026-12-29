@@ -16,25 +16,26 @@ type Worklog struct {
 	ProjectID    string // the item's project, filled in by reads
 	ActorID      string
 	OnBehalfOfID string
+	SpentByID    string // whose time it is: ActorID or OnBehalfOfID
 	Minutes      int
 	SpentOn      time.Time
 	Note         string
 	CreatedAt    time.Time
 }
 
-const worklogColumns = `w.id::text, w.item_id::text, i.project_id::text, w.actor_id::text, w.on_behalf_of_actor_id::text,
+const worklogColumns = `w.id::text, w.item_id::text, i.project_id::text, w.actor_id::text, w.on_behalf_of_actor_id::text, w.spent_by_actor_id::text,
 	w.minutes, w.spent_on, w.note, w.created_at`
 
 func scanWorklog(row pgx.Row) (Worklog, error) {
 	var w Worklog
-	err := row.Scan(&w.ID, &w.ItemID, &w.ProjectID, &w.ActorID, &w.OnBehalfOfID, &w.Minutes, &w.SpentOn, &w.Note, &w.CreatedAt)
+	err := row.Scan(&w.ID, &w.ItemID, &w.ProjectID, &w.ActorID, &w.OnBehalfOfID, &w.SpentByID, &w.Minutes, &w.SpentOn, &w.Note, &w.CreatedAt)
 	return w, err
 }
 
 // InsertWorklog stores a new worklog.
 func (tx *Tx) InsertWorklog(ctx context.Context, w Worklog) error {
-	_, err := tx.tx.Exec(ctx, `INSERT INTO worklogs (id, item_id, actor_id, on_behalf_of_actor_id, minutes, spent_on, note, created_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`, w.ID, w.ItemID, w.ActorID, w.OnBehalfOfID, w.Minutes, w.SpentOn, w.Note, w.CreatedAt)
+	_, err := tx.tx.Exec(ctx, `INSERT INTO worklogs (id, item_id, actor_id, on_behalf_of_actor_id, spent_by_actor_id, minutes, spent_on, note, created_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`, w.ID, w.ItemID, w.ActorID, w.OnBehalfOfID, w.SpentByID, w.Minutes, w.SpentOn, w.Note, w.CreatedAt)
 	if err != nil {
 		return fmt.Errorf("store: insert worklog: %w", err)
 	}
