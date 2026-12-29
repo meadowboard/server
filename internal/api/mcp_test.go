@@ -408,6 +408,78 @@ func TestMCP_ReviewCyclePrompt(t *testing.T) {
 	}
 }
 
+func TestMCP_WriteProjectUpdatePrompt(t *testing.T) {
+	env := newMCPEnv(t)
+	// get returns the prompt's text, or the JSON-RPC error code (0 for none).
+	get := func(args map[string]string) (string, int) {
+		t.Helper()
+		res := env.rpc(t, env.agent, "prompts/get", map[string]any{"name": "write_project_update", "arguments": args})
+		if res.Error != nil {
+			return "", res.Error.Code
+		}
+		var got struct {
+			Messages []struct {
+				Role    string `json:"role"`
+				Content struct {
+					Type, Text string
+				} `json:"content"`
+			} `json:"messages"`
+		}
+		if err := json.Unmarshal(res.Result, &got); err != nil || len(got.Messages) != 1 || got.Messages[0].Role != "user" {
+			t.Fatalf("prompts/get = %s", res.Result)
+		}
+		return got.Messages[0].Content.Text, 0
+	}
+
+	text, code := get(map[string]string{"project": "W```EB", "locale": "cs"})
+	if code != 0 || !strings.Contains(text, "write a project update") || !strings.Contains(text, "````\nW```EB\n````") ||
+		!strings.Contains(text, "write the update in the language of the locale ```\ncs\n```") {
+		t.Fatalf("prompt = %d %s", code, text)
+	}
+	// Every tool the prompt names is a tool the server has.
+	for _, tool := range []string{"list_projects", "get_project", "list_project_updates", "query_items", "post_project_update", "delete_project_update"} {
+		if !strings.Contains(text, "`"+tool+"`") {
+			t.Errorf("prompt doesn't name %s", tool)
+		}
+		if env.rpc(t, env.agent, "tools/call", map[string]any{"name": tool, "arguments": map[string]any{}}).Error != nil {
+			t.Errorf("%s is not a tool", tool)
+		}
+	}
+	// The filters the prompt gives are ones the server accepts.
+	project := map[string]any{"field": "project", "op": "in", "value": []any{"0190f3a4-0000-7000-8000-000000000001"}}
+	for _, query := range []map[string]any{
+		{"filter": map[string]any{"all": []any{
+			project,
+			map[string]any{"field": "status_category", "op": "in", "value": []any{"done"}},
+			map[string]any{"field": "status_changed_at", "op": "after", "value": "2026-12-14T09:00:00Z"},
+		}}},
+		{"filter": map[string]any{"all": []any{
+			project,
+			map[string]any{"field": "status_category", "op": "in", "value": []any{"in_progress", "review"}},
+		}}, "order_by": map[string]any{"field": "status_changed_at", "direction": "asc"}},
+		{"filter": map[string]any{"all": []any{
+			project,
+			map[string]any{"field": "status_category", "op": "not_in", "value": []any{"done", "cancelled"}},
+			map[string]any{"field": "due_on", "op": "on_or_before", "value": "@today+14"},
+		}}, "order_by": map[string]any{"field": "due_on", "direction": "asc"}},
+	} {
+		if got := env.call(t, env.agent, "query_items", query); got.IsError {
+			t.Errorf("query_items with %v = %+v", query, got)
+		}
+	}
+
+	for _, args := range []map[string]string{
+		nil,
+		{"project": "  "},
+		{"project": "WEB", "cycle": "Sprint 1"},
+		{"project": strings.Repeat("x", 4001)},
+	} {
+		if _, code := get(args); code != -32602 {
+			t.Errorf("prompts/get %v = %d", args, code)
+		}
+	}
+}
+
 func TestMCP_ListApps(t *testing.T) {
 	env := newMCPEnv(t)
 	got := env.call(t, env.agent, "list_apps", map[string]any{})
@@ -437,7 +509,7 @@ func TestMCP_SetupWorkspacePrompt(t *testing.T) {
 			} `json:"arguments"`
 		} `json:"prompts"`
 	}
-	if err := json.Unmarshal(env.rpc(t, env.agent, "prompts/list", nil).Result, &list); err != nil || len(list.Prompts) != 4 || list.Prompts[0].Name != "setup_workspace" || len(list.Prompts[0].Arguments) != 2 || list.Prompts[1].Name != "review_stuck_work" || len(list.Prompts[1].Arguments) != 3 || list.Prompts[2].Name != "plan_cycle" || len(list.Prompts[2].Arguments) != 3 || list.Prompts[3].Name != "review_cycle" || len(list.Prompts[3].Arguments) != 3 {
+	if err := json.Unmarshal(env.rpc(t, env.agent, "prompts/list", nil).Result, &list); err != nil || len(list.Prompts) != 5 || list.Prompts[0].Name != "setup_workspace" || len(list.Prompts[0].Arguments) != 2 || list.Prompts[1].Name != "review_stuck_work" || len(list.Prompts[1].Arguments) != 3 || list.Prompts[2].Name != "plan_cycle" || len(list.Prompts[2].Arguments) != 3 || list.Prompts[3].Name != "review_cycle" || len(list.Prompts[3].Arguments) != 3 || list.Prompts[4].Name != "write_project_update" || len(list.Prompts[4].Arguments) != 2 {
 		t.Fatalf("prompts/list = %+v", list)
 	}
 
