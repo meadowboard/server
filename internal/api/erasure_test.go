@@ -1,10 +1,14 @@
 package api
 
 import (
+	"context"
+	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
+	"github.com/meadowboard/server/internal/mutate"
 	"github.com/meadowboard/server/internal/store"
 	"github.com/meadowboard/server/internal/store/storetest"
 )
@@ -226,5 +230,78 @@ func TestFinishExport_RefusesADocumentReadBeforeAnErasure(t *testing.T) {
 	env.buildExports(t)
 	if got := decodeJob(t, env.get("/v1/exports/"+job.ID, "Bearer "+env.token)); got.Status != "ready" || got.Counts["items"] != 0 {
 		t.Fatalf("export = %+v", got)
+	}
+}
+
+// erasureHolds lists the holds as Ada, with a session and the given role.
+func (e *proposalsEnv) erasureHolds(t *testing.T, role string) (int, []erasureHoldJSON) {
+	t.Helper()
+	actor, err := e.db.GetActor(t.Context(), testHumanID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest(http.MethodGet, "/v1/erasure-holds", nil)
+	ctx := context.WithValue(req.Context(), workspaceKey{}, Workspace{DB: e.db})
+	ctx = context.WithValue(ctx, principalKey{}, Principal{Actor: actor, OnBehalfOfID: testHumanID, Role: role, AllScopes: true})
+	rec := httptest.NewRecorder()
+	e.api.listErasureHolds(rec, req.WithContext(ctx))
+	var out struct {
+		Holds []erasureHoldJSON `json:"holds"`
+	}
+	_ = json.Unmarshal(rec.Body.Bytes(), &out)
+	return rec.Code, out.Holds
+}
+
+func TestSetErasureHold_BlocksErasing(t *testing.T) {
+	env := newProposalsEnv(t)
+	env.token = env.issue(t, testHumanID, "", "projects:read", "projects:write", "items:read", "items:write", "comments:read", "comments:write")
+	hold := func(role, project string, held bool) mutate.Result {
+		return env.asSession(t, testHumanID, role, "setErasureHold", map[string]any{"project_id": project, "held": held})
+	}
+	erase := func(name, key, id string) mutate.Result {
+		return env.asSession(t, testHumanID, "owner", name, map[string]any{key: id})
+	}
+	wantRejected(t, hold("admin", newProject, true), "permission.denied")
+	wantRejected(t, hold("owner", erase4, true), "project.not_found")
+	assertProblem(t, env.send(t, "setErasureHold", map[string]any{"project_id": newProject, "held": true}), http.StatusForbidden, "permission.denied")
+	wantApplied(t, hold("owner", newProject, true))
+	wantApplied(t, hold("owner", newProject, true))
+	if n := env.countEvents(t, "project.erasure_hold_changed"); n != 1 {
+		t.Fatalf("hold events = %d, want 1", n)
+	}
+	if ev := env.lastEvent(t, "project.erasure_hold_changed"); ev.Visibility != store.VisibilityAdmins || ev.Subject.ID != newProject || string(ev.Payload) != `{"held": true}` {
+		t.Fatalf("event = %+v %s", ev, ev.Payload)
+	}
+	if code, holds := env.erasureHolds(t, "admin"); code != http.StatusOK || len(holds) != 1 || holds[0].ProjectID != newProject || holds[0].HeldBy != testHumanID {
+		t.Fatalf("holds = %d %+v", code, holds)
+	}
+	if code, _ := env.erasureHolds(t, "member"); code != http.StatusForbidden {
+		t.Fatalf("a member listing holds = %d, want 403", code)
+	}
+
+	// Deleting still works. Content that was moved away is held too, as are
+	// comments written before the move or after it.
+	other := erase4
+	decodeResult(t, env.send(t, "createProject", map[string]any{"project_id": other, "key": "OTH", "name": "Other"}))
+	decodeResult(t, env.send(t, "createItem", map[string]any{"item_id": erase1, "project_id": newProject, "title": "Moves away"}))
+	decodeResult(t, env.send(t, "moveItem", map[string]any{"item_id": erase1, "project_id": other}))
+	decodeResult(t, env.send(t, "addComment", map[string]any{"comment_id": erase2, "item_id": erase1, "body_md": "After the move"}))
+	decodeResult(t, env.send(t, "deleteComment", map[string]any{"comment_id": erase2}))
+	wantRejected(t, erase("eraseComment", "comment_id", erase2), "erasure.held")
+	for _, id := range []string{erase1, item1} {
+		decodeResult(t, env.send(t, "deleteItem", map[string]any{"item_id": id}))
+		wantRejected(t, erase("eraseItem", "item_id", id), "erasure.held")
+	}
+	// Content that was never in the project isn't held.
+	decodeResult(t, env.send(t, "createItem", map[string]any{"item_id": erase3, "project_id": other, "title": "Elsewhere"}))
+	decodeResult(t, env.send(t, "deleteItem", map[string]any{"item_id": erase3}))
+	wantApplied(t, erase("eraseItem", "item_id", erase3))
+
+	wantRejected(t, hold("admin", newProject, false), "permission.denied")
+	wantApplied(t, hold("owner", newProject, false))
+	wantApplied(t, erase("eraseComment", "comment_id", erase2))
+	wantApplied(t, erase("eraseItem", "item_id", item1))
+	if _, holds := env.erasureHolds(t, "owner"); len(holds) != 0 {
+		t.Fatalf("holds after releasing = %+v", holds)
 	}
 }

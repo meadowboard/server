@@ -24,6 +24,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 |---|---|
 | `item.not_found` | The item never existed. |
 | `item.not_deleted` | The item still exists. Delete it first with [`deleteItem`](deleteItem.md). |
+| `erasure.held` | A project the item is or was in has an [erasure hold](setErasureHold.md). |
 
 ## Effects
 

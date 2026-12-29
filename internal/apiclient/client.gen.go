@@ -3357,6 +3357,7 @@ const (
 	EventTypePreferencesChanged             EventType = "preferences.changed"
 	EventTypeProjectArchived                EventType = "project.archived"
 	EventTypeProjectCreated                 EventType = "project.created"
+	EventTypeProjectErasureHoldChanged      EventType = "project.erasure_hold_changed"
 	EventTypeProjectFollowChanged           EventType = "project.follow_changed"
 	EventTypeProjectLinkAdded               EventType = "project_link.added"
 	EventTypeProjectLinkRemoved             EventType = "project_link.removed"
@@ -3579,6 +3580,8 @@ func (e EventType) Valid() bool {
 	case EventTypeProjectArchived:
 		return true
 	case EventTypeProjectCreated:
+		return true
+	case EventTypeProjectErasureHoldChanged:
 		return true
 	case EventTypeProjectFollowChanged:
 		return true
@@ -5137,6 +5140,7 @@ const (
 	MutationNameRevokeItemAccess           MutationName = "revokeItemAccess"
 	MutationNameSetConfidential            MutationName = "setConfidential"
 	MutationNameSetCustomFieldValue        MutationName = "setCustomFieldValue"
+	MutationNameSetErasureHold             MutationName = "setErasureHold"
 	MutationNameSetFavorites               MutationName = "setFavorites"
 	MutationNameSetItemRecurrence          MutationName = "setItemRecurrence"
 	MutationNameSetNotificationPreferences MutationName = "setNotificationPreferences"
@@ -5349,6 +5353,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameSetConfidential:
 		return true
 	case MutationNameSetCustomFieldValue:
+		return true
+	case MutationNameSetErasureHold:
 		return true
 	case MutationNameSetFavorites:
 		return true
@@ -6876,6 +6882,36 @@ const (
 func (e SetCustomFieldValueMutationVersion) Valid() bool {
 	switch e {
 	case SetCustomFieldValueMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SetErasureHoldMutationName.
+const (
+	SetErasureHoldMutationNameSetErasureHold SetErasureHoldMutationName = "setErasureHold"
+)
+
+// Valid indicates whether the value is a known member of the SetErasureHoldMutationName enum.
+func (e SetErasureHoldMutationName) Valid() bool {
+	switch e {
+	case SetErasureHoldMutationNameSetErasureHold:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SetErasureHoldMutationVersion.
+const (
+	SetErasureHoldMutationVersionN1 SetErasureHoldMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the SetErasureHoldMutationVersion enum.
+func (e SetErasureHoldMutationVersion) Valid() bool {
+	switch e {
+	case SetErasureHoldMutationVersionN1:
 		return true
 	default:
 		return false
@@ -12617,6 +12653,15 @@ type EraseItemMutationName string
 // EraseItemMutationVersion defines model for EraseItemMutation.Version.
 type EraseItemMutationVersion int
 
+// ErasureHold A project whose content can't be erased for now. See specs/erasure.md.
+type ErasureHold struct {
+	HeldAt time.Time `json:"held_at"`
+
+	// HeldBy The owner who set the hold.
+	HeldBy    openapi_types.UUID `json:"held_by"`
+	ProjectId openapi_types.UUID `json:"project_id"`
+}
+
 // EstimateScale How a project sizes its items, and so which values an item's `estimate` may take. `points` and `hours` take 0–1000; `fibonacci` takes 0, 1, 2, 3, 5, 8, 13, 21, 34, 55 and 89; `tshirt` takes 1–6, shown as XS, S, M, L, XL and XXL. New estimates outside the scale are rejected with `item.estimate_not_in_scale`; changing the scale keeps existing estimates. Always present in responses and events; export documents written before estimate scales existed leave it out, and those projects import with `points`. See specs/data-model.md.
 type EstimateScale string
 
@@ -14569,6 +14614,12 @@ type ProjectCreatedPayload struct {
 	Statuses []Status `json:"statuses"`
 }
 
+// ProjectErasureHoldChangedPayload Payload of `project.erasure_hold_changed`.
+type ProjectErasureHoldChangedPayload struct {
+	// Held Whether content of the project is kept from being erased (specs/erasure.md).
+	Held bool `json:"held"`
+}
+
 // ProjectFollowChangedPayload Payload of `project.follow_changed`. Delivered only to the person who chose.
 type ProjectFollowChangedPayload struct {
 	Following bool `json:"following"`
@@ -15682,6 +15733,44 @@ type SetCustomFieldValueMutationName string
 
 // SetCustomFieldValueMutationVersion defines model for SetCustomFieldValueMutation.Version.
 type SetCustomFieldValueMutationVersion int
+
+// SetErasureHoldArgs Forbid or allow erasing content of a project. See specs/mutations/setErasureHold.md.
+type SetErasureHoldArgs struct {
+	// Held Whether content of the project is kept from being erased.
+	Held bool `json:"held"`
+
+	// ProjectId The project.
+	ProjectId openapi_types.UUID `json:"project_id"`
+}
+
+// SetErasureHoldMutation defines model for SetErasureHoldMutation.
+type SetErasureHoldMutation struct {
+	// Args Forbid or allow erasing content of a project. See specs/mutations/setErasureHold.md.
+	Args SetErasureHoldArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                    `json:"issued_at,omitempty"`
+	Name     SetErasureHoldMutationName    `json:"name"`
+	Version  SetErasureHoldMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// SetErasureHoldMutationName defines model for SetErasureHoldMutation.Name.
+type SetErasureHoldMutationName string
+
+// SetErasureHoldMutationVersion defines model for SetErasureHoldMutation.Version.
+type SetErasureHoldMutationVersion int
 
 // SetFavoritesArgs Replace the caller's favourites. See specs/mutations/setFavorites.md.
 type SetFavoritesArgs struct {
@@ -21865,6 +21954,40 @@ func (t *Mutation) MergeEraseCommentMutation(v EraseCommentMutation) error {
 	return err
 }
 
+// AsSetErasureHoldMutation returns the union data inside the Mutation as a SetErasureHoldMutation
+func (t Mutation) AsSetErasureHoldMutation() (SetErasureHoldMutation, error) {
+	var body SetErasureHoldMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSetErasureHoldMutation overwrites any union data inside the Mutation as the provided SetErasureHoldMutation
+func (t *Mutation) FromSetErasureHoldMutation(v SetErasureHoldMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"setErasureHold"}`))
+	t.union = b
+	return err
+}
+
+// MergeSetErasureHoldMutation performs a merge with any union data inside the Mutation, using the provided SetErasureHoldMutation
+func (t *Mutation) MergeSetErasureHoldMutation(v SetErasureHoldMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"setErasureHold"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsStartTimerMutation returns the union data inside the Mutation as a StartTimerMutation
 func (t Mutation) AsStartTimerMutation() (StartTimerMutation, error) {
 	var body StartTimerMutation
@@ -24091,6 +24214,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsSetConfidentialMutation()
 	case "setCustomFieldValue":
 		return t.AsSetCustomFieldValueMutation()
+	case "setErasureHold":
+		return t.AsSetErasureHoldMutation()
 	case "setFavorites":
 		return t.AsSetFavoritesMutation()
 	case "setItemRecurrence":
@@ -25085,6 +25210,13 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /documents/{documentId} (the `GetDocument` operationId).
 	GetDocument(ctx context.Context, documentId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListErasureHolds List the projects whose content can't be erased
+	//
+	// Owners and admins only, with a session. Set and release holds with the setErasureHold mutation. See specs/erasure.md.
+	//
+	// Corresponds with GET /erasure-holds (the `ListErasureHolds` operationId).
+	ListErasureHolds(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CreateExportWithBody Start an export of what the caller can see
 	//
@@ -26612,6 +26744,23 @@ func (c *Client) GetConfigSchema(ctx context.Context, reqEditors ...RequestEdito
 // Corresponds with GET /documents/{documentId} (the `GetDocument` operationId).
 func (c *Client) GetDocument(ctx context.Context, documentId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetDocumentRequest(c.Server, documentId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListErasureHolds List the projects whose content can't be erased
+//
+// Owners and admins only, with a session. Set and release holds with the setErasureHold mutation. See specs/erasure.md.
+//
+// Corresponds with GET /erasure-holds (the `ListErasureHolds` operationId).
+func (c *Client) ListErasureHolds(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListErasureHoldsRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -29655,6 +29804,33 @@ func NewGetDocumentRequest(server string, documentId openapi_types.UUID) (*http.
 	}
 
 	operationPath := "/documents/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListErasureHoldsRequest constructs an http.Request for the ListErasureHolds method
+func NewListErasureHoldsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/erasure-holds"
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -33566,6 +33742,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /documents/{documentId} (the `GetDocument` operationId).
 	GetDocumentWithResponse(ctx context.Context, documentId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetDocumentResponse, error)
 
+	// ListErasureHoldsWithResponse List the projects whose content can't be erased
+	//
+	// Owners and admins only, with a session. Set and release holds with the setErasureHold mutation. See specs/erasure.md.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /erasure-holds (the `ListErasureHolds` operationId).
+	ListErasureHoldsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListErasureHoldsResponse, error)
+
 	// CreateExportWithBodyWithResponse Start an export of what the caller can see
 	//
 	// See specs/export.md.
@@ -36186,6 +36371,58 @@ func (r GetDocumentResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetDocumentResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListErasureHoldsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Holds []ErasureHold `json:"holds"`
+	}
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListErasureHoldsResponse) GetJSON200() *struct {
+	Holds []ErasureHold `json:"holds"`
+} {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ListErasureHoldsResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r ListErasureHoldsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListErasureHoldsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListErasureHoldsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListErasureHoldsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -40896,6 +41133,21 @@ func (c *ClientWithResponses) GetDocumentWithResponse(ctx context.Context, docum
 	return ParseGetDocumentResponse(rsp)
 }
 
+// ListErasureHoldsWithResponse List the projects whose content can't be erased
+//
+// Owners and admins only, with a session. Set and release holds with the setErasureHold mutation. See specs/erasure.md.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /erasure-holds (the `ListErasureHolds` operationId).
+func (c *ClientWithResponses) ListErasureHoldsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListErasureHoldsResponse, error) {
+	rsp, err := c.ListErasureHolds(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListErasureHoldsResponse(rsp)
+}
+
 // CreateExportWithBodyWithResponse Start an export of what the caller can see
 //
 // See specs/export.md.
@@ -43548,6 +43800,41 @@ func ParseGetDocumentResponse(rsp *http.Response) (*GetDocumentResponse, error) 
 			return nil, err
 		}
 		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListErasureHoldsResponse parses an HTTP response from a ListErasureHoldsWithResponse call
+func ParseListErasureHoldsResponse(rsp *http.Response) (*ListErasureHoldsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListErasureHoldsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Holds []ErasureHold `json:"holds"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
 
 	}
 

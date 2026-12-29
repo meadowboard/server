@@ -54,6 +54,11 @@ func eraseContent(ctx context.Context, m *Mutation, e store.Erasure, table strin
 	if err != nil || d.Erased {
 		return err
 	}
+	if held, err := m.Tx.ErasureHeld(ctx, d); err != nil {
+		return err
+	} else if held {
+		return m.Reject("erasure.held")
+	}
 	if err := m.Tx.EraseContent(ctx, e, m.Now); err != nil {
 		return err
 	}
@@ -67,4 +72,37 @@ func eraseContent(ctx context.Context, m *Mutation, e store.Erasure, table strin
 		return err
 	}
 	return m.Tx.DiscardExportFiles(ctx, m.Now)
+}
+
+// setErasureHold implements specs/mutations/setErasureHold.md.
+func setErasureHold(ctx context.Context, m *Mutation) error {
+	var a struct {
+		ProjectID string `json:"project_id"`
+		Held      bool   `json:"held"`
+	}
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	if err := requireSession(m); err != nil {
+		return err
+	}
+	if m.Caller.Viewer.Role != "owner" {
+		return Reject(http.StatusForbidden, "permission.denied")
+	}
+	// The lock keeps the hold and an erasure from passing each other.
+	if err := m.Tx.LockErasure(ctx); err != nil {
+		return err
+	}
+	if exists, err := m.Tx.EntityIDTaken(ctx, "projects", a.ProjectID); err != nil {
+		return err
+	} else if !exists {
+		return m.Reject("project.not_found")
+	}
+	changed, err := m.Tx.SetErasureHold(ctx, a.ProjectID, a.Held, m.Caller.Actor.ID, m.Now)
+	if err != nil || !changed {
+		return err
+	}
+	return m.EmitToAdmins(ctx, "project.erasure_hold_changed", projectSubject(a.ProjectID), struct {
+		Held bool `json:"held"`
+	}{a.Held})
 }

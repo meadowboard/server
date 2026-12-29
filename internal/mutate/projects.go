@@ -58,6 +58,7 @@ func Handlers() map[string]Handler {
 		"deleteWorklog":              deleteWorklog,
 		"eraseItem":                  eraseItem,
 		"eraseComment":               eraseComment,
+		"setErasureHold":             setErasureHold,
 		"startTimer":                 startTimer,
 		"stopTimer":                  stopTimer,
 		"discardTimer":               discardTimer,
