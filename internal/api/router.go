@@ -189,6 +189,7 @@ func New(opts Options) *API {
 	a.HandleAuthenticated("GET /v1/notifications/preferences", http.HandlerFunc(a.getNotificationPreferences))
 	a.HandleAuthenticated("GET /v1/favorites", http.HandlerFunc(a.listFavorites))
 	a.HandleAuthenticated("GET /v1/preferences", http.HandlerFunc(a.getPreferences))
+	a.HandleAuthenticated("GET /v1/timer", http.HandlerFunc(a.getTimer))
 	a.HandleAuthenticated("GET /v1/push/vapid-public-key", http.HandlerFunc(a.getVapidPublicKey))
 	a.HandleAuthenticated("POST /v1/exports", http.HandlerFunc(a.createExport))
 	a.HandleAuthenticated("GET /v1/exports/{exportId}", http.HandlerFunc(a.getExport))

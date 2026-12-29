@@ -58,6 +58,7 @@ The control-plane and workspace schemas are applied by forward-only migrations i
 | `item_template_labels` | Labels a template gives new items | template_id, label_id (deleting the label removes the row) |
 | `project_updates` | Posts on how a project is going | id, project_id, author_actor_id, on_behalf_of_actor_id, health (`on_track`, `at_risk` or `off_track`), body_md |
 | `worklogs` | Time spent on an item (see specs/time-tracking.md) | id, item_id, actor_id, on_behalf_of_actor_id, spent_by_actor_id (whose time it is: actor_id or on_behalf_of_actor_id), minutes (1–1440), spent_on, note |
+| `work_timers` | The timer each person has running, at most one (see specs/time-tracking.md) | actor_id (the person, primary key), item_id, started_at |
 | `project_links` | Web pages a project points to (at most 50 per project) | id, project_id, url (https), title, created_by_actor_id |
 | `documents` | Long-form pages of a project, such as specs, plans and meeting notes | id, project_id, title, body_md, created_by_actor_id, updated_by_actor_id, version |
 | `comments` | Discussion. A reply names the top-level comment it answers on the same item (`parent_comment_id`, one level deep); deleting a comment deletes its replies. A top-level comment's thread can be resolved (`resolved_at`, `resolved_by_actor_id`) | id, item_id, parent_comment_id, author_actor_id, on_behalf_of_actor_id, body_md, edited_at, resolved_at, resolved_by_actor_id |

@@ -4,7 +4,7 @@ Log time spent on an item.
 
 Status: draft for maintainer review. Shared rules are in [`README.md`](README.md). The args schema is `LogWorkArgs` in `specs/openapi/v1.yaml`.
 
-A worklog records that someone spent some minutes on an item on one day, with an optional note. People log their own time. An agent or app logs the time it spent itself, or the time the person it works for spent ([`../time-tracking.md`](../time-tracking.md)). `GET /v1/items/{itemId}/worklogs` lists an item's worklogs, the latest day first, with `total_minutes` for the whole item.
+A worklog records that someone spent some minutes on an item on one day, with an optional note. People log their own time, by hand or by stopping a timer. An agent or app logs the time it spent itself, or the time the person it works for spent ([`../time-tracking.md`](../time-tracking.md)). `GET /v1/items/{itemId}/worklogs` lists an item's worklogs, the latest day first, with `total_minutes` for the whole item.
 
 ## Args
 

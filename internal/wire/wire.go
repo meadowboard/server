@@ -427,6 +427,17 @@ type Worklog struct {
 	CreatedAt      time.Time `json:"created_at"`
 }
 
+// WorkTimer is a person's running timer (specs/openapi/v1.yaml WorkTimer).
+type WorkTimer struct {
+	ItemID    string    `json:"item_id"`
+	StartedAt time.Time `json:"started_at"`
+}
+
+// FromWorkTimer converts a store timer.
+func FromWorkTimer(t store.WorkTimer) WorkTimer {
+	return WorkTimer{ItemID: t.ItemID, StartedAt: t.StartedAt.UTC()}
+}
+
 // FromWorklog converts a store worklog.
 func FromWorklog(w store.Worklog) Worklog {
 	out := Worklog{ID: w.ID, ItemID: w.ItemID, ActorID: w.ActorID, SpentByActorID: w.SpentByID, Minutes: w.Minutes, SpentOn: w.SpentOn.Format(time.DateOnly), Note: w.Note, CreatedAt: w.CreatedAt.UTC()}

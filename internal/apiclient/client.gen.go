@@ -2994,6 +2994,36 @@ func (e DiscardChangeSetMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for DiscardTimerMutationName.
+const (
+	DiscardTimerMutationNameDiscardTimer DiscardTimerMutationName = "discardTimer"
+)
+
+// Valid indicates whether the value is a known member of the DiscardTimerMutationName enum.
+func (e DiscardTimerMutationName) Valid() bool {
+	switch e {
+	case DiscardTimerMutationNameDiscardTimer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DiscardTimerMutationVersion.
+const (
+	DiscardTimerMutationVersionN1 DiscardTimerMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the DiscardTimerMutationVersion enum.
+func (e DiscardTimerMutationVersion) Valid() bool {
+	switch e {
+	case DiscardTimerMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EditCommentMutationName.
 const (
 	EditCommentMutationNameEditComment EditCommentMutationName = "editComment"
@@ -3292,6 +3322,8 @@ const (
 	EventTypeTeamMemberAdded                EventType = "team.member_added"
 	EventTypeTeamMemberRemoved              EventType = "team.member_removed"
 	EventTypeTeamUpdated                    EventType = "team.updated"
+	EventTypeTimerStarted                   EventType = "timer.started"
+	EventTypeTimerStopped                   EventType = "timer.stopped"
 	EventTypeTokenIssued                    EventType = "token.issued"
 	EventTypeTokenRevoked                   EventType = "token.revoked"
 	EventTypeViewCreated                    EventType = "view.created"
@@ -3535,6 +3567,10 @@ func (e EventType) Valid() bool {
 	case EventTypeTeamMemberRemoved:
 		return true
 	case EventTypeTeamUpdated:
+		return true
+	case EventTypeTimerStarted:
+		return true
+	case EventTypeTimerStopped:
 		return true
 	case EventTypeTokenIssued:
 		return true
@@ -4999,6 +5035,7 @@ const (
 	MutationNameDeleteWorklog              MutationName = "deleteWorklog"
 	MutationNameDisableAgent               MutationName = "disableAgent"
 	MutationNameDiscardChangeSet           MutationName = "discardChangeSet"
+	MutationNameDiscardTimer               MutationName = "discardTimer"
 	MutationNameEditComment                MutationName = "editComment"
 	MutationNameEnableAgent                MutationName = "enableAgent"
 	MutationNameFollowProject              MutationName = "followProject"
@@ -5039,6 +5076,8 @@ const (
 	MutationNameSetStatus                  MutationName = "setStatus"
 	MutationNameShipRelease                MutationName = "shipRelease"
 	MutationNameSnoozeNotifications        MutationName = "snoozeNotifications"
+	MutationNameStartTimer                 MutationName = "startTimer"
+	MutationNameStopTimer                  MutationName = "stopTimer"
 	MutationNameUnarchiveField             MutationName = "unarchiveField"
 	MutationNameUnarchiveItem              MutationName = "unarchiveItem"
 	MutationNameUnarchiveNotifications     MutationName = "unarchiveNotifications"
@@ -5171,6 +5210,8 @@ func (e MutationName) Valid() bool {
 		return true
 	case MutationNameDiscardChangeSet:
 		return true
+	case MutationNameDiscardTimer:
+		return true
 	case MutationNameEditComment:
 		return true
 	case MutationNameEnableAgent:
@@ -5250,6 +5291,10 @@ func (e MutationName) Valid() bool {
 	case MutationNameShipRelease:
 		return true
 	case MutationNameSnoozeNotifications:
+		return true
+	case MutationNameStartTimer:
+		return true
+	case MutationNameStopTimer:
 		return true
 	case MutationNameUnarchiveField:
 		return true
@@ -6975,6 +7020,36 @@ func (e SnoozeNotificationsMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for StartTimerMutationName.
+const (
+	StartTimerMutationNameStartTimer StartTimerMutationName = "startTimer"
+)
+
+// Valid indicates whether the value is a known member of the StartTimerMutationName enum.
+func (e StartTimerMutationName) Valid() bool {
+	switch e {
+	case StartTimerMutationNameStartTimer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StartTimerMutationVersion.
+const (
+	StartTimerMutationVersionN1 StartTimerMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the StartTimerMutationVersion enum.
+func (e StartTimerMutationVersion) Valid() bool {
+	switch e {
+	case StartTimerMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for StatusCategory.
 const (
 	StatusCategoryBacklog    StatusCategory = "backlog"
@@ -7059,6 +7134,36 @@ func (e StatusUpdatedPayloadChangesCategoryTo) Valid() bool {
 	case StatusUpdatedPayloadChangesCategoryToReview:
 		return true
 	case StatusUpdatedPayloadChangesCategoryToTodo:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StopTimerMutationName.
+const (
+	StopTimerMutationNameStopTimer StopTimerMutationName = "stopTimer"
+)
+
+// Valid indicates whether the value is a known member of the StopTimerMutationName enum.
+func (e StopTimerMutationName) Valid() bool {
+	switch e {
+	case StopTimerMutationNameStopTimer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for StopTimerMutationVersion.
+const (
+	StopTimerMutationVersionN1 StopTimerMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the StopTimerMutationVersion enum.
+func (e StopTimerMutationVersion) Valid() bool {
+	switch e {
+	case StopTimerMutationVersionN1:
 		return true
 	default:
 		return false
@@ -12221,6 +12326,41 @@ type DiscardChangeSetMutationName string
 // DiscardChangeSetMutationVersion defines model for DiscardChangeSetMutation.Version.
 type DiscardChangeSetMutationVersion int
 
+// DiscardTimerArgs Stop a person's timer without logging any time. See specs/mutations/discardTimer.md.
+type DiscardTimerArgs struct {
+	// ItemId The item the timer runs on.
+	ItemId openapi_types.UUID `json:"item_id"`
+}
+
+// DiscardTimerMutation defines model for DiscardTimerMutation.
+type DiscardTimerMutation struct {
+	// Args Stop a person's timer without logging any time. See specs/mutations/discardTimer.md.
+	Args DiscardTimerArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                  `json:"issued_at,omitempty"`
+	Name     DiscardTimerMutationName    `json:"name"`
+	Version  DiscardTimerMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// DiscardTimerMutationName defines model for DiscardTimerMutation.Name.
+type DiscardTimerMutationName string
+
+// DiscardTimerMutationVersion defines model for DiscardTimerMutation.Version.
+type DiscardTimerMutationVersion int
+
 // Document A long-form page that belongs to a project, such as a spec, a plan or meeting notes. See specs/mutations/createDocument.md.
 type Document struct {
 	BodyMd           string             `json:"body_md"`
@@ -15749,6 +15889,41 @@ type SnoozeNotificationsMutationName string
 // SnoozeNotificationsMutationVersion defines model for SnoozeNotificationsMutation.Version.
 type SnoozeNotificationsMutationVersion int
 
+// StartTimerArgs Start a person's timer on an item, the caller's own or that of the person an agent acts for. They have at most one. See specs/mutations/startTimer.md.
+type StartTimerArgs struct {
+	// ItemId The item the person starts working on.
+	ItemId openapi_types.UUID `json:"item_id"`
+}
+
+// StartTimerMutation defines model for StartTimerMutation.
+type StartTimerMutation struct {
+	// Args Start a person's timer on an item, the caller's own or that of the person an agent acts for. They have at most one. See specs/mutations/startTimer.md.
+	Args StartTimerArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                `json:"issued_at,omitempty"`
+	Name     StartTimerMutationName    `json:"name"`
+	Version  StartTimerMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// StartTimerMutationName defines model for StartTimerMutation.Name.
+type StartTimerMutationName string
+
+// StartTimerMutationVersion defines model for StartTimerMutation.Version.
+type StartTimerMutationVersion int
+
 // Status defines model for Status.
 type Status struct {
 	Category StatusCategory     `json:"category"`
@@ -15815,6 +15990,50 @@ type StatusUpdatedPayloadChangesCategoryFrom string
 
 // StatusUpdatedPayloadChangesCategoryTo defines model for StatusUpdatedPayload.Changes.Category.To.
 type StatusUpdatedPayloadChangesCategoryTo string
+
+// StopTimerArgs Stop a person's timer and log the time it ran as theirs. Read the timer with getTimer first. See specs/mutations/stopTimer.md.
+type StopTimerArgs struct {
+	// ItemId The item the timer runs on.
+	ItemId openapi_types.UUID `json:"item_id"`
+
+	// Note Plain text on what the time went into.
+	Note *string `json:"note,omitempty"`
+
+	// SpentOn The day to log the time on, normally the day the timer was started in the person's time zone.
+	SpentOn openapi_types.Date `json:"spent_on"`
+
+	// WorklogId Id of the new worklog, a client-generated UUIDv7.
+	WorklogId openapi_types.UUID `json:"worklog_id"`
+}
+
+// StopTimerMutation defines model for StopTimerMutation.
+type StopTimerMutation struct {
+	// Args Stop a person's timer and log the time it ran as theirs. Read the timer with getTimer first. See specs/mutations/stopTimer.md.
+	Args StopTimerArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time               `json:"issued_at,omitempty"`
+	Name     StopTimerMutationName    `json:"name"`
+	Version  StopTimerMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// StopTimerMutationName defines model for StopTimerMutation.Name.
+type StopTimerMutationName string
+
+// StopTimerMutationVersion defines model for StopTimerMutation.Version.
+type StopTimerMutationVersion int
 
 // SyncClientMessage A frame the client sends on the sync stream. The server ignores unknown types.
 type SyncClientMessage struct {
@@ -15992,6 +16211,20 @@ type TeamUpdatedPayload struct {
 
 	// Version The team version after this change.
 	Version int `json:"version"`
+}
+
+// TimerStartedPayload Payload of `timer.started`. Delivered only to the person.
+type TimerStartedPayload struct {
+	// Timer The timer a person has running on an item. See specs/time-tracking.md.
+	Timer WorkTimer `json:"timer"`
+}
+
+// TimerStoppedPayload Payload of `timer.stopped`. Delivered only to the person.
+type TimerStoppedPayload struct {
+	ItemId openapi_types.UUID `json:"item_id"`
+
+	// WorklogId The worklog the time was logged as, or null when the timer was discarded.
+	WorklogId nullable.Nullable[openapi_types.UUID] `json:"worklog_id"`
 }
 
 // TokenIssuedPayload Payload of `token.issued`. Never contains the token. Visible to admins only.
@@ -17395,6 +17628,15 @@ type WebhookSecret struct {
 
 	// Secret whsec_ followed by 32 random bytes in standard base64. Shown once.
 	Secret string `json:"secret"`
+}
+
+// WorkTimer The timer a person has running on an item. See specs/time-tracking.md.
+type WorkTimer struct {
+	// ItemId The item the person is working on.
+	ItemId openapi_types.UUID `json:"item_id"`
+
+	// StartedAt When the timer was started, by the server's clock.
+	StartedAt time.Time `json:"started_at"`
 }
 
 // Worklog Time spent on an item on one day. See specs/time-tracking.md.
@@ -21330,6 +21572,108 @@ func (t *Mutation) MergeDeleteWorklogMutation(v DeleteWorklogMutation) error {
 	return err
 }
 
+// AsStartTimerMutation returns the union data inside the Mutation as a StartTimerMutation
+func (t Mutation) AsStartTimerMutation() (StartTimerMutation, error) {
+	var body StartTimerMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromStartTimerMutation overwrites any union data inside the Mutation as the provided StartTimerMutation
+func (t *Mutation) FromStartTimerMutation(v StartTimerMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"startTimer"}`))
+	t.union = b
+	return err
+}
+
+// MergeStartTimerMutation performs a merge with any union data inside the Mutation, using the provided StartTimerMutation
+func (t *Mutation) MergeStartTimerMutation(v StartTimerMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"startTimer"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsStopTimerMutation returns the union data inside the Mutation as a StopTimerMutation
+func (t Mutation) AsStopTimerMutation() (StopTimerMutation, error) {
+	var body StopTimerMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromStopTimerMutation overwrites any union data inside the Mutation as the provided StopTimerMutation
+func (t *Mutation) FromStopTimerMutation(v StopTimerMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"stopTimer"}`))
+	t.union = b
+	return err
+}
+
+// MergeStopTimerMutation performs a merge with any union data inside the Mutation, using the provided StopTimerMutation
+func (t *Mutation) MergeStopTimerMutation(v StopTimerMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"stopTimer"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsDiscardTimerMutation returns the union data inside the Mutation as a DiscardTimerMutation
+func (t Mutation) AsDiscardTimerMutation() (DiscardTimerMutation, error) {
+	var body DiscardTimerMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromDiscardTimerMutation overwrites any union data inside the Mutation as the provided DiscardTimerMutation
+func (t *Mutation) FromDiscardTimerMutation(v DiscardTimerMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"discardTimer"}`))
+	t.union = b
+	return err
+}
+
+// MergeDiscardTimerMutation performs a merge with any union data inside the Mutation, using the provided DiscardTimerMutation
+func (t *Mutation) MergeDiscardTimerMutation(v DiscardTimerMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"discardTimer"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsAddProjectLinkMutation returns the union data inside the Mutation as a AddProjectLinkMutation
 func (t Mutation) AsAddProjectLinkMutation() (AddProjectLinkMutation, error) {
 	var body AddProjectLinkMutation
@@ -23382,6 +23726,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsDisableAgentMutation()
 	case "discardChangeSet":
 		return t.AsDiscardChangeSetMutation()
+	case "discardTimer":
+		return t.AsDiscardTimerMutation()
 	case "editComment":
 		return t.AsEditCommentMutation()
 	case "enableAgent":
@@ -23462,6 +23808,10 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsShipReleaseMutation()
 	case "snoozeNotifications":
 		return t.AsSnoozeNotificationsMutation()
+	case "startTimer":
+		return t.AsStartTimerMutation()
+	case "stopTimer":
+		return t.AsStopTimerMutation()
 	case "unarchiveField":
 		return t.AsUnarchiveFieldMutation()
 	case "unarchiveItem":
@@ -25112,6 +25462,13 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /teams/{teamId} (the `GetTeam` operationId).
 	GetTeam(ctx context.Context, teamId TeamId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetTimer Get the caller's running timer
+	//
+	// The timer of the caller, or of the person an agent or app acts for. timer is null when none is running, or when it runs on an item the caller can't see. permission.denied for an app acting for itself. Changed with startTimer, stopTimer and discardTimer. See specs/time-tracking.md.
+	//
+	// Corresponds with GET /timer (the `GetTimer` operationId).
+	GetTimer(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListViews List the saved views the caller can see
 	//
@@ -27408,6 +27765,23 @@ func (c *Client) ListTeams(ctx context.Context, params *ListTeamsParams, reqEdit
 // Corresponds with GET /teams/{teamId} (the `GetTeam` operationId).
 func (c *Client) GetTeam(ctx context.Context, teamId TeamId, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetTeamRequest(c.Server, teamId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetTimer Get the caller's running timer
+//
+// The timer of the caller, or of the person an agent or app acts for. timer is null when none is running, or when it runs on an item the caller can't see. permission.denied for an app acting for itself. Changed with startTimer, stopTimer and discardTimer. See specs/time-tracking.md.
+//
+// Corresponds with GET /timer (the `GetTimer` operationId).
+func (c *Client) GetTimer(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetTimerRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -32026,6 +32400,33 @@ func NewGetTeamRequest(server string, teamId TeamId) (*http.Request, error) {
 	return req, nil
 }
 
+// NewGetTimerRequest constructs an http.Request for the GetTimer method
+func NewGetTimerRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/timer"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListViewsRequest constructs an http.Request for the ListViews method
 func NewListViewsRequest(server string, params *ListViewsParams) (*http.Request, error) {
 	var err error
@@ -33407,6 +33808,15 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /teams/{teamId} (the `GetTeam` operationId).
 	GetTeamWithResponse(ctx context.Context, teamId TeamId, reqEditors ...RequestEditorFn) (*GetTeamResponse, error)
+
+	// GetTimerWithResponse Get the caller's running timer
+	//
+	// The timer of the caller, or of the person an agent or app acts for. timer is null when none is running, or when it runs on an item the caller can't see. permission.denied for an app acting for itself. Changed with startTimer, stopTimer and discardTimer. See specs/time-tracking.md.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /timer (the `GetTimer` operationId).
+	GetTimerWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetTimerResponse, error)
 
 	// ListViewsWithResponse List the saved views the caller can see
 	//
@@ -38955,6 +39365,58 @@ func (r GetTeamResponse) ContentType() string {
 	return ""
 }
 
+type GetTimerResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Timer nullable.Nullable[WorkTimer] `json:"timer"`
+	}
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetTimerResponse) GetJSON200() *struct {
+	Timer nullable.Nullable[WorkTimer] `json:"timer"`
+} {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r GetTimerResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r GetTimerResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetTimerResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetTimerResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetTimerResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type ListViewsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -41015,6 +41477,21 @@ func (c *ClientWithResponses) GetTeamWithResponse(ctx context.Context, teamId Te
 		return nil, err
 	}
 	return ParseGetTeamResponse(rsp)
+}
+
+// GetTimerWithResponse Get the caller's running timer
+//
+// The timer of the caller, or of the person an agent or app acts for. timer is null when none is running, or when it runs on an item the caller can't see. permission.denied for an app acting for itself. Changed with startTimer, stopTimer and discardTimer. See specs/time-tracking.md.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /timer (the `GetTimer` operationId).
+func (c *ClientWithResponses) GetTimerWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetTimerResponse, error) {
+	rsp, err := c.GetTimer(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetTimerResponse(rsp)
 }
 
 // ListViewsWithResponse List the saved views the caller can see
@@ -45100,6 +45577,41 @@ func ParseGetTeamResponse(rsp *http.Response) (*GetTeamResponse, error) {
 			return nil, err
 		}
 		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetTimerResponse parses an HTTP response from a GetTimerWithResponse call
+func ParseGetTimerResponse(rsp *http.Response) (*GetTimerResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetTimerResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Timer nullable.Nullable[WorkTimer] `json:"timer"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
 
 	}
 

@@ -435,7 +435,7 @@ var claimMutations = []string{"claimItem", "releaseClaim"}
 
 // timeMutations record time spent on an item, which changes nothing about
 // the item either (specs/time-tracking.md, Agents).
-var timeMutations = []string{"logWork"}
+var timeMutations = []string{"logWork", "startTimer", "stopTimer", "discardTimer"}
 
 // checkPaused rejects every mutation of an agent a person paused, proposals
 // included (specs/mutations/pauseAgent.md).
