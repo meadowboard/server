@@ -41,6 +41,7 @@ The server also offers prompts, which most clients show as commands. Each one gi
 | `triage_new_items` | Goes through new backlog items without labels or a priority, spots likely duplicates, and suggests labels and a priority for each, applying only what you approve. |
 | `break_down_item` | Splits a large item into smaller sub-items with acceptance criteria, and creates the ones you approve. |
 | `review_timesheet` | Sums up the time you logged over recent days, finds days and work without time, and logs the time you confirm. |
+| `import_items` | Turns an export from another tracker, a spreadsheet or a pasted list into items of a project, and creates them once you approve the mapping. |
 
 Their arguments are listed in [`specs/mcp.md`](../specs/mcp.md#prompts). All of them take an optional `locale`, such as `de` or `cs`, for the language the model should use.
 
