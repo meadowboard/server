@@ -46,6 +46,10 @@ type mutationTool struct {
 	Commutative  bool
 	InputSchema  map[string]any
 	ArgsRequired bool
+	// Creates is the arg that holds the id of the entity the mutation
+	// creates (x-meadowboard-mutation.creates), or "". The tool fills it in
+	// with a new UUIDv7 when the caller leaves it out.
+	Creates string
 }
 
 // catalog is every tool the spec defines.
@@ -344,11 +348,28 @@ func (r resolver) mutationTool(s, meta map[string]any) (*mutationTool, error) {
 	props["evidence"] = evidence
 	props["client_mutation_id"] = map[string]any{"type": "string", "format": "uuid",
 		"description": "A UUIDv7 that makes a retry idempotent. Generated per call when omitted."}
+	req, _ := argSchema["required"].([]any)
+	t.ArgsRequired = len(req) > 0
+	if creates, _ := meta["creates"].(string); creates != "" {
+		prop, _ := props[creates].(map[string]any)
+		if prop == nil || prop["format"] != "uuid" || !slices.Contains(req, any(creates)) {
+			return nil, fmt.Errorf("creates %q is not a required uuid arg", creates)
+		}
+		t.Creates = creates
+		prop = maps.Clone(prop)
+		description, _ := prop["description"].(string)
+		prop["description"] = strings.TrimSpace(description + " Generated when left out; the result names it.")
+		props[creates] = prop
+		req = slices.DeleteFunc(slices.Clone(req), func(v any) bool { return v == any(creates) })
+		if len(req) == 0 {
+			delete(input, "required")
+		} else {
+			input["required"] = req
+		}
+	}
 	input["properties"] = props
 	input["type"] = "object"
 	t.InputSchema = input
-	req, _ := argSchema["required"].([]any)
-	t.ArgsRequired = len(req) > 0
 
 	description, _ := argSchema["description"].(string)
 	risk, _ := meta["risk"].(string)

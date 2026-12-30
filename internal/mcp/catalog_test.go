@@ -129,3 +129,29 @@ func TestReadAnnotations(t *testing.T) {
 		}
 	}
 }
+
+// Every mutation that creates an entity under an id the client chooses
+// says so with x-meadowboard-mutation.creates, so the tool can fill it in.
+func TestCatalog_CreatesNamesTheNewID(t *testing.T) {
+	c, err := loadCatalog(server.OpenAPI)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range c.mutations {
+		props, _ := m.InputSchema["properties"].(map[string]any)
+		for name, p := range props {
+			prop, _ := p.(map[string]any)
+			description, _ := prop["description"].(string)
+			isNew := strings.Contains(strings.ToLower(description), "of the new") || strings.Contains(description, "new criterion's id")
+			if isNew && prop["format"] == "uuid" && m.Creates != name {
+				t.Errorf("%s: %s holds a new entity's id, but creates is %q", m.Mutation, name, m.Creates)
+			}
+		}
+		if strings.HasPrefix(m.Mutation, "create") && m.Creates == "" {
+			t.Errorf("%s creates something but has no creates", m.Mutation)
+		}
+	}
+	if c.mutations["create_item"].Creates != "item_id" || c.mutations["set_status"].Creates != "" {
+		t.Errorf("create_item creates %q, set_status %q", c.mutations["create_item"].Creates, c.mutations["set_status"].Creates)
+	}
+}

@@ -4965,6 +4965,7 @@ components:
           args:
             $ref: '#/components/schemas/CreateItemArgs'
       x-meadowboard-mutation:
+        creates: item_id
         scopes:
         - 'items:write'
         events:
@@ -5481,6 +5482,7 @@ components:
           args:
             $ref: '#/components/schemas/AddCommentArgs'
       x-meadowboard-mutation:
+        creates: comment_id
         scopes:
         - 'comments:write'
         events:
@@ -5726,6 +5728,7 @@ components:
           args:
             $ref: '#/components/schemas/AddAttachmentArgs'
       x-meadowboard-mutation:
+        creates: attachment_id
         scopes:
         - 'attachments:write'
         events:
@@ -5904,6 +5907,7 @@ components:
           args:
             $ref: '#/components/schemas/CreateProjectArgs'
       x-meadowboard-mutation:
+        creates: project_id
         scopes:
         - 'projects:write'
         events:
@@ -6117,6 +6121,7 @@ components:
           args:
             $ref: '#/components/schemas/CreateStatusArgs'
       x-meadowboard-mutation:
+        creates: status_id
         scopes:
         - 'projects:write'
         events:
@@ -6229,6 +6234,7 @@ components:
           args:
             $ref: '#/components/schemas/CreateLabelArgs'
       x-meadowboard-mutation:
+        creates: label_id
         scopes:
         - 'projects:write'
         events:
@@ -6338,6 +6344,7 @@ components:
           args:
             $ref: '#/components/schemas/CreateCycleArgs'
       x-meadowboard-mutation:
+        creates: cycle_id
         scopes:
         - 'projects:write'
         events:
@@ -6443,6 +6450,7 @@ components:
           args:
             $ref: '#/components/schemas/CreateReleaseArgs'
       x-meadowboard-mutation:
+        creates: release_id
         scopes:
         - 'projects:write'
         events:
@@ -6620,6 +6628,7 @@ components:
           args:
             $ref: '#/components/schemas/PostProjectUpdateArgs'
       x-meadowboard-mutation:
+        creates: update_id
         scopes:
         - 'projects:write'
         events:
@@ -6691,6 +6700,7 @@ components:
           args:
             $ref: '#/components/schemas/CreateDocumentArgs'
       x-meadowboard-mutation:
+        creates: document_id
         scopes:
         - 'projects:write'
         events:
@@ -6796,6 +6806,7 @@ components:
           args:
             $ref: '#/components/schemas/LogWorkArgs'
       x-meadowboard-mutation:
+        creates: worklog_id
         scopes:
         - 'items:write'
         events:
@@ -7033,6 +7044,7 @@ components:
           args:
             $ref: '#/components/schemas/StopTimerArgs'
       x-meadowboard-mutation:
+        creates: worklog_id
         scopes:
         - 'items:write'
         events:
@@ -7104,6 +7116,7 @@ components:
           args:
             $ref: '#/components/schemas/AddProjectLinkArgs'
       x-meadowboard-mutation:
+        creates: link_id
         scopes:
         - 'projects:write'
         events:
@@ -7175,6 +7188,7 @@ components:
           args:
             $ref: '#/components/schemas/CreateItemTemplateArgs'
       x-meadowboard-mutation:
+        creates: item_template_id
         scopes:
         - 'projects:write'
         events:
@@ -7297,6 +7311,7 @@ components:
           args:
             $ref: '#/components/schemas/CreateInitiativeArgs'
       x-meadowboard-mutation:
+        creates: initiative_id
         scopes:
         - 'projects:write'
         events:
@@ -7475,6 +7490,7 @@ components:
           args:
             $ref: '#/components/schemas/CreateTeamArgs'
       x-meadowboard-mutation:
+        creates: team_id
         scopes:
         - 'projects:write'
         events:
@@ -7648,6 +7664,7 @@ components:
           args:
             $ref: '#/components/schemas/CreateViewArgs'
       x-meadowboard-mutation:
+        creates: view_id
         scopes:
         - 'projects:write'
         events:
@@ -7753,6 +7770,7 @@ components:
           args:
             $ref: '#/components/schemas/CreateProposalArgs'
       x-meadowboard-mutation:
+        creates: proposal_id
         scopes:
         - 'items:propose'
         events:
@@ -7932,6 +7950,7 @@ components:
           args:
             $ref: '#/components/schemas/CreateFieldArgs'
       x-meadowboard-mutation:
+        creates: field_id
         scopes:
         - 'projects:write'
         events:
@@ -8076,6 +8095,7 @@ components:
           args:
             $ref: '#/components/schemas/CreateAutomationArgs'
       x-meadowboard-mutation:
+        creates: automation_id
         scopes:
         - 'projects:write'
         events:
@@ -8215,6 +8235,7 @@ components:
           args:
             $ref: '#/components/schemas/CreateChangeSetArgs'
       x-meadowboard-mutation:
+        creates: change_set_id
         scopes:
         - 'config:propose'
         events:
@@ -8357,6 +8378,7 @@ components:
           args:
             $ref: '#/components/schemas/RevertChangeSetArgs'
       x-meadowboard-mutation:
+        creates: revert_change_set_id
         scopes:
         - 'projects:write'
         events:
@@ -8391,6 +8413,7 @@ components:
           args:
             $ref: '#/components/schemas/CreateAgentArgs'
       x-meadowboard-mutation:
+        creates: agent_id
         scopes: []
         events:
         - actor.created
@@ -8589,6 +8612,7 @@ components:
           args:
             $ref: '#/components/schemas/InviteMemberArgs'
       x-meadowboard-mutation:
+        creates: invitation_id
         scopes: []
         events:
         - invitation.created
@@ -8754,6 +8778,7 @@ components:
           args:
             $ref: '#/components/schemas/AddCriterionArgs'
       x-meadowboard-mutation:
+        creates: criterion_id
         scopes:
         - 'items:write'
         events:

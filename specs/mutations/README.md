@@ -9,7 +9,7 @@ The args of every mutation are a JSON Schema in `specs/openapi/v1.yaml` (OpenAPI
 | Component | Contents |
 |---|---|
 | `Mutation` | A `oneOf` over every mutation, discriminated by `name`. This is the request body of `submitMutation`. |
-| `<Name>Mutation` | One mutation: `MutationEnvelope` plus a fixed `name`, the supported `version`s and its `args`. Carries `x-meadowboard-mutation` with its `scopes`, `events`, `risk`, whether it is `commutative` (`false` for mutations that create), whether it is `proposable`, the actor kinds that may submit it (`actors`), the mutation-specific rejections it can return with their HTTP status (`reasons`), and which workspace configuration it changes (`config`, see [Configuration](#configuration)). All eight are always present. |
+| `<Name>Mutation` | One mutation: `MutationEnvelope` plus a fixed `name`, the supported `version`s and its `args`. Carries `x-meadowboard-mutation` with its `scopes`, `events`, `risk`, whether it is `commutative` (`false` for mutations that create), whether it is `proposable`, the actor kinds that may submit it (`actors`), the mutation-specific rejections it can return with their HTTP status (`reasons`), and which workspace configuration it changes (`config`, see [Configuration](#configuration)). All eight are always present. A mutation that creates an entity also carries `creates`, the name of the arg that holds the new entity's id, such as `item_id` for `createItem`. |
 | `<Name>Args` | The args of one mutation, e.g. `SetStatusArgs`. Unknown fields are rejected. |
 | `MutationEnvelope`, `MutationBase`, `Evidence`, `MutationName` | The shared envelope fields. |
 
