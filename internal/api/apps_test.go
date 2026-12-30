@@ -512,7 +512,7 @@ func TestApps_ListTheirUISlots(t *testing.T) {
 		"item_actions":[{"id":"attach","label_key":"actions.attach","mode":"iframe","url":"https://cdn.example.com/picker","size":"large"},
 		{"id":"sync","label_key":"actions.sync","mode":"declarative","endpoint":"/ui/sync"}],
 		"settings_page":{"mode":"declarative","endpoint":"/ui/settings"},
-		"attachment_source":{"label_key":"source.label","picker_url":"/ui/picker"}}`)
+		"attachment_source":{"label_key":"source.label","picker_url":"/ui/picker","allow_same_origin":true}}`)
 	env.manifests["https://files.example.com/locales/en.json"] = `{"app.name":"Files","actions.attach":"Attach a file","source.label":"Files"}`
 	files := env.install(t, filesManifestURL, "items:read")
 	notes := env.install(t, notesManifestURL, "items:read")
@@ -529,7 +529,7 @@ func TestApps_ListTheirUISlots(t *testing.T) {
 		`"item_actions":[{"mode":"iframe","url":"https://cdn.example.com/picker","size":"large","allow_same_origin":false,"id":"attach","label_key":"actions.attach","label":"Attach a file"},` +
 		`{"mode":"declarative","url":null,"size":"medium","allow_same_origin":false,"id":"sync","label_key":"actions.sync","label":"sync"}],` +
 		`"settings_page":{"mode":"declarative","url":null,"size":"medium","allow_same_origin":false},` +
-		`"attachment_source":{"label_key":"source.label","label":"Files","picker_url":"https://files.example.com/ui/picker"}}`
+		`"attachment_source":{"label_key":"source.label","label":"Files","picker_url":"https://files.example.com/ui/picker","allow_same_origin":true}}`
 	if string(got.UI) != want {
 		t.Fatalf("ui = %s\nwant %s", got.UI, want)
 	}
