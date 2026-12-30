@@ -76,9 +76,10 @@ type appActionJSON struct {
 
 // appAttachmentSourceJSON is App.ui.attachment_source.
 type appAttachmentSourceJSON struct {
-	LabelKey  string `json:"label_key"`
-	Label     string `json:"label"`
-	PickerURL string `json:"picker_url"`
+	LabelKey        string `json:"label_key"`
+	Label           string `json:"label"`
+	PickerURL       string `json:"picker_url"`
+	AllowSameOrigin bool   `json:"allow_same_origin"`
 }
 
 // appUIJSON is the AppUi schema.
@@ -150,8 +151,9 @@ func fromAppRecord(a store.AppRecord, acceptLanguage string) appJSON {
 			ItemActions      []manifestSlot `json:"item_actions"`
 			SettingsPage     *manifestSlot  `json:"settings_page"`
 			AttachmentSource *struct {
-				LabelKey  string `json:"label_key"`
-				PickerURL string `json:"picker_url"`
+				LabelKey        string `json:"label_key"`
+				PickerURL       string `json:"picker_url"`
+				AllowSameOrigin bool   `json:"allow_same_origin"`
 			} `json:"attachment_source"`
 		} `json:"ui"`
 	}
@@ -195,7 +197,8 @@ func fromAppRecord(a store.AppRecord, acceptLanguage string) appJSON {
 		out.UI.SettingsPage = &s
 	}
 	if src := m.UI.AttachmentSource; src != nil {
-		out.UI.AttachmentSource = &appAttachmentSourceJSON{LabelKey: src.LabelKey, Label: message(src.LabelKey, out.Name), PickerURL: appURL(m.BaseURL, src.PickerURL)}
+		out.UI.AttachmentSource = &appAttachmentSourceJSON{LabelKey: src.LabelKey, Label: message(src.LabelKey, out.Name), PickerURL: appURL(m.BaseURL, src.PickerURL),
+			AllowSameOrigin: src.AllowSameOrigin}
 	}
 	if a.Webhook != nil {
 		out.Webhook = &appWebhookJSON{URL: a.Webhook.URL, Enabled: a.Webhook.Enabled}

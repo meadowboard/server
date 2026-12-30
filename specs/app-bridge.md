@@ -15,7 +15,9 @@ The host loads the slot's `url` (resolved against the manifest's `base_url`) wit
 
 They are hints only. The values in `connect` are authoritative. The URL never carries ids, tokens or other user data.
 
-The iframe has `sandbox="allow-scripts allow-forms allow-popups"` (plus `allow-same-origin` only when the slot's manifest sets `allow_same_origin`), `referrerpolicy="no-referrer"` and a `title` from the slot's label. The host keeps it visually hidden behind a loading indicator until the app sends `ready`, and shows an error state if `ready` does not arrive within 10 seconds.
+The iframe has `sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox"` (plus `allow-same-origin` only when the manifest sets `allow_same_origin` for the slot or attachment source), `referrerpolicy="no-referrer"` and a `title` from the slot's label. The host keeps it visually hidden behind a loading indicator until the app sends `ready`, and shows an error state if `ready` does not arrive within 10 seconds.
+
+The sandbox covers the frame, not the pages it opens: a link with `target="_blank"` or a window opened on a click is an ordinary page of its own origin, as if the user had followed a link in the client. Without that, the pages would inherit the sandbox, and a sign-in or another site opened from an app would not work.
 
 ## Handshake
 

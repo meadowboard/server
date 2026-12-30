@@ -9943,6 +9943,9 @@ type AppManifest struct {
 	Scopes       []OAuthScope `json:"scopes"`
 	Ui           *struct {
 		AttachmentSource *struct {
+			// AllowSameOrigin Adds allow-same-origin to the picker's sandbox, as for an iframe AppUiSlot
+			AllowSameOrigin *bool `json:"allow_same_origin,omitempty"`
+
 			// LabelKey Key in the app's own message catalogue
 			LabelKey AppMessageKey `json:"label_key"`
 
@@ -10073,6 +10076,9 @@ type AppToolResult_Content_Item struct {
 // AppUi The UI slots the installed manifest declares, as clients load them (specs/app-manifest.md). Labels are resolved like App.name.
 type AppUi struct {
 	AttachmentSource nullable.Nullable[struct {
+		// AllowSameOrigin Whether the picker's iframe sandbox adds allow-same-origin
+		AllowSameOrigin bool `json:"allow_same_origin"`
+
 		// Label label_key resolved like App.name; the app's name when no catalogue has it
 		Label    string `json:"label"`
 		LabelKey string `json:"label_key"`

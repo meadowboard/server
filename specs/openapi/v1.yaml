@@ -13910,11 +13910,12 @@ components:
         attachment_source:
           oneOf:
           - type: object
-            required: [label_key, label, picker_url]
+            required: [label_key, label, picker_url, allow_same_origin]
             properties:
               label_key: { type: string }
               label: { type: string, description: 'label_key resolved like App.name; the app''s name when no catalogue has it' }
               picker_url: { type: string, format: uri, description: 'The manifest picker_url, resolved against base_url' }
+              allow_same_origin: { type: boolean, description: 'Whether the picker''s iframe sandbox adds allow-same-origin' }
           - type: 'null'
     AppUiSurface:
       type: object
@@ -14049,6 +14050,7 @@ components:
               properties:
                 label_key: { $ref: '#/components/schemas/AppMessageKey' }
                 picker_url: { $ref: '#/components/schemas/AppUrl' }
+                allow_same_origin: { type: boolean, default: false, description: 'Adds allow-same-origin to the picker''s sandbox, as for an iframe AppUiSlot' }
         custom_fields:
           type: array
           maxItems: 50
