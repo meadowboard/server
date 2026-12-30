@@ -277,6 +277,19 @@ func (s *Server) callMutation(ctx context.Context, c *apiclient.ClientWithRespon
 	if _, ok := m["client_mutation_id"]; !ok {
 		m["client_mutation_id"] = newMutationID()
 	}
+	// created names the new entity in the result, so the model can refer
+	// to it in later calls.
+	var created string
+	if t.Creates != "" {
+		var id string
+		if v, ok := mutationArgs[t.Creates]; !ok || string(v) == "null" {
+			id = newMutationID()
+			mutationArgs[t.Creates], _ = json.Marshal(id)
+		} else if json.Unmarshal(v, &id) != nil {
+			return argsInvalid("/" + t.Creates), nil
+		}
+		created = " New " + t.Creates + " " + id + "."
+	}
 	m["args"] = mutationArgs
 	body, err := json.Marshal(m)
 	if err != nil {
@@ -304,9 +317,9 @@ func (s *Server) callMutation(ctx context.Context, c *apiclient.ClientWithRespon
 	}
 	switch result.Status {
 	case "applied":
-		return toolResult(fmt.Sprintf("Applied. seq %d.", result.Seq), structured, false), nil
+		return toolResult(fmt.Sprintf("Applied. seq %d.", result.Seq)+created, structured, false), nil
 	case "proposed":
-		return toolResult("Proposed for review as proposal "+result.ProposalID+".", structured, false), nil
+		return toolResult("Proposed for review as proposal "+result.ProposalID+"."+created, structured, false), nil
 	case "conflict":
 		return toolResult("Conflict: the item changed since the version you read. Read it again and retry with its current version as base_item_version.", structured, true), nil
 	}

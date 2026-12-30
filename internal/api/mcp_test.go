@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/uuid"
 	server "github.com/meadowboard/server"
 	"github.com/meadowboard/server/internal/mcp"
 )
@@ -178,6 +179,57 @@ func TestMCP_ToolCallsUseThePublicAPI(t *testing.T) {
 	}
 	if bad := env.call(t, env.agent, "set_status", map[string]any{"item_id": item1, "nonsense": true}); !bad.IsError || bad.Structured["reason_key"] != "mutation.args_invalid" {
 		t.Fatalf("invalid args = %+v", bad)
+	}
+}
+
+func TestMCP_FillsInTheIDOfWhatAMutationCreates(t *testing.T) {
+	env := newMCPEnv(t)
+	env.setAutonomy(t, "auto")
+	var list struct {
+		Tools []struct {
+			Name        string         `json:"name"`
+			InputSchema map[string]any `json:"inputSchema"`
+		} `json:"tools"`
+	}
+	if err := json.Unmarshal(env.rpc(t, env.agent, "tools/list", nil).Result, &list); err != nil {
+		t.Fatal(err)
+	}
+	for _, tool := range list.Tools {
+		if tool.Name != "create_item" {
+			continue
+		}
+		required, _ := tool.InputSchema["required"].([]any)
+		if slices.Contains(required, any("item_id")) || !slices.Contains(required, any("title")) {
+			t.Errorf("create_item requires %v, want item_id left optional", required)
+		}
+	}
+
+	// Left out, the id is generated and named in the result.
+	res := env.call(t, env.agent, "create_item", map[string]any{"project_id": newProject, "title": "Made by MCP"})
+	text := res.Content[0].Text
+	i := strings.Index(text, "New item_id ")
+	if res.IsError || res.Structured["status"] != "applied" || i < 0 {
+		t.Fatalf("create_item = %+v", res)
+	}
+	id := strings.TrimSuffix(text[i+len("New item_id "):], ".")
+	if parsed, err := uuid.Parse(id); err != nil || parsed.Version() != 7 {
+		t.Fatalf("new item_id %q is not a UUIDv7", id)
+	}
+	if got := env.item(t, id).Item.Title; got != "Made by MCP" {
+		t.Fatalf("title = %q", got)
+	}
+	// The model can use it straight away.
+	if got := env.call(t, env.agent, "add_criterion", map[string]any{"item_id": id, "text": "It works"}); got.IsError || !strings.Contains(got.Content[0].Text, "New criterion_id ") {
+		t.Fatalf("add_criterion = %+v", got)
+	}
+
+	// Given, it is kept.
+	res = env.call(t, env.agent, "create_item", map[string]any{"item_id": item2, "project_id": newProject, "title": "Given id"})
+	if res.IsError || !strings.HasSuffix(res.Content[0].Text, "New item_id "+item2+".") {
+		t.Fatalf("create_item with item_id = %+v", res)
+	}
+	if bad := env.call(t, env.agent, "create_item", map[string]any{"item_id": 7, "project_id": newProject, "title": "x"}); !bad.IsError || bad.Structured["reason_key"] != "mutation.args_invalid" {
+		t.Fatalf("numeric item_id = %+v", bad)
 	}
 }
 

@@ -86,6 +86,8 @@ Every mutation in `MutationName` is one tool, except mutations that only humans 
 | `evidence` | The `Evidence` schema: commits, pull requests, test results and links that support the change. Shown to reviewers. |
 | `client_mutation_id` | A UUIDv7 to make a retry idempotent. When omitted, the server generates one per call. |
 
+For a mutation that creates an entity, the arg named by `x-meadowboard-mutation.creates` (such as `item_id` for `create_item`) is optional in the tool's `inputSchema`, even though the mutation requires it. When the model leaves it out, the MCP server generates a UUIDv7 for it before submitting the mutation, so models don't have to make up ids. A given value is kept.
+
 The tool's `description` is the mutation's summary, followed by its risk level and, for proposable mutations, a sentence saying the change may become a proposal for human review.
 
 Tool annotations:
@@ -99,7 +101,7 @@ Tool annotations:
 
 ### Results
 
-`outputSchema` is `MutationResult`, and `structuredContent` holds the result. The text content is one English sentence for the model, for example `Applied. seq 18234.` or `Proposed for review as proposal 0193….`, followed by the `reason_key` when there is one.
+`outputSchema` is `MutationResult`, and `structuredContent` holds the result. The text content is one English sentence for the model, for example `Applied. seq 18234.` or `Proposed for review as proposal 0193….`, followed by the `reason_key` when there is one. For a mutation that creates an entity, an applied or proposed result adds the new entity's id, such as `Applied. seq 18234. New item_id 0193….`, so the model can refer to it in later calls.
 
 | Result `status` | `isError` |
 |---|---|
