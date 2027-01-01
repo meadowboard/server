@@ -13,7 +13,7 @@ Erasing takes two steps, so nobody erases something by mistake while tidying up:
 
 Only a person signed in with a session may erase. Agents and apps can't, and can't propose it.
 
-Owners and admins find what was deleted with `GET /v1/deleted-content`: the kind, reference, last title, author, when and by whom it was deleted, whether it was erased, and whether a hold keeps it. A comment's text is not in the list. What was deleted together with its item is not listed separately, because erasing the item covers it.
+Owners and admins find what was deleted with `GET /v1/deleted-content`: the kind, reference, last title, author, when and by whom it was deleted, whether it was erased, and whether a hold keeps it. The text of a comment or project update is not in the list. What was deleted together with its item is not listed separately, because erasing the item covers it.
 
 ### What is erased
 

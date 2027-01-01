@@ -9,16 +9,17 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// DeletedEntry is a deleted item or comment in the list owners and admins
-// choose from when they erase (specs/erasure.md).
+// DeletedEntry is a deleted item, comment, document or project update in
+// the list owners and admins choose from when they erase
+// (specs/erasure.md).
 type DeletedEntry struct {
 	Seq       int64 // of the event that deleted it
 	Kind      string
 	ID        string
 	ProjectID string
 	ItemID    *string // the item of a comment
-	Reference string
-	Title     *string // nil for a comment and once erased
+	Reference string  // the item's, the comment's item's, or the project key
+	Title     *string // of an item or document; nil for others and once erased
 	AuthorID  string
 	DeletedAt time.Time
 	DeletedBy string
@@ -34,8 +35,8 @@ type DeletedFilter struct {
 	Erased    *bool
 }
 
-// ListDeletedContent returns deleted items, and comments whose item still
-// exists, latest deletion first. before is the seq to continue from, or 0.
+// ListDeletedContent returns deleted items, comments whose item still
+// exists, documents and project updates, latest deletion first. before is the seq to continue from, or 0.
 func (db *DB) ListDeletedContent(ctx context.Context, f DeletedFilter, before int64, limit int) ([]DeletedEntry, error) {
 	var args []any
 	arg := func(v any) string {
@@ -44,7 +45,8 @@ func (db *DB) ListDeletedContent(ctx context.Context, f DeletedFilter, before in
 	}
 	// i is the row of a comment's item, and c the event that created the
 	// item or comment.
-	where := []string{"d.type IN ('item.deleted', 'comment.deleted')", "(d.subject_kind = 'item') = (i.id IS NULL)"}
+	where := []string{"d.type IN ('item.deleted', 'comment.deleted', 'document.deleted', 'project_update.deleted')",
+		"CASE d.subject_kind WHEN 'item' THEN i.id IS NULL WHEN 'comment' THEN i.id IS NOT NULL ELSE true END"}
 	if before > 0 {
 		where = append(where, "d.seq < "+arg(before))
 	}
@@ -63,14 +65,20 @@ func (db *DB) ListDeletedContent(ctx context.Context, f DeletedFilter, before in
 		return `coalesce((SELECT x.payload->'changes'->'` + field + `'->>'to' FROM events x WHERE x.subject_kind = 'item' AND x.subject_id = d.subject_id
 			AND x.type = 'item.updated' AND x.payload->'changes' ? '` + field + `' ORDER BY x.seq DESC LIMIT 1), c.payload->'item'->>'` + field + `')`
 	}
+	// A document's last title is in its latest change of the title, or as
+	// it was created.
+	documentTitle := `coalesce((SELECT x.payload->'changes'->'title'->>'to' FROM events x WHERE x.subject_kind = 'document' AND x.subject_id = d.subject_id
+			AND x.type = 'document.updated' AND x.payload->'changes' ? 'title' ORDER BY x.seq DESC LIMIT 1), c.payload->'document'->>'title')`
 	rows, err := db.pool.Query(ctx, `SELECT d.seq, d.subject_kind, d.subject_id::text, d.subject_project_id::text, d.payload->>'item_id',
-			p.key || '-' || coalesce(i.number::text, `+lastChange("number")+`),
-			CASE WHEN d.subject_kind = 'item' AND er.occurred_at IS NULL THEN `+lastChange("title")+` END,
+			CASE WHEN d.subject_kind IN ('item', 'comment') THEN p.key || '-' || coalesce(i.number::text, `+lastChange("number")+`) ELSE p.key END,
+			CASE WHEN er.occurred_at IS NOT NULL THEN NULL
+				WHEN d.subject_kind = 'item' THEN `+lastChange("title")+`
+				WHEN d.subject_kind = 'document' THEN `+documentTitle+` END,
 			c.actor_id::text, d.occurred_at, d.actor_id::text, er.occurred_at, er.actor_id::text,
 			`+heldContent("d.subject_kind", "d.subject_id", "(d.payload->>'item_id')::uuid")+`
 		FROM events d
 		JOIN LATERAL (SELECT x.actor_id, x.payload FROM events x WHERE x.subject_kind = d.subject_kind AND x.subject_id = d.subject_id
-			AND x.type IN ('item.created', 'comment.created') ORDER BY x.seq DESC LIMIT 1) c ON true
+			AND x.type IN ('item.created', 'comment.created', 'document.created', 'project_update.posted') ORDER BY x.seq DESC LIMIT 1) c ON true
 		LEFT JOIN LATERAL (SELECT x.occurred_at, x.actor_id FROM events x WHERE x.subject_kind = d.subject_kind AND x.subject_id = d.subject_id
 			AND x.type IN `+erasureEvents+` ORDER BY x.seq DESC LIMIT 1) er ON true
 		LEFT JOIN items i ON i.id = coalesce((d.payload->>'item_id')::uuid, d.subject_id)
