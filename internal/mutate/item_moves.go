@@ -236,7 +236,7 @@ func deleteItem(ctx context.Context, m *Mutation) error {
 			return err
 		}
 		if changed {
-			return &Conflict{ItemID: it.ID, Current: map[string]any{"version": it.Version}}
+			return &Conflict{SubjectID: it.ID, Current: map[string]any{"version": it.Version}}
 		}
 	}
 	if err := detachChildren(ctx, m, it); err != nil {

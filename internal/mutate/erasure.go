@@ -31,7 +31,29 @@ func eraseComment(ctx context.Context, m *Mutation) error {
 	return eraseContent(ctx, m, store.Erasure{Kind: "comment", ID: a.CommentID}, "comments")
 }
 
-// eraseContent erases a deleted item or comment, whose rows were in table
+// eraseDocument implements specs/mutations/eraseDocument.md.
+func eraseDocument(ctx context.Context, m *Mutation) error {
+	var a struct {
+		DocumentID string `json:"document_id"`
+	}
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	return eraseContent(ctx, m, store.Erasure{Kind: "document", ID: a.DocumentID}, "documents")
+}
+
+// eraseProjectUpdate implements specs/mutations/eraseProjectUpdate.md.
+func eraseProjectUpdate(ctx context.Context, m *Mutation) error {
+	var a struct {
+		UpdateID string `json:"update_id"`
+	}
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	return eraseContent(ctx, m, store.Erasure{Kind: "project_update", ID: a.UpdateID}, "project_updates")
+}
+
+// eraseContent erases deleted content, whose rows were in table
 // (specs/erasure.md).
 func eraseContent(ctx context.Context, m *Mutation, e store.Erasure, table string) error {
 	if err := requireSession(m); err != nil {

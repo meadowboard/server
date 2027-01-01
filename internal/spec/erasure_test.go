@@ -31,7 +31,7 @@ func TestErasePayload_LeavesNoText(t *testing.T) {
 	covered := 0
 	for eventType, ref := range payloads {
 		kind, _, _ := strings.Cut(eventType, ".")
-		if !slices.Contains([]string{"item", "comment", "attachment", "worklog", "proposal"}, kind) {
+		if !slices.Contains([]string{"item", "comment", "attachment", "worklog", "proposal", "document", "project_update"}, kind) {
 			continue
 		}
 		raw, err := json.Marshal(sample(schemas, map[string]any{"$ref": ref}, ""))

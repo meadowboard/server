@@ -14,16 +14,17 @@ import (
 )
 
 // erasureEvents are the events that record an erasure.
-const erasureEvents = `('item.erased', 'comment.erased', 'actor.erased')`
+const erasureEvents = `('item.erased', 'comment.erased', 'document.erased', 'project_update.erased', 'actor.erased')`
 
 // Erasure is what EraseContent erases: a deleted item with everything
-// that belonged to it, or one deleted comment.
+// that belonged to it, or one deleted comment, document or project update.
 type Erasure struct {
-	Kind string // item or comment
+	Kind string // item, comment, document or project_update
 	ID   string
 }
 
-// DeletedContent is an item or comment that only the event log remembers.
+// DeletedContent is an item, comment, document or project update that only
+// the event log remembers.
 type DeletedContent struct {
 	Subject Subject // with the project it was in last
 	ItemID  string  // the item of a comment
@@ -59,7 +60,7 @@ func (tx *Tx) LockErasure(ctx context.Context) error {
 // is arbitrary but must never change.
 const erasureLockKey int64 = 0x6d62_6572_6173_6531 // "mberase1"
 
-// EraseContent erases the text of a deleted item or comment from the event
+// EraseContent erases the text of deleted content from the event
 // log and from everything else that still holds a copy of it
 // (specs/erasure.md). It is the only code that changes stored events. The
 // caller appends the event that records the erasure in the same
@@ -71,7 +72,7 @@ func (tx *Tx) EraseContent(ctx context.Context, e Erasure, at time.Time) error {
 	}
 	// The events of the subjects, and the notification events that carry a
 	// copy of one.
-	if err := tx.eraseEvents(ctx, domain.ErasePayload, at, `(subject_kind IN ('item', 'comment', 'attachment', 'worklog', 'proposal') AND subject_id = ANY($1::uuid[]))
+	if err := tx.eraseEvents(ctx, domain.ErasePayload, at, `(subject_kind IN ('item', 'comment', 'attachment', 'worklog', 'proposal', 'document', 'project_update') AND subject_id = ANY($1::uuid[]))
 			OR (type = 'notification.created' AND payload->'notification'->'event'->'subject'->>'id' = ANY($1::text[]))`, subjects); err != nil {
 		return err
 	}
@@ -85,11 +86,9 @@ func (tx *Tx) EraseContent(ctx context.Context, e Erasure, at time.Time) error {
 	if _, err := tx.tx.Exec(ctx, `DELETE FROM proposals WHERE id = ANY($1::uuid[])`, subjects); err != nil {
 		return fmt.Errorf("store: erase proposals: %w", err)
 	}
-	if e.Kind == "item" {
-		if _, err := tx.tx.Exec(ctx, `UPDATE mutation_results SET current_values = jsonb_build_object('version', current_values->'version')
-			WHERE item_id = $1 AND current_values IS NOT NULL`, e.ID); err != nil {
-			return fmt.Errorf("store: erase conflict results: %w", err)
-		}
+	if _, err := tx.tx.Exec(ctx, `UPDATE mutation_results SET current_values = jsonb_build_object('version', current_values->'version')
+		WHERE subject_id = $1 AND current_values IS NOT NULL`, e.ID); err != nil {
+		return fmt.Errorf("store: erase conflict results: %w", err)
 	}
 	return nil
 }
@@ -98,8 +97,12 @@ func (tx *Tx) EraseContent(ctx context.Context, e Erasure, at time.Time) error {
 // covers. For an item these are the item, its comments, attachments and
 // worklogs, deleted with it or before it, and the proposals about it,
 // including the one that created it. For a comment they are the comment
-// and the proposals to add, edit or delete it.
+// and the proposals to add, edit or delete it. Documents and project
+// updates can't be proposed, so they are only themselves.
 func (tx *Tx) erasedSubjects(ctx context.Context, e Erasure) ([]string, error) {
+	if e.Kind == "document" || e.Kind == "project_update" {
+		return []string{e.ID}, nil
+	}
 	query := `SELECT $1::uuid::text
 		UNION SELECT subject_id::text FROM events WHERE type IN ('comment.created', 'attachment.added', 'worklog.logged')
 			AND coalesce(payload->'comment', payload->'attachment', payload->'worklog')->>'item_id' = $1::uuid::text

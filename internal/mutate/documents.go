@@ -104,7 +104,7 @@ func updateDocument(ctx context.Context, m *Mutation) error {
 		return err
 	}
 	if a.ExpectedVersion != nil && *a.ExpectedVersion != was.Version {
-		return &Conflict{Current: map[string]any{"title": was.Title, "body_md": was.BodyMD, "version": was.Version}}
+		return &Conflict{SubjectID: was.ID, Current: map[string]any{"title": was.Title, "body_md": was.BodyMD, "version": was.Version}}
 	}
 	next := was
 	changes := map[string]fieldChange{}

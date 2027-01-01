@@ -9,7 +9,8 @@ import (
 // and apps wrote in it (specs/erasure.md): strings become empty and
 // optional ones null, while ids, dates, numbers and the names of changed
 // fields stay. It covers the events of items and of everything erased with
-// them; other payloads are returned unchanged.
+// them, and those of documents and project updates; other payloads are
+// returned unchanged.
 func ErasePayload(eventType string, payload json.RawMessage) (json.RawMessage, error) {
 	return eraseWith(payloadErasers, eventType, payload)
 }
@@ -110,6 +111,21 @@ var payloadErasers = map[string]func(p map[string]any) error{
 	},
 	"proposal.conflict": func(p map[string]any) error {
 		p["current"] = map[string]any{}
+		return nil
+	},
+	"document.created": func(p map[string]any) error {
+		blank(object(p, "document"), "title", "body_md")
+		return nil
+	},
+	"document.updated": func(p map[string]any) error {
+		changes := object(p, "changes")
+		for _, field := range []string{"title", "body_md"} {
+			blank(object(changes, field), "from", "to")
+		}
+		return nil
+	},
+	"project_update.posted": func(p map[string]any) error {
+		blank(object(p, "update"), "body_md")
 		return nil
 	},
 }
