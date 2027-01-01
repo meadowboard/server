@@ -3132,6 +3132,36 @@ func (e EraseCommentMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for EraseDocumentMutationName.
+const (
+	EraseDocumentMutationNameEraseDocument EraseDocumentMutationName = "eraseDocument"
+)
+
+// Valid indicates whether the value is a known member of the EraseDocumentMutationName enum.
+func (e EraseDocumentMutationName) Valid() bool {
+	switch e {
+	case EraseDocumentMutationNameEraseDocument:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EraseDocumentMutationVersion.
+const (
+	EraseDocumentMutationVersionN1 EraseDocumentMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the EraseDocumentMutationVersion enum.
+func (e EraseDocumentMutationVersion) Valid() bool {
+	switch e {
+	case EraseDocumentMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EraseItemMutationName.
 const (
 	EraseItemMutationNameEraseItem EraseItemMutationName = "eraseItem"
@@ -3186,6 +3216,36 @@ const (
 func (e ErasePersonMutationVersion) Valid() bool {
 	switch e {
 	case ErasePersonMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EraseProjectUpdateMutationName.
+const (
+	EraseProjectUpdateMutationNameEraseProjectUpdate EraseProjectUpdateMutationName = "eraseProjectUpdate"
+)
+
+// Valid indicates whether the value is a known member of the EraseProjectUpdateMutationName enum.
+func (e EraseProjectUpdateMutationName) Valid() bool {
+	switch e {
+	case EraseProjectUpdateMutationNameEraseProjectUpdate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for EraseProjectUpdateMutationVersion.
+const (
+	EraseProjectUpdateMutationVersionN1 EraseProjectUpdateMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the EraseProjectUpdateMutationVersion enum.
+func (e EraseProjectUpdateMutationVersion) Valid() bool {
+	switch e {
+	case EraseProjectUpdateMutationVersionN1:
 		return true
 	default:
 		return false
@@ -3354,6 +3414,7 @@ const (
 	EventTypeCycleUpdated                   EventType = "cycle.updated"
 	EventTypeDocumentCreated                EventType = "document.created"
 	EventTypeDocumentDeleted                EventType = "document.deleted"
+	EventTypeDocumentErased                 EventType = "document.erased"
 	EventTypeDocumentUpdated                EventType = "document.updated"
 	EventTypeExportCreated                  EventType = "export.created"
 	EventTypeExportReady                    EventType = "export.ready"
@@ -3414,6 +3475,7 @@ const (
 	EventTypeProjectMemberRemoved           EventType = "project.member_removed"
 	EventTypeProjectUnarchived              EventType = "project.unarchived"
 	EventTypeProjectUpdateDeleted           EventType = "project_update.deleted"
+	EventTypeProjectUpdateErased            EventType = "project_update.erased"
 	EventTypeProjectUpdatePosted            EventType = "project_update.posted"
 	EventTypeProjectUpdated                 EventType = "project.updated"
 	EventTypeProposalApproved               EventType = "proposal.approved"
@@ -3527,6 +3589,8 @@ func (e EventType) Valid() bool {
 	case EventTypeDocumentCreated:
 		return true
 	case EventTypeDocumentDeleted:
+		return true
+	case EventTypeDocumentErased:
 		return true
 	case EventTypeDocumentUpdated:
 		return true
@@ -3647,6 +3711,8 @@ func (e EventType) Valid() bool {
 	case EventTypeProjectUnarchived:
 		return true
 	case EventTypeProjectUpdateDeleted:
+		return true
+	case EventTypeProjectUpdateErased:
 		return true
 	case EventTypeProjectUpdatePosted:
 		return true
@@ -5159,8 +5225,10 @@ const (
 	MutationNameEditComment                MutationName = "editComment"
 	MutationNameEnableAgent                MutationName = "enableAgent"
 	MutationNameEraseComment               MutationName = "eraseComment"
+	MutationNameEraseDocument              MutationName = "eraseDocument"
 	MutationNameEraseItem                  MutationName = "eraseItem"
 	MutationNameErasePerson                MutationName = "erasePerson"
+	MutationNameEraseProjectUpdate         MutationName = "eraseProjectUpdate"
 	MutationNameFollowProject              MutationName = "followProject"
 	MutationNameGrantItemAccess            MutationName = "grantItemAccess"
 	MutationNameInviteMember               MutationName = "inviteMember"
@@ -5342,9 +5410,13 @@ func (e MutationName) Valid() bool {
 		return true
 	case MutationNameEraseComment:
 		return true
+	case MutationNameEraseDocument:
+		return true
 	case MutationNameEraseItem:
 		return true
 	case MutationNameErasePerson:
+		return true
+	case MutationNameEraseProjectUpdate:
 		return true
 	case MutationNameFollowProject:
 		return true
@@ -12606,11 +12678,23 @@ type DocumentCreatedPayload struct {
 // DocumentDeletedPayload Payload of `document.deleted`.
 type DocumentDeletedPayload = map[string]any
 
+// DocumentErasedPayload Payload of `document.erased`. The text of a deleted document was erased from the event log (specs/erasure.md). Carries no content.
+type DocumentErasedPayload = map[string]any
+
 // DocumentUpdatedPayload Payload of `document.updated`.
 type DocumentUpdatedPayload struct {
-	// Changes The changed fields (title, body_md), `{from, to}` each.
-	Changes map[string]map[string]any `json:"changes"`
-	Version int64                     `json:"version"`
+	// Changes Only the fields that changed.
+	Changes struct {
+		BodyMd *struct {
+			From string `json:"from"`
+			To   string `json:"to"`
+		} `json:"body_md,omitempty"`
+		Title *struct {
+			From string `json:"from"`
+			To   string `json:"to"`
+		} `json:"title,omitempty"`
+	} `json:"changes"`
+	Version int64 `json:"version"`
 }
 
 // EditCommentArgs Replace the body of a comment. See specs/mutations/editComment.md.
@@ -12721,6 +12805,41 @@ type EraseCommentMutationName string
 // EraseCommentMutationVersion defines model for EraseCommentMutation.Version.
 type EraseCommentMutationVersion int
 
+// EraseDocumentArgs Erase the text of a deleted document from the event log. See specs/mutations/eraseDocument.md.
+type EraseDocumentArgs struct {
+	// DocumentId The deleted document.
+	DocumentId openapi_types.UUID `json:"document_id"`
+}
+
+// EraseDocumentMutation defines model for EraseDocumentMutation.
+type EraseDocumentMutation struct {
+	// Args Erase the text of a deleted document from the event log. See specs/mutations/eraseDocument.md.
+	Args EraseDocumentArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                   `json:"issued_at,omitempty"`
+	Name     EraseDocumentMutationName    `json:"name"`
+	Version  EraseDocumentMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// EraseDocumentMutationName defines model for EraseDocumentMutation.Name.
+type EraseDocumentMutationName string
+
+// EraseDocumentMutationVersion defines model for EraseDocumentMutation.Version.
+type EraseDocumentMutationVersion int
+
 // EraseItemArgs Erase the text of a deleted item from the event log. See specs/mutations/eraseItem.md.
 type EraseItemArgs struct {
 	// ItemId The deleted item.
@@ -12790,6 +12909,41 @@ type ErasePersonMutationName string
 
 // ErasePersonMutationVersion defines model for ErasePersonMutation.Version.
 type ErasePersonMutationVersion int
+
+// EraseProjectUpdateArgs Erase the text of a deleted project update from the event log. See specs/mutations/eraseProjectUpdate.md.
+type EraseProjectUpdateArgs struct {
+	// UpdateId The deleted update.
+	UpdateId openapi_types.UUID `json:"update_id"`
+}
+
+// EraseProjectUpdateMutation defines model for EraseProjectUpdateMutation.
+type EraseProjectUpdateMutation struct {
+	// Args Erase the text of a deleted project update from the event log. See specs/mutations/eraseProjectUpdate.md.
+	Args EraseProjectUpdateArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                        `json:"issued_at,omitempty"`
+	Name     EraseProjectUpdateMutationName    `json:"name"`
+	Version  EraseProjectUpdateMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// EraseProjectUpdateMutationName defines model for EraseProjectUpdateMutation.Name.
+type EraseProjectUpdateMutationName string
+
+// EraseProjectUpdateMutationVersion defines model for EraseProjectUpdateMutation.Version.
+type EraseProjectUpdateMutationVersion int
 
 // ErasureHold A project whose content can't be erased for now. See specs/erasure.md.
 type ErasureHold struct {
@@ -14828,6 +14982,9 @@ type ProjectUpdate struct {
 
 // ProjectUpdateDeletedPayload Payload of `project_update.deleted`.
 type ProjectUpdateDeletedPayload = map[string]any
+
+// ProjectUpdateErasedPayload Payload of `project_update.erased`. The text of a deleted project update was erased from the event log (specs/erasure.md). Carries no content.
+type ProjectUpdateErasedPayload = map[string]any
 
 // ProjectUpdatePostedPayload Payload of `project_update.posted`.
 type ProjectUpdatePostedPayload struct {

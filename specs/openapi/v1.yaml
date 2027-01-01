@@ -1805,6 +1805,8 @@ components:
       - deleteWorklog
       - eraseItem
       - eraseComment
+      - eraseDocument
+      - eraseProjectUpdate
       - setErasureHold
       - erasePerson
       - startTimer
@@ -3266,6 +3268,28 @@ components:
           type: string
           format: uuid
           description: The deleted comment.
+    EraseDocumentArgs:
+      type: object
+      description: Erase the text of a deleted document from the event log. See specs/mutations/eraseDocument.md.
+      additionalProperties: false
+      required:
+      - document_id
+      properties:
+        document_id:
+          type: string
+          format: uuid
+          description: The deleted document.
+    EraseProjectUpdateArgs:
+      type: object
+      description: Erase the text of a deleted project update from the event log. See specs/mutations/eraseProjectUpdate.md.
+      additionalProperties: false
+      required:
+      - update_id
+      properties:
+        update_id:
+          type: string
+          format: uuid
+          description: The deleted update.
     SetErasureHoldArgs:
       type: object
       description: Forbid or allow erasing content of a project. See specs/mutations/setErasureHold.md.
@@ -6924,6 +6948,72 @@ components:
         proposable: false
         actors:
         - human
+    EraseDocumentMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - eraseDocument
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/EraseDocumentArgs'
+      x-meadowboard-mutation:
+        scopes: []
+        events:
+        - document.erased
+        risk: high
+        commutative: true
+        config: null
+        reasons:
+          document.not_found: 404
+          document.not_deleted: 422
+          erasure.held: 422
+        proposable: false
+        actors:
+        - human
+    EraseProjectUpdateMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - eraseProjectUpdate
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/EraseProjectUpdateArgs'
+      x-meadowboard-mutation:
+        scopes: []
+        events:
+        - project_update.erased
+        risk: high
+        commutative: true
+        config: null
+        reasons:
+          project_update.not_found: 404
+          project_update.not_deleted: 422
+          erasure.held: 422
+        proposable: false
+        actors:
+        - human
     SetErasureHoldMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -9682,6 +9772,8 @@ components:
           deleteWorklog: '#/components/schemas/DeleteWorklogMutation'
           eraseItem: '#/components/schemas/EraseItemMutation'
           eraseComment: '#/components/schemas/EraseCommentMutation'
+          eraseDocument: '#/components/schemas/EraseDocumentMutation'
+          eraseProjectUpdate: '#/components/schemas/EraseProjectUpdateMutation'
           setErasureHold: '#/components/schemas/SetErasureHoldMutation'
           erasePerson: '#/components/schemas/ErasePersonMutation'
           startTimer: '#/components/schemas/StartTimerMutation'
@@ -11100,6 +11192,8 @@ components:
       - worklog.deleted
       - item.erased
       - comment.erased
+      - document.erased
+      - project_update.erased
       - project.erasure_hold_changed
       - actor.erased
       - timer.started
@@ -11890,10 +11984,23 @@ components:
       properties:
         changes:
           type: object
-          additionalProperties:
-            type: object
-            required: [from, to]
-          description: 'The changed fields (title, body_md), `{from, to}` each.'
+          description: Only the fields that changed.
+          additionalProperties: false
+          properties:
+            title:
+              type: object
+              required: [from, to]
+              additionalProperties: false
+              properties:
+                from: { type: string }
+                to: { type: string }
+            body_md:
+              type: object
+              required: [from, to]
+              additionalProperties: false
+              properties:
+                from: { type: string }
+                to: { type: string }
         version: { type: integer, format: int64, minimum: 1 }
     DocumentDeletedPayload:
       type: object
@@ -12633,6 +12740,16 @@ components:
     ItemErasedPayload:
       type: object
       description: Payload of `item.erased`. The text of a deleted item was erased from the event log (specs/erasure.md). Carries no content.
+      additionalProperties: false
+      properties: {}
+    DocumentErasedPayload:
+      type: object
+      description: Payload of `document.erased`. The text of a deleted document was erased from the event log (specs/erasure.md). Carries no content.
+      additionalProperties: false
+      properties: {}
+    ProjectUpdateErasedPayload:
+      type: object
+      description: Payload of `project_update.erased`. The text of a deleted project update was erased from the event log (specs/erasure.md). Carries no content.
       additionalProperties: false
       properties: {}
     CommentErasedPayload:
@@ -13749,6 +13866,8 @@ components:
         worklog.deleted: '#/components/schemas/WorklogDeletedPayload'
         item.erased: '#/components/schemas/ItemErasedPayload'
         comment.erased: '#/components/schemas/CommentErasedPayload'
+        document.erased: '#/components/schemas/DocumentErasedPayload'
+        project_update.erased: '#/components/schemas/ProjectUpdateErasedPayload'
         project.erasure_hold_changed: '#/components/schemas/ProjectErasureHoldChangedPayload'
         actor.erased: '#/components/schemas/ActorErasedPayload'
         timer.started: '#/components/schemas/TimerStartedPayload'

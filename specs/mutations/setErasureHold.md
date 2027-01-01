@@ -29,7 +29,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 
 Events: `project.erasure_hold_changed`, delivered only to owners and admins.
 
-While the hold is set, [`eraseItem`](eraseItem.md) and [`eraseComment`](eraseComment.md) are rejected with `erasure.held` for everything that is or was in the project, and [`erasePerson`](erasePerson.md) for everyone who did anything in it ([`../erasure.md`](../erasure.md), Holds). Nothing else changes: items and comments can still be edited and deleted. Setting a hold that is set, or releasing one that isn't, is applied without an event. An archived project can be held and released too.
+While the hold is set, [`eraseItem`](eraseItem.md), [`eraseComment`](eraseComment.md), [`eraseDocument`](eraseDocument.md) and [`eraseProjectUpdate`](eraseProjectUpdate.md) are rejected with `erasure.held` for everything that is or was in the project, and [`erasePerson`](erasePerson.md) for everyone who did anything in it ([`../erasure.md`](../erasure.md), Holds). Nothing else changes: items, comments, documents and updates can still be edited and deleted. Setting a hold that is set, or releasing one that isn't, is applied without an event. An archived project can be held and released too.
 
 ## Concurrency
 

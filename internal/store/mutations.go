@@ -23,7 +23,7 @@ type MutationResult struct {
 	Detail           string
 	HTTPStatus       int
 	Current          json.RawMessage
-	ItemID           string // the item a conflict is about, if any
+	SubjectID        string // the item or document a conflict is about, if any
 	CreatedAt        time.Time
 }
 
@@ -57,10 +57,10 @@ var ErrDuplicateMutation = errors.New("store: mutation result already stored")
 // InsertMutationResult stores a mutation's result.
 func (tx *Tx) InsertMutationResult(ctx context.Context, r MutationResult) error {
 	_, err := tx.tx.Exec(ctx, `INSERT INTO mutation_results (client_mutation_id, actor_id, name, version, status, seq, proposal_id,
-			reason_key, detail, http_status, current_values, created_at, item_id)
+			reason_key, detail, http_status, current_values, created_at, subject_id)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
 		r.ClientMutationID, r.ActorID, r.Name, r.Version, r.Status, nullIfZero(r.Seq), nullIfEmpty(r.ProposalID),
-		nullIfEmpty(r.ReasonKey), nullIfEmpty(r.Detail), r.HTTPStatus, nullJSON(r.Current), r.CreatedAt, nullIfEmpty(r.ItemID))
+		nullIfEmpty(r.ReasonKey), nullIfEmpty(r.Detail), r.HTTPStatus, nullJSON(r.Current), r.CreatedAt, nullIfEmpty(r.SubjectID))
 	if isUniqueViolation(err) {
 		return ErrDuplicateMutation
 	}

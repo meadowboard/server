@@ -521,3 +521,87 @@ func TestErasePerson_FinishesWhenTheControlPlaneIsBack(t *testing.T) {
 		t.Fatalf("actor = %+v, %v", a, err)
 	}
 }
+
+func TestEraseDocumentAndProjectUpdate_LeaveNoTextInTheDatabase(t *testing.T) {
+	env := newProposalsEnv(t)
+	env.token = env.issue(t, testHumanID, "", "projects:read", "projects:write", "items:read")
+	env.reviewer = env.issue(t, reviewerID, "", "projects:read", "projects:write", "items:read")
+	text := func(s string) string { return canary + " " + s }
+
+	// A document with two versions, and a conflicting edit whose stored
+	// result carries the current text.
+	decodeResult(t, env.send(t, "createDocument", map[string]any{"document_id": erase1, "project_id": newProject, "title": text("title"), "body_md": text("body")}))
+	decodeResult(t, env.sendAs(t, env.reviewer, "updateDocument", map[string]any{"document_id": erase1, "expected_version": 1,
+		"fields": map[string]any{"title": text("second title"), "body_md": text("second body")}}))
+	if res := decodeResult(t, env.send(t, "updateDocument", map[string]any{"document_id": erase1, "expected_version": 1,
+		"fields": map[string]any{"title": "mine"}})); res.Status != "conflict" {
+		t.Fatalf("conflicting edit = %+v", res)
+	}
+	conflicting := env.n
+	decodeResult(t, env.send(t, "postProjectUpdate", map[string]any{"update_id": erase2, "project_id": newProject, "health": "at_risk", "body_md": text("update")}))
+	export := decodeJob(t, env.postJSON(t, env.token, "/v1/exports", `{"include_events":true}`))
+	env.buildExports(t)
+
+	wantRejected(t, env.asSession(t, testHumanID, "admin", "eraseDocument", map[string]any{"document_id": erase1}), "document.not_deleted")
+	wantRejected(t, env.asSession(t, testHumanID, "admin", "eraseProjectUpdate", map[string]any{"update_id": erase2}), "project_update.not_deleted")
+	wantRejected(t, env.asSession(t, testHumanID, "admin", "eraseDocument", map[string]any{"document_id": erase3}), "document.not_found")
+	wantRejected(t, env.asSession(t, testHumanID, "admin", "eraseProjectUpdate", map[string]any{"update_id": erase3}), "project_update.not_found")
+	decodeResult(t, env.send(t, "deleteDocument", map[string]any{"document_id": erase1}))
+	decodeResult(t, env.send(t, "deleteProjectUpdate", map[string]any{"update_id": erase2}))
+	if len(storetest.TablesWith(t, env.dsn, canary)) == 0 {
+		t.Fatal("no text to erase: the test finds nothing")
+	}
+	head := env.lastEvent(t, "project_update.deleted").Seq
+	before := storetest.EventsWithoutText(t, env.dsn, head)
+
+	wantRejected(t, env.asSession(t, testHumanID, "member", "eraseDocument", map[string]any{"document_id": erase1}), "permission.denied")
+	assertProblem(t, env.send(t, "eraseProjectUpdate", map[string]any{"update_id": erase2}), http.StatusForbidden, "permission.denied")
+
+	// A hold keeps both.
+	wantApplied(t, env.asSession(t, testHumanID, "owner", "setErasureHold", map[string]any{"project_id": newProject, "held": true}))
+	wantRejected(t, env.asSession(t, testHumanID, "owner", "eraseDocument", map[string]any{"document_id": erase1}), "erasure.held")
+	wantRejected(t, env.asSession(t, testHumanID, "owner", "eraseProjectUpdate", map[string]any{"update_id": erase2}), "erasure.held")
+	wantApplied(t, env.asSession(t, testHumanID, "owner", "setErasureHold", map[string]any{"project_id": newProject, "held": false}))
+
+	wantApplied(t, env.asSession(t, testHumanID, "admin", "eraseDocument", map[string]any{"document_id": erase1}))
+	if found := storetest.TablesWith(t, env.dsn, canary); len(found) == 0 {
+		t.Fatal("the update's text went with the document's")
+	}
+	wantApplied(t, env.asSession(t, testHumanID, "admin", "eraseProjectUpdate", map[string]any{"update_id": erase2}))
+	if found := storetest.TablesWith(t, env.dsn, canary); len(found) != 0 {
+		t.Fatalf("text left in %v", found)
+	}
+	after := storetest.EventsWithoutText(t, env.dsn, head)
+	if len(before) != len(after) {
+		t.Fatalf("events = %d, want %d", len(after), len(before))
+	}
+	for i := range before {
+		if before[i] != after[i] {
+			t.Fatalf("event changed:\n%s\n%s", before[i], after[i])
+		}
+	}
+	for _, want := range []struct{ eventType, id string }{{"document.erased", erase1}, {"project_update.erased", erase2}} {
+		ev := env.lastEvent(t, want.eventType)
+		if ev.ActorID != testHumanID || ev.Subject.ID != want.id || ev.Subject.ProjectID != newProject {
+			t.Fatalf("%s = %+v", want.eventType, ev)
+		}
+	}
+	if job := decodeJob(t, env.get("/v1/exports/"+export.ID, "Bearer "+env.token)); job.Status != "expired" {
+		t.Fatalf("export made before = %+v", job)
+	}
+	again := decodeResult(t, env.mutate(t, env.token, map[string]any{"client_mutation_id": mutationID(conflicting), "name": "updateDocument", "version": 1,
+		"args": map[string]any{"document_id": erase1, "expected_version": 1, "fields": map[string]any{"title": "mine"}}}))
+	if again.Status != "conflict" || strings.Contains(string(again.Current), "title") || !strings.Contains(string(again.Current), "version") {
+		t.Fatalf("resent conflict = %+v %s", again, again.Current)
+	}
+
+	// Members get the erasure; erasing again does nothing.
+	got, _ := env.feed(t, env.reviewer, 100)
+	if last := got[len(got)-1]; last != "project_update.erased "+erase2 {
+		t.Fatalf("the reviewer's last event = %s", last)
+	}
+	wantApplied(t, env.asSession(t, testHumanID, "admin", "eraseDocument", map[string]any{"document_id": erase1}))
+	if n := env.countEvents(t, "document.erased"); n != 1 {
+		t.Fatalf("document.erased events = %d, want 1", n)
+	}
+}
