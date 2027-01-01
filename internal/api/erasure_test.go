@@ -605,3 +605,40 @@ func TestEraseDocumentAndProjectUpdate_LeaveNoTextInTheDatabase(t *testing.T) {
 		t.Fatalf("document.erased events = %d, want 1", n)
 	}
 }
+
+func TestListDeletedContent_DocumentsAndProjectUpdates(t *testing.T) {
+	env := newProposalsEnv(t)
+	env.token = env.issue(t, testHumanID, "", "projects:read", "projects:write", "items:read")
+	env.reviewer = env.issue(t, reviewerID, "", "projects:read", "projects:write", "items:read")
+	decodeResult(t, env.send(t, "createDocument", map[string]any{"document_id": erase1, "project_id": newProject, "title": "First title", "body_md": "Body"}))
+	decodeResult(t, env.send(t, "updateDocument", map[string]any{"document_id": erase1, "expected_version": 1, "fields": map[string]any{"title": "Last title"}}))
+	decodeResult(t, env.send(t, "updateDocument", map[string]any{"document_id": erase1, "expected_version": 2, "fields": map[string]any{"body_md": "New body"}}))
+	decodeResult(t, env.send(t, "deleteDocument", map[string]any{"document_id": erase1}))
+	decodeResult(t, env.sendAs(t, env.reviewer, "postProjectUpdate", map[string]any{"update_id": erase2, "project_id": newProject, "health": "on_track", "body_md": "Hidden text"}))
+	decodeResult(t, env.sendAs(t, env.reviewer, "deleteProjectUpdate", map[string]any{"update_id": erase2}))
+	// What still exists isn't listed.
+	decodeResult(t, env.send(t, "createDocument", map[string]any{"document_id": erase3, "project_id": newProject, "title": "Kept"}))
+
+	code, list, _ := env.deletedContent(t, "admin", "")
+	if code != http.StatusOK || len(list) != 2 {
+		t.Fatalf("list = %d %+v", code, list)
+	}
+	update, doc := list[0], list[1]
+	if update.Kind != "project_update" || update.ID != erase2 || update.ItemID != nil || update.Title != nil || update.Reference != "WEB" ||
+		update.ProjectID != newProject || update.AuthorID != reviewerID || update.DeletedBy != reviewerID || update.ErasedAt != nil || update.Held {
+		t.Fatalf("update = %+v", update)
+	}
+	if doc.Kind != "document" || doc.ID != erase1 || doc.ItemID != nil || doc.Title == nil || *doc.Title != "Last title" || doc.Reference != "WEB" ||
+		doc.AuthorID != testHumanID || doc.DeletedBy != testHumanID {
+		t.Fatalf("document = %+v", doc)
+	}
+
+	wantApplied(t, env.asSession(t, testHumanID, "admin", "eraseDocument", map[string]any{"document_id": erase1}))
+	_, list, _ = env.deletedContent(t, "owner", "?erased=true")
+	if len(list) != 1 || list[0].ID != erase1 || list[0].Title != nil || list[0].ErasedAt == nil {
+		t.Fatalf("erased = %+v", list)
+	}
+	if _, list, _ = env.deletedContent(t, "owner", "?author_id="+reviewerID); len(list) != 1 || list[0].ID != erase2 {
+		t.Fatalf("by the reviewer = %+v", list)
+	}
+}

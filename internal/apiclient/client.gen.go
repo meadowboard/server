@@ -2936,8 +2936,10 @@ func (e DeleteWorklogMutationVersion) Valid() bool {
 
 // Defines values for DeletedContentKind.
 const (
-	DeletedContentKindComment DeletedContentKind = "comment"
-	DeletedContentKindItem    DeletedContentKind = "item"
+	DeletedContentKindComment       DeletedContentKind = "comment"
+	DeletedContentKindDocument      DeletedContentKind = "document"
+	DeletedContentKindItem          DeletedContentKind = "item"
+	DeletedContentKindProjectUpdate DeletedContentKind = "project_update"
 )
 
 // Valid indicates whether the value is a known member of the DeletedContentKind enum.
@@ -2945,7 +2947,11 @@ func (e DeletedContentKind) Valid() bool {
 	switch e {
 	case DeletedContentKindComment:
 		return true
+	case DeletedContentKindDocument:
+		return true
 	case DeletedContentKindItem:
+		return true
+	case DeletedContentKindProjectUpdate:
 		return true
 	default:
 		return false
@@ -12515,7 +12521,7 @@ type DeleteWorklogMutationName string
 // DeleteWorklogMutationVersion defines model for DeleteWorklogMutation.Version.
 type DeleteWorklogMutationVersion int
 
-// DeletedContent A deleted item or comment that the event log remembers. See specs/erasure.md.
+// DeletedContent A deleted item, comment, document or project update that the event log remembers. See specs/erasure.md.
 type DeletedContent struct {
 	// AuthorId The actor that created it.
 	AuthorId  openapi_types.UUID `json:"author_id"`
@@ -12530,17 +12536,17 @@ type DeletedContent struct {
 	Held bool               `json:"held"`
 	Id   openapi_types.UUID `json:"id"`
 
-	// ItemId The item of a comment. Null for an item.
+	// ItemId The item of a comment. Null for everything else.
 	ItemId nullable.Nullable[openapi_types.UUID] `json:"item_id"`
 	Kind   DeletedContentKind                    `json:"kind"`
 
 	// ProjectId The project it was in when it was deleted.
 	ProjectId openapi_types.UUID `json:"project_id"`
 
-	// Reference The reference of the item, or of the comment's item, such as MEAD-42.
+	// Reference The reference of the item, or of the comment's item, such as MEAD-42. The project's key for a document or project update.
 	Reference string `json:"reference"`
 
-	// Title The item's last title. Null for a comment and once the text was erased.
+	// Title The last title of an item or document. Null for a comment or project update, and once the text was erased.
 	Title nullable.Nullable[string] `json:"title"`
 }
 
@@ -25555,12 +25561,13 @@ type ClientInterface interface {
 	// Corresponds with GET /config/schema (the `GetConfigSchema` operationId).
 	GetConfigSchema(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// ListDeletedContent List deleted items and comments
+	// ListDeletedContent List deleted items, comments, documents and project updates
 	//
 	// Owners and admins only, with a session. Latest deletion first. What
 	// was deleted together with its item is covered by the item and not
-	// listed on its own. Erase the text of an entry with the eraseItem and
-	// eraseComment mutations. See specs/erasure.md.
+	// listed on its own. Erase the text of an entry with the eraseItem,
+	// eraseComment, eraseDocument and eraseProjectUpdate mutations. See
+	// specs/erasure.md.
 	//
 	// Corresponds with GET /deleted-content (the `ListDeletedContent` operationId).
 	ListDeletedContent(ctx context.Context, params *ListDeletedContentParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -27098,12 +27105,13 @@ func (c *Client) GetConfigSchema(ctx context.Context, reqEditors ...RequestEdito
 	return c.Client.Do(req)
 }
 
-// ListDeletedContent List deleted items and comments
+// ListDeletedContent List deleted items, comments, documents and project updates
 //
 // Owners and admins only, with a session. Latest deletion first. What
 // was deleted together with its item is covered by the item and not
-// listed on its own. Erase the text of an entry with the eraseItem and
-// eraseComment mutations. See specs/erasure.md.
+// listed on its own. Erase the text of an entry with the eraseItem,
+// eraseComment, eraseDocument and eraseProjectUpdate mutations. See
+// specs/erasure.md.
 //
 // Corresponds with GET /deleted-content (the `ListDeletedContent` operationId).
 func (c *Client) ListDeletedContent(ctx context.Context, params *ListDeletedContentParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -34216,12 +34224,13 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /config/schema (the `GetConfigSchema` operationId).
 	GetConfigSchemaWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetConfigSchemaResponse, error)
 
-	// ListDeletedContentWithResponse List deleted items and comments
+	// ListDeletedContentWithResponse List deleted items, comments, documents and project updates
 	//
 	// Owners and admins only, with a session. Latest deletion first. What
 	// was deleted together with its item is covered by the item and not
-	// listed on its own. Erase the text of an entry with the eraseItem and
-	// eraseComment mutations. See specs/erasure.md.
+	// listed on its own. Erase the text of an entry with the eraseItem,
+	// eraseComment, eraseDocument and eraseProjectUpdate mutations. See
+	// specs/erasure.md.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -41674,12 +41683,13 @@ func (c *ClientWithResponses) GetConfigSchemaWithResponse(ctx context.Context, r
 	return ParseGetConfigSchemaResponse(rsp)
 }
 
-// ListDeletedContentWithResponse List deleted items and comments
+// ListDeletedContentWithResponse List deleted items, comments, documents and project updates
 //
 // Owners and admins only, with a session. Latest deletion first. What
 // was deleted together with its item is covered by the item and not
-// listed on its own. Erase the text of an entry with the eraseItem and
-// eraseComment mutations. See specs/erasure.md.
+// listed on its own. Erase the text of an entry with the eraseItem,
+// eraseComment, eraseDocument and eraseProjectUpdate mutations. See
+// specs/erasure.md.
 //
 // Returns a wrapper object for the known response body format(s).
 //

@@ -1014,12 +1014,13 @@ paths:
   /deleted-content:
     get:
       operationId: listDeletedContent
-      summary: List deleted items and comments
+      summary: List deleted items, comments, documents and project updates
       description: |
         Owners and admins only, with a session. Latest deletion first. What
         was deleted together with its item is covered by the item and not
-        listed on its own. Erase the text of an entry with the eraseItem and
-        eraseComment mutations. See specs/erasure.md.
+        listed on its own. Erase the text of an entry with the eraseItem,
+        eraseComment, eraseDocument and eraseProjectUpdate mutations. See
+        specs/erasure.md.
       tags: [settings]
       security: [ { session: [] } ]
       parameters:
@@ -1471,15 +1472,15 @@ components:
         email: { type: string, format: email, description: 'Present only when the caller is an owner or admin.' }
     DeletedContent:
       type: object
-      description: A deleted item or comment that the event log remembers. See specs/erasure.md.
+      description: A deleted item, comment, document or project update that the event log remembers. See specs/erasure.md.
       required: [kind, id, project_id, item_id, reference, title, author_id, deleted_at, deleted_by, erased_at, erased_by, held]
       properties:
-        kind: { type: string, enum: [item, comment] }
+        kind: { type: string, enum: [item, comment, document, project_update] }
         id: { type: string, format: uuid }
         project_id: { type: string, format: uuid, description: The project it was in when it was deleted. }
-        item_id: { type: [string, 'null'], format: uuid, description: The item of a comment. Null for an item. }
-        reference: { type: string, description: 'The reference of the item, or of the comment''s item, such as MEAD-42.' }
-        title: { type: [string, 'null'], description: The item's last title. Null for a comment and once the text was erased. }
+        item_id: { type: [string, 'null'], format: uuid, description: The item of a comment. Null for everything else. }
+        reference: { type: string, description: 'The reference of the item, or of the comment''s item, such as MEAD-42. The project''s key for a document or project update.' }
+        title: { type: [string, 'null'], description: 'The last title of an item or document. Null for a comment or project update, and once the text was erased.' }
         author_id: { type: string, format: uuid, description: The actor that created it. }
         deleted_at: { type: string, format: date-time }
         deleted_by: { type: string, format: uuid }
