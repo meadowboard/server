@@ -1,10 +1,11 @@
 # Moving work into Meadowboard
 
-There are three ways to bring work over from another tool. Which one fits depends on who does it and where the work should land.
+There are four ways to bring work over from another tool. Which one fits depends on who does it and where the work should land.
 
 | Way | Who | Where the work lands |
 |---|---|---|
 | [Import a file](#import-a-file) in the web client | Owners and admins | New projects, with history where the source has it |
+| [Add items from a CSV file](#add-items-from-a-csv-file) in a project's settings | Anyone who can create items in the project | An existing project |
 | [Ask an AI assistant](#ask-an-ai-assistant) | Anyone whose agent may create items | An existing project, one item at a time |
 | [Run an SDK example](#run-an-sdk-example) | Anyone with a token that may create items | An existing project, one item at a time |
 
@@ -42,6 +43,12 @@ Only the title is required. Column names are matched without regard to case, and
 | Times | Created, Created at, Created date, Date created, Created time; Updated, Updated at, Date updated, Last edited time |
 
 The same import is available through the API as `POST /v1/imports`, described in [`specs/export.md`](../specs/export.md#importing). It takes only Meadowboard export documents. The web client turns the other formats into one before uploading.
+
+## Add items from a CSV file
+
+Under a project's settings, **Import items** adds an item for each row of a CSV file to that project. It reads the same columns as the workspace import, listed above. A status matches one of the project's statuses by name, or, when its name points to a category such as "In progress" or "Closed", the first status of that category. Labels and people must already exist in the project and are matched by name. Before anything is added, the page shows how many items the file holds and which values match nothing, with the lines that use them, so you can fix the file or add the missing labels first. A file can hold at most 1,000 rows.
+
+The items are created one by one with the `createItem` mutation, like items made by hand, so they also work offline and sync when the connection returns.
 
 ## Ask an AI assistant
 
