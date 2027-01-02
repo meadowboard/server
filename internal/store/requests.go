@@ -17,6 +17,8 @@ type Contact struct {
 	DisplayName string
 	Email       string // lower case
 	Locale      string
+	Trusted     bool
+	Blocked     bool
 }
 
 // Request is what someone outside the workspace sent through an intake
@@ -118,7 +120,7 @@ func (q *visibility) requestOf(id string) string {
 }
 
 const requestColumns = `r.id::text, r.number, r.intake_id::text, n.kind, n.project_id::text, r.subject,
-	c.actor_id::text, a.display_name, c.email, c.locale, r.channel, r.state, coalesce(r.assignee_actor_id::text, ''),
+	c.actor_id::text, a.display_name, c.email, c.locale, c.trusted, c.blocked, r.channel, r.state, coalesce(r.assignee_actor_id::text, ''),
 	r.received_at, r.last_message_at, r.closed_at, r.created_by::text, r.created_at, r.updated_at, r.version`
 
 const requestFrom = ` FROM requests r JOIN intakes n ON n.id = r.intake_id JOIN projects p ON p.id = n.project_id
@@ -127,7 +129,7 @@ const requestFrom = ` FROM requests r JOIN intakes n ON n.id = r.intake_id JOIN 
 func scanRequest(row pgx.Row) (Request, error) {
 	var r Request
 	err := row.Scan(&r.ID, &r.Number, &r.IntakeID, &r.IntakeKind, &r.ProjectID, &r.Subject,
-		&r.Contact.ActorID, &r.Contact.DisplayName, &r.Contact.Email, &r.Contact.Locale, &r.Channel, &r.State, &r.AssigneeActorID,
+		&r.Contact.ActorID, &r.Contact.DisplayName, &r.Contact.Email, &r.Contact.Locale, &r.Contact.Trusted, &r.Contact.Blocked, &r.Channel, &r.State, &r.AssigneeActorID,
 		&r.ReceivedAt, &r.LastMessageAt, &r.ClosedAt, &r.CreatedBy, &r.CreatedAt, &r.UpdatedAt, &r.Version)
 	return r, err
 }
@@ -242,14 +244,12 @@ func (tx *Tx) ContactForEmail(ctx context.Context, c Contact, at time.Time) (Con
 	if _, err := tx.tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('contact:' || $1, 0))`, c.Email); err != nil {
 		return Contact{}, fmt.Errorf("store: contact: %w", err)
 	}
-	var got Contact
-	err := tx.tx.QueryRow(ctx, `SELECT c.actor_id::text, a.display_name, c.email, c.locale FROM contacts c
-		JOIN actors a ON a.id = c.actor_id WHERE c.email = $1`, c.Email).Scan(&got.ActorID, &got.DisplayName, &got.Email, &got.Locale)
+	got, err := tx.ContactByEmail(ctx, c.Email)
 	if err == nil {
 		return got, nil
 	}
-	if !errors.Is(err, pgx.ErrNoRows) {
-		return Contact{}, fmt.Errorf("store: contact: %w", err)
+	if !errors.Is(err, ErrNotFound) {
+		return Contact{}, err
 	}
 	if err := tx.InsertActor(ctx, Actor{ID: c.ActorID, Kind: "contact", DisplayName: c.DisplayName, Status: "active"}, at); err != nil {
 		return Contact{}, err
@@ -415,4 +415,186 @@ func (tx *Tx) RequestItemLinked(ctx context.Context, requestID, itemID string) (
 		return false, fmt.Errorf("store: request item: %w", err)
 	}
 	return linked, nil
+}
+
+const contactColumns = `c.actor_id::text, a.display_name, c.email, c.locale, c.trusted, c.blocked`
+
+func scanContact(row pgx.Row) (Contact, error) {
+	var c Contact
+	err := row.Scan(&c.ActorID, &c.DisplayName, &c.Email, &c.Locale, &c.Trusted, &c.Blocked)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Contact{}, ErrNotFound
+	}
+	if err != nil {
+		return Contact{}, fmt.Errorf("store: contact: %w", err)
+	}
+	return c, nil
+}
+
+// ContactByEmail returns the contact with the address (in lower case), or
+// ErrNotFound.
+func (tx *Tx) ContactByEmail(ctx context.Context, email string) (Contact, error) {
+	return scanContact(tx.tx.QueryRow(ctx, `SELECT `+contactColumns+` FROM contacts c JOIN actors a ON a.id = c.actor_id
+		WHERE c.email = $1`, strings.ToLower(email)))
+}
+
+// LockContact returns a contact and locks it until the transaction ends,
+// or ErrNotFound.
+func (tx *Tx) LockContact(ctx context.Context, id string) (Contact, error) {
+	return scanContact(tx.tx.QueryRow(ctx, `SELECT `+contactColumns+` FROM contacts c JOIN actors a ON a.id = c.actor_id
+		WHERE c.actor_id = $1 FOR UPDATE OF c`, id))
+}
+
+// SetContactTrusted marks whether a contact's email is let in without
+// SPF or DKIM.
+func (tx *Tx) SetContactTrusted(ctx context.Context, id string, trusted bool) error {
+	if _, err := tx.tx.Exec(ctx, `UPDATE contacts SET trusted = $2 WHERE actor_id = $1`, id, trusted); err != nil {
+		return fmt.Errorf("store: trust contact: %w", err)
+	}
+	return nil
+}
+
+// SetContactBlocked blocks or unblocks a contact. Blocking also deletes
+// their held submissions.
+func (tx *Tx) SetContactBlocked(ctx context.Context, c Contact, blocked bool) error {
+	if _, err := tx.tx.Exec(ctx, `UPDATE contacts SET blocked = $2 WHERE actor_id = $1`, c.ActorID, blocked); err != nil {
+		return fmt.Errorf("store: block contact: %w", err)
+	}
+	if blocked {
+		if _, err := tx.tx.Exec(ctx, `DELETE FROM held_submissions WHERE email = $1`, c.Email); err != nil {
+			return fmt.Errorf("store: block contact: %w", err)
+		}
+	}
+	return nil
+}
+
+// RecentSubmissions counts what an address and an intake received since
+// a time: messages from contacts, each request's first one included, and
+// held submissions (specs/requests.md, Held submissions).
+func (tx *Tx) RecentSubmissions(ctx context.Context, email, intakeID string, since time.Time) (byContact, byIntake int, err error) {
+	err = tx.tx.QueryRow(ctx, `SELECT
+		(SELECT count(*) FROM request_messages m JOIN contacts c ON c.actor_id = m.author_actor_id
+			WHERE c.email = $1 AND m.direction = 'in' AND m.created_at >= $3)
+		+ (SELECT count(*) FROM held_submissions h WHERE h.email = $1 AND h.received_at >= $3),
+		(SELECT count(*) FROM request_messages m JOIN requests r ON r.id = m.request_id
+			WHERE r.intake_id = $2 AND m.direction = 'in' AND m.created_at >= $3)
+		+ (SELECT count(*) FROM held_submissions h WHERE h.intake_id = $2 AND h.received_at >= $3)`,
+		strings.ToLower(email), intakeID, since).Scan(&byContact, &byIntake)
+	if err != nil {
+		return 0, 0, fmt.Errorf("store: recent submissions: %w", err)
+	}
+	return byContact, byIntake, nil
+}
+
+// HeldSubmission is a submission held instead of reaching the inbox.
+type HeldSubmission struct {
+	ID          string
+	RequestID   string
+	IntakeID    string
+	ProjectID   string
+	NewRequest  bool
+	Email       string
+	DisplayName string
+	Locale      string
+	Subject     string
+	BodyMD      string
+	Channel     string
+	Reason      string
+	SubmittedBy string
+	ReceivedAt  time.Time
+	ExpiresAt   *time.Time
+}
+
+// HeldCursor is where a page of ListHeldSubmissions continues.
+type HeldCursor struct {
+	ReceivedAt time.Time
+	ID         string
+}
+
+const heldColumns = `h.id::text, h.request_id::text, h.intake_id::text, n.project_id::text, h.new_request, h.email, h.display_name, h.locale,
+	h.subject, h.body_md, h.channel, h.reason, h.submitted_by::text, h.received_at, h.expires_at`
+
+func scanHeld(row pgx.Row) (HeldSubmission, error) {
+	var h HeldSubmission
+	err := row.Scan(&h.ID, &h.RequestID, &h.IntakeID, &h.ProjectID, &h.NewRequest, &h.Email, &h.DisplayName, &h.Locale,
+		&h.Subject, &h.BodyMD, &h.Channel, &h.Reason, &h.SubmittedBy, &h.ReceivedAt, &h.ExpiresAt)
+	return h, err
+}
+
+// InsertHeldSubmission stores a held submission.
+func (tx *Tx) InsertHeldSubmission(ctx context.Context, h HeldSubmission) error {
+	_, err := tx.tx.Exec(ctx, `INSERT INTO held_submissions (id, request_id, intake_id, new_request, email, display_name, locale,
+		subject, body_md, channel, reason, submitted_by, received_at, expires_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)`,
+		h.ID, h.RequestID, h.IntakeID, h.NewRequest, strings.ToLower(h.Email), h.DisplayName, h.Locale,
+		h.Subject, h.BodyMD, h.Channel, h.Reason, h.SubmittedBy, h.ReceivedAt, h.ExpiresAt)
+	if err != nil {
+		return fmt.Errorf("store: hold submission: %w", err)
+	}
+	return nil
+}
+
+// ListHeldSubmissions returns up to limit held submissions that haven't
+// expired, of the intakes whose requests the viewer may see, newest
+// first.
+func (db *DB) ListHeldSubmissions(ctx context.Context, v Viewer, intakeID string, after *HeldCursor, limit int) ([]HeldSubmission, error) {
+	if !readsRequests(v) {
+		return []HeldSubmission{}, nil
+	}
+	q := newVisibility(v)
+	where := []string{q.request("n", "p"), "(h.expires_at IS NULL OR h.expires_at > " + q.arg(v.Now) + ")"}
+	if intakeID != "" {
+		where = append(where, "h.intake_id = "+q.arg(intakeID)+"::uuid")
+	}
+	if after != nil {
+		where = append(where, "(h.received_at, h.id) < ("+q.arg(after.ReceivedAt)+", "+q.arg(after.ID)+"::uuid)")
+	}
+	rows, err := db.pool.Query(ctx, `SELECT `+heldColumns+` FROM held_submissions h JOIN intakes n ON n.id = h.intake_id
+		JOIN projects p ON p.id = n.project_id WHERE `+strings.Join(where, " AND ")+`
+		ORDER BY h.received_at DESC, h.id DESC LIMIT `+q.arg(limit), q.args...)
+	if err != nil {
+		return nil, fmt.Errorf("store: list held submissions: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (HeldSubmission, error) { return scanHeld(r) })
+	if err != nil {
+		return nil, fmt.Errorf("store: list held submissions: %w", err)
+	}
+	return out, nil
+}
+
+// LockHeldSubmission returns a held submission that hasn't expired, of an
+// intake whose requests the viewer may see, and locks it, or ErrNotFound.
+func (tx *Tx) LockHeldSubmission(ctx context.Context, v Viewer, id string) (HeldSubmission, error) {
+	if !readsRequests(v) {
+		return HeldSubmission{}, ErrNotFound
+	}
+	q := newVisibility(v, id, v.Now)
+	h, err := scanHeld(tx.tx.QueryRow(ctx, `SELECT `+heldColumns+` FROM held_submissions h JOIN intakes n ON n.id = h.intake_id
+		JOIN projects p ON p.id = n.project_id WHERE h.id = $1 AND (h.expires_at IS NULL OR h.expires_at > $2) AND `+q.request("n", "p")+`
+		FOR UPDATE OF h`, q.args...))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return HeldSubmission{}, ErrNotFound
+	}
+	if err != nil {
+		return HeldSubmission{}, fmt.Errorf("store: lock held submission: %w", err)
+	}
+	return h, nil
+}
+
+// DeleteHeldSubmission deletes a held submission.
+func (tx *Tx) DeleteHeldSubmission(ctx context.Context, id string) error {
+	if _, err := tx.tx.Exec(ctx, `DELETE FROM held_submissions WHERE id = $1`, id); err != nil {
+		return fmt.Errorf("store: delete held submission: %w", err)
+	}
+	return nil
+}
+
+// DeleteExpiredHeldSubmissions deletes held submissions that expired
+// before now.
+func (db *DB) DeleteExpiredHeldSubmissions(ctx context.Context, now time.Time) (int64, error) {
+	tag, err := db.pool.Exec(ctx, `DELETE FROM held_submissions WHERE expires_at <= $1`, now)
+	if err != nil {
+		return 0, fmt.Errorf("store: delete expired held submissions: %w", err)
+	}
+	return tag.RowsAffected(), nil
 }

@@ -11,6 +11,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `request_id` | string (uuid) | yes | The request. |
 | `message_id` | string (uuid) | yes | Id of the new message, a client-generated UUIDv7. |
 | `body_md` | string | yes | What the contact wrote. CommonMark plus GFM tables and task lists. Raw HTML is stripped on write. (1–50000 characters) |
+| `sender_authenticated` | boolean | no | For a message that came by email: whether SPF or DKIM passed for the domain of the From address. (default `true`) |
 
 ## Permissions
 
@@ -27,6 +28,8 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 | `request.not_found` | The request does not exist or the actor cannot see it. |
 
 ## Effects
+
+The message is held instead, or dropped for a blocked contact, as [`specs/requests.md`](../requests.md#held-submissions) describes. Holding or dropping writes no event, and the result is `applied` either way.
 
 The message's author is the request's contact. A request that was `waiting` or `closed` becomes `open`: the contact wrote again, so the team owes an answer.
 

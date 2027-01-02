@@ -102,6 +102,9 @@ Consumers skip event types they do not know: new types are added in minor specs 
 | `request.note_added` | request | `RequestNoteAddedPayload` | The note's id only. |
 | `request.item_linked` | request | `RequestItemLinkedPayload` |  |
 | `request.item_unlinked` | request | `RequestItemUnlinkedPayload` |  |
+| `held_submission.declined` | held_submission | `HeldSubmissionDeclinedPayload` | The intake's id, nothing the sender wrote. |
+| `contact.blocked` | contact | `ContactBlockedPayload` |  |
+| `contact.unblocked` | contact | `ContactUnblockedPayload` |  |
 | `initiative.created` | initiative | `InitiativeCreatedPayload` | Carries the initiative, without projects. |
 | `initiative.updated` | initiative | `InitiativeUpdatedPayload` |  |
 | `initiative.deleted` | initiative | `InitiativeDeletedPayload` | Its projects are not changed. |

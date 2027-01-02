@@ -102,6 +102,8 @@ The pull feed, the sync stream and webhooks need no particular scope. They leave
 | team | `projects:read` or `items:read`; a guest gets only the events of teams it is in |
 | intake | `projects:read` or `items:read`, the project visible, and not a guest |
 | request | `requests:read`, and the request visible (`specs/requests.md`, Who sees what) |
+| held_submission | `requests:read`, and the intake's requests visible |
+| contact | `requests:read`, and an owner or admin |
 | initiative | `projects:read` or `items:read`, and not a guest; `initiative.project_added` and `initiative.project_removed` also need the project to be visible |
 | view | `projects:read` or `items:read`; see specs/views.md for who sees which view |
 | item, attachment, worklog, proposal | `items:read` |

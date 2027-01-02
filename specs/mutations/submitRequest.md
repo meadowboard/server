@@ -18,6 +18,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `subject` | string | yes | Plain text, trimmed. (1–200 characters) |
 | `body_md` | string | yes | What they wrote. CommonMark plus GFM tables and task lists. Raw HTML is stripped on write. (1–50000 characters) |
 | `channel` | string | no | How it arrived: `email` or `api`. (default `api`) |
+| `sender_authenticated` | boolean | no | For email: whether SPF or DKIM passed for the domain of the From address. (default `false` for `email`, `true` for `api`) |
 
 Whoever submits a request vouches for the contact's address: an email app after checking the message's authentication, or a person who took the request by phone.
 
@@ -37,6 +38,8 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 | `intake.not_accepting` | The intake doesn't take new submissions. |
 
 ## Effects
+
+The submission is held instead, or dropped for a blocked contact, as [`specs/requests.md`](../requests.md#held-submissions) describes. Holding or dropping writes no event, and the result is `applied` either way.
 
 The request starts in state `new`, numbered with the workspace's next request number, with `received_at` the time the server received it.
 

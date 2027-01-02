@@ -88,6 +88,9 @@ func (s *Sweeper) Sweep(ctx context.Context) ([]SweepResult, error) {
 		if err == nil {
 			res.Pruned.ExportFiles, err = db.DeleteExpiredExportFiles(ctx, now)
 		}
+		if err == nil {
+			res.Pruned.HeldSubmissions, err = db.DeleteExpiredHeldSubmissions(ctx, now)
+		}
 		if err != nil {
 			res.Err = err
 			s.Log.Error("retention sweep failed", "workspace", r.Slug, "error", err)

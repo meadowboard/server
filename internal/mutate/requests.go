@@ -73,9 +73,93 @@ type submitRequestArgs struct {
 		DisplayName *string `json:"display_name"`
 		Locale      string  `json:"locale"`
 	} `json:"contact"`
-	Subject string `json:"subject"`
-	BodyMD  string `json:"body_md"`
-	Channel string `json:"channel"`
+	Subject             string `json:"subject"`
+	BodyMD              string `json:"body_md"`
+	Channel             string `json:"channel"`
+	SenderAuthenticated *bool  `json:"sender_authenticated"`
+}
+
+// Limits above which submissions are held (specs/requests.md, Held
+// submissions).
+const (
+	contactSubmissionsPerHour = 10
+	intakeSubmissionsPerHour  = 200
+	heldRetention             = 30 * 24 * time.Hour
+)
+
+// holdReason decides what happens to a submission from an address: it
+// is dropped (blocked contact), held with a reason, or let in ("").
+func holdReason(ctx context.Context, m *Mutation, intakeID, email string, authenticated bool) (reason string, drop bool, err error) {
+	c, err := m.Tx.ContactByEmail(ctx, email)
+	if err != nil && !errors.Is(err, store.ErrNotFound) {
+		return "", false, err
+	}
+	known := err == nil
+	if known && c.Blocked {
+		return "", true, nil
+	}
+	trusted := known && c.Trusted
+	if !authenticated && !trusted {
+		return "unauthenticated", false, nil
+	}
+	byContact, byIntake, err := m.Tx.RecentSubmissions(ctx, email, intakeID, m.Now.Add(-time.Hour))
+	if err != nil {
+		return "", false, err
+	}
+	if byContact >= contactSubmissionsPerHour || byIntake >= intakeSubmissionsPerHour {
+		return "limit", false, nil
+	}
+	return "", false, nil
+}
+
+// hold stores a held submission. Those of security intakes are kept until
+// a handler decides.
+func hold(ctx context.Context, m *Mutation, n store.Intake, h store.HeldSubmission) error {
+	h.IntakeID, h.SubmittedBy, h.ReceivedAt = n.ID, m.Caller.Actor.ID, m.Now
+	if n.Kind != "security" {
+		expires := m.Now.Add(heldRetention)
+		h.ExpiresAt = &expires
+	}
+	return m.Tx.InsertHeldSubmission(ctx, h)
+}
+
+// newRequest is a request to create with its first message.
+type newRequest struct {
+	RequestID, MessageID string
+	Intake               store.Intake
+	Contact              store.Contact // ActorID is used when the contact is created
+	Subject, BodyMD      string
+	Channel              string
+	ReceivedAt           time.Time
+}
+
+// createRequest stores a request with its first message and the contact
+// when it is new, and emits their events.
+func createRequest(ctx context.Context, m *Mutation, in newRequest) (store.Contact, error) {
+	contact, err := m.Tx.ContactForEmail(ctx, in.Contact, m.Now)
+	if err != nil {
+		return contact, err
+	}
+	number, err := m.Tx.NextRequestNumber(ctx)
+	if err != nil {
+		return contact, err
+	}
+	n := in.Intake
+	r := store.Request{ID: in.RequestID, Number: number, IntakeID: n.ID, IntakeKind: n.Kind, ProjectID: n.ProjectID, Subject: in.Subject,
+		Contact: contact, Channel: in.Channel, State: "new", ReceivedAt: in.ReceivedAt, LastMessageAt: in.ReceivedAt,
+		CreatedBy: m.Caller.Actor.ID, CreatedAt: m.Now, UpdatedAt: m.Now, Version: 1}
+	if err := m.Tx.InsertRequest(ctx, r); err != nil {
+		return contact, err
+	}
+	var p requestSubmitted
+	p.Request.ID, p.Request.Number, p.Request.IntakeID, p.Request.ProjectID = r.ID, r.Number, r.IntakeID, r.ProjectID
+	p.Request.ContactActorID, p.Request.Channel, p.Request.State = contact.ActorID, r.Channel, r.State
+	p.Request.ReceivedAt = r.ReceivedAt
+	if err := m.Emit(ctx, "request.submitted", requestSubject(r), p); err != nil {
+		return contact, err
+	}
+	return contact, addRequestMessage(ctx, m, r, store.RequestMessage{ID: in.MessageID, RequestID: r.ID, Direction: "in",
+		AuthorActorID: contact.ActorID, ActorID: m.Caller.Actor.ID, OnBehalfOfID: principalOf(m), BodyMD: in.BodyMD, CreatedAt: in.ReceivedAt})
 }
 
 // submitRequest implements specs/mutations/submitRequest.md.
@@ -108,6 +192,10 @@ func submitRequest(ctx context.Context, m *Mutation) error {
 	if a.Channel == "" {
 		a.Channel = "api"
 	}
+	authenticated := a.Channel != "email"
+	if a.SenderAuthenticated != nil {
+		authenticated = *a.SenderAuthenticated
+	}
 	n, err := m.Tx.LockIntake(ctx, m.Caller.Viewer, a.IntakeID)
 	if errors.Is(err, store.ErrNotFound) {
 		return NotFound("intake")
@@ -120,8 +208,10 @@ func submitRequest(ctx context.Context, m *Mutation) error {
 	if err := checkNewID(ctx, m, "requests", a.RequestID, "/request_id"); err != nil {
 		return err
 	}
-	if err := checkNewID(ctx, m, "request_messages", a.MessageID, "/message_id"); err != nil {
-		return err
+	for _, table := range []string{"request_messages", "held_submissions"} {
+		if err := checkNewID(ctx, m, table, a.MessageID, "/message_id"); err != nil {
+			return err
+		}
 	}
 	locale := a.Contact.Locale
 	if locale == "" {
@@ -131,37 +221,40 @@ func submitRequest(ctx context.Context, m *Mutation) error {
 		}
 		locale = settings.DefaultLocale
 	}
-	contact, err := m.Tx.ContactForEmail(ctx, store.Contact{ActorID: m.NewID(), DisplayName: name, Email: email, Locale: locale}, m.Now)
-	if err != nil {
+	reason, drop, err := holdReason(ctx, m, n.ID, email, authenticated)
+	if err != nil || drop {
 		return err
 	}
-	number, err := m.Tx.NextRequestNumber(ctx)
-	if err != nil {
+	if reason != "" {
+		return hold(ctx, m, n, store.HeldSubmission{ID: a.MessageID, RequestID: a.RequestID, NewRequest: true, Email: email,
+			DisplayName: name, Locale: locale, Subject: a.Subject, BodyMD: a.BodyMD, Channel: a.Channel, Reason: reason})
+	}
+	_, err = createRequest(ctx, m, newRequest{RequestID: a.RequestID, MessageID: a.MessageID, Intake: n,
+		Contact: store.Contact{ActorID: m.NewID(), DisplayName: name, Email: email, Locale: locale},
+		Subject: a.Subject, BodyMD: a.BodyMD, Channel: a.Channel, ReceivedAt: m.Now})
+	return err
+}
+
+// addContactMessageTo adds a message from the request's contact and
+// reopens a request that was waiting or closed.
+func addContactMessageTo(ctx context.Context, m *Mutation, r store.Request, id, body string, at time.Time) error {
+	if err := addRequestMessage(ctx, m, r, store.RequestMessage{ID: id, RequestID: r.ID, Direction: "in",
+		AuthorActorID: r.Contact.ActorID, ActorID: m.Caller.Actor.ID, OnBehalfOfID: principalOf(m), BodyMD: body, CreatedAt: at}); err != nil {
 		return err
 	}
-	r := store.Request{ID: a.RequestID, Number: number, IntakeID: n.ID, IntakeKind: n.Kind, ProjectID: n.ProjectID, Subject: a.Subject,
-		Contact: contact, Channel: a.Channel, State: "new", ReceivedAt: m.Now, LastMessageAt: m.Now,
-		CreatedBy: m.Caller.Actor.ID, CreatedAt: m.Now, UpdatedAt: m.Now, Version: 1}
-	if err := m.Tx.InsertRequest(ctx, r); err != nil {
-		return err
+	if r.State != "waiting" && r.State != "closed" {
+		return nil
 	}
-	var p requestSubmitted
-	p.Request.ID, p.Request.Number, p.Request.IntakeID, p.Request.ProjectID = r.ID, r.Number, r.IntakeID, r.ProjectID
-	p.Request.ContactActorID, p.Request.Channel, p.Request.State = contact.ActorID, r.Channel, r.State
-	p.Request.ReceivedAt = r.ReceivedAt
-	if err := m.Emit(ctx, "request.submitted", requestSubject(r), p); err != nil {
-		return err
-	}
-	return addRequestMessage(ctx, m, r, store.RequestMessage{ID: a.MessageID, RequestID: r.ID, Direction: "in",
-		AuthorActorID: contact.ActorID, ActorID: m.Caller.Actor.ID, OnBehalfOfID: principalOf(m), BodyMD: a.BodyMD, CreatedAt: m.Now})
+	return setState(ctx, m, r, "open")
 }
 
 // addContactMessage implements specs/mutations/addContactMessage.md.
 func addContactMessage(ctx context.Context, m *Mutation) error {
 	var a struct {
-		RequestID string `json:"request_id"`
-		MessageID string `json:"message_id"`
-		BodyMD    string `json:"body_md"`
+		RequestID           string `json:"request_id"`
+		MessageID           string `json:"message_id"`
+		BodyMD              string `json:"body_md"`
+		SenderAuthenticated *bool  `json:"sender_authenticated"`
 	}
 	if err := m.DecodeArgs(&a); err != nil {
 		return InvalidArg("")
@@ -175,22 +268,137 @@ func addContactMessage(ctx context.Context, m *Mutation) error {
 	} else if err != nil {
 		return err
 	}
-	if err := checkNewID(ctx, m, "request_messages", a.MessageID, "/message_id"); err != nil {
+	for _, table := range []string{"request_messages", "held_submissions"} {
+		if err := checkNewID(ctx, m, table, a.MessageID, "/message_id"); err != nil {
+			return err
+		}
+	}
+	reason, drop, err := holdReason(ctx, m, r.IntakeID, r.Contact.Email, a.SenderAuthenticated == nil || *a.SenderAuthenticated)
+	if err != nil || drop {
 		return err
 	}
-	if err := addRequestMessage(ctx, m, r, store.RequestMessage{ID: a.MessageID, RequestID: r.ID, Direction: "in",
-		AuthorActorID: r.Contact.ActorID, ActorID: m.Caller.Actor.ID, OnBehalfOfID: principalOf(m), BodyMD: a.BodyMD, CreatedAt: m.Now}); err != nil {
-		return err
+	if reason != "" {
+		n, err := m.Tx.LockIntake(ctx, m.Caller.Viewer, r.IntakeID)
+		if err != nil {
+			return err
+		}
+		return hold(ctx, m, n, store.HeldSubmission{ID: a.MessageID, RequestID: r.ID, Email: r.Contact.Email,
+			DisplayName: r.Contact.DisplayName, Locale: r.Contact.Locale, BodyMD: a.BodyMD, Channel: r.Channel, Reason: reason})
 	}
-	if r.State != "waiting" && r.State != "closed" {
-		return nil
+	return addContactMessageTo(ctx, m, r, a.MessageID, a.BodyMD, m.Now)
+}
+
+// lockHeld locks a held submission the caller may decide on.
+func lockHeld(ctx context.Context, m *Mutation, id string) (store.HeldSubmission, error) {
+	h, err := m.Tx.LockHeldSubmission(ctx, m.Caller.Viewer, id)
+	if errors.Is(err, store.ErrNotFound) {
+		return h, NotFound("held_submission")
 	}
-	version, err := m.Tx.UpdateRequestState(ctx, r.ID, "open", nil, m.Now)
+	return h, err
+}
+
+// acceptHeldSubmission implements specs/mutations/acceptHeldSubmission.md.
+func acceptHeldSubmission(ctx context.Context, m *Mutation) error {
+	var a struct {
+		HeldSubmissionID string `json:"held_submission_id"`
+		TrustSender      bool   `json:"trust_sender"`
+	}
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	h, err := lockHeld(ctx, m, a.HeldSubmissionID)
 	if err != nil {
 		return err
 	}
-	return m.Emit(ctx, "request.updated", requestSubject(r), versionedChanges{
-		Changes: map[string]fieldChange{"state": {From: r.State, To: "open"}}, Version: version})
+	if err := m.Tx.DeleteHeldSubmission(ctx, h.ID); err != nil {
+		return err
+	}
+	var contact store.Contact
+	if h.NewRequest {
+		n, err := m.Tx.LockIntake(ctx, m.Caller.Viewer, h.IntakeID)
+		if errors.Is(err, store.ErrNotFound) {
+			return NotFound("held_submission")
+		} else if err != nil {
+			return err
+		}
+		if taken, err := m.Tx.EntityIDTaken(ctx, "requests", h.RequestID); err != nil || taken {
+			if err == nil {
+				err = NotFound("held_submission")
+			}
+			return err
+		}
+		if contact, err = createRequest(ctx, m, newRequest{RequestID: h.RequestID, MessageID: h.ID, Intake: n,
+			Contact: store.Contact{ActorID: m.NewID(), DisplayName: h.DisplayName, Email: h.Email, Locale: h.Locale},
+			Subject: h.Subject, BodyMD: h.BodyMD, Channel: h.Channel, ReceivedAt: h.ReceivedAt}); err != nil {
+			return err
+		}
+	} else {
+		r, err := m.Tx.LockRequest(ctx, m.Caller.Viewer, h.RequestID)
+		if errors.Is(err, store.ErrNotFound) {
+			return NotFound("held_submission")
+		} else if err != nil {
+			return err
+		}
+		contact = r.Contact
+		if err := addContactMessageTo(ctx, m, r, h.ID, h.BodyMD, h.ReceivedAt); err != nil {
+			return err
+		}
+	}
+	if a.TrustSender && !contact.Trusted {
+		return m.Tx.SetContactTrusted(ctx, contact.ActorID, true)
+	}
+	return nil
+}
+
+// declineHeldSubmission implements specs/mutations/declineHeldSubmission.md.
+func declineHeldSubmission(ctx context.Context, m *Mutation) error {
+	var a struct {
+		HeldSubmissionID string `json:"held_submission_id"`
+	}
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	h, err := lockHeld(ctx, m, a.HeldSubmissionID)
+	if err != nil {
+		return err
+	}
+	if err := m.Tx.DeleteHeldSubmission(ctx, h.ID); err != nil {
+		return err
+	}
+	return m.Emit(ctx, "held_submission.declined", store.Subject{Kind: "held_submission", ID: h.ID, ProjectID: h.ProjectID}, struct {
+		IntakeID string `json:"intake_id"`
+	}{h.IntakeID})
+}
+
+// blockContact implements specs/mutations/blockContact.md.
+func blockContact(ctx context.Context, m *Mutation) error {
+	var a struct {
+		ContactActorID string `json:"contact_actor_id"`
+		Blocked        bool   `json:"blocked"`
+	}
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	if err := requireIntakeAdmin(m); err != nil {
+		return err
+	}
+	c, err := m.Tx.LockContact(ctx, a.ContactActorID)
+	if errors.Is(err, store.ErrNotFound) {
+		return NotFound("contact")
+	} else if err != nil {
+		return err
+	}
+	if c.Blocked == a.Blocked {
+		return nil
+	}
+	if err := m.Tx.SetContactBlocked(ctx, c, a.Blocked); err != nil {
+		return err
+	}
+	event := "contact.unblocked"
+	if a.Blocked {
+		event = "contact.blocked"
+	}
+	return m.Emit(ctx, event, store.Subject{Kind: "contact", ID: c.ActorID}, struct{}{})
 }
 
 // lockVisibleRequest locks a request the caller may see.

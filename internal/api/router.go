@@ -160,6 +160,7 @@ func New(opts Options) *API {
 	a.HandleAuthenticated("GET /v1/projects/{projectId}/templates", http.HandlerFunc(a.listItemTemplates))
 	a.HandleAuthenticated("GET /v1/intakes", http.HandlerFunc(a.listIntakes))
 	a.HandleAuthenticated("GET /v1/requests", http.HandlerFunc(a.listRequests))
+	a.HandleAuthenticated("GET /v1/held-submissions", http.HandlerFunc(a.listHeldSubmissions))
 	a.HandleAuthenticated("GET /v1/requests/{requestId}", http.HandlerFunc(a.getRequest))
 	a.HandleAuthenticated("GET /v1/initiatives", http.HandlerFunc(a.listInitiatives))
 	a.HandleAuthenticated("GET /v1/items/{itemId}/events", http.HandlerFunc(a.getItemTimeline))

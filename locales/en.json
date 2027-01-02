@@ -134,6 +134,8 @@
   "intake.has_requests": "Requests came through this intake, so it can't be deleted. Stop it accepting new requests instead.",
   "request.not_found": "This request doesn't exist or you can't see it.",
   "request.assignee_not_member": "A request can only be given to an active person or agent of the workspace.",
+  "held_submission.not_found": "This held submission doesn't exist, was already decided, or you can't see it.",
+  "contact.not_found": "This contact doesn't exist.",
   "request.item_limit_reached": "A request can link to at most 20 items.",
   "request.assignee_cannot_see": "The assignee must be able to see this request: an owner or admin, or a handler of its intake.",
   "release.not_in_project": "This release belongs to a different project.",
