@@ -29,7 +29,7 @@ func (a *API) listRequests(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	query := r.URL.Query()
-	f := store.RequestFilter{State: query.Get("state"), IntakeID: query.Get("intake_id")}
+	f := store.RequestFilter{State: query.Get("state"), IntakeID: query.Get("intake_id"), ItemID: query.Get("item_id")}
 	if as := query.Get("assignee_actor_id"); as == "none" {
 		f.Unassigned = true
 	} else {
@@ -40,7 +40,7 @@ func (a *API) listRequests(w http.ResponseWriter, r *http.Request) {
 	if err == nil && hasCursor && !isUUID(after.ID) {
 		err = errBadCursor
 	}
-	if !requestStates[f.State] || f.IntakeID != "" && !isUUID(f.IntakeID) || f.AssigneeActorID != "" && !isUUID(f.AssigneeActorID) {
+	if !requestStates[f.State] || f.IntakeID != "" && !isUUID(f.IntakeID) || f.ItemID != "" && !isUUID(f.ItemID) || f.AssigneeActorID != "" && !isUUID(f.AssigneeActorID) {
 		err = errBadPaging
 	}
 	if err != nil {

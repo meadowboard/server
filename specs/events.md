@@ -100,6 +100,8 @@ Consumers skip event types they do not know: new types are added in minor specs 
 | `request.message_added` | request | `RequestMessageAddedPayload` | The message's id and direction. |
 | `request.updated` | request | `RequestUpdatedPayload` |  |
 | `request.note_added` | request | `RequestNoteAddedPayload` | The note's id only. |
+| `request.item_linked` | request | `RequestItemLinkedPayload` |  |
+| `request.item_unlinked` | request | `RequestItemUnlinkedPayload` |  |
 | `initiative.created` | initiative | `InitiativeCreatedPayload` | Carries the initiative, without projects. |
 | `initiative.updated` | initiative | `InitiativeUpdatedPayload` |  |
 | `initiative.deleted` | initiative | `InitiativeDeletedPayload` | Its projects are not changed. |

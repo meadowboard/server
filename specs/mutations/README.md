@@ -95,6 +95,7 @@ Each mutation also has a page here (`<name>.md`) with its permissions, validatio
 | [`addRequestNote`](addRequestNote.md) | `requests:write` | `request.note_added` | (creates) |
 | [`setRequestState`](setRequestState.md) | `requests:write` | `request.updated` | last writer wins |
 | [`assignRequest`](assignRequest.md) | `requests:write` | `request.updated` | last writer wins |
+| [`linkRequestItem`](linkRequestItem.md) / [`unlinkRequestItem`](unlinkRequestItem.md) | `requests:write` | `request.item_linked` / `request.item_unlinked` | yes |
 | [`createAgent`](createAgent.md) | humans only | `actor.created` | (creates) |
 | [`updateAgent`](updateAgent.md) | humans only | `agent.updated`, `token.revoked` | last writer wins |
 | [`disableAgent`](disableAgent.md) / [`enableAgent`](enableAgent.md) | humans only | `actor.disabled`, `token.revoked`, `proposal.superseded` / `actor.enabled` | yes |

@@ -840,6 +840,7 @@ type Request struct {
 	Channel         string     `json:"channel"`
 	State           string     `json:"state"`
 	AssigneeActorID *string    `json:"assignee_actor_id"`
+	ItemIDs         []string   `json:"item_ids"`
 	ReceivedAt      time.Time  `json:"received_at"`
 	LastMessageAt   time.Time  `json:"last_message_at"`
 	ClosedAt        *time.Time `json:"closed_at"`
@@ -855,9 +856,13 @@ func FromRequest(r store.Request) Request {
 		c := r.ClosedAt.UTC()
 		closed = &c
 	}
+	itemIDs := r.ItemIDs
+	if itemIDs == nil {
+		itemIDs = []string{}
+	}
 	return Request{ID: r.ID, Number: r.Number, Ref: "R-" + strconv.FormatInt(r.Number, 10), IntakeID: r.IntakeID, ProjectID: r.ProjectID,
 		Subject: r.Subject, Contact: Contact{ID: r.Contact.ActorID, DisplayName: r.Contact.DisplayName, Email: r.Contact.Email, Locale: r.Contact.Locale},
-		Channel: r.Channel, State: r.State, AssigneeActorID: Nullable(r.AssigneeActorID), ReceivedAt: r.ReceivedAt.UTC(),
+		Channel: r.Channel, State: r.State, AssigneeActorID: Nullable(r.AssigneeActorID), ItemIDs: itemIDs, ReceivedAt: r.ReceivedAt.UTC(),
 		LastMessageAt: r.LastMessageAt.UTC(), ClosedAt: closed, Version: r.Version, CreatedAt: r.CreatedAt.UTC(), UpdatedAt: r.UpdatedAt.UTC()}
 }
 
