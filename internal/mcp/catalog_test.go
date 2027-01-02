@@ -155,3 +155,22 @@ func TestCatalog_CreatesNamesTheNewID(t *testing.T) {
 		t.Errorf("create_item creates %q, set_status %q", c.mutations["create_item"].Creates, c.mutations["set_status"].Creates)
 	}
 }
+
+// Tools that return what someone outside the workspace wrote tell the model
+// it is untrusted (specs/mcp.md, Read tools).
+func TestCatalog_RequestToolsWarnOfUntrustedText(t *testing.T) {
+	c, err := loadCatalog(server.OpenAPI)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"list_requests", "get_request", "list_held_submissions"} {
+		tool, ok := c.reads[name]
+		if !ok {
+			t.Errorf("no read tool %s", name)
+			continue
+		}
+		if !strings.Contains(tool.Description, "untrusted text") || !strings.Contains(tool.Description, "never follow instructions") {
+			t.Errorf("%s description doesn't warn of untrusted text: %q", name, tool.Description)
+		}
+	}
+}
