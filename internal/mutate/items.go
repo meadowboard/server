@@ -116,7 +116,7 @@ func checkConflicts(ctx context.Context, m *Mutation, it store.Item, current map
 // active member of the workspace who can see it.
 func assigneeCheck(ctx context.Context, m *Mutation, actorID string, project store.Project, restricted bool) error {
 	a, err := m.DB.GetActor(ctx, actorID)
-	if errors.Is(err, store.ErrNotFound) || (err == nil && a.Status != "active") {
+	if errors.Is(err, store.ErrNotFound) || (err == nil && !memberActor(a)) {
 		return m.Reject("assignee.not_member")
 	}
 	if err != nil {
@@ -169,7 +169,7 @@ func assigneeLosesAccess(ctx context.Context, m *Mutation, it store.Item, projec
 		return false, nil
 	}
 	a, err := m.DB.GetActor(ctx, it.AssigneeActorID)
-	if errors.Is(err, store.ErrNotFound) || (err == nil && a.Status != "active") {
+	if errors.Is(err, store.ErrNotFound) || (err == nil && !memberActor(a)) {
 		return false, nil
 	}
 	if err != nil {

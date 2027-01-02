@@ -207,7 +207,7 @@ func updateProject(ctx context.Context, m *Mutation) error {
 // of the workspace who can see it.
 func leadCheck(ctx context.Context, m *Mutation, actorID, projectID string) error {
 	a, err := m.DB.GetActor(ctx, actorID)
-	if errors.Is(err, store.ErrNotFound) || (err == nil && a.Status != "active") {
+	if errors.Is(err, store.ErrNotFound) || (err == nil && !memberActor(a)) {
 		return m.Reject("project.lead_invalid")
 	} else if err != nil {
 		return err
@@ -317,7 +317,7 @@ func changeProjectMember(ctx context.Context, m *Mutation, add bool) error {
 	event := "project.member_added"
 	if add {
 		actor, err := m.DB.GetActor(ctx, a.ActorID)
-		if errors.Is(err, store.ErrNotFound) || (err == nil && actor.Status != "active") {
+		if errors.Is(err, store.ErrNotFound) || (err == nil && !memberActor(actor)) {
 			return m.Reject("actor.not_found")
 		} else if err != nil {
 			return err

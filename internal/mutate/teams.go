@@ -246,7 +246,7 @@ func changeTeamMember(ctx context.Context, m *Mutation, add bool) error {
 	event := "team.member_added"
 	if add {
 		actor, err := m.DB.GetActor(ctx, a.ActorID)
-		if errors.Is(err, store.ErrNotFound) || (err == nil && actor.Status != "active") {
+		if errors.Is(err, store.ErrNotFound) || (err == nil && !memberActor(actor)) {
 			return m.Reject("actor.not_found")
 		} else if err != nil {
 			return err

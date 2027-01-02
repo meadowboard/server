@@ -191,12 +191,17 @@ func fieldOptionIDs(f store.Field) []string {
 	return ids
 }
 
+// memberActor reports whether a is an active person, agent or app of the
+// workspace. Contacts are actors too, but never members
+// (specs/requests.md, Contacts).
+func memberActor(a store.Actor) bool { return a.Status == "active" && a.Kind != "contact" }
+
 func activeActor(ctx context.Context, m *Mutation, id string) (bool, error) {
 	a, err := m.DB.GetActor(ctx, id)
 	if errors.Is(err, store.ErrNotFound) {
 		return false, nil
 	}
-	return err == nil && a.Status == "active", err
+	return err == nil && memberActor(a), err
 }
 
 // runAsApplier returns the actor id of the applier's Automations agent,

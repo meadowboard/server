@@ -33,6 +33,8 @@ import (
 //     the team.
 //   - intake events go to readers of the intake's project who aren't
 //     guests.
+//   - request events go to those who may see the request now
+//     (specs/requests.md), which needs requests:read.
 //   - initiative events go to every member who isn't a guest, except
 //     those about one of its projects, which need the project to be
 //     visible.
@@ -176,6 +178,7 @@ func (q *visibility) eventVisibleTo(e string, notifications bool) string {
 		WHEN ` + e + `.subject_kind = 'team' THEN ` + teamEvents + `
 		WHEN ` + e + `.subject_kind = 'initiative' THEN ` + initiativeEvents + `
 		WHEN ` + e + `.subject_kind = 'intake' THEN ` + intakeEvents + `
+		WHEN ` + e + `.subject_kind = 'request' THEN ` + q.requestOf(e+".subject_id") + `
 		WHEN ` + e + `.subject_kind = 'view' AND ` + e + `.visibility_scope = '` + VisibilityPerson + `' THEN ` + gate(has("projects:read", "items:read"), func() string { return "true" }) + `
 		WHEN ` + e + `.subject_kind = 'view' THEN ` + viewEvents + `
 		WHEN ` + e + `.subject_kind = 'item' THEN ` + itemEvents + `

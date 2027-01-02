@@ -99,7 +99,7 @@ func (tx *Tx) ProjectKeyTaken(ctx context.Context, key string) (bool, error) {
 // table must be one of the tables whose ids clients generate.
 func (tx *Tx) EntityIDTaken(ctx context.Context, table, id string) (bool, error) {
 	switch table {
-	case "projects", "items", "statuses", "labels", "cycles", "releases", "teams", "views", "comments", "attachments", "proposals", "actors", "change_sets", "fields", "automations", "project_updates", "item_templates", "initiatives", "documents", "worklogs", "project_links", "item_criteria", "intakes":
+	case "projects", "items", "statuses", "labels", "cycles", "releases", "teams", "views", "comments", "attachments", "proposals", "actors", "change_sets", "fields", "automations", "project_updates", "item_templates", "initiatives", "documents", "worklogs", "project_links", "item_criteria", "intakes", "requests", "request_messages":
 	default:
 		return false, fmt.Errorf("store: EntityIDTaken: unknown table %q", table)
 	}

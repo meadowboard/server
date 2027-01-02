@@ -5,6 +5,7 @@ package wire
 
 import (
 	"encoding/json"
+	"strconv"
 	"time"
 
 	"github.com/meadowboard/server/internal/store"
@@ -817,4 +818,60 @@ func FromInitiative(in store.Initiative) Initiative {
 	}
 	return Initiative{ID: in.ID, Name: in.Name, DescriptionMD: in.DescriptionMD, Status: in.Status, LeadActorID: in.LeadActorID,
 		TargetOn: DatePtr(in.TargetOn), ProjectIDs: ids, Version: in.Version, CreatedAt: in.CreatedAt.UTC(), UpdatedAt: in.UpdatedAt.UTC()}
+}
+
+// Contact is the Contact schema.
+type Contact struct {
+	ID          string `json:"id"`
+	DisplayName string `json:"display_name"`
+	Email       string `json:"email"`
+	Locale      string `json:"locale"`
+}
+
+// Request is the Request schema.
+type Request struct {
+	ID              string     `json:"id"`
+	Number          int64      `json:"number"`
+	Ref             string     `json:"ref"`
+	IntakeID        string     `json:"intake_id"`
+	ProjectID       string     `json:"project_id"`
+	Subject         string     `json:"subject"`
+	Contact         Contact    `json:"contact"`
+	Channel         string     `json:"channel"`
+	State           string     `json:"state"`
+	AssigneeActorID *string    `json:"assignee_actor_id"`
+	ReceivedAt      time.Time  `json:"received_at"`
+	LastMessageAt   time.Time  `json:"last_message_at"`
+	ClosedAt        *time.Time `json:"closed_at"`
+	Version         int64      `json:"version"`
+	CreatedAt       time.Time  `json:"created_at"`
+	UpdatedAt       time.Time  `json:"updated_at"`
+}
+
+// FromRequest converts a store request.
+func FromRequest(r store.Request) Request {
+	var closed *time.Time
+	if r.ClosedAt != nil {
+		c := r.ClosedAt.UTC()
+		closed = &c
+	}
+	return Request{ID: r.ID, Number: r.Number, Ref: "R-" + strconv.FormatInt(r.Number, 10), IntakeID: r.IntakeID, ProjectID: r.ProjectID,
+		Subject: r.Subject, Contact: Contact{ID: r.Contact.ActorID, DisplayName: r.Contact.DisplayName, Email: r.Contact.Email, Locale: r.Contact.Locale},
+		Channel: r.Channel, State: r.State, AssigneeActorID: Nullable(r.AssigneeActorID), ReceivedAt: r.ReceivedAt.UTC(),
+		LastMessageAt: r.LastMessageAt.UTC(), ClosedAt: closed, Version: r.Version, CreatedAt: r.CreatedAt.UTC(), UpdatedAt: r.UpdatedAt.UTC()}
+}
+
+// RequestMessage is the RequestMessage schema.
+type RequestMessage struct {
+	ID            string    `json:"id"`
+	RequestID     string    `json:"request_id"`
+	Direction     string    `json:"direction"`
+	AuthorActorID string    `json:"author_actor_id"`
+	BodyMD        string    `json:"body_md"`
+	CreatedAt     time.Time `json:"created_at"`
+}
+
+// FromRequestMessage converts a store request message.
+func FromRequestMessage(m store.RequestMessage) RequestMessage {
+	return RequestMessage{ID: m.ID, RequestID: m.RequestID, Direction: m.Direction, AuthorActorID: m.AuthorActorID, BodyMD: m.BodyMD, CreatedAt: m.CreatedAt.UTC()}
 }

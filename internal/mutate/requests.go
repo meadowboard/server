@@ -1,0 +1,193 @@
+package mutate
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/meadowboard/server/internal/domain"
+	"github.com/meadowboard/server/internal/store"
+)
+
+func requestSubject(r store.Request) store.Subject {
+	return store.Subject{Kind: "request", ID: r.ID, ProjectID: r.ProjectID}
+}
+
+// requestSubmitted is the payload of request.submitted: ids and the
+// state, never text (specs/requests.md, Events).
+type requestSubmitted struct {
+	Request struct {
+		ID             string    `json:"id"`
+		Number         int64     `json:"number"`
+		IntakeID       string    `json:"intake_id"`
+		ProjectID      string    `json:"project_id"`
+		ContactActorID string    `json:"contact_actor_id"`
+		Channel        string    `json:"channel"`
+		State          string    `json:"state"`
+		ReceivedAt     time.Time `json:"received_at"`
+	} `json:"request"`
+}
+
+type requestMessageAdded struct {
+	MessageID string `json:"message_id"`
+	Direction string `json:"direction"`
+}
+
+// checkRequestBody normalises a message body and rejects one out of
+// bounds once raw HTML is stripped.
+func checkRequestBody(body *string, pointer string) error {
+	*body = domain.NormalizeMarkdown(*body)
+	if !domain.TextLengthBetween(*body, 1, 50000) {
+		return InvalidArg(pointer)
+	}
+	return nil
+}
+
+// checkNewID rejects an id a row of table already has.
+func checkNewID(ctx context.Context, m *Mutation, table, id, pointer string) error {
+	if taken, err := m.Tx.EntityIDTaken(ctx, table, id); err != nil {
+		return err
+	} else if taken {
+		return &Rejection{HTTPStatus: http.StatusBadRequest, ReasonKey: "mutation.id_conflict", Detail: pointer}
+	}
+	return nil
+}
+
+// addRequestMessage stores a message and emits request.message_added.
+func addRequestMessage(ctx context.Context, m *Mutation, r store.Request, msg store.RequestMessage) error {
+	if err := m.Tx.InsertRequestMessage(ctx, msg); err != nil {
+		return err
+	}
+	return m.Emit(ctx, "request.message_added", requestSubject(r), requestMessageAdded{MessageID: msg.ID, Direction: msg.Direction})
+}
+
+type submitRequestArgs struct {
+	RequestID string `json:"request_id"`
+	MessageID string `json:"message_id"`
+	IntakeID  string `json:"intake_id"`
+	Contact   struct {
+		Email       string  `json:"email"`
+		DisplayName *string `json:"display_name"`
+		Locale      string  `json:"locale"`
+	} `json:"contact"`
+	Subject string `json:"subject"`
+	BodyMD  string `json:"body_md"`
+	Channel string `json:"channel"`
+}
+
+// submitRequest implements specs/mutations/submitRequest.md.
+func submitRequest(ctx context.Context, m *Mutation) error {
+	var a submitRequestArgs
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	a.Subject = domain.NormalizeText(a.Subject)
+	if !domain.TextLengthBetween(a.Subject, 1, 200) {
+		return InvalidArg("/subject")
+	}
+	if err := checkRequestBody(&a.BodyMD, "/body_md"); err != nil {
+		return err
+	}
+	email := strings.ToLower(strings.TrimSpace(a.Contact.Email))
+	local, _, ok := strings.Cut(email, "@")
+	if !ok || local == "" {
+		return InvalidArg("/contact/email")
+	}
+	name := local
+	if a.Contact.DisplayName != nil {
+		name = domain.NormalizeText(*a.Contact.DisplayName)
+		if !domain.TextLengthBetween(name, 1, 100) {
+			return InvalidArg("/contact/display_name")
+		}
+	} else if r := []rune(name); len(r) > 100 {
+		name = string(r[:100])
+	}
+	if a.Channel == "" {
+		a.Channel = "api"
+	}
+	n, err := m.Tx.LockIntake(ctx, m.Caller.Viewer, a.IntakeID)
+	if errors.Is(err, store.ErrNotFound) {
+		return NotFound("intake")
+	} else if err != nil {
+		return err
+	}
+	if !n.Accepting {
+		return m.Reject("intake.not_accepting")
+	}
+	if err := checkNewID(ctx, m, "requests", a.RequestID, "/request_id"); err != nil {
+		return err
+	}
+	if err := checkNewID(ctx, m, "request_messages", a.MessageID, "/message_id"); err != nil {
+		return err
+	}
+	locale := a.Contact.Locale
+	if locale == "" {
+		settings, err := m.DB.Settings(ctx)
+		if err != nil {
+			return err
+		}
+		locale = settings.DefaultLocale
+	}
+	contact, err := m.Tx.ContactForEmail(ctx, store.Contact{ActorID: m.NewID(), DisplayName: name, Email: email, Locale: locale}, m.Now)
+	if err != nil {
+		return err
+	}
+	number, err := m.Tx.NextRequestNumber(ctx)
+	if err != nil {
+		return err
+	}
+	r := store.Request{ID: a.RequestID, Number: number, IntakeID: n.ID, IntakeKind: n.Kind, ProjectID: n.ProjectID, Subject: a.Subject,
+		Contact: contact, Channel: a.Channel, State: "new", ReceivedAt: m.Now, LastMessageAt: m.Now,
+		CreatedBy: m.Caller.Actor.ID, CreatedAt: m.Now, UpdatedAt: m.Now, Version: 1}
+	if err := m.Tx.InsertRequest(ctx, r); err != nil {
+		return err
+	}
+	var p requestSubmitted
+	p.Request.ID, p.Request.Number, p.Request.IntakeID, p.Request.ProjectID = r.ID, r.Number, r.IntakeID, r.ProjectID
+	p.Request.ContactActorID, p.Request.Channel, p.Request.State = contact.ActorID, r.Channel, r.State
+	p.Request.ReceivedAt = r.ReceivedAt
+	if err := m.Emit(ctx, "request.submitted", requestSubject(r), p); err != nil {
+		return err
+	}
+	return addRequestMessage(ctx, m, r, store.RequestMessage{ID: a.MessageID, RequestID: r.ID, Direction: "in",
+		AuthorActorID: contact.ActorID, ActorID: m.Caller.Actor.ID, OnBehalfOfID: principalOf(m), BodyMD: a.BodyMD, CreatedAt: m.Now})
+}
+
+// addContactMessage implements specs/mutations/addContactMessage.md.
+func addContactMessage(ctx context.Context, m *Mutation) error {
+	var a struct {
+		RequestID string `json:"request_id"`
+		MessageID string `json:"message_id"`
+		BodyMD    string `json:"body_md"`
+	}
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	if err := checkRequestBody(&a.BodyMD, "/body_md"); err != nil {
+		return err
+	}
+	r, err := m.Tx.LockRequest(ctx, m.Caller.Viewer, a.RequestID)
+	if errors.Is(err, store.ErrNotFound) {
+		return NotFound("request")
+	} else if err != nil {
+		return err
+	}
+	if err := checkNewID(ctx, m, "request_messages", a.MessageID, "/message_id"); err != nil {
+		return err
+	}
+	if err := addRequestMessage(ctx, m, r, store.RequestMessage{ID: a.MessageID, RequestID: r.ID, Direction: "in",
+		AuthorActorID: r.Contact.ActorID, ActorID: m.Caller.Actor.ID, OnBehalfOfID: principalOf(m), BodyMD: a.BodyMD, CreatedAt: m.Now}); err != nil {
+		return err
+	}
+	if r.State != "waiting" && r.State != "closed" {
+		return nil
+	}
+	version, err := m.Tx.UpdateRequestState(ctx, r.ID, "open", nil, m.Now)
+	if err != nil {
+		return err
+	}
+	return m.Emit(ctx, "request.updated", requestSubject(r), versionedChanges{
+		Changes: map[string]fieldChange{"state": {From: r.State, To: "open"}}, Version: version})
+}
