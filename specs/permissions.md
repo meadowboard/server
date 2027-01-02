@@ -86,7 +86,7 @@ Every read operation names the scopes it needs in its `x-meadowboard-scopes` ext
 | `items:read` | items, search, filter queries, timelines, proposals, worklogs, the caller's timer |
 | `comments:read` | comments |
 | `members:read` | agents and agent statistics |
-| `requests:read` | requests from outside the workspace, with their contacts and messages; see `specs/requests.md` for who sees which |
+| `requests:read` | requests from outside the workspace, with their contacts, messages and notes; see `specs/requests.md` for who sees which |
 
 Proposals are readable with `items:read` alone, including a proposed comment's body, because the reviewer of a proposal needs the whole change. Comments already posted need `comments:read`.
 

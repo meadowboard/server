@@ -435,6 +435,36 @@ func (e AddReactionMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for AddRequestNoteMutationName.
+const (
+	AddRequestNoteMutationNameAddRequestNote AddRequestNoteMutationName = "addRequestNote"
+)
+
+// Valid indicates whether the value is a known member of the AddRequestNoteMutationName enum.
+func (e AddRequestNoteMutationName) Valid() bool {
+	switch e {
+	case AddRequestNoteMutationNameAddRequestNote:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AddRequestNoteMutationVersion.
+const (
+	AddRequestNoteMutationVersionN1 AddRequestNoteMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the AddRequestNoteMutationVersion enum.
+func (e AddRequestNoteMutationVersion) Valid() bool {
+	switch e {
+	case AddRequestNoteMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AddTeamMemberMutationName.
 const (
 	AddTeamMemberMutationNameAddTeamMember AddTeamMemberMutationName = "addTeamMember"
@@ -1563,6 +1593,36 @@ const (
 func (e AssignMutationVersion) Valid() bool {
 	switch e {
 	case AssignMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssignRequestMutationName.
+const (
+	AssignRequestMutationNameAssignRequest AssignRequestMutationName = "assignRequest"
+)
+
+// Valid indicates whether the value is a known member of the AssignRequestMutationName enum.
+func (e AssignRequestMutationName) Valid() bool {
+	switch e {
+	case AssignRequestMutationNameAssignRequest:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AssignRequestMutationVersion.
+const (
+	AssignRequestMutationVersionN1 AssignRequestMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the AssignRequestMutationVersion enum.
+func (e AssignRequestMutationVersion) Valid() bool {
+	switch e {
+	case AssignRequestMutationVersionN1:
 		return true
 	default:
 		return false
@@ -3599,6 +3659,7 @@ const (
 	EventTypeReleaseDeleted                 EventType = "release.deleted"
 	EventTypeReleaseUpdated                 EventType = "release.updated"
 	EventTypeRequestMessageAdded            EventType = "request.message_added"
+	EventTypeRequestNoteAdded               EventType = "request.note_added"
 	EventTypeRequestSubmitted               EventType = "request.submitted"
 	EventTypeRequestUpdated                 EventType = "request.updated"
 	EventTypeSettingsUpdated                EventType = "settings.updated"
@@ -3857,6 +3918,8 @@ func (e EventType) Valid() bool {
 	case EventTypeReleaseUpdated:
 		return true
 	case EventTypeRequestMessageAdded:
+		return true
+	case EventTypeRequestNoteAdded:
 		return true
 	case EventTypeRequestSubmitted:
 		return true
@@ -5345,6 +5408,7 @@ const (
 	MutationNameAddProjectLink             MutationName = "addProjectLink"
 	MutationNameAddProjectMember           MutationName = "addProjectMember"
 	MutationNameAddReaction                MutationName = "addReaction"
+	MutationNameAddRequestNote             MutationName = "addRequestNote"
 	MutationNameAddTeamMember              MutationName = "addTeamMember"
 	MutationNameApplyChangeSet             MutationName = "applyChangeSet"
 	MutationNameApproveProposal            MutationName = "approveProposal"
@@ -5353,6 +5417,7 @@ const (
 	MutationNameArchiveNotifications       MutationName = "archiveNotifications"
 	MutationNameArchiveProject             MutationName = "archiveProject"
 	MutationNameAssign                     MutationName = "assign"
+	MutationNameAssignRequest              MutationName = "assignRequest"
 	MutationNameChangeMemberRole           MutationName = "changeMemberRole"
 	MutationNameClaimItem                  MutationName = "claimItem"
 	MutationNameCreateAgent                MutationName = "createAgent"
@@ -5421,6 +5486,7 @@ const (
 	MutationNameReopenProposal             MutationName = "reopenProposal"
 	MutationNameReopenRelease              MutationName = "reopenRelease"
 	MutationNameReorderFields              MutationName = "reorderFields"
+	MutationNameReplyToRequest             MutationName = "replyToRequest"
 	MutationNameResolveComment             MutationName = "resolveComment"
 	MutationNameResumeAgent                MutationName = "resumeAgent"
 	MutationNameRevertChangeSet            MutationName = "revertChangeSet"
@@ -5433,6 +5499,7 @@ const (
 	MutationNameSetItemRecurrence          MutationName = "setItemRecurrence"
 	MutationNameSetNotificationPreferences MutationName = "setNotificationPreferences"
 	MutationNameSetPreferences             MutationName = "setPreferences"
+	MutationNameSetRequestState            MutationName = "setRequestState"
 	MutationNameSetStatus                  MutationName = "setStatus"
 	MutationNameShipRelease                MutationName = "shipRelease"
 	MutationNameSnoozeNotifications        MutationName = "snoozeNotifications"
@@ -5490,6 +5557,8 @@ func (e MutationName) Valid() bool {
 		return true
 	case MutationNameAddReaction:
 		return true
+	case MutationNameAddRequestNote:
+		return true
 	case MutationNameAddTeamMember:
 		return true
 	case MutationNameApplyChangeSet:
@@ -5505,6 +5574,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameArchiveProject:
 		return true
 	case MutationNameAssign:
+		return true
+	case MutationNameAssignRequest:
 		return true
 	case MutationNameChangeMemberRole:
 		return true
@@ -5642,6 +5713,8 @@ func (e MutationName) Valid() bool {
 		return true
 	case MutationNameReorderFields:
 		return true
+	case MutationNameReplyToRequest:
+		return true
 	case MutationNameResolveComment:
 		return true
 	case MutationNameResumeAgent:
@@ -5665,6 +5738,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameSetNotificationPreferences:
 		return true
 	case MutationNameSetPreferences:
+		return true
+	case MutationNameSetRequestState:
 		return true
 	case MutationNameSetStatus:
 		return true
@@ -5930,7 +6005,9 @@ const (
 	ProjectsRead     OAuthScope = "projects:read"
 	ProjectsWrite    OAuthScope = "projects:write"
 	RequestsRead     OAuthScope = "requests:read"
+	RequestsReply    OAuthScope = "requests:reply"
 	RequestsSubmit   OAuthScope = "requests:submit"
+	RequestsWrite    OAuthScope = "requests:write"
 )
 
 // Valid indicates whether the value is a known member of the OAuthScope enum.
@@ -5960,7 +6037,11 @@ func (e OAuthScope) Valid() bool {
 		return true
 	case RequestsRead:
 		return true
+	case RequestsReply:
+		return true
 	case RequestsSubmit:
+		return true
+	case RequestsWrite:
 		return true
 	default:
 		return false
@@ -6969,6 +7050,57 @@ func (e ReorderFieldsMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for ReplyToRequestArgsState.
+const (
+	ReplyToRequestArgsStateClosed  ReplyToRequestArgsState = "closed"
+	ReplyToRequestArgsStateOpen    ReplyToRequestArgsState = "open"
+	ReplyToRequestArgsStateWaiting ReplyToRequestArgsState = "waiting"
+)
+
+// Valid indicates whether the value is a known member of the ReplyToRequestArgsState enum.
+func (e ReplyToRequestArgsState) Valid() bool {
+	switch e {
+	case ReplyToRequestArgsStateClosed:
+		return true
+	case ReplyToRequestArgsStateOpen:
+		return true
+	case ReplyToRequestArgsStateWaiting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReplyToRequestMutationName.
+const (
+	ReplyToRequestMutationNameReplyToRequest ReplyToRequestMutationName = "replyToRequest"
+)
+
+// Valid indicates whether the value is a known member of the ReplyToRequestMutationName enum.
+func (e ReplyToRequestMutationName) Valid() bool {
+	switch e {
+	case ReplyToRequestMutationNameReplyToRequest:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReplyToRequestMutationVersion.
+const (
+	ReplyToRequestMutationVersionN1 ReplyToRequestMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the ReplyToRequestMutationVersion enum.
+func (e ReplyToRequestMutationVersion) Valid() bool {
+	switch e {
+	case ReplyToRequestMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RequestChannel.
 const (
 	RequestChannelApi   RequestChannel = "api"
@@ -7428,6 +7560,57 @@ const (
 func (e SetPreferencesMutationVersion) Valid() bool {
 	switch e {
 	case SetPreferencesMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SetRequestStateArgsState.
+const (
+	SetRequestStateArgsStateClosed  SetRequestStateArgsState = "closed"
+	SetRequestStateArgsStateOpen    SetRequestStateArgsState = "open"
+	SetRequestStateArgsStateWaiting SetRequestStateArgsState = "waiting"
+)
+
+// Valid indicates whether the value is a known member of the SetRequestStateArgsState enum.
+func (e SetRequestStateArgsState) Valid() bool {
+	switch e {
+	case SetRequestStateArgsStateClosed:
+		return true
+	case SetRequestStateArgsStateOpen:
+		return true
+	case SetRequestStateArgsStateWaiting:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SetRequestStateMutationName.
+const (
+	SetRequestStateMutationNameSetRequestState SetRequestStateMutationName = "setRequestState"
+)
+
+// Valid indicates whether the value is a known member of the SetRequestStateMutationName enum.
+func (e SetRequestStateMutationName) Valid() bool {
+	switch e {
+	case SetRequestStateMutationNameSetRequestState:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SetRequestStateMutationVersion.
+const (
+	SetRequestStateMutationVersionN1 SetRequestStateMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the SetRequestStateMutationVersion enum.
+func (e SetRequestStateMutationVersion) Valid() bool {
+	switch e {
+	case SetRequestStateMutationVersionN1:
 		return true
 	default:
 		return false
@@ -9875,6 +10058,47 @@ type AddReactionMutationName string
 // AddReactionMutationVersion defines model for AddReactionMutation.Version.
 type AddReactionMutationVersion int
 
+// AddRequestNoteArgs Add an internal note to a request. See specs/mutations/addRequestNote.md.
+type AddRequestNoteArgs struct {
+	// BodyMd CommonMark plus GFM tables and task lists. Raw HTML is stripped on write.
+	BodyMd string `json:"body_md"`
+
+	// NoteId Id of the new note, a client-generated UUIDv7.
+	NoteId openapi_types.UUID `json:"note_id"`
+
+	// RequestId The request.
+	RequestId openapi_types.UUID `json:"request_id"`
+}
+
+// AddRequestNoteMutation defines model for AddRequestNoteMutation.
+type AddRequestNoteMutation struct {
+	// Args Add an internal note to a request. See specs/mutations/addRequestNote.md.
+	Args AddRequestNoteArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                    `json:"issued_at,omitempty"`
+	Name     AddRequestNoteMutationName    `json:"name"`
+	Version  AddRequestNoteMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// AddRequestNoteMutationName defines model for AddRequestNoteMutation.Name.
+type AddRequestNoteMutationName string
+
+// AddRequestNoteMutationVersion defines model for AddRequestNoteMutation.Version.
+type AddRequestNoteMutationVersion int
+
 // AddTeamMemberArgs Add a person or agent to a team. See specs/mutations/addTeamMember.md.
 type AddTeamMemberArgs struct {
 	// ActorId An active person or agent of the workspace.
@@ -10986,6 +11210,44 @@ type AssignMutationName string
 
 // AssignMutationVersion defines model for AssignMutation.Version.
 type AssignMutationVersion int
+
+// AssignRequestArgs Give a request to someone on the team, or unassign it. See specs/mutations/assignRequest.md.
+type AssignRequestArgs struct {
+	// AssigneeActorId A person or agent of the workspace, or null to unassign.
+	AssigneeActorId nullable.Nullable[openapi_types.UUID] `json:"assignee_actor_id"`
+
+	// RequestId The request.
+	RequestId openapi_types.UUID `json:"request_id"`
+}
+
+// AssignRequestMutation defines model for AssignRequestMutation.
+type AssignRequestMutation struct {
+	// Args Give a request to someone on the team, or unassign it. See specs/mutations/assignRequest.md.
+	Args AssignRequestArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                   `json:"issued_at,omitempty"`
+	Name     AssignRequestMutationName    `json:"name"`
+	Version  AssignRequestMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// AssignRequestMutationName defines model for AssignRequestMutation.Name.
+type AssignRequestMutationName string
+
+// AssignRequestMutationVersion defines model for AssignRequestMutation.Version.
+type AssignRequestMutationVersion int
 
 // AssistantMessage defines model for AssistantMessage.
 type AssistantMessage struct {
@@ -16306,6 +16568,53 @@ type ReorderFieldsMutationName string
 // ReorderFieldsMutationVersion defines model for ReorderFieldsMutation.Version.
 type ReorderFieldsMutationVersion int
 
+// ReplyToRequestArgs Reply to a request's contact. See specs/mutations/replyToRequest.md.
+type ReplyToRequestArgs struct {
+	// BodyMd What the contact will read. CommonMark plus GFM tables and task lists. Raw HTML is stripped on write.
+	BodyMd string `json:"body_md"`
+
+	// MessageId Id of the new message, a client-generated UUIDv7.
+	MessageId openapi_types.UUID `json:"message_id"`
+
+	// RequestId The request.
+	RequestId openapi_types.UUID `json:"request_id"`
+
+	// State The request's state after the reply.
+	State *ReplyToRequestArgsState `json:"state,omitempty"`
+}
+
+// ReplyToRequestArgsState The request's state after the reply.
+type ReplyToRequestArgsState string
+
+// ReplyToRequestMutation defines model for ReplyToRequestMutation.
+type ReplyToRequestMutation struct {
+	// Args Reply to a request's contact. See specs/mutations/replyToRequest.md.
+	Args ReplyToRequestArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                    `json:"issued_at,omitempty"`
+	Name     ReplyToRequestMutationName    `json:"name"`
+	Version  ReplyToRequestMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// ReplyToRequestMutationName defines model for ReplyToRequestMutation.Name.
+type ReplyToRequestMutationName string
+
+// ReplyToRequestMutationVersion defines model for ReplyToRequestMutation.Version.
+type ReplyToRequestMutationVersion int
+
 // Request What someone outside the workspace sent through an intake. See specs/requests.md.
 type Request struct {
 	AssigneeActorId nullable.Nullable[openapi_types.UUID] `json:"assignee_actor_id"`
@@ -16365,6 +16674,20 @@ type RequestMessageAddedPayload struct {
 
 // RequestMessageAddedPayloadDirection defines model for RequestMessageAddedPayload.Direction.
 type RequestMessageAddedPayloadDirection string
+
+// RequestNote An internal note on a request. The contact never sees it. See specs/requests.md, Notes.
+type RequestNote struct {
+	AuthorActorId openapi_types.UUID `json:"author_actor_id"`
+	BodyMd        string             `json:"body_md"`
+	CreatedAt     time.Time          `json:"created_at"`
+	Id            openapi_types.UUID `json:"id"`
+	RequestId     openapi_types.UUID `json:"request_id"`
+}
+
+// RequestNoteAddedPayload Payload of `request.note_added`. The note's text is read through the API.
+type RequestNoteAddedPayload struct {
+	NoteId openapi_types.UUID `json:"note_id"`
+}
 
 // RequestState waiting: for the contact. See specs/requests.md.
 type RequestState string
@@ -16922,6 +17245,47 @@ type SetPreferencesMutationName string
 
 // SetPreferencesMutationVersion defines model for SetPreferencesMutation.Version.
 type SetPreferencesMutationVersion int
+
+// SetRequestStateArgs Change a request's state. See specs/mutations/setRequestState.md.
+type SetRequestStateArgs struct {
+	// RequestId The request.
+	RequestId openapi_types.UUID `json:"request_id"`
+
+	// State A request never goes back to new.
+	State SetRequestStateArgsState `json:"state"`
+}
+
+// SetRequestStateArgsState A request never goes back to new.
+type SetRequestStateArgsState string
+
+// SetRequestStateMutation defines model for SetRequestStateMutation.
+type SetRequestStateMutation struct {
+	// Args Change a request's state. See specs/mutations/setRequestState.md.
+	Args SetRequestStateArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                     `json:"issued_at,omitempty"`
+	Name     SetRequestStateMutationName    `json:"name"`
+	Version  SetRequestStateMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// SetRequestStateMutationName defines model for SetRequestStateMutation.Name.
+type SetRequestStateMutationName string
+
+// SetRequestStateMutationVersion defines model for SetRequestStateMutation.Version.
+type SetRequestStateMutationVersion int
 
 // SetStatusArgs Move an item to another status of its project. See specs/mutations/setStatus.md.
 type SetStatusArgs struct {
@@ -19237,6 +19601,9 @@ type ProposalList struct {
 type RequestDetail struct {
 	// Messages Oldest first
 	Messages []RequestMessage `json:"messages"`
+
+	// Notes Internal notes, oldest first
+	Notes []RequestNote `json:"notes"`
 
 	// Request What someone outside the workspace sent through an intake. See specs/requests.md.
 	Request Request `json:"request"`
@@ -23655,6 +24022,142 @@ func (t *Mutation) MergeAddContactMessageMutation(v AddContactMessageMutation) e
 	return err
 }
 
+// AsReplyToRequestMutation returns the union data inside the Mutation as a ReplyToRequestMutation
+func (t Mutation) AsReplyToRequestMutation() (ReplyToRequestMutation, error) {
+	var body ReplyToRequestMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromReplyToRequestMutation overwrites any union data inside the Mutation as the provided ReplyToRequestMutation
+func (t *Mutation) FromReplyToRequestMutation(v ReplyToRequestMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"replyToRequest"}`))
+	t.union = b
+	return err
+}
+
+// MergeReplyToRequestMutation performs a merge with any union data inside the Mutation, using the provided ReplyToRequestMutation
+func (t *Mutation) MergeReplyToRequestMutation(v ReplyToRequestMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"replyToRequest"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAddRequestNoteMutation returns the union data inside the Mutation as a AddRequestNoteMutation
+func (t Mutation) AsAddRequestNoteMutation() (AddRequestNoteMutation, error) {
+	var body AddRequestNoteMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAddRequestNoteMutation overwrites any union data inside the Mutation as the provided AddRequestNoteMutation
+func (t *Mutation) FromAddRequestNoteMutation(v AddRequestNoteMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"addRequestNote"}`))
+	t.union = b
+	return err
+}
+
+// MergeAddRequestNoteMutation performs a merge with any union data inside the Mutation, using the provided AddRequestNoteMutation
+func (t *Mutation) MergeAddRequestNoteMutation(v AddRequestNoteMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"addRequestNote"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSetRequestStateMutation returns the union data inside the Mutation as a SetRequestStateMutation
+func (t Mutation) AsSetRequestStateMutation() (SetRequestStateMutation, error) {
+	var body SetRequestStateMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSetRequestStateMutation overwrites any union data inside the Mutation as the provided SetRequestStateMutation
+func (t *Mutation) FromSetRequestStateMutation(v SetRequestStateMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"setRequestState"}`))
+	t.union = b
+	return err
+}
+
+// MergeSetRequestStateMutation performs a merge with any union data inside the Mutation, using the provided SetRequestStateMutation
+func (t *Mutation) MergeSetRequestStateMutation(v SetRequestStateMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"setRequestState"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAssignRequestMutation returns the union data inside the Mutation as a AssignRequestMutation
+func (t Mutation) AsAssignRequestMutation() (AssignRequestMutation, error) {
+	var body AssignRequestMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAssignRequestMutation overwrites any union data inside the Mutation as the provided AssignRequestMutation
+func (t *Mutation) FromAssignRequestMutation(v AssignRequestMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"assignRequest"}`))
+	t.union = b
+	return err
+}
+
+// MergeAssignRequestMutation performs a merge with any union data inside the Mutation, using the provided AssignRequestMutation
+func (t *Mutation) MergeAssignRequestMutation(v AssignRequestMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"assignRequest"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsCreateInitiativeMutation returns the union data inside the Mutation as a CreateInitiativeMutation
 func (t Mutation) AsCreateInitiativeMutation() (CreateInitiativeMutation, error) {
 	var body CreateInitiativeMutation
@@ -25455,6 +25958,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsAddProjectMemberMutation()
 	case "addReaction":
 		return t.AsAddReactionMutation()
+	case "addRequestNote":
+		return t.AsAddRequestNoteMutation()
 	case "addTeamMember":
 		return t.AsAddTeamMemberMutation()
 	case "applyChangeSet":
@@ -25471,6 +25976,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsArchiveProjectMutation()
 	case "assign":
 		return t.AsAssignMutation()
+	case "assignRequest":
+		return t.AsAssignRequestMutation()
 	case "changeMemberRole":
 		return t.AsChangeMemberRoleMutation()
 	case "claimItem":
@@ -25607,6 +26114,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsReopenReleaseMutation()
 	case "reorderFields":
 		return t.AsReorderFieldsMutation()
+	case "replyToRequest":
+		return t.AsReplyToRequestMutation()
 	case "resolveComment":
 		return t.AsResolveCommentMutation()
 	case "resumeAgent":
@@ -25631,6 +26140,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsSetNotificationPreferencesMutation()
 	case "setPreferences":
 		return t.AsSetPreferencesMutation()
+	case "setRequestState":
+		return t.AsSetRequestStateMutation()
 	case "setStatus":
 		return t.AsSetStatusMutation()
 	case "shipRelease":
@@ -27243,7 +27754,7 @@ type ClientInterface interface {
 	// Corresponds with GET /requests (the `ListRequests` operationId).
 	ListRequests(ctx context.Context, params *ListRequestsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// GetRequest Get a request with its contact and messages
+	// GetRequest Get a request with its contact, messages and notes
 	//
 	// request.not_found when it does not exist or the caller may not see it. Messages are oldest first. See specs/requests.md.
 	//
@@ -29568,7 +30079,7 @@ func (c *Client) ListRequests(ctx context.Context, params *ListRequestsParams, r
 	return c.Client.Do(req)
 }
 
-// GetRequest Get a request with its contact and messages
+// GetRequest Get a request with its contact, messages and notes
 //
 // request.not_found when it does not exist or the caller may not see it. Messages are oldest first. See specs/requests.md.
 //
@@ -36241,7 +36752,7 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /requests (the `ListRequests` operationId).
 	ListRequestsWithResponse(ctx context.Context, params *ListRequestsParams, reqEditors ...RequestEditorFn) (*ListRequestsResponse, error)
 
-	// GetRequestWithResponse Get a request with its contact and messages
+	// GetRequestWithResponse Get a request with its contact, messages and notes
 	//
 	// request.not_found when it does not exist or the caller may not see it. Messages are oldest first. See specs/requests.md.
 	//
@@ -44341,7 +44852,7 @@ func (c *ClientWithResponses) ListRequestsWithResponse(ctx context.Context, para
 	return ParseListRequestsResponse(rsp)
 }
 
-// GetRequestWithResponse Get a request with its contact and messages
+// GetRequestWithResponse Get a request with its contact, messages and notes
 //
 // request.not_found when it does not exist or the caller may not see it. Messages are oldest first. See specs/requests.md.
 //

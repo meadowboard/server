@@ -54,6 +54,16 @@ type RequestMessage struct {
 	CreatedAt     time.Time
 }
 
+// RequestNote is an internal note on a request.
+type RequestNote struct {
+	ID            string
+	RequestID     string
+	AuthorActorID string
+	OnBehalfOfID  string
+	BodyMD        string
+	CreatedAt     time.Time
+}
+
 // RequestFilter narrows ListRequests. Empty fields don't filter;
 // Unassigned asks for requests without an assignee.
 type RequestFilter struct {
@@ -154,33 +164,45 @@ func (db *DB) ListRequests(ctx context.Context, v Viewer, f RequestFilter, after
 	return out, nil
 }
 
-// GetRequest returns a request the viewer may see with its messages,
-// oldest first, or ErrNotFound.
-func (db *DB) GetRequest(ctx context.Context, v Viewer, id string) (Request, []RequestMessage, error) {
+// GetRequest returns a request the viewer may see with its messages and
+// notes, oldest first, or ErrNotFound.
+func (db *DB) GetRequest(ctx context.Context, v Viewer, id string) (Request, []RequestMessage, []RequestNote, error) {
 	if !readsRequests(v) {
-		return Request{}, nil, ErrNotFound
+		return Request{}, nil, nil, ErrNotFound
 	}
 	q := newVisibility(v, id)
 	r, err := scanRequest(db.pool.QueryRow(ctx, `SELECT `+requestColumns+requestFrom+` WHERE r.id = $1 AND `+q.request("n", "p"), q.args...))
 	if errors.Is(err, pgx.ErrNoRows) {
-		return Request{}, nil, ErrNotFound
+		return Request{}, nil, nil, ErrNotFound
 	}
 	if err != nil {
-		return Request{}, nil, fmt.Errorf("store: get request: %w", err)
+		return Request{}, nil, nil, fmt.Errorf("store: get request: %w", err)
 	}
 	rows, err := db.pool.Query(ctx, `SELECT id::text, request_id::text, direction, author_actor_id::text, actor_id::text,
 		on_behalf_of_actor_id::text, body_md, created_at FROM request_messages WHERE request_id = $1 ORDER BY created_at, id`, id)
 	if err != nil {
-		return Request{}, nil, fmt.Errorf("store: get request: %w", err)
+		return Request{}, nil, nil, fmt.Errorf("store: get request: %w", err)
 	}
 	msgs, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (RequestMessage, error) {
 		var m RequestMessage
 		return m, row.Scan(&m.ID, &m.RequestID, &m.Direction, &m.AuthorActorID, &m.ActorID, &m.OnBehalfOfID, &m.BodyMD, &m.CreatedAt)
 	})
 	if err != nil {
-		return Request{}, nil, fmt.Errorf("store: get request: %w", err)
+		return Request{}, nil, nil, fmt.Errorf("store: get request: %w", err)
 	}
-	return r, msgs, nil
+	rows, err = db.pool.Query(ctx, `SELECT id::text, request_id::text, author_actor_id::text, on_behalf_of_actor_id::text, body_md, created_at
+		FROM request_notes WHERE request_id = $1 ORDER BY created_at, id`, id)
+	if err != nil {
+		return Request{}, nil, nil, fmt.Errorf("store: get request: %w", err)
+	}
+	notes, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (RequestNote, error) {
+		var n RequestNote
+		return n, row.Scan(&n.ID, &n.RequestID, &n.AuthorActorID, &n.OnBehalfOfID, &n.BodyMD, &n.CreatedAt)
+	})
+	if err != nil {
+		return Request{}, nil, nil, fmt.Errorf("store: get request: %w", err)
+	}
+	return r, msgs, notes, nil
 }
 
 // LockRequest returns a request the viewer may see and locks it until the
@@ -287,4 +309,29 @@ func (tx *Tx) IntakeHasRequests(ctx context.Context, id string) (bool, error) {
 		return false, fmt.Errorf("store: intake requests: %w", err)
 	}
 	return has, nil
+}
+
+// InsertRequestNote stores an internal note.
+func (tx *Tx) InsertRequestNote(ctx context.Context, n RequestNote) error {
+	_, err := tx.tx.Exec(ctx, `INSERT INTO request_notes (id, request_id, author_actor_id, on_behalf_of_actor_id, body_md, created_at)
+		VALUES ($1, $2, $3, $4, $5, $6)`, n.ID, n.RequestID, n.AuthorActorID, n.OnBehalfOfID, n.BodyMD, n.CreatedAt)
+	if err != nil {
+		return fmt.Errorf("store: insert request note: %w", err)
+	}
+	return nil
+}
+
+// UpdateRequestAssignee stores who a request is assigned to (empty for
+// nobody) and returns its new version.
+func (tx *Tx) UpdateRequestAssignee(ctx context.Context, id, assignee string, at time.Time) (int64, error) {
+	var version int64
+	err := tx.tx.QueryRow(ctx, `UPDATE requests SET assignee_actor_id = $2, updated_at = $3, version = version + 1
+		WHERE id = $1 RETURNING version`, id, nullIfEmpty(assignee), at).Scan(&version)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, ErrNotFound
+	}
+	if err != nil {
+		return 0, fmt.Errorf("store: update request: %w", err)
+	}
+	return version, nil
 }
