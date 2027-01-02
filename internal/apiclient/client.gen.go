@@ -3658,6 +3658,8 @@ const (
 	EventTypeReleaseCreated                 EventType = "release.created"
 	EventTypeReleaseDeleted                 EventType = "release.deleted"
 	EventTypeReleaseUpdated                 EventType = "release.updated"
+	EventTypeRequestItemLinked              EventType = "request.item_linked"
+	EventTypeRequestItemUnlinked            EventType = "request.item_unlinked"
 	EventTypeRequestMessageAdded            EventType = "request.message_added"
 	EventTypeRequestNoteAdded               EventType = "request.note_added"
 	EventTypeRequestSubmitted               EventType = "request.submitted"
@@ -3916,6 +3918,10 @@ func (e EventType) Valid() bool {
 	case EventTypeReleaseDeleted:
 		return true
 	case EventTypeReleaseUpdated:
+		return true
+	case EventTypeRequestItemLinked:
+		return true
+	case EventTypeRequestItemUnlinked:
 		return true
 	case EventTypeRequestMessageAdded:
 		return true
@@ -5010,6 +5016,36 @@ func (e LinkItemsMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for LinkRequestItemMutationName.
+const (
+	LinkRequestItemMutationNameLinkRequestItem LinkRequestItemMutationName = "linkRequestItem"
+)
+
+// Valid indicates whether the value is a known member of the LinkRequestItemMutationName enum.
+func (e LinkRequestItemMutationName) Valid() bool {
+	switch e {
+	case LinkRequestItemMutationNameLinkRequestItem:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LinkRequestItemMutationVersion.
+const (
+	LinkRequestItemMutationVersionN1 LinkRequestItemMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the LinkRequestItemMutationVersion enum.
+func (e LinkRequestItemMutationVersion) Valid() bool {
+	switch e {
+	case LinkRequestItemMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LogWorkArgsSpentBy.
 const (
 	LogWorkArgsSpentByActor     LogWorkArgsSpentBy = "actor"
@@ -5466,6 +5502,7 @@ const (
 	MutationNameGrantItemAccess            MutationName = "grantItemAccess"
 	MutationNameInviteMember               MutationName = "inviteMember"
 	MutationNameLinkItems                  MutationName = "linkItems"
+	MutationNameLinkRequestItem            MutationName = "linkRequestItem"
 	MutationNameLogWork                    MutationName = "logWork"
 	MutationNameMarkNotificationsRead      MutationName = "markNotificationsRead"
 	MutationNameMarkNotificationsUnread    MutationName = "markNotificationsUnread"
@@ -5512,6 +5549,7 @@ const (
 	MutationNameUnarchiveProject           MutationName = "unarchiveProject"
 	MutationNameUnfollowProject            MutationName = "unfollowProject"
 	MutationNameUnlinkItems                MutationName = "unlinkItems"
+	MutationNameUnlinkRequestItem          MutationName = "unlinkRequestItem"
 	MutationNameUnresolveComment           MutationName = "unresolveComment"
 	MutationNameUnsnoozeNotifications      MutationName = "unsnoozeNotifications"
 	MutationNameUnwatchItem                MutationName = "unwatchItem"
@@ -5673,6 +5711,8 @@ func (e MutationName) Valid() bool {
 		return true
 	case MutationNameLinkItems:
 		return true
+	case MutationNameLinkRequestItem:
+		return true
 	case MutationNameLogWork:
 		return true
 	case MutationNameMarkNotificationsRead:
@@ -5764,6 +5804,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameUnfollowProject:
 		return true
 	case MutationNameUnlinkItems:
+		return true
+	case MutationNameUnlinkRequestItem:
 		return true
 	case MutationNameUnresolveComment:
 		return true
@@ -8310,6 +8352,36 @@ const (
 func (e UnlinkItemsMutationVersion) Valid() bool {
 	switch e {
 	case UnlinkItemsMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UnlinkRequestItemMutationName.
+const (
+	UnlinkRequestItemMutationNameUnlinkRequestItem UnlinkRequestItemMutationName = "unlinkRequestItem"
+)
+
+// Valid indicates whether the value is a known member of the UnlinkRequestItemMutationName enum.
+func (e UnlinkRequestItemMutationName) Valid() bool {
+	switch e {
+	case UnlinkRequestItemMutationNameUnlinkRequestItem:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UnlinkRequestItemMutationVersion.
+const (
+	UnlinkRequestItemMutationVersionN1 UnlinkRequestItemMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the UnlinkRequestItemMutationVersion enum.
+func (e UnlinkRequestItemMutationVersion) Valid() bool {
+	switch e {
+	case UnlinkRequestItemMutationVersionN1:
 		return true
 	default:
 		return false
@@ -14846,6 +14918,44 @@ type LinkItemsMutationName string
 // LinkItemsMutationVersion defines model for LinkItemsMutation.Version.
 type LinkItemsMutationVersion int
 
+// LinkRequestItemArgs Link a request to an item. See specs/mutations/linkRequestItem.md.
+type LinkRequestItemArgs struct {
+	// ItemId The item.
+	ItemId openapi_types.UUID `json:"item_id"`
+
+	// RequestId The request.
+	RequestId openapi_types.UUID `json:"request_id"`
+}
+
+// LinkRequestItemMutation defines model for LinkRequestItemMutation.
+type LinkRequestItemMutation struct {
+	// Args Link a request to an item. See specs/mutations/linkRequestItem.md.
+	Args LinkRequestItemArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                     `json:"issued_at,omitempty"`
+	Name     LinkRequestItemMutationName    `json:"name"`
+	Version  LinkRequestItemMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// LinkRequestItemMutationName defines model for LinkRequestItemMutation.Name.
+type LinkRequestItemMutationName string
+
+// LinkRequestItemMutationVersion defines model for LinkRequestItemMutation.Version.
+type LinkRequestItemMutationVersion int
+
 // LogWorkArgs Log time spent on an item. See specs/mutations/logWork.md.
 type LogWorkArgs struct {
 	// ItemId The item.
@@ -16622,13 +16732,16 @@ type Request struct {
 	ClosedAt        nullable.Nullable[time.Time]          `json:"closed_at"`
 
 	// Contact A person outside the workspace who sent a request. See specs/requests.md, Contacts.
-	Contact       Contact            `json:"contact"`
-	CreatedAt     time.Time          `json:"created_at"`
-	Id            openapi_types.UUID `json:"id"`
-	IntakeId      openapi_types.UUID `json:"intake_id"`
-	LastMessageAt time.Time          `json:"last_message_at"`
-	Number        int64              `json:"number"`
-	ProjectId     openapi_types.UUID `json:"project_id"`
+	Contact   Contact            `json:"contact"`
+	CreatedAt time.Time          `json:"created_at"`
+	Id        openapi_types.UUID `json:"id"`
+	IntakeId  openapi_types.UUID `json:"intake_id"`
+
+	// ItemIds The items that track its work, that the reader may see, sorted.
+	ItemIds       []openapi_types.UUID `json:"item_ids"`
+	LastMessageAt time.Time            `json:"last_message_at"`
+	Number        int64                `json:"number"`
+	ProjectId     openapi_types.UUID   `json:"project_id"`
 
 	// ReceivedAt When the server first received it. Never changes.
 	ReceivedAt time.Time `json:"received_at"`
@@ -16647,6 +16760,16 @@ type Request struct {
 
 // RequestChannel defines model for RequestChannel.
 type RequestChannel string
+
+// RequestItemLinkedPayload Payload of `request.item_linked`.
+type RequestItemLinkedPayload struct {
+	ItemId openapi_types.UUID `json:"item_id"`
+}
+
+// RequestItemUnlinkedPayload Payload of `request.item_unlinked`.
+type RequestItemUnlinkedPayload struct {
+	ItemId openapi_types.UUID `json:"item_id"`
+}
 
 // RequestMessage A message in a request's conversation with its contact. See specs/requests.md, Messages.
 type RequestMessage struct {
@@ -18119,6 +18242,44 @@ type UnlinkItemsMutationName string
 
 // UnlinkItemsMutationVersion defines model for UnlinkItemsMutation.Version.
 type UnlinkItemsMutationVersion int
+
+// UnlinkRequestItemArgs Remove the link between a request and an item. See specs/mutations/unlinkRequestItem.md.
+type UnlinkRequestItemArgs struct {
+	// ItemId The item.
+	ItemId openapi_types.UUID `json:"item_id"`
+
+	// RequestId The request.
+	RequestId openapi_types.UUID `json:"request_id"`
+}
+
+// UnlinkRequestItemMutation defines model for UnlinkRequestItemMutation.
+type UnlinkRequestItemMutation struct {
+	// Args Remove the link between a request and an item. See specs/mutations/unlinkRequestItem.md.
+	Args UnlinkRequestItemArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                       `json:"issued_at,omitempty"`
+	Name     UnlinkRequestItemMutationName    `json:"name"`
+	Version  UnlinkRequestItemMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// UnlinkRequestItemMutationName defines model for UnlinkRequestItemMutation.Name.
+type UnlinkRequestItemMutationName string
+
+// UnlinkRequestItemMutationVersion defines model for UnlinkRequestItemMutation.Version.
+type UnlinkRequestItemMutationVersion int
 
 // UnresolveCommentArgs Open a resolved thread again. See specs/mutations/unresolveComment.md.
 type UnresolveCommentArgs struct {
@@ -20013,6 +20174,9 @@ type CreatePushSubscriptionJSONBodyChannel string
 type ListRequestsParams struct {
 	State    *RequestState       `form:"state,omitempty" json:"state,omitempty"`
 	IntakeId *openapi_types.UUID `form:"intake_id,omitempty" json:"intake_id,omitempty"`
+
+	// ItemId Requests linked to this item
+	ItemId *openapi_types.UUID `form:"item_id,omitempty" json:"item_id,omitempty"`
 
 	// AssigneeActorId An actor id, or none for unassigned requests
 	AssigneeActorId *string `form:"assignee_actor_id,omitempty" json:"assignee_actor_id,omitempty"`
@@ -24158,6 +24322,74 @@ func (t *Mutation) MergeAssignRequestMutation(v AssignRequestMutation) error {
 	return err
 }
 
+// AsLinkRequestItemMutation returns the union data inside the Mutation as a LinkRequestItemMutation
+func (t Mutation) AsLinkRequestItemMutation() (LinkRequestItemMutation, error) {
+	var body LinkRequestItemMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromLinkRequestItemMutation overwrites any union data inside the Mutation as the provided LinkRequestItemMutation
+func (t *Mutation) FromLinkRequestItemMutation(v LinkRequestItemMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"linkRequestItem"}`))
+	t.union = b
+	return err
+}
+
+// MergeLinkRequestItemMutation performs a merge with any union data inside the Mutation, using the provided LinkRequestItemMutation
+func (t *Mutation) MergeLinkRequestItemMutation(v LinkRequestItemMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"linkRequestItem"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsUnlinkRequestItemMutation returns the union data inside the Mutation as a UnlinkRequestItemMutation
+func (t Mutation) AsUnlinkRequestItemMutation() (UnlinkRequestItemMutation, error) {
+	var body UnlinkRequestItemMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromUnlinkRequestItemMutation overwrites any union data inside the Mutation as the provided UnlinkRequestItemMutation
+func (t *Mutation) FromUnlinkRequestItemMutation(v UnlinkRequestItemMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"unlinkRequestItem"}`))
+	t.union = b
+	return err
+}
+
+// MergeUnlinkRequestItemMutation performs a merge with any union data inside the Mutation, using the provided UnlinkRequestItemMutation
+func (t *Mutation) MergeUnlinkRequestItemMutation(v UnlinkRequestItemMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"unlinkRequestItem"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsCreateInitiativeMutation returns the union data inside the Mutation as a CreateInitiativeMutation
 func (t Mutation) AsCreateInitiativeMutation() (CreateInitiativeMutation, error) {
 	var body CreateInitiativeMutation
@@ -26074,6 +26306,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsInviteMemberMutation()
 	case "linkItems":
 		return t.AsLinkItemsMutation()
+	case "linkRequestItem":
+		return t.AsLinkRequestItemMutation()
 	case "logWork":
 		return t.AsLogWorkMutation()
 	case "markNotificationsRead":
@@ -26166,6 +26400,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsUnfollowProjectMutation()
 	case "unlinkItems":
 		return t.AsUnlinkItemsMutation()
+	case "unlinkRequestItem":
+		return t.AsUnlinkRequestItemMutation()
 	case "unresolveComment":
 		return t.AsUnresolveCommentMutation()
 	case "unsnoozeNotifications":
@@ -34675,6 +34911,18 @@ func NewListRequestsRequest(server string, params *ListRequestsParams) (*http.Re
 		if params.IntakeId != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "intake_id", *params.IntakeId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.ItemId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "item_id", *params.ItemId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {

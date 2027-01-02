@@ -79,6 +79,8 @@ func Handlers() map[string]Handler {
 		"addRequestNote":             addRequestNote,
 		"setRequestState":            setRequestState,
 		"assignRequest":              assignRequest,
+		"linkRequestItem":            linkRequestItem,
+		"unlinkRequestItem":          unlinkRequestItem,
 		"createInitiative":           createInitiative,
 		"updateInitiative":           updateInitiative,
 		"deleteInitiative":           deleteInitiative,

@@ -31,7 +31,8 @@ type Request struct {
 	Contact         Contact
 	Channel         string
 	State           string
-	AssigneeActorID string // empty when unassigned
+	AssigneeActorID string   // empty when unassigned
+	ItemIDs         []string // linked items the viewer may see, sorted
 	ReceivedAt      time.Time
 	LastMessageAt   time.Time
 	ClosedAt        *time.Time
@@ -69,6 +70,7 @@ type RequestNote struct {
 type RequestFilter struct {
 	State           string
 	IntakeID        string
+	ItemID          string
 	AssigneeActorID string
 	Unassigned      bool
 }
@@ -144,6 +146,9 @@ func (db *DB) ListRequests(ctx context.Context, v Viewer, f RequestFilter, after
 	if f.IntakeID != "" {
 		where = append(where, "r.intake_id = "+q.arg(f.IntakeID)+"::uuid")
 	}
+	if f.ItemID != "" {
+		where = append(where, "EXISTS (SELECT 1 FROM request_items ri WHERE ri.request_id = r.id AND ri.item_id = "+q.arg(f.ItemID)+"::uuid)")
+	}
 	if f.Unassigned {
 		where = append(where, "r.assignee_actor_id IS NULL")
 	} else if f.AssigneeActorID != "" {
@@ -161,7 +166,7 @@ func (db *DB) ListRequests(ctx context.Context, v Viewer, f RequestFilter, after
 	if err != nil {
 		return nil, fmt.Errorf("store: list requests: %w", err)
 	}
-	return out, nil
+	return out, db.addRequestItems(ctx, v, out)
 }
 
 // GetRequest returns a request the viewer may see with its messages and
@@ -178,6 +183,11 @@ func (db *DB) GetRequest(ctx context.Context, v Viewer, id string) (Request, []R
 	if err != nil {
 		return Request{}, nil, nil, fmt.Errorf("store: get request: %w", err)
 	}
+	list := []Request{r}
+	if err := db.addRequestItems(ctx, v, list); err != nil {
+		return Request{}, nil, nil, err
+	}
+	r = list[0]
 	rows, err := db.pool.Query(ctx, `SELECT id::text, request_id::text, direction, author_actor_id::text, actor_id::text,
 		on_behalf_of_actor_id::text, body_md, created_at FROM request_messages WHERE request_id = $1 ORDER BY created_at, id`, id)
 	if err != nil {
@@ -334,4 +344,75 @@ func (tx *Tx) UpdateRequestAssignee(ctx context.Context, id, assignee string, at
 		return 0, fmt.Errorf("store: update request: %w", err)
 	}
 	return version, nil
+}
+
+// addRequestItems fills in the items each request links to that the
+// viewer may see.
+func (db *DB) addRequestItems(ctx context.Context, v Viewer, rs []Request) error {
+	ids := make([]string, len(rs))
+	at := map[string]int{}
+	for i, r := range rs {
+		ids[i], at[r.ID] = r.ID, i
+		rs[i].ItemIDs = []string{}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	q := newVisibility(v, ids)
+	rows, err := db.pool.Query(ctx, `SELECT ri.request_id::text, ri.item_id::text FROM request_items ri
+		JOIN items i ON i.id = ri.item_id JOIN projects p ON p.id = i.project_id
+		WHERE ri.request_id = ANY($1::uuid[]) AND `+q.item("i", "p")+` ORDER BY ri.item_id::text`, q.args...)
+	if err != nil {
+		return fmt.Errorf("store: request items: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var request, item string
+		if err := rows.Scan(&request, &item); err != nil {
+			return fmt.Errorf("store: request items: %w", err)
+		}
+		rs[at[request]].ItemIDs = append(rs[at[request]].ItemIDs, item)
+	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("store: request items: %w", err)
+	}
+	return nil
+}
+
+// LinkRequestItem links a request to an item and reports whether the
+// link is new.
+func (tx *Tx) LinkRequestItem(ctx context.Context, requestID, itemID, by string, at time.Time) (bool, error) {
+	tag, err := tx.tx.Exec(ctx, `INSERT INTO request_items (request_id, item_id, linked_by, created_at) VALUES ($1, $2, $3, $4)
+		ON CONFLICT DO NOTHING`, requestID, itemID, by, at)
+	if err != nil {
+		return false, fmt.Errorf("store: link request item: %w", err)
+	}
+	return tag.RowsAffected() == 1, nil
+}
+
+// UnlinkRequestItem removes a link and reports whether there was one.
+func (tx *Tx) UnlinkRequestItem(ctx context.Context, requestID, itemID string) (bool, error) {
+	tag, err := tx.tx.Exec(ctx, `DELETE FROM request_items WHERE request_id = $1 AND item_id = $2`, requestID, itemID)
+	if err != nil {
+		return false, fmt.Errorf("store: unlink request item: %w", err)
+	}
+	return tag.RowsAffected() == 1, nil
+}
+
+// CountRequestItems counts the items a request links to, visible or not.
+func (tx *Tx) CountRequestItems(ctx context.Context, requestID string) (int, error) {
+	var n int
+	if err := tx.tx.QueryRow(ctx, `SELECT count(*) FROM request_items WHERE request_id = $1`, requestID).Scan(&n); err != nil {
+		return 0, fmt.Errorf("store: count request items: %w", err)
+	}
+	return n, nil
+}
+
+// RequestItemLinked reports whether a request links to an item.
+func (tx *Tx) RequestItemLinked(ctx context.Context, requestID, itemID string) (bool, error) {
+	var linked bool
+	if err := tx.tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM request_items WHERE request_id = $1 AND item_id = $2)`, requestID, itemID).Scan(&linked); err != nil {
+		return false, fmt.Errorf("store: request item: %w", err)
+	}
+	return linked, nil
 }

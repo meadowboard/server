@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -364,4 +365,72 @@ func optionalID(id string) any {
 		return nil
 	}
 	return id
+}
+
+// maxRequestItems is how many items a request may link to
+// (specs/mutations/linkRequestItem.md).
+const maxRequestItems = 20
+
+// requestAndItem locks a request the caller may see and checks that it
+// may see the item.
+func requestAndItem(ctx context.Context, m *Mutation) (store.Request, string, error) {
+	var a struct {
+		RequestID string `json:"request_id"`
+		ItemID    string `json:"item_id"`
+	}
+	if err := m.DecodeArgs(&a); err != nil {
+		return store.Request{}, "", InvalidArg("")
+	}
+	r, err := lockVisibleRequest(ctx, m, a.RequestID)
+	if err != nil {
+		return r, "", err
+	}
+	v := m.Caller.Viewer
+	if !v.AllScopes && !slices.Contains(v.Scopes, "items:read") {
+		return r, "", NotFound("item")
+	}
+	if _, err := m.Tx.LockItem(ctx, v, a.ItemID); errors.Is(err, store.ErrNotFound) {
+		return r, "", NotFound("item")
+	} else if err != nil {
+		return r, "", err
+	}
+	return r, a.ItemID, nil
+}
+
+type requestItemPayload struct {
+	ItemID string `json:"item_id"`
+}
+
+// linkRequestItem implements specs/mutations/linkRequestItem.md.
+func linkRequestItem(ctx context.Context, m *Mutation) error {
+	r, item, err := requestAndItem(ctx, m)
+	if err != nil {
+		return err
+	}
+	if linked, err := m.Tx.RequestItemLinked(ctx, r.ID, item); err != nil || linked {
+		return err
+	}
+	if n, err := m.Tx.CountRequestItems(ctx, r.ID); err != nil {
+		return err
+	} else if n >= maxRequestItems {
+		return m.Reject("request.item_limit_reached")
+	}
+	added, err := m.Tx.LinkRequestItem(ctx, r.ID, item, m.Caller.Actor.ID, m.Now)
+	if err != nil || !added {
+		return err
+	}
+	return m.Emit(ctx, "request.item_linked", requestSubject(r), requestItemPayload{ItemID: item})
+}
+
+// unlinkRequestItem implements specs/mutations/unlinkRequestItem.md.
+func unlinkRequestItem(ctx context.Context, m *Mutation) error {
+	r, item, err := requestAndItem(ctx, m)
+	if err != nil {
+		return err
+	}
+	removed, err := m.Tx.UnlinkRequestItem(ctx, r.ID, item)
+	if err != nil || !removed {
+		return err
+	}
+	return m.Emit(ctx, "request.item_unlinked", requestSubject(r), requestItemPayload{ItemID: item})
 }

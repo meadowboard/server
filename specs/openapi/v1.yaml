@@ -173,7 +173,7 @@ paths:
         '403': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
   /requests:
-    get: { operationId: listRequests, x-meadowboard-scopes: ['requests:read'], summary: 'List requests from outside the workspace, newest first', description: 'Only requests the caller may see (specs/requests.md, Who sees what), ordered by received_at, newest first, then by id, descending. Each has its contact and no messages.', tags: [requests], parameters: [ { name: state, in: query, schema: { $ref: '#/components/schemas/RequestState' } }, { name: intake_id, in: query, schema: { type: string, format: uuid } }, { name: assignee_actor_id, in: query, description: 'An actor id, or none for unassigned requests', schema: { type: string } }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/RequestList' }, '400': { $ref: '#/components/responses/Problem' }, '403': { $ref: '#/components/responses/Problem' } } }
+    get: { operationId: listRequests, x-meadowboard-scopes: ['requests:read'], summary: 'List requests from outside the workspace, newest first', description: 'Only requests the caller may see (specs/requests.md, Who sees what), ordered by received_at, newest first, then by id, descending. Each has its contact and no messages.', tags: [requests], parameters: [ { name: state, in: query, schema: { $ref: '#/components/schemas/RequestState' } }, { name: intake_id, in: query, schema: { type: string, format: uuid } }, { name: item_id, in: query, description: 'Requests linked to this item', schema: { type: string, format: uuid } }, { name: assignee_actor_id, in: query, description: 'An actor id, or none for unassigned requests', schema: { type: string } }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/RequestList' }, '400': { $ref: '#/components/responses/Problem' }, '403': { $ref: '#/components/responses/Problem' } } }
   /requests/{requestId}:
     get: { operationId: getRequest, x-meadowboard-scopes: ['requests:read'], summary: 'Get a request with its contact, messages and notes', description: 'request.not_found when it does not exist or the caller may not see it. Messages are oldest first. See specs/requests.md.', tags: [requests], parameters: [ { name: requestId, in: path, required: true, schema: { type: string, format: uuid } } ], responses: { '200': { $ref: '#/components/responses/RequestDetail' }, '403': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } } }
   /intakes:
@@ -1837,6 +1837,8 @@ components:
       - addRequestNote
       - setRequestState
       - assignRequest
+      - linkRequestItem
+      - unlinkRequestItem
       - createInitiative
       - updateInitiative
       - deleteInitiative
@@ -3804,6 +3806,34 @@ components:
           type: [string, 'null']
           format: uuid
           description: A person or agent of the workspace, or null to unassign.
+    LinkRequestItemArgs:
+      type: object
+      description: Link a request to an item. See specs/mutations/linkRequestItem.md.
+      additionalProperties: false
+      required: [request_id, item_id]
+      properties:
+        request_id:
+          type: string
+          format: uuid
+          description: The request.
+        item_id:
+          type: string
+          format: uuid
+          description: The item.
+    UnlinkRequestItemArgs:
+      type: object
+      description: Remove the link between a request and an item. See specs/mutations/unlinkRequestItem.md.
+      additionalProperties: false
+      required: [request_id, item_id]
+      properties:
+        request_id:
+          type: string
+          format: uuid
+          description: The request.
+        item_id:
+          type: string
+          format: uuid
+          description: The item.
     CreateInitiativeArgs:
       type: object
       description: Create an initiative. See specs/mutations/createInitiative.md.
@@ -7979,6 +8009,77 @@ components:
         - human
         - agent
         - app
+    LinkRequestItemMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - linkRequestItem
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/LinkRequestItemArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'requests:write'
+        events:
+        - request.item_linked
+        risk: low
+        commutative: true
+        config: null
+        reasons:
+          request.not_found: 404
+          item.not_found: 404
+          request.item_limit_reached: 422
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    UnlinkRequestItemMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - unlinkRequestItem
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/UnlinkRequestItemArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'requests:write'
+        events:
+        - request.item_unlinked
+        risk: low
+        commutative: true
+        config: null
+        reasons:
+          request.not_found: 404
+          item.not_found: 404
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
     CreateInitiativeMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -10264,6 +10365,8 @@ components:
       - $ref: '#/components/schemas/AddRequestNoteMutation'
       - $ref: '#/components/schemas/SetRequestStateMutation'
       - $ref: '#/components/schemas/AssignRequestMutation'
+      - $ref: '#/components/schemas/LinkRequestItemMutation'
+      - $ref: '#/components/schemas/UnlinkRequestItemMutation'
       - $ref: '#/components/schemas/CreateInitiativeMutation'
       - $ref: '#/components/schemas/UpdateInitiativeMutation'
       - $ref: '#/components/schemas/DeleteInitiativeMutation'
@@ -10402,6 +10505,8 @@ components:
           addRequestNote: '#/components/schemas/AddRequestNoteMutation'
           setRequestState: '#/components/schemas/SetRequestStateMutation'
           assignRequest: '#/components/schemas/AssignRequestMutation'
+          linkRequestItem: '#/components/schemas/LinkRequestItemMutation'
+          unlinkRequestItem: '#/components/schemas/UnlinkRequestItemMutation'
           createInitiative: '#/components/schemas/CreateInitiativeMutation'
           updateInitiative: '#/components/schemas/UpdateInitiativeMutation'
           deleteInitiative: '#/components/schemas/DeleteInitiativeMutation'
@@ -11339,7 +11444,7 @@ components:
     Request:
       type: object
       description: What someone outside the workspace sent through an intake. See specs/requests.md.
-      required: [id, number, ref, intake_id, project_id, subject, contact, channel, state, assignee_actor_id, received_at, last_message_at, closed_at, version, created_at, updated_at]
+      required: [id, number, ref, intake_id, project_id, subject, contact, channel, state, assignee_actor_id, item_ids, received_at, last_message_at, closed_at, version, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
         number: { type: integer, format: int64, minimum: 1 }
@@ -11351,6 +11456,7 @@ components:
         channel: { $ref: '#/components/schemas/RequestChannel' }
         state: { $ref: '#/components/schemas/RequestState' }
         assignee_actor_id: { type: [string, 'null'], format: uuid }
+        item_ids: { type: array, maxItems: 20, items: { type: string, format: uuid }, description: 'The items that track its work, that the reader may see, sorted.' }
         received_at: { type: string, format: date-time, description: 'When the server first received it. Never changes.' }
         last_message_at: { type: string, format: date-time }
         closed_at: { type: [string, 'null'], format: date-time }
@@ -11921,6 +12027,8 @@ components:
       - request.message_added
       - request.updated
       - request.note_added
+      - request.item_linked
+      - request.item_unlinked
       - initiative.created
       - initiative.updated
       - initiative.deleted
@@ -12889,6 +12997,20 @@ components:
       additionalProperties: false
       properties:
         note_id: { type: string, format: uuid }
+    RequestItemLinkedPayload:
+      type: object
+      description: Payload of `request.item_linked`.
+      required: [item_id]
+      additionalProperties: false
+      properties:
+        item_id: { type: string, format: uuid }
+    RequestItemUnlinkedPayload:
+      type: object
+      description: Payload of `request.item_unlinked`.
+      required: [item_id]
+      additionalProperties: false
+      properties:
+        item_id: { type: string, format: uuid }
     InitiativeCreatedPayload:
       type: object
       description: Payload of `initiative.created`. The initiative has no projects yet.
@@ -14694,6 +14816,8 @@ components:
         request.message_added: '#/components/schemas/RequestMessageAddedPayload'
         request.updated: '#/components/schemas/RequestUpdatedPayload'
         request.note_added: '#/components/schemas/RequestNoteAddedPayload'
+        request.item_linked: '#/components/schemas/RequestItemLinkedPayload'
+        request.item_unlinked: '#/components/schemas/RequestItemUnlinkedPayload'
         initiative.created: '#/components/schemas/InitiativeCreatedPayload'
         initiative.updated: '#/components/schemas/InitiativeUpdatedPayload'
         initiative.deleted: '#/components/schemas/InitiativeDeletedPayload'
