@@ -826,6 +826,8 @@ type Contact struct {
 	DisplayName string `json:"display_name"`
 	Email       string `json:"email"`
 	Locale      string `json:"locale"`
+	Trusted     bool   `json:"trusted"`
+	Blocked     bool   `json:"blocked"`
 }
 
 // Request is the Request schema.
@@ -861,7 +863,7 @@ func FromRequest(r store.Request) Request {
 		itemIDs = []string{}
 	}
 	return Request{ID: r.ID, Number: r.Number, Ref: "R-" + strconv.FormatInt(r.Number, 10), IntakeID: r.IntakeID, ProjectID: r.ProjectID,
-		Subject: r.Subject, Contact: Contact{ID: r.Contact.ActorID, DisplayName: r.Contact.DisplayName, Email: r.Contact.Email, Locale: r.Contact.Locale},
+		Subject: r.Subject, Contact: Contact{ID: r.Contact.ActorID, DisplayName: r.Contact.DisplayName, Email: r.Contact.Email, Locale: r.Contact.Locale, Trusted: r.Contact.Trusted, Blocked: r.Contact.Blocked},
 		Channel: r.Channel, State: r.State, AssigneeActorID: Nullable(r.AssigneeActorID), ItemIDs: itemIDs, ReceivedAt: r.ReceivedAt.UTC(),
 		LastMessageAt: r.LastMessageAt.UTC(), ClosedAt: closed, Version: r.Version, CreatedAt: r.CreatedAt.UTC(), UpdatedAt: r.UpdatedAt.UTC()}
 }
@@ -893,4 +895,38 @@ type RequestNote struct {
 // FromRequestNote converts a store request note.
 func FromRequestNote(n store.RequestNote) RequestNote {
 	return RequestNote{ID: n.ID, RequestID: n.RequestID, AuthorActorID: n.AuthorActorID, BodyMD: n.BodyMD, CreatedAt: n.CreatedAt.UTC()}
+}
+
+// HeldSubmission is the HeldSubmission schema.
+type HeldSubmission struct {
+	ID         string     `json:"id"`
+	RequestID  string     `json:"request_id"`
+	IntakeID   string     `json:"intake_id"`
+	NewRequest bool       `json:"new_request"`
+	Contact    HeldSender `json:"contact"`
+	Subject    string     `json:"subject"`
+	BodyMD     string     `json:"body_md"`
+	Channel    string     `json:"channel"`
+	Reason     string     `json:"reason"`
+	ReceivedAt time.Time  `json:"received_at"`
+	ExpiresAt  *time.Time `json:"expires_at"`
+}
+
+// HeldSender is who sent a held submission.
+type HeldSender struct {
+	Email       string `json:"email"`
+	DisplayName string `json:"display_name"`
+	Locale      string `json:"locale"`
+}
+
+// FromHeldSubmission converts a store held submission.
+func FromHeldSubmission(h store.HeldSubmission) HeldSubmission {
+	var expires *time.Time
+	if h.ExpiresAt != nil {
+		e := h.ExpiresAt.UTC()
+		expires = &e
+	}
+	return HeldSubmission{ID: h.ID, RequestID: h.RequestID, IntakeID: h.IntakeID, NewRequest: h.NewRequest,
+		Contact: HeldSender{Email: h.Email, DisplayName: h.DisplayName, Locale: h.Locale}, Subject: h.Subject, BodyMD: h.BodyMD,
+		Channel: h.Channel, Reason: h.Reason, ReceivedAt: h.ReceivedAt.UTC(), ExpiresAt: expires}
 }

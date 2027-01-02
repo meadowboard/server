@@ -34,7 +34,9 @@ import (
 //   - intake events go to readers of the intake's project who aren't
 //     guests.
 //   - request events go to those who may see the request now
-//     (specs/requests.md), which needs requests:read.
+//     (specs/requests.md), which needs requests:read; held submission
+//     events to those who may see the intake's requests; contact events
+//     to owners and admins with requests:read.
 //   - initiative events go to every member who isn't a guest, except
 //     those about one of its projects, which need the project to be
 //     visible.
@@ -136,6 +138,12 @@ func (q *visibility) eventVisibleTo(e string, notifications bool) string {
 	// Intake events go to readers of the project who aren't guests
 	// (specs/intakes.md).
 	intakeEvents := gate(has("projects:read", "items:read") && readsIntakes(q.v), func() string { return projectOf(e + ".subject_project_id") })
+	// Held submission events go to those who may see the intake's
+	// requests; contact events to owners and admins (specs/requests.md).
+	heldEvents := gate(readsRequests(q.v), func() string {
+		return `EXISTS (SELECT 1 FROM intakes n JOIN projects p ON p.id = n.project_id
+			WHERE n.id = (` + e + `.payload->>'intake_id')::uuid AND ` + q.request("n", "p") + `)`
+	})
 	actorEvents := "false"
 	if q.v.Role != "guest" && has("members:read") {
 		actorEvents = "true"
@@ -179,6 +187,8 @@ func (q *visibility) eventVisibleTo(e string, notifications bool) string {
 		WHEN ` + e + `.subject_kind = 'initiative' THEN ` + initiativeEvents + `
 		WHEN ` + e + `.subject_kind = 'intake' THEN ` + intakeEvents + `
 		WHEN ` + e + `.subject_kind = 'request' THEN ` + q.requestOf(e+".subject_id") + `
+		WHEN ` + e + `.subject_kind = 'held_submission' THEN ` + heldEvents + `
+		WHEN ` + e + `.subject_kind = 'contact' THEN ` + gate(readsRequests(q.v) && q.admin(), func() string { return "true" }) + `
 		WHEN ` + e + `.subject_kind = 'view' AND ` + e + `.visibility_scope = '` + VisibilityPerson + `' THEN ` + gate(has("projects:read", "items:read"), func() string { return "true" }) + `
 		WHEN ` + e + `.subject_kind = 'view' THEN ` + viewEvents + `
 		WHEN ` + e + `.subject_kind = 'item' THEN ` + itemEvents + `

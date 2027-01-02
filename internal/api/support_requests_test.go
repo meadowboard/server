@@ -49,7 +49,7 @@ func (e *itemsEnv) request(t *testing.T, token, id string) (requestDetail, int) 
 
 func submit(id, msg, intake, email, subject, body string) map[string]any {
 	return map[string]any{"request_id": id, "message_id": msg, "intake_id": intake, "contact": map[string]any{"email": email},
-		"subject": subject, "body_md": body, "channel": "email"}
+		"subject": subject, "body_md": body, "channel": "email", "sender_authenticated": true}
 }
 
 // withIntakes makes the test's person an admin with a support intake in

@@ -20,6 +20,9 @@ type PruneResult struct {
 	UsedRefreshTokens int64
 	// ExportFiles are export documents past their expiry.
 	ExportFiles int64
+	// HeldSubmissions are held submissions past their expiry
+	// (specs/requests.md, Held submissions).
+	HeldSubmissions int64
 }
 
 // Prune deletes what is kept only for a limited time

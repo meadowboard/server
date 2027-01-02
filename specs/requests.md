@@ -14,10 +14,12 @@ A contact is a person outside the workspace: an actor of kind `contact`, with a 
 | `display_name` | What the team sees. 1–100 characters. When the contact gives none, the part of the email address before the `@`. |
 | `email` | Stored in lower case, unique in the workspace. |
 | `locale` | The language they write in, a BCP 47 tag such as `de`. When unknown, the workspace's `default_locale`. |
+| `trusted` | Whether their email is let in without SPF or DKIM (see [Held submissions](#held-submissions)). |
+| `blocked` | Whether everything they submit is dropped ([`blockContact`](mutations/blockContact.md)). |
 
 A contact is never a member of the workspace and never counted as one. Contacts are left out of `listActors` and `listMembers`, and can't be assigned, mentioned, made a handler, or added to a project or team. Clients show them as actors of a kind they don't know (`specs/api-conventions.md`) until they know the kind. A contact is created the first time a request arrives from their address, and the same contact is used for every later request from it, in every intake.
 
-The team reads a contact with the requests they can see: each request carries its contact's `display_name`, `email` and `locale`. No event carries a contact's address or name.
+The team reads a contact with the requests they can see: each request carries its contact's `display_name`, `email`, `locale`, `trusted` and `blocked`. No event carries a contact's address or name.
 
 ## Fields
 
@@ -61,6 +63,36 @@ A request is not an item. When it needs work, the team links it to an item that 
 
 A request lists the items it links to that the reader may see, and `listRequests` filters by `item_id`. Seeing an item never shows its requests: only those who may see a request learn that it exists. Deleting an item removes its links.
 
+## Held submissions
+
+Nothing unverified reaches the inbox. A submission is **held** instead of becoming a request or a message when:
+
+- it came by email and its sender isn't authenticated: the submitting app found that neither SPF nor DKIM passed for the domain of the From address (`sender_authenticated: false`), and the contact isn't trusted;
+- its contact already sent 10 submissions in the last hour, counting requests, messages and held submissions; or
+- its intake already received 200 submissions in the last hour.
+
+A submission from a blocked contact is dropped without a trace. In every case the mutation's result is `applied`, so the sender learns nothing from it.
+
+A held submission is kept in its own table, outside the event log: holding one writes no event and notifies nobody, so a wave of spam costs little and leaves no permanent trace. It has:
+
+| Field | Notes |
+|---|---|
+| `id` | The id of the message it would become. |
+| `request_id` | The request it would create, or the request it would add a message to. |
+| `intake_id` | The intake. |
+| `new_request` | `true` for a new request, `false` for a message to an existing one. |
+| `contact` | `email`, `display_name` and `locale` as submitted. |
+| `subject` | For a new request; otherwise empty. |
+| `body_md` | What they wrote: untrusted text. |
+| `channel` | As for requests. |
+| `reason` | `unauthenticated` or `limit`. |
+| `received_at` | When the server received it. Accepting it keeps this time as the request's `received_at`. |
+| `expires_at` | When it is deleted unless someone decides: 30 days after it arrived, or `null` in a security intake, where it stays until a handler decides. |
+
+`GET /v1/held-submissions` (`listHeldSubmissions`, scope `requests:read`) lists the held submissions of the intakes whose requests the caller may see, newest first, filtered by `intake_id` and paged. A person accepts one with [`acceptHeldSubmission`](mutations/acceptHeldSubmission.md), which also can trust its sender from then on, or declines it with [`declineHeldSubmission`](mutations/declineHeldSubmission.md), which deletes it.
+
+A trusted contact's email is never held as unauthenticated. Trusting is for a sender whose mail host doesn't sign its mail; it lets anyone who forges that address in, so the inbox shows that a trusted contact's message wasn't authenticated.
+
 ## Who sees what
 
 A reader sees a request when all of these hold:
@@ -87,6 +119,8 @@ Request events carry ids and states, never what the contact or the team wrote, s
 | `request.updated` | `changes` (`state`, `assignee_actor_id`), `{from, to}` each, and the new `version`. |
 | `request.note_added` | `note_id`. |
 | `request.item_linked`, `request.item_unlinked` | `item_id`. |
+| `contact.blocked`, `contact.unblocked` | Nothing besides the subject, kind `contact`, which is the contact's id. They reach owners and admins with `requests:read`. |
+| `held_submission.declined` | `intake_id`. Its subject is the declined submission, with kind `held_submission`, and it reaches those who may see the intake's requests. Accepting a submission writes the events of the request or message it becomes. |
 
 ## Reading them
 
@@ -102,6 +136,8 @@ Requests are not part of the sync snapshot and are not kept in a client's offlin
 - [`replyToRequest`](mutations/replyToRequest.md): a reply to the contact (scope `requests:reply`).
 - [`addRequestNote`](mutations/addRequestNote.md): an internal note (scope `requests:write`).
 - [`setRequestState`](mutations/setRequestState.md): open, waiting or closed (scope `requests:write`).
+- [`acceptHeldSubmission`](mutations/acceptHeldSubmission.md) and [`declineHeldSubmission`](mutations/declineHeldSubmission.md): decide on a held submission (scope `requests:write`).
+- [`blockContact`](mutations/blockContact.md): drop everything a contact submits, or stop doing so (owners and admins, scope `requests:write`).
 - [`assignRequest`](mutations/assignRequest.md): who on the team answers it (scope `requests:write`).
 - [`linkRequestItem`](mutations/linkRequestItem.md) and [`unlinkRequestItem`](mutations/unlinkRequestItem.md): the items that track its work (scope `requests:write`).
 

@@ -106,3 +106,51 @@ func (a *API) getRequest(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, out)
 }
+
+type heldListJSON struct {
+	HeldSubmissions []wire.HeldSubmission `json:"held_submissions"`
+	NextCursor      *string               `json:"next_cursor"`
+}
+
+// listHeldSubmissions is GET /v1/held-submissions: the held submissions
+// of the intakes whose requests the caller may see, newest first
+// (specs/requests.md, Held submissions).
+func (a *API) listHeldSubmissions(w http.ResponseWriter, r *http.Request) {
+	p, ok := a.requireScope(w, r, "requests:read")
+	if !ok {
+		return
+	}
+	intakeID := r.URL.Query().Get("intake_id")
+	var after requestCursor
+	limit, hasCursor, err := paging(r, &after)
+	if err == nil && hasCursor && !isUUID(after.ID) {
+		err = errBadCursor
+	}
+	if intakeID != "" && !isUUID(intakeID) {
+		err = errBadPaging
+	}
+	if err != nil {
+		a.pagingProblem(w, r, err)
+		return
+	}
+	var cursor *store.HeldCursor
+	if hasCursor {
+		cursor = &store.HeldCursor{ReceivedAt: after.ReceivedAt, ID: after.ID}
+	}
+	ws, _ := WorkspaceFrom(r.Context())
+	held, err := ws.DB.ListHeldSubmissions(r.Context(), p.Viewer(a.opts.Clock.Now()), intakeID, cursor, limit+1)
+	if err != nil {
+		a.internalError(w, r, "list held submissions", err)
+		return
+	}
+	out := heldListJSON{HeldSubmissions: []wire.HeldSubmission{}}
+	if len(held) > limit {
+		held = held[:limit]
+		last := held[limit-1]
+		out.NextCursor = encodeCursor(r, requestCursor{ReceivedAt: last.ReceivedAt, ID: last.ID})
+	}
+	for _, h := range held {
+		out.HeldSubmissions = append(out.HeldSubmissions, wire.FromHeldSubmission(h))
+	}
+	writeJSON(w, http.StatusOK, out)
+}

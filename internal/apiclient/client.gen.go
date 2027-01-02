@@ -21,6 +21,36 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for AcceptHeldSubmissionMutationName.
+const (
+	AcceptHeldSubmissionMutationNameAcceptHeldSubmission AcceptHeldSubmissionMutationName = "acceptHeldSubmission"
+)
+
+// Valid indicates whether the value is a known member of the AcceptHeldSubmissionMutationName enum.
+func (e AcceptHeldSubmissionMutationName) Valid() bool {
+	switch e {
+	case AcceptHeldSubmissionMutationNameAcceptHeldSubmission:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AcceptHeldSubmissionMutationVersion.
+const (
+	AcceptHeldSubmissionMutationVersionN1 AcceptHeldSubmissionMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the AcceptHeldSubmissionMutationVersion enum.
+func (e AcceptHeldSubmissionMutationVersion) Valid() bool {
+	switch e {
+	case AcceptHeldSubmissionMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AccessGrantedPayloadReason.
 const (
 	AccessGrantedPayloadReasonAccessList   AccessGrantedPayloadReason = "access_list"
@@ -1719,6 +1749,36 @@ func (e AutomationTriggerEvent) Valid() bool {
 	}
 }
 
+// Defines values for BlockContactMutationName.
+const (
+	BlockContactMutationNameBlockContact BlockContactMutationName = "blockContact"
+)
+
+// Valid indicates whether the value is a known member of the BlockContactMutationName enum.
+func (e BlockContactMutationName) Valid() bool {
+	switch e {
+	case BlockContactMutationNameBlockContact:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BlockContactMutationVersion.
+const (
+	BlockContactMutationVersionN1 BlockContactMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the BlockContactMutationVersion enum.
+func (e BlockContactMutationVersion) Valid() bool {
+	switch e {
+	case BlockContactMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ChangeMemberRoleArgsRole.
 const (
 	ChangeMemberRoleArgsRoleAdmin  ChangeMemberRoleArgsRole = "admin"
@@ -2640,6 +2700,36 @@ func (e CreateViewMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for DeclineHeldSubmissionMutationName.
+const (
+	DeclineHeldSubmissionMutationNameDeclineHeldSubmission DeclineHeldSubmissionMutationName = "declineHeldSubmission"
+)
+
+// Valid indicates whether the value is a known member of the DeclineHeldSubmissionMutationName enum.
+func (e DeclineHeldSubmissionMutationName) Valid() bool {
+	switch e {
+	case DeclineHeldSubmissionMutationNameDeclineHeldSubmission:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeclineHeldSubmissionMutationVersion.
+const (
+	DeclineHeldSubmissionMutationVersionN1 DeclineHeldSubmissionMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the DeclineHeldSubmissionMutationVersion enum.
+func (e DeclineHeldSubmissionMutationVersion) Valid() bool {
+	switch e {
+	case DeclineHeldSubmissionMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DeleteAutomationMutationName.
 const (
 	DeleteAutomationMutationNameDeleteAutomation DeleteAutomationMutationName = "deleteAutomation"
@@ -3440,36 +3530,38 @@ func (e EstimateScale) Valid() bool {
 
 // Defines values for EventSubjectKind.
 const (
-	EventSubjectKindActor         EventSubjectKind = "actor"
-	EventSubjectKindApp           EventSubjectKind = "app"
-	EventSubjectKindAttachment    EventSubjectKind = "attachment"
-	EventSubjectKindAutomation    EventSubjectKind = "automation"
-	EventSubjectKindChangeSet     EventSubjectKind = "change_set"
-	EventSubjectKindComment       EventSubjectKind = "comment"
-	EventSubjectKindCycle         EventSubjectKind = "cycle"
-	EventSubjectKindDocument      EventSubjectKind = "document"
-	EventSubjectKindExport        EventSubjectKind = "export"
-	EventSubjectKindField         EventSubjectKind = "field"
-	EventSubjectKindImport        EventSubjectKind = "import"
-	EventSubjectKindInitiative    EventSubjectKind = "initiative"
-	EventSubjectKindIntake        EventSubjectKind = "intake"
-	EventSubjectKindInvitation    EventSubjectKind = "invitation"
-	EventSubjectKindItem          EventSubjectKind = "item"
-	EventSubjectKindItemTemplate  EventSubjectKind = "item_template"
-	EventSubjectKindLabel         EventSubjectKind = "label"
-	EventSubjectKindModelProvider EventSubjectKind = "model_provider"
-	EventSubjectKindNotification  EventSubjectKind = "notification"
-	EventSubjectKindProject       EventSubjectKind = "project"
-	EventSubjectKindProjectLink   EventSubjectKind = "project_link"
-	EventSubjectKindProjectUpdate EventSubjectKind = "project_update"
-	EventSubjectKindProposal      EventSubjectKind = "proposal"
-	EventSubjectKindRelease       EventSubjectKind = "release"
-	EventSubjectKindRequest       EventSubjectKind = "request"
-	EventSubjectKindSettings      EventSubjectKind = "settings"
-	EventSubjectKindStatus        EventSubjectKind = "status"
-	EventSubjectKindTeam          EventSubjectKind = "team"
-	EventSubjectKindView          EventSubjectKind = "view"
-	EventSubjectKindWorklog       EventSubjectKind = "worklog"
+	EventSubjectKindActor          EventSubjectKind = "actor"
+	EventSubjectKindApp            EventSubjectKind = "app"
+	EventSubjectKindAttachment     EventSubjectKind = "attachment"
+	EventSubjectKindAutomation     EventSubjectKind = "automation"
+	EventSubjectKindChangeSet      EventSubjectKind = "change_set"
+	EventSubjectKindComment        EventSubjectKind = "comment"
+	EventSubjectKindContact        EventSubjectKind = "contact"
+	EventSubjectKindCycle          EventSubjectKind = "cycle"
+	EventSubjectKindDocument       EventSubjectKind = "document"
+	EventSubjectKindExport         EventSubjectKind = "export"
+	EventSubjectKindField          EventSubjectKind = "field"
+	EventSubjectKindHeldSubmission EventSubjectKind = "held_submission"
+	EventSubjectKindImport         EventSubjectKind = "import"
+	EventSubjectKindInitiative     EventSubjectKind = "initiative"
+	EventSubjectKindIntake         EventSubjectKind = "intake"
+	EventSubjectKindInvitation     EventSubjectKind = "invitation"
+	EventSubjectKindItem           EventSubjectKind = "item"
+	EventSubjectKindItemTemplate   EventSubjectKind = "item_template"
+	EventSubjectKindLabel          EventSubjectKind = "label"
+	EventSubjectKindModelProvider  EventSubjectKind = "model_provider"
+	EventSubjectKindNotification   EventSubjectKind = "notification"
+	EventSubjectKindProject        EventSubjectKind = "project"
+	EventSubjectKindProjectLink    EventSubjectKind = "project_link"
+	EventSubjectKindProjectUpdate  EventSubjectKind = "project_update"
+	EventSubjectKindProposal       EventSubjectKind = "proposal"
+	EventSubjectKindRelease        EventSubjectKind = "release"
+	EventSubjectKindRequest        EventSubjectKind = "request"
+	EventSubjectKindSettings       EventSubjectKind = "settings"
+	EventSubjectKindStatus         EventSubjectKind = "status"
+	EventSubjectKindTeam           EventSubjectKind = "team"
+	EventSubjectKindView           EventSubjectKind = "view"
+	EventSubjectKindWorklog        EventSubjectKind = "worklog"
 )
 
 // Valid indicates whether the value is a known member of the EventSubjectKind enum.
@@ -3487,6 +3579,8 @@ func (e EventSubjectKind) Valid() bool {
 		return true
 	case EventSubjectKindComment:
 		return true
+	case EventSubjectKindContact:
+		return true
 	case EventSubjectKindCycle:
 		return true
 	case EventSubjectKindDocument:
@@ -3494,6 +3588,8 @@ func (e EventSubjectKind) Valid() bool {
 	case EventSubjectKindExport:
 		return true
 	case EventSubjectKindField:
+		return true
+	case EventSubjectKindHeldSubmission:
 		return true
 	case EventSubjectKindImport:
 		return true
@@ -3577,6 +3673,8 @@ const (
 	EventTypeCommentReactionRemoved         EventType = "comment.reaction_removed"
 	EventTypeCommentResolved                EventType = "comment.resolved"
 	EventTypeCommentUnresolved              EventType = "comment.unresolved"
+	EventTypeContactBlocked                 EventType = "contact.blocked"
+	EventTypeContactUnblocked               EventType = "contact.unblocked"
 	EventTypeCycleCreated                   EventType = "cycle.created"
 	EventTypeCycleDeleted                   EventType = "cycle.deleted"
 	EventTypeCycleUpdated                   EventType = "cycle.updated"
@@ -3591,6 +3689,7 @@ const (
 	EventTypeFieldCreated                   EventType = "field.created"
 	EventTypeFieldUnarchived                EventType = "field.unarchived"
 	EventTypeFieldUpdated                   EventType = "field.updated"
+	EventTypeHeldSubmissionDeclined         EventType = "held_submission.declined"
 	EventTypeImportCompleted                EventType = "import.completed"
 	EventTypeInitiativeCreated              EventType = "initiative.created"
 	EventTypeInitiativeDeleted              EventType = "initiative.deleted"
@@ -3757,6 +3856,10 @@ func (e EventType) Valid() bool {
 		return true
 	case EventTypeCommentUnresolved:
 		return true
+	case EventTypeContactBlocked:
+		return true
+	case EventTypeContactUnblocked:
+		return true
 	case EventTypeCycleCreated:
 		return true
 	case EventTypeCycleDeleted:
@@ -3784,6 +3887,8 @@ func (e EventType) Valid() bool {
 	case EventTypeFieldUnarchived:
 		return true
 	case EventTypeFieldUpdated:
+		return true
+	case EventTypeHeldSubmissionDeclined:
 		return true
 	case EventTypeImportCompleted:
 		return true
@@ -4266,6 +4371,24 @@ const (
 func (e GrantItemAccessMutationVersion) Valid() bool {
 	switch e {
 	case GrantItemAccessMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for HeldSubmissionReason.
+const (
+	HeldSubmissionReasonLimit           HeldSubmissionReason = "limit"
+	HeldSubmissionReasonUnauthenticated HeldSubmissionReason = "unauthenticated"
+)
+
+// Valid indicates whether the value is a known member of the HeldSubmissionReason enum.
+func (e HeldSubmissionReason) Valid() bool {
+	switch e {
+	case HeldSubmissionReasonLimit:
+		return true
+	case HeldSubmissionReasonUnauthenticated:
 		return true
 	default:
 		return false
@@ -5435,6 +5558,7 @@ func (e MoveItemMutationVersion) Valid() bool {
 
 // Defines values for MutationName.
 const (
+	MutationNameAcceptHeldSubmission       MutationName = "acceptHeldSubmission"
 	MutationNameAddAttachment              MutationName = "addAttachment"
 	MutationNameAddComment                 MutationName = "addComment"
 	MutationNameAddContactMessage          MutationName = "addContactMessage"
@@ -5454,6 +5578,7 @@ const (
 	MutationNameArchiveProject             MutationName = "archiveProject"
 	MutationNameAssign                     MutationName = "assign"
 	MutationNameAssignRequest              MutationName = "assignRequest"
+	MutationNameBlockContact               MutationName = "blockContact"
 	MutationNameChangeMemberRole           MutationName = "changeMemberRole"
 	MutationNameClaimItem                  MutationName = "claimItem"
 	MutationNameCreateAgent                MutationName = "createAgent"
@@ -5473,6 +5598,7 @@ const (
 	MutationNameCreateStatus               MutationName = "createStatus"
 	MutationNameCreateTeam                 MutationName = "createTeam"
 	MutationNameCreateView                 MutationName = "createView"
+	MutationNameDeclineHeldSubmission      MutationName = "declineHeldSubmission"
 	MutationNameDeleteAutomation           MutationName = "deleteAutomation"
 	MutationNameDeleteComment              MutationName = "deleteComment"
 	MutationNameDeleteCycle                MutationName = "deleteCycle"
@@ -5577,6 +5703,8 @@ const (
 // Valid indicates whether the value is a known member of the MutationName enum.
 func (e MutationName) Valid() bool {
 	switch e {
+	case MutationNameAcceptHeldSubmission:
+		return true
 	case MutationNameAddAttachment:
 		return true
 	case MutationNameAddComment:
@@ -5615,6 +5743,8 @@ func (e MutationName) Valid() bool {
 		return true
 	case MutationNameAssignRequest:
 		return true
+	case MutationNameBlockContact:
+		return true
 	case MutationNameChangeMemberRole:
 		return true
 	case MutationNameClaimItem:
@@ -5652,6 +5782,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameCreateTeam:
 		return true
 	case MutationNameCreateView:
+		return true
+	case MutationNameDeclineHeldSubmission:
 		return true
 	case MutationNameDeleteAutomation:
 		return true
@@ -9690,6 +9822,44 @@ func (e ListViewsParamsScopeKind) Valid() bool {
 	}
 }
 
+// AcceptHeldSubmissionArgs Let a held submission in. See specs/mutations/acceptHeldSubmission.md.
+type AcceptHeldSubmissionArgs struct {
+	// HeldSubmissionId The held submission.
+	HeldSubmissionId openapi_types.UUID `json:"held_submission_id"`
+
+	// TrustSender Also trust its contact, so their email isn't held as unauthenticated again.
+	TrustSender *bool `json:"trust_sender,omitempty"`
+}
+
+// AcceptHeldSubmissionMutation defines model for AcceptHeldSubmissionMutation.
+type AcceptHeldSubmissionMutation struct {
+	// Args Let a held submission in. See specs/mutations/acceptHeldSubmission.md.
+	Args AcceptHeldSubmissionArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                          `json:"issued_at,omitempty"`
+	Name     AcceptHeldSubmissionMutationName    `json:"name"`
+	Version  AcceptHeldSubmissionMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// AcceptHeldSubmissionMutationName defines model for AcceptHeldSubmissionMutation.Name.
+type AcceptHeldSubmissionMutationName string
+
+// AcceptHeldSubmissionMutationVersion defines model for AcceptHeldSubmissionMutation.Version.
+type AcceptHeldSubmissionMutationVersion int
+
 // AccessGrantedPayload Payload of `access.granted`. Per recipient, derived at delivery and never stored (specs/events.md). The recipient now may see the subject and loads it through the API.
 type AccessGrantedPayload struct {
 	Reason AccessGrantedPayloadReason `json:"reason"`
@@ -9864,6 +10034,9 @@ type AddContactMessageArgs struct {
 
 	// RequestId The request.
 	RequestId openapi_types.UUID `json:"request_id"`
+
+	// SenderAuthenticated For a message that came by email: whether SPF or DKIM passed for the domain of the From address.
+	SenderAuthenticated *bool `json:"sender_authenticated,omitempty"`
 }
 
 // AddContactMessageMutation defines model for AddContactMessageMutation.
@@ -11466,6 +11639,44 @@ type AutomationUpdatedPayload struct {
 	Version int64                     `json:"version"`
 }
 
+// BlockContactArgs Block or unblock a contact. See specs/mutations/blockContact.md.
+type BlockContactArgs struct {
+	// Blocked true to block, false to unblock.
+	Blocked bool `json:"blocked"`
+
+	// ContactActorId The contact.
+	ContactActorId openapi_types.UUID `json:"contact_actor_id"`
+}
+
+// BlockContactMutation defines model for BlockContactMutation.
+type BlockContactMutation struct {
+	// Args Block or unblock a contact. See specs/mutations/blockContact.md.
+	Args BlockContactArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                  `json:"issued_at,omitempty"`
+	Name     BlockContactMutationName    `json:"name"`
+	Version  BlockContactMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// BlockContactMutationName defines model for BlockContactMutation.Name.
+type BlockContactMutationName string
+
+// BlockContactMutationVersion defines model for BlockContactMutation.Version.
+type BlockContactMutationVersion int
+
 // ChangeMemberRoleArgs Change a member's workspace role. See specs/mutations/changeMemberRole.md.
 type ChangeMemberRoleArgs struct {
 	// ActorId The human actor.
@@ -11809,6 +12020,8 @@ type ConfigSchemaKindsMutationsRisk string
 
 // Contact A person outside the workspace who sent a request. See specs/requests.md, Contacts.
 type Contact struct {
+	// Blocked Everything they submit is dropped.
+	Blocked     bool   `json:"blocked"`
 	DisplayName string `json:"display_name"`
 
 	// Email In lower case.
@@ -11819,10 +12032,19 @@ type Contact struct {
 
 	// Locale A BCP 47 language tag, such as de or pt-BR.
 	Locale ContactLocale `json:"locale"`
+
+	// Trusted Their email is let in without SPF or DKIM.
+	Trusted bool `json:"trusted"`
 }
+
+// ContactBlockedPayload Payload of `contact.blocked`. The subject is the contact.
+type ContactBlockedPayload = map[string]any
 
 // ContactLocale A BCP 47 language tag, such as de or pt-BR.
 type ContactLocale = string
+
+// ContactUnblockedPayload Payload of `contact.unblocked`. The subject is the contact.
+type ContactUnblockedPayload = map[string]any
 
 // CreateAgentArgs Register an agent. See specs/mutations/createAgent.md.
 type CreateAgentArgs struct {
@@ -12828,6 +13050,41 @@ type CycleUpdatedPayload struct {
 	// Version The cycle version after this change.
 	Version int `json:"version"`
 }
+
+// DeclineHeldSubmissionArgs Decline and delete a held submission. See specs/mutations/declineHeldSubmission.md.
+type DeclineHeldSubmissionArgs struct {
+	// HeldSubmissionId The held submission.
+	HeldSubmissionId openapi_types.UUID `json:"held_submission_id"`
+}
+
+// DeclineHeldSubmissionMutation defines model for DeclineHeldSubmissionMutation.
+type DeclineHeldSubmissionMutation struct {
+	// Args Decline and delete a held submission. See specs/mutations/declineHeldSubmission.md.
+	Args DeclineHeldSubmissionArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                           `json:"issued_at,omitempty"`
+	Name     DeclineHeldSubmissionMutationName    `json:"name"`
+	Version  DeclineHeldSubmissionMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// DeclineHeldSubmissionMutationName defines model for DeclineHeldSubmissionMutation.Name.
+type DeclineHeldSubmissionMutationName string
+
+// DeclineHeldSubmissionMutationVersion defines model for DeclineHeldSubmissionMutation.Version.
+type DeclineHeldSubmissionMutationVersion int
 
 // DeleteAutomationArgs Delete an automation. See specs/mutations/deleteAutomation.md.
 type DeleteAutomationArgs struct {
@@ -14136,6 +14393,42 @@ type GrantItemAccessMutationName string
 
 // GrantItemAccessMutationVersion defines model for GrantItemAccessMutation.Version.
 type GrantItemAccessMutationVersion int
+
+// HeldSubmission A submission held instead of reaching the inbox. See specs/requests.md, Held submissions.
+type HeldSubmission struct {
+	// BodyMd Untrusted text.
+	BodyMd  string         `json:"body_md"`
+	Channel RequestChannel `json:"channel"`
+	Contact struct {
+		DisplayName string              `json:"display_name"`
+		Email       openapi_types.Email `json:"email"`
+
+		// Locale A BCP 47 language tag, such as de or pt-BR.
+		Locale ContactLocale `json:"locale"`
+	} `json:"contact"`
+
+	// ExpiresAt null in a security intake: kept until a handler decides.
+	ExpiresAt nullable.Nullable[time.Time] `json:"expires_at"`
+
+	// Id The id of the message it would become.
+	Id         openapi_types.UUID   `json:"id"`
+	IntakeId   openapi_types.UUID   `json:"intake_id"`
+	NewRequest bool                 `json:"new_request"`
+	Reason     HeldSubmissionReason `json:"reason"`
+	ReceivedAt time.Time            `json:"received_at"`
+	RequestId  openapi_types.UUID   `json:"request_id"`
+
+	// Subject Untrusted text; empty for a message to an existing request.
+	Subject string `json:"subject"`
+}
+
+// HeldSubmissionReason defines model for HeldSubmission.Reason.
+type HeldSubmissionReason string
+
+// HeldSubmissionDeclinedPayload Payload of `held_submission.declined`. Nothing the sender wrote.
+type HeldSubmissionDeclinedPayload struct {
+	IntakeId openapi_types.UUID `json:"intake_id"`
+}
 
 // ImportCompletedPayload Payload of `import.completed`. After every creation event of the import. Visible to owners and admins only.
 type ImportCompletedPayload struct {
@@ -17750,6 +18043,9 @@ type SubmitRequestArgs struct {
 	// RequestId Id of the new request, a client-generated UUIDv7.
 	RequestId openapi_types.UUID `json:"request_id"`
 
+	// SenderAuthenticated For email: whether SPF or DKIM passed for the domain of the From address. Defaults to false for email and true for api. See specs/requests.md, Held submissions.
+	SenderAuthenticated *bool `json:"sender_authenticated,omitempty"`
+
 	// Subject Plain text, trimmed.
 	Subject string `json:"subject"`
 }
@@ -19675,6 +19971,12 @@ type EventList struct {
 	NextAfter int64 `json:"next_after"`
 }
 
+// HeldSubmissionList defines model for HeldSubmissionList.
+type HeldSubmissionList struct {
+	HeldSubmissions []HeldSubmission          `json:"held_submissions"`
+	NextCursor      nullable.Nullable[string] `json:"next_cursor"`
+}
+
 // InitiativeList defines model for InitiativeList.
 type InitiativeList struct {
 	Initiatives []Initiative `json:"initiatives"`
@@ -19959,6 +20261,15 @@ type CreateExportJSONBody struct {
 // DownloadExportParams defines parameters for DownloadExport.
 type DownloadExportParams struct {
 	Token string `form:"token" json:"token"`
+}
+
+// ListHeldSubmissionsParams defines parameters for ListHeldSubmissions.
+type ListHeldSubmissionsParams struct {
+	IntakeId *openapi_types.UUID `form:"intake_id,omitempty" json:"intake_id,omitempty"`
+
+	// Cursor Opaque cursor from a previous next_cursor
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // CreateImportMultipartBody defines body for CreateImport for multipart/form-data ContentType.
@@ -24322,6 +24633,108 @@ func (t *Mutation) MergeAssignRequestMutation(v AssignRequestMutation) error {
 	return err
 }
 
+// AsAcceptHeldSubmissionMutation returns the union data inside the Mutation as a AcceptHeldSubmissionMutation
+func (t Mutation) AsAcceptHeldSubmissionMutation() (AcceptHeldSubmissionMutation, error) {
+	var body AcceptHeldSubmissionMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAcceptHeldSubmissionMutation overwrites any union data inside the Mutation as the provided AcceptHeldSubmissionMutation
+func (t *Mutation) FromAcceptHeldSubmissionMutation(v AcceptHeldSubmissionMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"acceptHeldSubmission"}`))
+	t.union = b
+	return err
+}
+
+// MergeAcceptHeldSubmissionMutation performs a merge with any union data inside the Mutation, using the provided AcceptHeldSubmissionMutation
+func (t *Mutation) MergeAcceptHeldSubmissionMutation(v AcceptHeldSubmissionMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"acceptHeldSubmission"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsDeclineHeldSubmissionMutation returns the union data inside the Mutation as a DeclineHeldSubmissionMutation
+func (t Mutation) AsDeclineHeldSubmissionMutation() (DeclineHeldSubmissionMutation, error) {
+	var body DeclineHeldSubmissionMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromDeclineHeldSubmissionMutation overwrites any union data inside the Mutation as the provided DeclineHeldSubmissionMutation
+func (t *Mutation) FromDeclineHeldSubmissionMutation(v DeclineHeldSubmissionMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"declineHeldSubmission"}`))
+	t.union = b
+	return err
+}
+
+// MergeDeclineHeldSubmissionMutation performs a merge with any union data inside the Mutation, using the provided DeclineHeldSubmissionMutation
+func (t *Mutation) MergeDeclineHeldSubmissionMutation(v DeclineHeldSubmissionMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"declineHeldSubmission"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsBlockContactMutation returns the union data inside the Mutation as a BlockContactMutation
+func (t Mutation) AsBlockContactMutation() (BlockContactMutation, error) {
+	var body BlockContactMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromBlockContactMutation overwrites any union data inside the Mutation as the provided BlockContactMutation
+func (t *Mutation) FromBlockContactMutation(v BlockContactMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"blockContact"}`))
+	t.union = b
+	return err
+}
+
+// MergeBlockContactMutation performs a merge with any union data inside the Mutation, using the provided BlockContactMutation
+func (t *Mutation) MergeBlockContactMutation(v BlockContactMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"blockContact"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsLinkRequestItemMutation returns the union data inside the Mutation as a LinkRequestItemMutation
 func (t Mutation) AsLinkRequestItemMutation() (LinkRequestItemMutation, error) {
 	var body LinkRequestItemMutation
@@ -26172,6 +26585,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return nil, err
 	}
 	switch discriminator {
+	case "acceptHeldSubmission":
+		return t.AsAcceptHeldSubmissionMutation()
 	case "addAttachment":
 		return t.AsAddAttachmentMutation()
 	case "addComment":
@@ -26210,6 +26625,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsAssignMutation()
 	case "assignRequest":
 		return t.AsAssignRequestMutation()
+	case "blockContact":
+		return t.AsBlockContactMutation()
 	case "changeMemberRole":
 		return t.AsChangeMemberRoleMutation()
 	case "claimItem":
@@ -26248,6 +26665,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsCreateTeamMutation()
 	case "createView":
 		return t.AsCreateViewMutation()
+	case "declineHeldSubmission":
+		return t.AsDeclineHeldSubmissionMutation()
 	case "deleteAutomation":
 		return t.AsDeleteAutomationMutation()
 	case "deleteComment":
@@ -27427,6 +27846,13 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /favorites (the `ListFavorites` operationId).
 	ListFavorites(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListHeldSubmissions List held submissions, newest first
+	//
+	// Submissions held instead of reaching the inbox, of the intakes whose requests the caller may see, newest first by received_at and then id. Expired ones are left out. See specs/requests.md, Held submissions.
+	//
+	// Corresponds with GET /held-submissions (the `ListHeldSubmissions` operationId).
+	ListHeldSubmissions(ctx context.Context, params *ListHeldSubmissionsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CreateImportWithBody Import an export document into this workspace
 	//
@@ -29063,6 +29489,23 @@ func (c *Client) DownloadExport(ctx context.Context, exportId openapi_types.UUID
 // Corresponds with GET /favorites (the `ListFavorites` operationId).
 func (c *Client) ListFavorites(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListFavoritesRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListHeldSubmissions List held submissions, newest first
+//
+// Submissions held instead of reaching the inbox, of the intakes whose requests the caller may see, newest first by received_at and then id. Expired ones are left out. See specs/requests.md, Held submissions.
+//
+// Corresponds with GET /held-submissions (the `ListHeldSubmissions` operationId).
+func (c *Client) ListHeldSubmissions(ctx context.Context, params *ListHeldSubmissionsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListHeldSubmissionsRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -32360,6 +32803,84 @@ func NewListFavoritesRequest(server string) (*http.Request, error) {
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListHeldSubmissionsRequest constructs an http.Request for the ListHeldSubmissions method
+func NewListHeldSubmissionsRequest(server string, params *ListHeldSubmissionsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/held-submissions"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.IntakeId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "intake_id", *params.IntakeId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -36350,6 +36871,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /favorites (the `ListFavorites` operationId).
 	ListFavoritesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListFavoritesResponse, error)
 
+	// ListHeldSubmissionsWithResponse List held submissions, newest first
+	//
+	// Submissions held instead of reaching the inbox, of the intakes whose requests the caller may see, newest first by received_at and then id. Expired ones are left out. See specs/requests.md, Held submissions.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /held-submissions (the `ListHeldSubmissions` operationId).
+	ListHeldSubmissionsWithResponse(ctx context.Context, params *ListHeldSubmissionsParams, reqEditors ...RequestEditorFn) (*ListHeldSubmissionsResponse, error)
+
 	// CreateImportWithBodyWithResponse Import an export document into this workspace
 	//
 	// Owners and admins only, with a session. See specs/export.md.
@@ -39266,6 +39796,61 @@ func (r ListFavoritesResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r ListFavoritesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListHeldSubmissionsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *HeldSubmissionList
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListHeldSubmissionsResponse) GetJSON200() *HeldSubmissionList {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r ListHeldSubmissionsResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ListHeldSubmissionsResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r ListHeldSubmissionsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListHeldSubmissionsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListHeldSubmissionsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListHeldSubmissionsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -44042,6 +44627,21 @@ func (c *ClientWithResponses) ListFavoritesWithResponse(ctx context.Context, req
 	return ParseListFavoritesResponse(rsp)
 }
 
+// ListHeldSubmissionsWithResponse List held submissions, newest first
+//
+// Submissions held instead of reaching the inbox, of the intakes whose requests the caller may see, newest first by received_at and then id. Expired ones are left out. See specs/requests.md, Held submissions.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /held-submissions (the `ListHeldSubmissions` operationId).
+func (c *ClientWithResponses) ListHeldSubmissionsWithResponse(ctx context.Context, params *ListHeldSubmissionsParams, reqEditors ...RequestEditorFn) (*ListHeldSubmissionsResponse, error) {
+	rsp, err := c.ListHeldSubmissions(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListHeldSubmissionsResponse(rsp)
+}
+
 // CreateImportWithBodyWithResponse Import an export document into this workspace
 //
 // Owners and admins only, with a session. See specs/export.md.
@@ -46874,6 +47474,46 @@ func ParseListFavoritesResponse(rsp *http.Response) (*ListFavoritesResponse, err
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListHeldSubmissionsResponse parses an HTTP response from a ListHeldSubmissionsWithResponse call
+func ParseListHeldSubmissionsResponse(rsp *http.Response) (*ListHeldSubmissionsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListHeldSubmissionsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest HeldSubmissionList
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
 		var dest Problem

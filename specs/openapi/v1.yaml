@@ -176,6 +176,8 @@ paths:
     get: { operationId: listRequests, x-meadowboard-scopes: ['requests:read'], summary: 'List requests from outside the workspace, newest first', description: 'Only requests the caller may see (specs/requests.md, Who sees what), ordered by received_at, newest first, then by id, descending. Each has its contact and no messages.', tags: [requests], parameters: [ { name: state, in: query, schema: { $ref: '#/components/schemas/RequestState' } }, { name: intake_id, in: query, schema: { type: string, format: uuid } }, { name: item_id, in: query, description: 'Requests linked to this item', schema: { type: string, format: uuid } }, { name: assignee_actor_id, in: query, description: 'An actor id, or none for unassigned requests', schema: { type: string } }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/RequestList' }, '400': { $ref: '#/components/responses/Problem' }, '403': { $ref: '#/components/responses/Problem' } } }
   /requests/{requestId}:
     get: { operationId: getRequest, x-meadowboard-scopes: ['requests:read'], summary: 'Get a request with its contact, messages and notes', description: 'request.not_found when it does not exist or the caller may not see it. Messages are oldest first. See specs/requests.md.', tags: [requests], parameters: [ { name: requestId, in: path, required: true, schema: { type: string, format: uuid } } ], responses: { '200': { $ref: '#/components/responses/RequestDetail' }, '403': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } } }
+  /held-submissions:
+    get: { operationId: listHeldSubmissions, x-meadowboard-scopes: ['requests:read'], summary: 'List held submissions, newest first', description: 'Submissions held instead of reaching the inbox, of the intakes whose requests the caller may see, newest first by received_at and then id. Expired ones are left out. See specs/requests.md, Held submissions.', tags: [requests], parameters: [ { name: intake_id, in: query, schema: { type: string, format: uuid } }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/HeldSubmissionList' }, '400': { $ref: '#/components/responses/Problem' }, '403': { $ref: '#/components/responses/Problem' } } }
   /intakes:
     get: { operationId: listIntakes, x-meadowboard-scopes: [projects:read], x-meadowboard-mcp-tool: list_intakes, summary: 'List the intakes of the workspace', description: 'The ways people outside the workspace reach its teams, ordered by name and then id. Only intakes of projects the caller can see; guests get an empty list. Not paged: a workspace has at most 50. See specs/intakes.md.', tags: [projects], responses: { '200': { $ref: '#/components/responses/IntakeList' }, '403': { $ref: '#/components/responses/Problem' } } }
   /initiatives:
@@ -1837,6 +1839,9 @@ components:
       - addRequestNote
       - setRequestState
       - assignRequest
+      - acceptHeldSubmission
+      - declineHeldSubmission
+      - blockContact
       - linkRequestItem
       - unlinkRequestItem
       - createInitiative
@@ -3713,6 +3718,9 @@ components:
           enum: [email, api]
           default: api
           description: How it arrived.
+        sender_authenticated:
+          type: boolean
+          description: 'For email: whether SPF or DKIM passed for the domain of the From address. Defaults to false for email and true for api. See specs/requests.md, Held submissions.'
     AddContactMessageArgs:
       type: object
       description: Add a message from the contact to their request. See specs/mutations/addContactMessage.md.
@@ -3735,6 +3743,10 @@ components:
           minLength: 1
           maxLength: 50000
           description: What the contact wrote. CommonMark plus GFM tables and task lists. Raw HTML is stripped on write.
+        sender_authenticated:
+          type: boolean
+          default: true
+          description: 'For a message that came by email: whether SPF or DKIM passed for the domain of the From address.'
     ReplyToRequestArgs:
       type: object
       description: Reply to a request's contact. See specs/mutations/replyToRequest.md.
@@ -3834,6 +3846,43 @@ components:
           type: string
           format: uuid
           description: The item.
+    AcceptHeldSubmissionArgs:
+      type: object
+      description: Let a held submission in. See specs/mutations/acceptHeldSubmission.md.
+      additionalProperties: false
+      required: [held_submission_id]
+      properties:
+        held_submission_id:
+          type: string
+          format: uuid
+          description: The held submission.
+        trust_sender:
+          type: boolean
+          default: false
+          description: Also trust its contact, so their email isn't held as unauthenticated again.
+    DeclineHeldSubmissionArgs:
+      type: object
+      description: Decline and delete a held submission. See specs/mutations/declineHeldSubmission.md.
+      additionalProperties: false
+      required: [held_submission_id]
+      properties:
+        held_submission_id:
+          type: string
+          format: uuid
+          description: The held submission.
+    BlockContactArgs:
+      type: object
+      description: Block or unblock a contact. See specs/mutations/blockContact.md.
+      additionalProperties: false
+      required: [contact_actor_id, blocked]
+      properties:
+        contact_actor_id:
+          type: string
+          format: uuid
+          description: The contact.
+        blocked:
+          type: boolean
+          description: true to block, false to unblock.
     CreateInitiativeArgs:
       type: object
       description: Create an initiative. See specs/mutations/createInitiative.md.
@@ -8080,6 +8129,111 @@ components:
         - human
         - agent
         - app
+    AcceptHeldSubmissionMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - acceptHeldSubmission
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/AcceptHeldSubmissionArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'requests:write'
+        events:
+        - request.submitted
+        - request.message_added
+        - request.updated
+        risk: high
+        commutative: false
+        config: null
+        reasons:
+          held_submission.not_found: 404
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    DeclineHeldSubmissionMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - declineHeldSubmission
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/DeclineHeldSubmissionArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'requests:write'
+        events:
+        - held_submission.declined
+        risk: low
+        commutative: false
+        config: null
+        reasons:
+          held_submission.not_found: 404
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    BlockContactMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - blockContact
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/BlockContactArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'requests:write'
+        events:
+        - contact.blocked
+        - contact.unblocked
+        risk: high
+        commutative: false
+        config: null
+        reasons:
+          contact.not_found: 404
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
     CreateInitiativeMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -10365,6 +10519,9 @@ components:
       - $ref: '#/components/schemas/AddRequestNoteMutation'
       - $ref: '#/components/schemas/SetRequestStateMutation'
       - $ref: '#/components/schemas/AssignRequestMutation'
+      - $ref: '#/components/schemas/AcceptHeldSubmissionMutation'
+      - $ref: '#/components/schemas/DeclineHeldSubmissionMutation'
+      - $ref: '#/components/schemas/BlockContactMutation'
       - $ref: '#/components/schemas/LinkRequestItemMutation'
       - $ref: '#/components/schemas/UnlinkRequestItemMutation'
       - $ref: '#/components/schemas/CreateInitiativeMutation'
@@ -10505,6 +10662,9 @@ components:
           addRequestNote: '#/components/schemas/AddRequestNoteMutation'
           setRequestState: '#/components/schemas/SetRequestStateMutation'
           assignRequest: '#/components/schemas/AssignRequestMutation'
+          acceptHeldSubmission: '#/components/schemas/AcceptHeldSubmissionMutation'
+          declineHeldSubmission: '#/components/schemas/DeclineHeldSubmissionMutation'
+          blockContact: '#/components/schemas/BlockContactMutation'
           linkRequestItem: '#/components/schemas/LinkRequestItemMutation'
           unlinkRequestItem: '#/components/schemas/UnlinkRequestItemMutation'
           createInitiative: '#/components/schemas/CreateInitiativeMutation'
@@ -11428,12 +11588,36 @@ components:
     Contact:
       type: object
       description: A person outside the workspace who sent a request. See specs/requests.md, Contacts.
-      required: [id, display_name, email, locale]
+      required: [id, display_name, email, locale, trusted, blocked]
       properties:
         id: { type: string, format: uuid, description: The contact's actor id. }
         display_name: { type: string, minLength: 1, maxLength: 100 }
         email: { type: string, format: email, description: In lower case. }
         locale: { $ref: '#/components/schemas/ContactLocale' }
+        trusted: { type: boolean, description: 'Their email is let in without SPF or DKIM.' }
+        blocked: { type: boolean, description: 'Everything they submit is dropped.' }
+    HeldSubmission:
+      type: object
+      description: A submission held instead of reaching the inbox. See specs/requests.md, Held submissions.
+      required: [id, request_id, intake_id, new_request, contact, subject, body_md, channel, reason, received_at, expires_at]
+      properties:
+        id: { type: string, format: uuid, description: The id of the message it would become. }
+        request_id: { type: string, format: uuid }
+        intake_id: { type: string, format: uuid }
+        new_request: { type: boolean }
+        contact:
+          type: object
+          required: [email, display_name, locale]
+          properties:
+            email: { type: string, format: email }
+            display_name: { type: string }
+            locale: { $ref: '#/components/schemas/ContactLocale' }
+        subject: { type: string, maxLength: 200, description: 'Untrusted text; empty for a message to an existing request.' }
+        body_md: { type: string, maxLength: 50000, description: Untrusted text. }
+        channel: { $ref: '#/components/schemas/RequestChannel' }
+        reason: { type: string, enum: [unauthenticated, limit] }
+        received_at: { type: string, format: date-time }
+        expires_at: { type: [string, 'null'], format: date-time, description: 'null in a security intake: kept until a handler decides.' }
     RequestState:
       type: string
       enum: [new, open, waiting, closed]
@@ -12029,6 +12213,9 @@ components:
       - request.note_added
       - request.item_linked
       - request.item_unlinked
+      - held_submission.declined
+      - contact.blocked
+      - contact.unblocked
       - initiative.created
       - initiative.updated
       - initiative.deleted
@@ -13011,6 +13198,21 @@ components:
       additionalProperties: false
       properties:
         item_id: { type: string, format: uuid }
+    HeldSubmissionDeclinedPayload:
+      type: object
+      description: Payload of `held_submission.declined`. Nothing the sender wrote.
+      required: [intake_id]
+      additionalProperties: false
+      properties:
+        intake_id: { type: string, format: uuid }
+    ContactBlockedPayload:
+      type: object
+      description: Payload of `contact.blocked`. The subject is the contact.
+      additionalProperties: false
+    ContactUnblockedPayload:
+      type: object
+      description: Payload of `contact.unblocked`. The subject is the contact.
+      additionalProperties: false
     InitiativeCreatedPayload:
       type: object
       description: Payload of `initiative.created`. The initiative has no projects yet.
@@ -14676,6 +14878,8 @@ components:
           - item_template
           - intake
           - request
+          - held_submission
+          - contact
           - document
           - project_link
           - initiative
@@ -14818,6 +15022,9 @@ components:
         request.note_added: '#/components/schemas/RequestNoteAddedPayload'
         request.item_linked: '#/components/schemas/RequestItemLinkedPayload'
         request.item_unlinked: '#/components/schemas/RequestItemUnlinkedPayload'
+        held_submission.declined: '#/components/schemas/HeldSubmissionDeclinedPayload'
+        contact.blocked: '#/components/schemas/ContactBlockedPayload'
+        contact.unblocked: '#/components/schemas/ContactUnblockedPayload'
         initiative.created: '#/components/schemas/InitiativeCreatedPayload'
         initiative.updated: '#/components/schemas/InitiativeUpdatedPayload'
         initiative.deleted: '#/components/schemas/InitiativeDeletedPayload'
@@ -15577,6 +15784,7 @@ components:
     ProjectUpdateList: { description: 'Project updates, newest first', content: { application/json: { schema: { type: object, required: [updates, next_cursor], properties: { updates: { type: array, items: { $ref: '#/components/schemas/ProjectUpdate' } }, next_cursor: { type: [string, 'null'] } } } } } }
     DocumentList: { description: 'Documents, most recently changed first', content: { application/json: { schema: { type: object, required: [documents, next_cursor], properties: { documents: { type: array, items: { $ref: '#/components/schemas/Document' } }, next_cursor: { type: [string, 'null'] } } } } } }
     ItemTemplateList: { description: 'Item templates, by name', content: { application/json: { schema: { type: object, required: [templates], properties: { templates: { type: array, items: { $ref: '#/components/schemas/ItemTemplate' } } } } } } }
+    HeldSubmissionList: { description: 'Held submissions, newest first', content: { application/json: { schema: { type: object, required: [held_submissions, next_cursor], properties: { held_submissions: { type: array, items: { $ref: '#/components/schemas/HeldSubmission' } }, next_cursor: { type: [string, 'null'] } } } } } }
     RequestList: { description: 'Requests, newest first', content: { application/json: { schema: { type: object, required: [requests, next_cursor], properties: { requests: { type: array, items: { $ref: '#/components/schemas/Request' } }, next_cursor: { type: [string, 'null'] } } } } } }
     RequestDetail: { description: 'A request with its messages', content: { application/json: { schema: { type: object, required: [request, messages, notes], properties: { request: { $ref: '#/components/schemas/Request' }, messages: { type: array, items: { $ref: '#/components/schemas/RequestMessage' }, description: Oldest first }, notes: { type: array, items: { $ref: '#/components/schemas/RequestNote' }, description: 'Internal notes, oldest first' } } } } } }
     IntakeList: { description: 'Intakes, by name', content: { application/json: { schema: { type: object, required: [intakes], properties: { intakes: { type: array, items: { $ref: '#/components/schemas/Intake' } } } } } } }
