@@ -22275,6 +22275,74 @@ func (t *Mutation) MergeEraseCommentMutation(v EraseCommentMutation) error {
 	return err
 }
 
+// AsEraseDocumentMutation returns the union data inside the Mutation as a EraseDocumentMutation
+func (t Mutation) AsEraseDocumentMutation() (EraseDocumentMutation, error) {
+	var body EraseDocumentMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEraseDocumentMutation overwrites any union data inside the Mutation as the provided EraseDocumentMutation
+func (t *Mutation) FromEraseDocumentMutation(v EraseDocumentMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"eraseDocument"}`))
+	t.union = b
+	return err
+}
+
+// MergeEraseDocumentMutation performs a merge with any union data inside the Mutation, using the provided EraseDocumentMutation
+func (t *Mutation) MergeEraseDocumentMutation(v EraseDocumentMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"eraseDocument"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsEraseProjectUpdateMutation returns the union data inside the Mutation as a EraseProjectUpdateMutation
+func (t Mutation) AsEraseProjectUpdateMutation() (EraseProjectUpdateMutation, error) {
+	var body EraseProjectUpdateMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromEraseProjectUpdateMutation overwrites any union data inside the Mutation as the provided EraseProjectUpdateMutation
+func (t *Mutation) FromEraseProjectUpdateMutation(v EraseProjectUpdateMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"eraseProjectUpdate"}`))
+	t.union = b
+	return err
+}
+
+// MergeEraseProjectUpdateMutation performs a merge with any union data inside the Mutation, using the provided EraseProjectUpdateMutation
+func (t *Mutation) MergeEraseProjectUpdateMutation(v EraseProjectUpdateMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"eraseProjectUpdate"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsSetErasureHoldMutation returns the union data inside the Mutation as a SetErasureHoldMutation
 func (t Mutation) AsSetErasureHoldMutation() (SetErasureHoldMutation, error) {
 	var body SetErasureHoldMutation
@@ -24505,10 +24573,14 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsEnableAgentMutation()
 	case "eraseComment":
 		return t.AsEraseCommentMutation()
+	case "eraseDocument":
+		return t.AsEraseDocumentMutation()
 	case "eraseItem":
 		return t.AsEraseItemMutation()
 	case "erasePerson":
 		return t.AsErasePersonMutation()
+	case "eraseProjectUpdate":
+		return t.AsEraseProjectUpdateMutation()
 	case "followProject":
 		return t.AsFollowProjectMutation()
 	case "grantItemAccess":
