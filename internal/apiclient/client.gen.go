@@ -4580,16 +4580,16 @@ func (e InsightSeriesMeasure) Valid() bool {
 
 // Defines values for IntakeKind.
 const (
-	Security IntakeKind = "security"
-	Support  IntakeKind = "support"
+	IntakeKindSecurity IntakeKind = "security"
+	IntakeKindSupport  IntakeKind = "support"
 )
 
 // Valid indicates whether the value is a known member of the IntakeKind enum.
 func (e IntakeKind) Valid() bool {
 	switch e {
-	case Security:
+	case IntakeKindSecurity:
 		return true
-	case Support:
+	case IntakeKindSupport:
 		return true
 	default:
 		return false
@@ -8073,6 +8073,24 @@ const (
 func (e SubmitRequestMutationVersion) Valid() bool {
 	switch e {
 	case SubmitRequestMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SupportIntakeKind.
+const (
+	SupportIntakeKindSecurity SupportIntakeKind = "security"
+	SupportIntakeKindSupport  SupportIntakeKind = "support"
+)
+
+// Valid indicates whether the value is a known member of the SupportIntakeKind enum.
+func (e SupportIntakeKind) Valid() bool {
+	switch e {
+	case SupportIntakeKindSecurity:
+		return true
+	case SupportIntakeKindSupport:
 		return true
 	default:
 		return false
@@ -18082,6 +18100,31 @@ type SubmitRequestMutationName string
 // SubmitRequestMutationVersion defines model for SubmitRequestMutation.Version.
 type SubmitRequestMutationVersion int
 
+// SupportIntake defines model for SupportIntake.
+type SupportIntake struct {
+	Accepting     bool              `json:"accepting"`
+	DescriptionMd string            `json:"description_md"`
+	Key           string            `json:"key"`
+	Kind          SupportIntakeKind `json:"kind"`
+	Name          string            `json:"name"`
+}
+
+// SupportIntakeKind defines model for SupportIntake.Kind.
+type SupportIntakeKind string
+
+// SupportMe defines model for SupportMe.
+type SupportMe struct {
+	// Contact The contact with that address, or null until its first request.
+	Contact nullable.Nullable[struct {
+		DisplayName string             `json:"display_name"`
+		Id          openapi_types.UUID `json:"id"`
+		Locale      string             `json:"locale"`
+	}] `json:"contact"`
+
+	// Email The address the session signed in with, in lower case.
+	Email string `json:"email"`
+}
+
 // SyncClientMessage A frame the client sends on the sync stream. The server ignores unknown types.
 type SyncClientMessage struct {
 	union json.RawMessage
@@ -20530,6 +20573,17 @@ type FindSimilarItemsJSONBody struct {
 	Text    *string             `json:"text,omitempty"`
 }
 
+// RequestSupportEmailCodeJSONBody defines body for RequestSupportEmailCode for application/json ContentType.
+type RequestSupportEmailCodeJSONBody struct {
+	Email openapi_types.Email `json:"email"`
+}
+
+// VerifySupportEmailCodeJSONBody defines body for VerifySupportEmailCode for application/json ContentType.
+type VerifySupportEmailCodeJSONBody struct {
+	Code  string              `json:"code"`
+	Email openapi_types.Email `json:"email"`
+}
+
 // SyncEventsParams defines parameters for SyncEvents.
 type SyncEventsParams struct {
 	After int64 `form:"after" json:"after"`
@@ -20699,6 +20753,12 @@ type CreatePushSubscriptionJSONRequestBody CreatePushSubscriptionJSONBody
 
 // FindSimilarItemsJSONRequestBody defines body for FindSimilarItems for application/json ContentType.
 type FindSimilarItemsJSONRequestBody FindSimilarItemsJSONBody
+
+// RequestSupportEmailCodeJSONRequestBody defines body for RequestSupportEmailCode for application/json ContentType.
+type RequestSupportEmailCodeJSONRequestBody RequestSupportEmailCodeJSONBody
+
+// VerifySupportEmailCodeJSONRequestBody defines body for VerifySupportEmailCode for application/json ContentType.
+type VerifySupportEmailCodeJSONRequestBody VerifySupportEmailCodeJSONBody
 
 // ReceiveEventJSONRequestBody defines body for ReceiveEvent for application/json ContentType.
 type ReceiveEventJSONRequestBody = Event
@@ -28473,6 +28533,55 @@ type ClientInterface interface {
 	// Corresponds with POST /search/similar (the `FindSimilarItems` operationId).
 	FindSimilarItems(ctx context.Context, body FindSimilarItemsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// RequestSupportEmailCodeWithBody Email a contact a sign-in code
+	//
+	// Always answers 202, whether or not a code was sent. See specs/support-pages.md.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /support/email-code (the `RequestSupportEmailCode` operationId).
+	RequestSupportEmailCodeWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RequestSupportEmailCode Email a contact a sign-in code
+	//
+	// Always answers 202, whether or not a code was sent. See specs/support-pages.md.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /support/email-code (the `RequestSupportEmailCode` operationId).
+	RequestSupportEmailCode(ctx context.Context, body RequestSupportEmailCodeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// VerifySupportEmailCodeWithBody Sign in as a contact with an emailed code
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /support/email-code/verify (the `VerifySupportEmailCode` operationId).
+	VerifySupportEmailCodeWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// VerifySupportEmailCode Sign in as a contact with an emailed code
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /support/email-code/verify (the `VerifySupportEmailCode` operationId).
+	VerifySupportEmailCode(ctx context.Context, body VerifySupportEmailCodeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetSupportIntake Get what an intake's support page shows
+	//
+	// The intake's key, name, kind, description and whether it accepts submissions, and nothing else. intake.not_found for an unknown key. See specs/support-pages.md.
+	//
+	// Corresponds with GET /support/intakes/{key} (the `GetSupportIntake` operationId).
+	GetSupportIntake(ctx context.Context, key string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetSupportMe Get the signed-in contact
+	//
+	// Corresponds with GET /support/me (the `GetSupportMe` operationId).
+	GetSupportMe(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SignOutSupport End the current contact session
+	//
+	// Corresponds with POST /support/sign-out (the `SignOutSupport` operationId).
+	SignOutSupport(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// SyncEvents Get events after a sequence number
 	//
 	// The pull feed. See specs/events.md, Pull feed.
@@ -30845,6 +30954,125 @@ func (c *Client) FindSimilarItemsWithBody(ctx context.Context, contentType strin
 // Corresponds with POST /search/similar (the `FindSimilarItems` operationId).
 func (c *Client) FindSimilarItems(ctx context.Context, body FindSimilarItemsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewFindSimilarItemsRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RequestSupportEmailCodeWithBody Email a contact a sign-in code
+//
+// Always answers 202, whether or not a code was sent. See specs/support-pages.md.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /support/email-code (the `RequestSupportEmailCode` operationId).
+func (c *Client) RequestSupportEmailCodeWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRequestSupportEmailCodeRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RequestSupportEmailCode Email a contact a sign-in code
+//
+// Always answers 202, whether or not a code was sent. See specs/support-pages.md.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /support/email-code (the `RequestSupportEmailCode` operationId).
+func (c *Client) RequestSupportEmailCode(ctx context.Context, body RequestSupportEmailCodeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRequestSupportEmailCodeRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// VerifySupportEmailCodeWithBody Sign in as a contact with an emailed code
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /support/email-code/verify (the `VerifySupportEmailCode` operationId).
+func (c *Client) VerifySupportEmailCodeWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewVerifySupportEmailCodeRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// VerifySupportEmailCode Sign in as a contact with an emailed code
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /support/email-code/verify (the `VerifySupportEmailCode` operationId).
+func (c *Client) VerifySupportEmailCode(ctx context.Context, body VerifySupportEmailCodeJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewVerifySupportEmailCodeRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetSupportIntake Get what an intake's support page shows
+//
+// The intake's key, name, kind, description and whether it accepts submissions, and nothing else. intake.not_found for an unknown key. See specs/support-pages.md.
+//
+// Corresponds with GET /support/intakes/{key} (the `GetSupportIntake` operationId).
+func (c *Client) GetSupportIntake(ctx context.Context, key string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetSupportIntakeRequest(c.Server, key)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetSupportMe Get the signed-in contact
+//
+// Corresponds with GET /support/me (the `GetSupportMe` operationId).
+func (c *Client) GetSupportMe(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetSupportMeRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SignOutSupport End the current contact session
+//
+// Corresponds with POST /support/sign-out (the `SignOutSupport` operationId).
+func (c *Client) SignOutSupport(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSignOutSupportRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -35691,6 +35919,174 @@ func NewFindSimilarItemsRequestWithBody(server string, contentType string, body 
 	return req, nil
 }
 
+// NewRequestSupportEmailCodeRequest calls the generic RequestSupportEmailCode builder with application/json body
+func NewRequestSupportEmailCodeRequest(server string, body RequestSupportEmailCodeJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewRequestSupportEmailCodeRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewRequestSupportEmailCodeRequestWithBody constructs an http.Request for the RequestSupportEmailCode method, with any body, and a specified content type
+func NewRequestSupportEmailCodeRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/support/email-code"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewVerifySupportEmailCodeRequest calls the generic VerifySupportEmailCode builder with application/json body
+func NewVerifySupportEmailCodeRequest(server string, body VerifySupportEmailCodeJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewVerifySupportEmailCodeRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewVerifySupportEmailCodeRequestWithBody constructs an http.Request for the VerifySupportEmailCode method, with any body, and a specified content type
+func NewVerifySupportEmailCodeRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/support/email-code/verify"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetSupportIntakeRequest constructs an http.Request for the GetSupportIntake method
+func NewGetSupportIntakeRequest(server string, key string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "key", key, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/support/intakes/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetSupportMeRequest constructs an http.Request for the GetSupportMe method
+func NewGetSupportMeRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/support/me"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSignOutSupportRequest constructs an http.Request for the SignOutSupport method
+func NewSignOutSupportRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/support/sign-out"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewSyncEventsRequest constructs an http.Request for the SyncEvents method
 func NewSyncEventsRequest(server string, params *SyncEventsParams) (*http.Request, error) {
 	var err error
@@ -37590,6 +37986,61 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /search/similar (the `FindSimilarItems` operationId).
 	FindSimilarItemsWithResponse(ctx context.Context, body FindSimilarItemsJSONRequestBody, reqEditors ...RequestEditorFn) (*FindSimilarItemsResponse, error)
+
+	// RequestSupportEmailCodeWithBodyWithResponse Email a contact a sign-in code
+	//
+	// Always answers 202, whether or not a code was sent. See specs/support-pages.md.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /support/email-code (the `RequestSupportEmailCode` operationId).
+	RequestSupportEmailCodeWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RequestSupportEmailCodeResponse, error)
+
+	// RequestSupportEmailCodeWithResponse Email a contact a sign-in code
+	//
+	// Always answers 202, whether or not a code was sent. See specs/support-pages.md.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /support/email-code (the `RequestSupportEmailCode` operationId).
+	RequestSupportEmailCodeWithResponse(ctx context.Context, body RequestSupportEmailCodeJSONRequestBody, reqEditors ...RequestEditorFn) (*RequestSupportEmailCodeResponse, error)
+
+	// VerifySupportEmailCodeWithBodyWithResponse Sign in as a contact with an emailed code
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /support/email-code/verify (the `VerifySupportEmailCode` operationId).
+	VerifySupportEmailCodeWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*VerifySupportEmailCodeResponse, error)
+
+	// VerifySupportEmailCodeWithResponse Sign in as a contact with an emailed code
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /support/email-code/verify (the `VerifySupportEmailCode` operationId).
+	VerifySupportEmailCodeWithResponse(ctx context.Context, body VerifySupportEmailCodeJSONRequestBody, reqEditors ...RequestEditorFn) (*VerifySupportEmailCodeResponse, error)
+
+	// GetSupportIntakeWithResponse Get what an intake's support page shows
+	//
+	// The intake's key, name, kind, description and whether it accepts submissions, and nothing else. intake.not_found for an unknown key. See specs/support-pages.md.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /support/intakes/{key} (the `GetSupportIntake` operationId).
+	GetSupportIntakeWithResponse(ctx context.Context, key string, reqEditors ...RequestEditorFn) (*GetSupportIntakeResponse, error)
+
+	// GetSupportMeWithResponse Get the signed-in contact
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /support/me (the `GetSupportMe` operationId).
+	GetSupportMeWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetSupportMeResponse, error)
+
+	// SignOutSupportWithResponse End the current contact session
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /support/sign-out (the `SignOutSupport` operationId).
+	SignOutSupportWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SignOutSupportResponse, error)
 
 	// SyncEventsWithResponse Get events after a sequence number
 	//
@@ -43262,6 +43713,267 @@ func (r FindSimilarItemsResponse) ContentType() string {
 	return ""
 }
 
+type RequestSupportEmailCodeResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *Problem
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r RequestSupportEmailCodeResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r RequestSupportEmailCodeResponse) GetApplicationproblemJSON429() *Problem {
+	return r.ApplicationproblemJSON429
+}
+
+// GetBody returns the raw response body bytes
+func (r RequestSupportEmailCodeResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RequestSupportEmailCodeResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RequestSupportEmailCodeResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RequestSupportEmailCodeResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// VerifySupportEmailCodeResponse200Headers the declared response headers of an HTTP 200 response for VerifySupportEmailCode
+type VerifySupportEmailCodeResponse200Headers struct {
+	SetCookie *string
+}
+
+type VerifySupportEmailCodeResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SupportMe
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *Problem
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *VerifySupportEmailCodeResponse200Headers
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r VerifySupportEmailCodeResponse) GetJSON200() *SupportMe {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r VerifySupportEmailCodeResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r VerifySupportEmailCodeResponse) GetApplicationproblemJSON429() *Problem {
+	return r.ApplicationproblemJSON429
+}
+
+// GetBody returns the raw response body bytes
+func (r VerifySupportEmailCodeResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r VerifySupportEmailCodeResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r VerifySupportEmailCodeResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r VerifySupportEmailCodeResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetSupportIntakeResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SupportIntake
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+	// ApplicationproblemJSON429 the response for an HTTP 429 `application/problem+json` response
+	ApplicationproblemJSON429 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetSupportIntakeResponse) GetJSON200() *SupportIntake {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r GetSupportIntakeResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON429 returns the response for an HTTP 429 `application/problem+json` response
+func (r GetSupportIntakeResponse) GetApplicationproblemJSON429() *Problem {
+	return r.ApplicationproblemJSON429
+}
+
+// GetBody returns the raw response body bytes
+func (r GetSupportIntakeResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetSupportIntakeResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetSupportIntakeResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetSupportIntakeResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetSupportMeResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SupportMe
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetSupportMeResponse) GetJSON200() *SupportMe {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r GetSupportMeResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetBody returns the raw response body bytes
+func (r GetSupportMeResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetSupportMeResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetSupportMeResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetSupportMeResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SignOutSupportResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r SignOutSupportResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r SignOutSupportResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r SignOutSupportResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SignOutSupportResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SignOutSupportResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SignOutSupportResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type SyncEventsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -45783,6 +46495,103 @@ func (c *ClientWithResponses) FindSimilarItemsWithResponse(ctx context.Context, 
 		return nil, err
 	}
 	return ParseFindSimilarItemsResponse(rsp)
+}
+
+// RequestSupportEmailCodeWithBodyWithResponse Email a contact a sign-in code
+//
+// Always answers 202, whether or not a code was sent. See specs/support-pages.md.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /support/email-code (the `RequestSupportEmailCode` operationId).
+func (c *ClientWithResponses) RequestSupportEmailCodeWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RequestSupportEmailCodeResponse, error) {
+	rsp, err := c.RequestSupportEmailCodeWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRequestSupportEmailCodeResponse(rsp)
+}
+
+// RequestSupportEmailCodeWithResponse Email a contact a sign-in code
+//
+// Always answers 202, whether or not a code was sent. See specs/support-pages.md.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /support/email-code (the `RequestSupportEmailCode` operationId).
+func (c *ClientWithResponses) RequestSupportEmailCodeWithResponse(ctx context.Context, body RequestSupportEmailCodeJSONRequestBody, reqEditors ...RequestEditorFn) (*RequestSupportEmailCodeResponse, error) {
+	rsp, err := c.RequestSupportEmailCode(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRequestSupportEmailCodeResponse(rsp)
+}
+
+// VerifySupportEmailCodeWithBodyWithResponse Sign in as a contact with an emailed code
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /support/email-code/verify (the `VerifySupportEmailCode` operationId).
+func (c *ClientWithResponses) VerifySupportEmailCodeWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*VerifySupportEmailCodeResponse, error) {
+	rsp, err := c.VerifySupportEmailCodeWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseVerifySupportEmailCodeResponse(rsp)
+}
+
+// VerifySupportEmailCodeWithResponse Sign in as a contact with an emailed code
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /support/email-code/verify (the `VerifySupportEmailCode` operationId).
+func (c *ClientWithResponses) VerifySupportEmailCodeWithResponse(ctx context.Context, body VerifySupportEmailCodeJSONRequestBody, reqEditors ...RequestEditorFn) (*VerifySupportEmailCodeResponse, error) {
+	rsp, err := c.VerifySupportEmailCode(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseVerifySupportEmailCodeResponse(rsp)
+}
+
+// GetSupportIntakeWithResponse Get what an intake's support page shows
+//
+// The intake's key, name, kind, description and whether it accepts submissions, and nothing else. intake.not_found for an unknown key. See specs/support-pages.md.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /support/intakes/{key} (the `GetSupportIntake` operationId).
+func (c *ClientWithResponses) GetSupportIntakeWithResponse(ctx context.Context, key string, reqEditors ...RequestEditorFn) (*GetSupportIntakeResponse, error) {
+	rsp, err := c.GetSupportIntake(ctx, key, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetSupportIntakeResponse(rsp)
+}
+
+// GetSupportMeWithResponse Get the signed-in contact
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /support/me (the `GetSupportMe` operationId).
+func (c *ClientWithResponses) GetSupportMeWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetSupportMeResponse, error) {
+	rsp, err := c.GetSupportMe(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetSupportMeResponse(rsp)
+}
+
+// SignOutSupportWithResponse End the current contact session
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /support/sign-out (the `SignOutSupport` operationId).
+func (c *ClientWithResponses) SignOutSupportWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*SignOutSupportResponse, error) {
+	rsp, err := c.SignOutSupport(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSignOutSupportResponse(rsp)
 }
 
 // SyncEventsWithResponse Get events after a sequence number
@@ -50017,6 +50826,204 @@ func ParseFindSimilarItemsResponse(rsp *http.Response) (*FindSimilarItemsRespons
 			return nil, err
 		}
 		response.ApplicationproblemJSON409 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseRequestSupportEmailCodeResponse parses an HTTP response from a RequestSupportEmailCodeWithResponse call
+func ParseRequestSupportEmailCodeResponse(rsp *http.Response) (*RequestSupportEmailCodeResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RequestSupportEmailCodeResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 202:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseVerifySupportEmailCodeResponse parses an HTTP response from a VerifySupportEmailCodeWithResponse call
+func ParseVerifySupportEmailCodeResponse(rsp *http.Response) (*VerifySupportEmailCodeResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &VerifySupportEmailCodeResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SupportMe
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers VerifySupportEmailCodeResponse200Headers
+		if values := rsp.Header.Values("Set-Cookie"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Set-Cookie", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.SetCookie = &value
+		}
+		response.Headers200 = &headers
+	}
+
+	return response, nil
+}
+
+// ParseGetSupportIntakeResponse parses an HTTP response from a GetSupportIntakeWithResponse call
+func ParseGetSupportIntakeResponse(rsp *http.Response) (*GetSupportIntakeResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetSupportIntakeResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SupportIntake
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 429:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON429 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetSupportMeResponse parses an HTTP response from a GetSupportMeWithResponse call
+func ParseGetSupportMeResponse(rsp *http.Response) (*GetSupportMeResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetSupportMeResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SupportMe
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSignOutSupportResponse parses an HTTP response from a SignOutSupportWithResponse call
+func ParseSignOutSupportResponse(rsp *http.Response) (*SignOutSupportResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SignOutSupportResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
 
 	}
 

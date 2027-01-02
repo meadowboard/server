@@ -23,6 +23,9 @@ type PruneResult struct {
 	// HeldSubmissions are held submissions past their expiry
 	// (specs/requests.md, Held submissions).
 	HeldSubmissions int64
+	// ContactSignIns are contacts' sign-in codes and sessions a day after
+	// they expired (specs/support-pages.md).
+	ContactSignIns int64
 }
 
 // Prune deletes what is kept only for a limited time

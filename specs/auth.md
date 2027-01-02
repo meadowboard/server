@@ -177,4 +177,6 @@ A workspace provider is stored in the control plane, not in the workspace's data
 - Every request with a session checks the account's membership and actor again, so a removed or disabled person loses access at once.
 - **Cross-site requests.** A request authenticated by the session cookie with a method other than `GET`, `HEAD` or `OPTIONS` must carry an `Origin` header whose host equals the host the request was sent to, which is the workspace's host. Otherwise it gets `403` with `problem.forbidden`. Requests with a bearer token are not affected.
 
+People outside the workspace sign in as contacts instead, with their own codes and sessions (`specs/support-pages.md`).
+
 Sign-ins, sign-outs and passkey or OIDC changes are recorded in the control plane's `account_audit` table, because accounts span workspaces. Nothing about them is written to a workspace's event log.
