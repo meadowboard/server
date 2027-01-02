@@ -978,6 +978,87 @@ paths:
       responses:
         '200': { description: The signed-in contact, content: { application/json: { schema: { $ref: '#/components/schemas/SupportMe' } } } }
         '401': { $ref: '#/components/responses/Problem' }
+  /support/requests:
+    get:
+      operationId: listSupportRequests
+      summary: List the signed-in contact's requests, newest first
+      description: 'Only the contact''s own requests, in every intake, ordered by received_at, newest first, then by id. See specs/support-pages.md, Their requests.'
+      tags: [support]
+      security: [ { contactSession: [] } ]
+      parameters:
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limit'
+      responses:
+        '200': { description: The contact's requests, content: { application/json: { schema: { type: object, additionalProperties: false, required: [requests, next_cursor], properties: { requests: { type: array, items: { $ref: '#/components/schemas/SupportRequest' } }, next_cursor: { type: [string, 'null'] } } } } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+    post:
+      operationId: sendSupportRequest
+      summary: Send a new request as the signed-in contact
+      description: 'Runs submitRequest with the contact as its actor and channel form. Answers 202 once the server has taken it, whether it became a request, was held or was dropped. See specs/support-pages.md, Their requests.'
+      tags: [support]
+      security: [ { contactSession: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [request_id, message_id, intake, subject, body_md]
+              properties:
+                request_id: { type: string, format: uuid, description: 'Id of the new request, a client-generated UUIDv7.' }
+                message_id: { type: string, format: uuid, description: 'Id of its first message, a client-generated UUIDv7.' }
+                intake: { type: string, maxLength: 40, description: The intake's key. }
+                subject: { type: string, minLength: 1, maxLength: 200 }
+                body_md: { type: string, minLength: 1, maxLength: 50000 }
+                display_name: { type: string, minLength: 1, maxLength: 100, description: 'The contact''s name. Used only when the contact is created.' }
+      responses:
+        '202': { description: Taken }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+        '422': { $ref: '#/components/responses/Problem' }
+  /support/requests/{requestId}:
+    get:
+      operationId: getSupportRequest
+      summary: Get one of the signed-in contact's requests with its messages
+      description: request.not_found for anyone else's request. Messages are oldest first. See specs/support-pages.md, Their requests.
+      tags: [support]
+      security: [ { contactSession: [] } ]
+      parameters:
+        - { name: requestId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: The request, content: { application/json: { schema: { $ref: '#/components/schemas/SupportRequestDetail' } } } }
+        '401': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+  /support/requests/{requestId}/messages:
+    post:
+      operationId: sendSupportMessage
+      summary: Add a message to one of the signed-in contact's requests
+      description: 'Runs addContactMessage with the contact as its actor. Answers 202 once the server has taken it, whether it was added, held or dropped. See specs/support-pages.md, Their requests.'
+      tags: [support]
+      security: [ { contactSession: [] } ]
+      parameters:
+        - { name: requestId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [message_id, body_md]
+              properties:
+                message_id: { type: string, format: uuid, description: 'Id of the new message, a client-generated UUIDv7.' }
+                body_md: { type: string, minLength: 1, maxLength: 50000 }
+      responses:
+        '202': { description: Taken }
+        '400': { $ref: '#/components/responses/Problem' }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
   /me/sessions:
     get:
       operationId: listSessions
@@ -3779,9 +3860,9 @@ components:
           description: What they wrote. CommonMark plus GFM tables and task lists. Raw HTML is stripped on write.
         channel:
           type: string
-          enum: [email, api]
+          enum: [email, form, api]
           default: api
-          description: How it arrived.
+          description: 'How it arrived. Only a contact uses form, and a contact always does (specs/support-pages.md).'
         sender_authenticated:
           type: boolean
           description: 'For email: whether SPF or DKIM passed for the domain of the From address. Defaults to false for email and true for api. See specs/requests.md, Held submissions.'
@@ -7945,6 +8026,7 @@ components:
         - human
         - agent
         - app
+        - contact
     AddContactMessageMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -7981,6 +8063,7 @@ components:
         - human
         - agent
         - app
+        - contact
     ReplyToRequestMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -10348,7 +10431,7 @@ components:
         name: { type: string }
         versions: { type: array, items: { type: integer, minimum: 1 } }
         scopes: { type: array, items: { type: string }, description: Every scope the caller needs }
-        actors: { type: array, items: { type: string, enum: [human, agent, app] }, description: The actor kinds that may submit it }
+        actors: { type: array, items: { type: string, enum: [human, agent, app, contact] }, description: 'The actor kinds that may submit it. contact: a contact for themselves, from the support pages (specs/support-pages.md).' }
         risk: { type: string, enum: [low, high] }
         proposable: { type: boolean, description: Agents below the needed autonomy get a proposal instead of a rejection }
         config:
@@ -11595,6 +11678,41 @@ components:
         kind: { type: string, enum: [support, security] }
         description_md: { type: string }
         accepting: { type: boolean }
+    SupportRequest:
+      type: object
+      additionalProperties: false
+      required: [id, number, intake, subject, state, received_at, last_message_at]
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: integer, description: 'The request''s reference is R- and this number.' }
+        intake:
+          type: object
+          additionalProperties: false
+          required: [key, name]
+          properties:
+            key: { type: string }
+            name: { type: string }
+        subject: { type: string }
+        state: { type: string, enum: [open, waiting, closed], description: 'waiting: for the contact. A request the team has not looked at yet is open.' }
+        received_at: { type: string, format: date-time }
+        last_message_at: { type: string, format: date-time }
+    SupportMessage:
+      type: object
+      additionalProperties: false
+      required: [id, direction, author_name, body_md, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        direction: { type: string, enum: [in, out], description: 'in: from the contact. out: from the team.' }
+        author_name: { type: string, description: 'The contact''s name on their messages. On replies, the workspace''s name or the name of whoever replied, as the intake''s reply_name says.' }
+        body_md: { type: string }
+        created_at: { type: string, format: date-time }
+    SupportRequestDetail:
+      type: object
+      additionalProperties: false
+      required: [request, messages]
+      properties:
+        request: { $ref: '#/components/schemas/SupportRequest' }
+        messages: { type: array, items: { $ref: '#/components/schemas/SupportMessage' } }
     SupportMe:
       type: object
       additionalProperties: false

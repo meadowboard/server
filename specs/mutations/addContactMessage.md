@@ -17,6 +17,8 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 
 Scopes: `requests:submit`. The actor must also be able to see the request (`specs/requests.md`, Who sees what), which needs `requests:read`; one it may not see is reported as not found. Guests cannot use it.
 
+A contact adds messages to their own requests from the support pages (`specs/support-pages.md`). They need no scope, their messages count as authenticated, and anyone else's request is reported as not found.
+
 Risk: **low**. This mutation cannot be proposed: agents at autonomy level `auto_low_risk` or `auto` apply it directly, and below that they are rejected with `permission.denied`. Apps are not limited by an autonomy level.
 
 ## Validation

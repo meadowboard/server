@@ -176,3 +176,119 @@ func (db *DB) DeleteExpiredContactSignIns(ctx context.Context, before time.Time)
 	}
 	return codes.RowsAffected() + sessions.RowsAffected(), nil
 }
+
+// EnsureContact returns the contact with c's address, creating it with
+// c's id, name and locale when there is none.
+func (db *DB) EnsureContact(ctx context.Context, c Contact, at time.Time) (Contact, error) {
+	var out Contact
+	err := db.InTx(ctx, func(tx *Tx) error {
+		var err error
+		out, err = tx.ContactForEmail(ctx, c, at)
+		return err
+	})
+	return out, err
+}
+
+// LockIntakeForContact returns an intake and locks it until the
+// transaction ends, or ErrNotFound. Contacts may write to any intake, so
+// nothing else is checked.
+func (tx *Tx) LockIntakeForContact(ctx context.Context, id string) (Intake, error) {
+	n, err := scanIntake(tx.tx.QueryRow(ctx, `SELECT `+intakeColumns+` FROM intakes n WHERE n.id = $1 FOR UPDATE OF n`, id))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Intake{}, ErrNotFound
+	}
+	if err != nil {
+		return Intake{}, fmt.Errorf("store: lock intake: %w", err)
+	}
+	return n, nil
+}
+
+// LockContactRequest returns a request of a contact and locks it until
+// the transaction ends, or ErrNotFound for anyone else's.
+func (tx *Tx) LockContactRequest(ctx context.Context, contactID, id string) (Request, error) {
+	r, err := scanRequest(tx.tx.QueryRow(ctx, `SELECT `+requestColumns+requestFrom+` WHERE r.id = $1 AND r.contact_actor_id = $2 FOR UPDATE OF r`, id, contactID))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Request{}, ErrNotFound
+	}
+	if err != nil {
+		return Request{}, fmt.Errorf("store: lock request: %w", err)
+	}
+	return r, nil
+}
+
+// ContactRequest is a request as its contact sees it.
+type ContactRequest struct {
+	ID            string
+	Number        int64
+	IntakeKey     string
+	IntakeName    string
+	ReplyName     string // the intake's reply_name: workspace or person
+	Subject       string
+	State         string
+	ReceivedAt    time.Time
+	LastMessageAt time.Time
+}
+
+// ContactMessage is a message as the request's contact sees it.
+type ContactMessage struct {
+	ID         string
+	Direction  string
+	AuthorName string // the author's display name
+	BodyMD     string
+	CreatedAt  time.Time
+}
+
+const contactRequestColumns = `r.id::text, r.number, n.key, n.name, n.reply_name, r.subject, r.state, r.received_at, r.last_message_at`
+
+func scanContactRequest(row pgx.Row) (ContactRequest, error) {
+	var r ContactRequest
+	err := row.Scan(&r.ID, &r.Number, &r.IntakeKey, &r.IntakeName, &r.ReplyName, &r.Subject, &r.State, &r.ReceivedAt, &r.LastMessageAt)
+	return r, err
+}
+
+// ListContactRequests returns up to limit of a contact's requests, newest
+// first by received_at and then id.
+func (db *DB) ListContactRequests(ctx context.Context, contactID string, after *RequestCursor, limit int) ([]ContactRequest, error) {
+	args := []any{contactID, limit}
+	where := "r.contact_actor_id = $1"
+	if after != nil {
+		args = append(args, after.ReceivedAt, after.ID)
+		where += " AND (r.received_at, r.id) < ($3, $4::uuid)"
+	}
+	rows, err := db.pool.Query(ctx, `SELECT `+contactRequestColumns+` FROM requests r JOIN intakes n ON n.id = r.intake_id
+		WHERE `+where+` ORDER BY r.received_at DESC, r.id DESC LIMIT $2`, args...)
+	if err != nil {
+		return nil, fmt.Errorf("store: list contact requests: %w", err)
+	}
+	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (ContactRequest, error) { return scanContactRequest(r) })
+	if err != nil {
+		return nil, fmt.Errorf("store: list contact requests: %w", err)
+	}
+	return out, nil
+}
+
+// GetContactRequest returns a contact's request with its messages, oldest
+// first, or ErrNotFound for anyone else's.
+func (db *DB) GetContactRequest(ctx context.Context, contactID, id string) (ContactRequest, []ContactMessage, error) {
+	r, err := scanContactRequest(db.pool.QueryRow(ctx, `SELECT `+contactRequestColumns+` FROM requests r JOIN intakes n ON n.id = r.intake_id
+		WHERE r.id = $1 AND r.contact_actor_id = $2`, id, contactID))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ContactRequest{}, nil, ErrNotFound
+	}
+	if err != nil {
+		return ContactRequest{}, nil, fmt.Errorf("store: get contact request: %w", err)
+	}
+	rows, err := db.pool.Query(ctx, `SELECT m.id::text, m.direction, a.display_name, m.body_md, m.created_at
+		FROM request_messages m JOIN actors a ON a.id = m.author_actor_id WHERE m.request_id = $1 ORDER BY m.created_at, m.id`, id)
+	if err != nil {
+		return ContactRequest{}, nil, fmt.Errorf("store: get contact request: %w", err)
+	}
+	msgs, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (ContactMessage, error) {
+		var m ContactMessage
+		return m, row.Scan(&m.ID, &m.Direction, &m.AuthorName, &m.BodyMD, &m.CreatedAt)
+	})
+	if err != nil {
+		return ContactRequest{}, nil, fmt.Errorf("store: get contact request: %w", err)
+	}
+	return r, msgs, nil
+}

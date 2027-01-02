@@ -23,7 +23,7 @@ A contact signs in with a code sent to their address, the same way members sign 
 - The email contains the code and the workspace's name, and nothing the person who asked for it typed, so the endpoint can't be used to send a stranger a message. It is localised in the contact's locale, or the request's `Accept-Language` for an address that isn't a contact yet (`email.support_code.*` in `locales/`).
 - A wrong, used, expired or exhausted code gets `400` with `auth.code_invalid`, and the response never says which case applies.
 - A member's code and a contact's code are separate: one never signs in the other way, even for the same address.
-- Signing in doesn't create a contact. The contact is created the first time the person sends a request (`specs/requests.md`, Contacts), so an address that only signs in leaves nothing behind once its session ends.
+- Signing in doesn't create a contact. The contact is created the first time the person sends a request ([Their requests](#their-requests)), so an address that only signs in leaves nothing behind once its session ends.
 
 Contact codes and sessions are kept in the workspace's database, because contacts are workspace data. Neither is written to the event log, like members' sign-ins.
 
@@ -44,3 +44,26 @@ Contact codes and sessions are kept in the workspace's database, because contact
 |---|---|
 | `email` | The address the session signed in with, in lower case. |
 | `contact` | The contact with that address: `id`, `display_name` and `locale`. `null` until the person sends their first request. |
+
+## Their requests
+
+A signed-in contact reads and writes only their own requests. Every endpoint here needs a contact session (`401` otherwise), and a request of anyone else gets `404` with `request.not_found`, as if it didn't exist.
+
+- `GET /v1/support/requests` (`listSupportRequests`) lists the contact's requests in every intake, newest first by `received_at` and then id, paged with `cursor` and `limit`. Before the first request it is empty.
+- `GET /v1/support/requests/{requestId}` (`getSupportRequest`) returns one with its messages, oldest first.
+- `POST /v1/support/requests` (`sendSupportRequest`) sends a new request through an intake, with `request_id`, `message_id`, `intake` (the intake's key), `subject`, `body_md` and optionally `display_name`, which is used only when the contact is created.
+- `POST /v1/support/requests/{requestId}/messages` (`sendSupportMessage`) adds a message, with `message_id` and `body_md`.
+
+The two writes run [`submitRequest`](mutations/submitRequest.md) and [`addContactMessage`](mutations/addContactMessage.md) with the contact as their actor, acting for themselves, and channel `form`. The contact's address is the session's, so a contact can't write as anyone else, and the address counts as verified. Both answer `202` with an empty body once the server has taken the message: it may have become a request or a message, been held, or been dropped for a blocked contact, and the answer doesn't say which (`specs/requests.md`, Held submissions). An unknown or closed intake gets `404` with `intake.not_found` or `422` with `intake.not_accepting`, and invalid fields get `400` as for the mutations. Sending the same ids again changes nothing.
+
+The contact is created with the first request they send: an actor of kind `contact` with the session's address, the given `display_name` (or the part of the address before the `@`) and the request's `Accept-Language` as `locale`.
+
+A contact sees less of a request than the team:
+
+| Field | Notes |
+|---|---|
+| `id`, `number`, `subject`, `received_at`, `last_message_at` | As for the team. |
+| `intake` | The intake's `key` and `name`. |
+| `state` | `open`, `waiting` (for the contact) or `closed`. A request the team hasn't looked at yet (`new`) is shown as `open`. |
+
+Each message has `id`, `direction`, `body_md`, `created_at` and `author_name`: the contact's own name on their messages, and on the team's replies the name the intake's `reply_name` asks for, which is the workspace's name, or the name of whoever replied. The contact never sees notes, linked items, the assignee, who else handles the intake, or anything held.

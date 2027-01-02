@@ -17,7 +17,7 @@ Status: draft for maintainer review. Shared rules are in [`README.md`](README.md
 | `contact.locale` | string | no | The language they write in, a BCP 47 tag. Used only when the contact is created. (at most 35 characters) |
 | `subject` | string | yes | Plain text, trimmed. (1–200 characters) |
 | `body_md` | string | yes | What they wrote. CommonMark plus GFM tables and task lists. Raw HTML is stripped on write. (1–50000 characters) |
-| `channel` | string | no | How it arrived: `email` or `api`. (default `api`) |
+| `channel` | string | no | How it arrived: `email`, `form` or `api`. Only a contact uses `form`, and a contact always does. (default `api`) |
 | `sender_authenticated` | boolean | no | For email: whether SPF or DKIM passed for the domain of the From address. (default `false` for `email`, `true` for `api`) |
 
 Whoever submits a request vouches for the contact's address: an email app after checking the message's authentication, or a person who took the request by phone.
@@ -25,6 +25,8 @@ Whoever submits a request vouches for the contact's address: an email app after 
 ## Permissions
 
 Scopes: `requests:submit`. The actor must be able to see the intake (`specs/intakes.md`); one it may not see is reported as not found. Guests cannot use it.
+
+A contact submits for themselves from the support pages (`specs/support-pages.md`). They need no scope and may use any intake, but only with their own address as `contact.email`: another address is rejected with `permission.denied`. Their submissions count as authenticated and their channel is `form`, whatever the args say.
 
 Risk: **low**. This mutation cannot be proposed: agents at autonomy level `auto_low_risk` or `auto` apply it directly, and below that they are rejected with `permission.denied`. Apps are not limited by an autonomy level.
 
