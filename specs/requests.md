@@ -127,6 +127,8 @@ Request events carry ids and states, never what the contact or the team wrote, s
 - `GET /v1/requests` (`listRequests`, scope `requests:read`) lists the requests the caller can see, newest first by `received_at` and then id. It filters by `state`, `intake_id`, `item_id` and `assignee_actor_id` (`none` for unassigned), and is paged with `cursor` and `limit`. Each entry has the request and its contact, without messages.
 - `GET /v1/requests/{requestId}` (`getRequest`, scope `requests:read`) returns the request, its contact, its messages and its notes.
 
+The team's agents read them with the MCP tools `list_requests`, `get_request` and `list_held_submissions` (`specs/mcp.md`), and change them with the mutation tools, within the same scopes.
+
 Requests are not part of the sync snapshot and are not kept in a client's offline copy. Clients read them through the API and use `request.*` events on the stream as a hint to refresh.
 
 ## Changing them

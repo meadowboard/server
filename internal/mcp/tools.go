@@ -31,6 +31,9 @@ func (s *Server) list(who caller) []map[string]any {
 	tools := []map[string]any{}
 	for _, name := range s.tools.order {
 		if t, ok := s.tools.reads[name]; ok {
+			if !t.visibleTo(who) {
+				continue
+			}
 			tool := map[string]any{
 				"name":        t.Name,
 				"description": t.Description,
@@ -59,6 +62,13 @@ func (s *Server) list(who caller) []map[string]any {
 		})
 	}
 	return tools
+}
+
+// visibleTo reports whether the caller's token has one of the operation's
+// scopes, or the operation names none (specs/mcp.md, Which tools a caller
+// sees). The API still returns only what the caller may see.
+func (t *readTool) visibleTo(who caller) bool {
+	return len(t.Scopes) == 0 || slices.ContainsFunc(t.Scopes, func(s string) bool { return slices.Contains(who.Scopes, s) })
 }
 
 // visibleTo reports whether the caller may use the mutation: its actor

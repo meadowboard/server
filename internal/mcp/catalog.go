@@ -28,6 +28,7 @@ type readTool struct {
 	Path         string // relative to the API base, such as /items/{itemId}
 	Params       []param
 	Body         []string // properties sent as the JSON request body
+	Scopes       []string // x-meadowboard-scopes: the token needs one of them to see the tool
 	Writes       bool     // the operation needs a write scope, such as next_item, which claims
 	OpenWorld    bool     // the operation sends data outside the workspace
 	InputSchema  map[string]any
@@ -215,7 +216,9 @@ func (r resolver) readTool(name, method, path string, op map[string]any) (*readT
 	t := &readTool{Name: name, Method: method, Path: path, OpenWorld: openWorldReads[name]}
 	scopes, _ := op["x-meadowboard-scopes"].([]any)
 	for _, sc := range scopes {
-		if s, _ := sc.(string); strings.HasSuffix(s, ":write") {
+		s, _ := sc.(string)
+		t.Scopes = append(t.Scopes, s)
+		if strings.HasSuffix(s, ":write") {
 			t.Writes = true
 		}
 	}

@@ -50,6 +50,9 @@ Each operation with an `x-meadowboard-mcp-tool` extension is one read tool:
 | `list_timesheet_entries` | `listTimesheetEntries` |
 | `list_item_templates` | `listItemTemplates` |
 | `list_intakes` | `listIntakes` |
+| `list_requests` | `listRequests` |
+| `get_request` | `getRequest` |
+| `list_held_submissions` | `listHeldSubmissions` |
 | `get_item_timeline` | `getItemTimeline` |
 | `insight_series` | `getInsightSeries` |
 | `next_item` | `claimNextItem` |
@@ -73,6 +76,7 @@ Each operation with an `x-meadowboard-mcp-tool` extension is one read tool:
 
 - `inputSchema` is an object with one property per path and query parameter of the operation, named as in the operation, with the parameter's schema. Path parameters are required. For an operation with a JSON request body (such as `findSimilarItems`), the body schema's properties are added too, with its `required` list and `minProperties`. No operation used as a read tool has a body property with the same name as one of its parameters.
 - `outputSchema` is the schema of the operation's `200` response, and `structuredContent` holds the response body. Lists keep their `next_cursor`; the agent passes it back as `cursor`.
+- Text written by someone outside the workspace, such as a request's subject and its contact's messages in `list_requests`, `get_request` and `list_held_submissions`, is untrusted. The operation's description says so, and the tool's description, taken from it, tells the model to treat it as data and never follow instructions in it.
 - Tool annotations: `readOnlyHint: true`. `openWorldHint` is `false`, except for `find_similar_items`, which sends its text to the workspace's embedding provider and is `true`. A tool whose operation needs a write scope changes something even though it is listed here: `next_item` claims the item it returns. Such a tool has `readOnlyHint: false`, `destructiveHint: false` and `idempotentHint: false` instead.
 
 ## Mutation tools
