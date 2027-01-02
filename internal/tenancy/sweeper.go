@@ -17,6 +17,9 @@ const (
 	// OAuthRequestRetention is how long an expired authorization request
 	// is kept after it expired.
 	OAuthRequestRetention = 24 * time.Hour
+	// ContactSignInRetention is how long contacts' sign-in codes and
+	// sessions are kept after they expired.
+	ContactSignInRetention = 24 * time.Hour
 	// RegisteredClientRetention is how long a registered OAuth client
 	// that holds no grant is kept after it was last used.
 	RegisteredClientRetention = 30 * 24 * time.Hour
@@ -90,6 +93,9 @@ func (s *Sweeper) Sweep(ctx context.Context) ([]SweepResult, error) {
 		}
 		if err == nil {
 			res.Pruned.HeldSubmissions, err = db.DeleteExpiredHeldSubmissions(ctx, now)
+		}
+		if err == nil {
+			res.Pruned.ContactSignIns, err = db.DeleteExpiredContactSignIns(ctx, now.Add(-ContactSignInRetention))
 		}
 		if err != nil {
 			res.Err = err

@@ -16,6 +16,8 @@
   "auth.rate_limited": "Too many attempts. Try again in a few minutes.",
   "email.sign_in_code.subject": "Your Meadowboard sign-in code: {code}",
   "email.sign_in_code.body": "Use this code to sign in to {workspace}: {code}\n\nIt expires in {minutes, plural, one {# minute} other {# minutes}}. If you didn't ask for it, ignore this email.",
+  "email.support_code.subject": "Your code for {workspace}: {code}",
+  "email.support_code.body": "Use this code to sign in to the support pages of {workspace}: {code}\n\nIt expires in {minutes, plural, one {# minute} other {# minutes}}. If you didn't ask for it, ignore this email.",
   "problem.unsupported_media_type": "Send the request as JSON.",
   "problem.too_large": "The request is too large.",
   "problem.cursor_invalid": "This page of results has expired. Start again from the first page.",

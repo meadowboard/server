@@ -919,6 +919,65 @@ paths:
       responses:
         '204': { description: Signed out. The cookie is cleared. }
         '401': { $ref: '#/components/responses/Problem' }
+  /support/intakes/{key}:
+    get:
+      operationId: getSupportIntake
+      summary: Get what an intake's support page shows
+      description: The intake's key, name, kind, description and whether it accepts submissions, and nothing else. intake.not_found for an unknown key. See specs/support-pages.md.
+      tags: [support]
+      security: [ {} ]
+      parameters:
+        - { name: key, in: path, required: true, schema: { type: string, maxLength: 40 } }
+      responses:
+        '200': { description: The intake, content: { application/json: { schema: { $ref: '#/components/schemas/SupportIntake' } } } }
+        '404': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+  /support/email-code:
+    post:
+      operationId: requestSupportEmailCode
+      summary: Email a contact a sign-in code
+      description: Always answers 202, whether or not a code was sent. See specs/support-pages.md.
+      tags: [support]
+      security: [ {} ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [email], properties: { email: { type: string, format: email, maxLength: 320 } } } } } }
+      responses:
+        '202': { description: Accepted }
+        '400': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+  /support/email-code/verify:
+    post:
+      operationId: verifySupportEmailCode
+      summary: Sign in as a contact with an emailed code
+      tags: [support]
+      security: [ {} ]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, additionalProperties: false, required: [email, code], properties: { email: { type: string, format: email, maxLength: 320 }, code: { type: string, maxLength: 32 } } } } } }
+      responses:
+        '200':
+          description: Signed in. The response sets the mb_contact cookie.
+          headers:
+            Set-Cookie: { schema: { type: string } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/SupportMe' } } }
+        '400': { $ref: '#/components/responses/Problem' }
+        '429': { $ref: '#/components/responses/Problem' }
+  /support/sign-out:
+    post:
+      operationId: signOutSupport
+      summary: End the current contact session
+      tags: [support]
+      security: [ { contactSession: [] } ]
+      responses:
+        '204': { description: Signed out. The cookie is cleared. }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+  /support/me:
+    get:
+      operationId: getSupportMe
+      summary: Get the signed-in contact
+      tags: [support]
+      security: [ { contactSession: [] } ]
+      responses:
+        '200': { description: The signed-in contact, content: { application/json: { schema: { $ref: '#/components/schemas/SupportMe' } } } }
+        '401': { $ref: '#/components/responses/Problem' }
   /me/sessions:
     get:
       operationId: listSessions
@@ -1404,6 +1463,11 @@ components:
       type: apiKey
       in: cookie
       name: mb_session
+    contactSession:
+      type: apiKey
+      in: cookie
+      name: mb_contact
+      description: A contact's session on the support endpoints (specs/support-pages.md). It works for nothing else.
   parameters:
     projectId: { name: projectId, in: path, required: true, schema: { type: string, format: uuid } }
     teamId: { name: teamId, in: path, required: true, schema: { type: string, format: uuid } }
@@ -11521,6 +11585,33 @@ components:
       enum: [workspace, person]
       default: workspace
       description: 'Whose name outside people see on replies: the workspace''s or that of whoever replied.'
+    SupportIntake:
+      type: object
+      additionalProperties: false
+      required: [key, name, kind, description_md, accepting]
+      properties:
+        key: { type: string }
+        name: { type: string }
+        kind: { type: string, enum: [support, security] }
+        description_md: { type: string }
+        accepting: { type: boolean }
+    SupportMe:
+      type: object
+      additionalProperties: false
+      required: [email, contact]
+      properties:
+        email: { type: string, description: 'The address the session signed in with, in lower case.' }
+        contact:
+          description: The contact with that address, or null until its first request.
+          oneOf:
+            - type: 'null'
+            - type: object
+              additionalProperties: false
+              required: [id, display_name, locale]
+              properties:
+                id: { type: string, format: uuid }
+                display_name: { type: string }
+                locale: { type: string }
     Intake:
       type: object
       description: A way for people outside the workspace to reach a project's team. See specs/intakes.md.

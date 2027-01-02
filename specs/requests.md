@@ -17,7 +17,7 @@ A contact is a person outside the workspace: an actor of kind `contact`, with a 
 | `trusted` | Whether their email is let in without SPF or DKIM (see [Held submissions](#held-submissions)). |
 | `blocked` | Whether everything they submit is dropped ([`blockContact`](mutations/blockContact.md)). |
 
-A contact is never a member of the workspace and never counted as one. Contacts are left out of `listActors` and `listMembers`, and can't be assigned, mentioned, made a handler, or added to a project or team. Clients show them as actors of a kind they don't know (`specs/api-conventions.md`) until they know the kind. A contact is created the first time a request arrives from their address, and the same contact is used for every later request from it, in every intake.
+A contact is never a member of the workspace and never counted as one. Contacts are left out of `listActors` and `listMembers`, and can't be assigned, mentioned, made a handler, or added to a project or team. Clients show them as actors of a kind they don't know (`specs/api-conventions.md`) until they know the kind. Contacts sign in on the intake's support page (`specs/support-pages.md`). A contact is created the first time a request arrives from their address, and the same contact is used for every later request from it, in every intake.
 
 The team reads a contact with the requests they can see: each request carries its contact's `display_name`, `email`, `locale`, `trusted` and `blocked`. No event carries a contact's address or name.
 
