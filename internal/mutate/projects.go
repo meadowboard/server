@@ -73,6 +73,8 @@ func Handlers() map[string]Handler {
 		"createIntake":               createIntake,
 		"updateIntake":               updateIntake,
 		"deleteIntake":               deleteIntake,
+		"submitRequest":              submitRequest,
+		"addContactMessage":          addContactMessage,
 		"createInitiative":           createInitiative,
 		"updateInitiative":           updateInitiative,
 		"deleteInitiative":           deleteInitiative,
@@ -266,7 +268,7 @@ func createProject(ctx context.Context, m *Mutation) error {
 		// a member or above, who can see every non-private project and is
 		// added to a private one below.
 		l, err := m.DB.GetActor(ctx, lead)
-		if errors.Is(err, store.ErrNotFound) || (err == nil && l.Status != "active") {
+		if errors.Is(err, store.ErrNotFound) || (err == nil && !memberActor(l)) {
 			return m.Reject("project.lead_invalid")
 		} else if err != nil {
 			return err

@@ -80,9 +80,10 @@ func (e AccessRevokedPayloadReason) Valid() bool {
 
 // Defines values for ActorKind.
 const (
-	ActorKindAgent ActorKind = "agent"
-	ActorKindApp   ActorKind = "app"
-	ActorKindHuman ActorKind = "human"
+	ActorKindAgent   ActorKind = "agent"
+	ActorKindApp     ActorKind = "app"
+	ActorKindContact ActorKind = "contact"
+	ActorKindHuman   ActorKind = "human"
 )
 
 // Valid indicates whether the value is a known member of the ActorKind enum.
@@ -91,6 +92,8 @@ func (e ActorKind) Valid() bool {
 	case ActorKindAgent:
 		return true
 	case ActorKindApp:
+		return true
+	case ActorKindContact:
 		return true
 	case ActorKindHuman:
 		return true
@@ -101,9 +104,10 @@ func (e ActorKind) Valid() bool {
 
 // Defines values for ActorListEntryKind.
 const (
-	ActorListEntryKindAgent ActorListEntryKind = "agent"
-	ActorListEntryKindApp   ActorListEntryKind = "app"
-	ActorListEntryKindHuman ActorListEntryKind = "human"
+	ActorListEntryKindAgent   ActorListEntryKind = "agent"
+	ActorListEntryKindApp     ActorListEntryKind = "app"
+	ActorListEntryKindContact ActorListEntryKind = "contact"
+	ActorListEntryKindHuman   ActorListEntryKind = "human"
 )
 
 // Valid indicates whether the value is a known member of the ActorListEntryKind enum.
@@ -112,6 +116,8 @@ func (e ActorListEntryKind) Valid() bool {
 	case ActorListEntryKindAgent:
 		return true
 	case ActorListEntryKindApp:
+		return true
+	case ActorListEntryKindContact:
 		return true
 	case ActorListEntryKindHuman:
 		return true
@@ -213,6 +219,36 @@ const (
 func (e AddCommentMutationVersion) Valid() bool {
 	switch e {
 	case AddCommentMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AddContactMessageMutationName.
+const (
+	AddContactMessageMutationNameAddContactMessage AddContactMessageMutationName = "addContactMessage"
+)
+
+// Valid indicates whether the value is a known member of the AddContactMessageMutationName enum.
+func (e AddContactMessageMutationName) Valid() bool {
+	switch e {
+	case AddContactMessageMutationNameAddContactMessage:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AddContactMessageMutationVersion.
+const (
+	AddContactMessageMutationVersionN1 AddContactMessageMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the AddContactMessageMutationVersion enum.
+func (e AddContactMessageMutationVersion) Valid() bool {
+	switch e {
+	case AddContactMessageMutationVersionN1:
 		return true
 	default:
 		return false
@@ -3368,6 +3404,7 @@ const (
 	EventSubjectKindProjectUpdate EventSubjectKind = "project_update"
 	EventSubjectKindProposal      EventSubjectKind = "proposal"
 	EventSubjectKindRelease       EventSubjectKind = "release"
+	EventSubjectKindRequest       EventSubjectKind = "request"
 	EventSubjectKindSettings      EventSubjectKind = "settings"
 	EventSubjectKindStatus        EventSubjectKind = "status"
 	EventSubjectKindTeam          EventSubjectKind = "team"
@@ -3425,6 +3462,8 @@ func (e EventSubjectKind) Valid() bool {
 	case EventSubjectKindProposal:
 		return true
 	case EventSubjectKindRelease:
+		return true
+	case EventSubjectKindRequest:
 		return true
 	case EventSubjectKindSettings:
 		return true
@@ -3559,6 +3598,9 @@ const (
 	EventTypeReleaseCreated                 EventType = "release.created"
 	EventTypeReleaseDeleted                 EventType = "release.deleted"
 	EventTypeReleaseUpdated                 EventType = "release.updated"
+	EventTypeRequestMessageAdded            EventType = "request.message_added"
+	EventTypeRequestSubmitted               EventType = "request.submitted"
+	EventTypeRequestUpdated                 EventType = "request.updated"
 	EventTypeSettingsUpdated                EventType = "settings.updated"
 	EventTypeStatusCreated                  EventType = "status.created"
 	EventTypeStatusDeleted                  EventType = "status.deleted"
@@ -3814,6 +3856,12 @@ func (e EventType) Valid() bool {
 		return true
 	case EventTypeReleaseUpdated:
 		return true
+	case EventTypeRequestMessageAdded:
+		return true
+	case EventTypeRequestSubmitted:
+		return true
+	case EventTypeRequestUpdated:
+		return true
 	case EventTypeSettingsUpdated:
 		return true
 	case EventTypeStatusCreated:
@@ -3899,9 +3947,10 @@ func (e EvidenceTestResultsStatus) Valid() bool {
 
 // Defines values for ExportDocumentActorsKind.
 const (
-	ExportDocumentActorsKindAgent ExportDocumentActorsKind = "agent"
-	ExportDocumentActorsKindApp   ExportDocumentActorsKind = "app"
-	ExportDocumentActorsKindHuman ExportDocumentActorsKind = "human"
+	ExportDocumentActorsKindAgent   ExportDocumentActorsKind = "agent"
+	ExportDocumentActorsKindApp     ExportDocumentActorsKind = "app"
+	ExportDocumentActorsKindContact ExportDocumentActorsKind = "contact"
+	ExportDocumentActorsKindHuman   ExportDocumentActorsKind = "human"
 )
 
 // Valid indicates whether the value is a known member of the ExportDocumentActorsKind enum.
@@ -3910,6 +3959,8 @@ func (e ExportDocumentActorsKind) Valid() bool {
 	case ExportDocumentActorsKindAgent:
 		return true
 	case ExportDocumentActorsKindApp:
+		return true
+	case ExportDocumentActorsKindContact:
 		return true
 	case ExportDocumentActorsKindHuman:
 		return true
@@ -4541,58 +4592,58 @@ func (e ItemFilterConditionField0) Valid() bool {
 
 // Defines values for ItemFilterConditionOp.
 const (
-	After      ItemFilterConditionOp = "after"
-	Before     ItemFilterConditionOp = "before"
-	Eq         ItemFilterConditionOp = "eq"
-	Gt         ItemFilterConditionOp = "gt"
-	Gte        ItemFilterConditionOp = "gte"
-	HasAll     ItemFilterConditionOp = "has_all"
-	HasAny     ItemFilterConditionOp = "has_any"
-	HasNone    ItemFilterConditionOp = "has_none"
-	In         ItemFilterConditionOp = "in"
-	IsNotSet   ItemFilterConditionOp = "is_not_set"
-	IsSet      ItemFilterConditionOp = "is_set"
-	Lt         ItemFilterConditionOp = "lt"
-	Lte        ItemFilterConditionOp = "lte"
-	NotIn      ItemFilterConditionOp = "not_in"
-	OnOrAfter  ItemFilterConditionOp = "on_or_after"
-	OnOrBefore ItemFilterConditionOp = "on_or_before"
+	ItemFilterConditionOpAfter      ItemFilterConditionOp = "after"
+	ItemFilterConditionOpBefore     ItemFilterConditionOp = "before"
+	ItemFilterConditionOpEq         ItemFilterConditionOp = "eq"
+	ItemFilterConditionOpGt         ItemFilterConditionOp = "gt"
+	ItemFilterConditionOpGte        ItemFilterConditionOp = "gte"
+	ItemFilterConditionOpHasAll     ItemFilterConditionOp = "has_all"
+	ItemFilterConditionOpHasAny     ItemFilterConditionOp = "has_any"
+	ItemFilterConditionOpHasNone    ItemFilterConditionOp = "has_none"
+	ItemFilterConditionOpIn         ItemFilterConditionOp = "in"
+	ItemFilterConditionOpIsNotSet   ItemFilterConditionOp = "is_not_set"
+	ItemFilterConditionOpIsSet      ItemFilterConditionOp = "is_set"
+	ItemFilterConditionOpLt         ItemFilterConditionOp = "lt"
+	ItemFilterConditionOpLte        ItemFilterConditionOp = "lte"
+	ItemFilterConditionOpNotIn      ItemFilterConditionOp = "not_in"
+	ItemFilterConditionOpOnOrAfter  ItemFilterConditionOp = "on_or_after"
+	ItemFilterConditionOpOnOrBefore ItemFilterConditionOp = "on_or_before"
 )
 
 // Valid indicates whether the value is a known member of the ItemFilterConditionOp enum.
 func (e ItemFilterConditionOp) Valid() bool {
 	switch e {
-	case After:
+	case ItemFilterConditionOpAfter:
 		return true
-	case Before:
+	case ItemFilterConditionOpBefore:
 		return true
-	case Eq:
+	case ItemFilterConditionOpEq:
 		return true
-	case Gt:
+	case ItemFilterConditionOpGt:
 		return true
-	case Gte:
+	case ItemFilterConditionOpGte:
 		return true
-	case HasAll:
+	case ItemFilterConditionOpHasAll:
 		return true
-	case HasAny:
+	case ItemFilterConditionOpHasAny:
 		return true
-	case HasNone:
+	case ItemFilterConditionOpHasNone:
 		return true
-	case In:
+	case ItemFilterConditionOpIn:
 		return true
-	case IsNotSet:
+	case ItemFilterConditionOpIsNotSet:
 		return true
-	case IsSet:
+	case ItemFilterConditionOpIsSet:
 		return true
-	case Lt:
+	case ItemFilterConditionOpLt:
 		return true
-	case Lte:
+	case ItemFilterConditionOpLte:
 		return true
-	case NotIn:
+	case ItemFilterConditionOpNotIn:
 		return true
-	case OnOrAfter:
+	case ItemFilterConditionOpOnOrAfter:
 		return true
-	case OnOrBefore:
+	case ItemFilterConditionOpOnOrBefore:
 		return true
 	default:
 		return false
@@ -5287,6 +5338,7 @@ func (e MoveItemMutationVersion) Valid() bool {
 const (
 	MutationNameAddAttachment              MutationName = "addAttachment"
 	MutationNameAddComment                 MutationName = "addComment"
+	MutationNameAddContactMessage          MutationName = "addContactMessage"
 	MutationNameAddCriterion               MutationName = "addCriterion"
 	MutationNameAddInitiativeProject       MutationName = "addInitiativeProject"
 	MutationNameAddLabel                   MutationName = "addLabel"
@@ -5386,6 +5438,7 @@ const (
 	MutationNameSnoozeNotifications        MutationName = "snoozeNotifications"
 	MutationNameStartTimer                 MutationName = "startTimer"
 	MutationNameStopTimer                  MutationName = "stopTimer"
+	MutationNameSubmitRequest              MutationName = "submitRequest"
 	MutationNameUnarchiveField             MutationName = "unarchiveField"
 	MutationNameUnarchiveItem              MutationName = "unarchiveItem"
 	MutationNameUnarchiveNotifications     MutationName = "unarchiveNotifications"
@@ -5422,6 +5475,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameAddAttachment:
 		return true
 	case MutationNameAddComment:
+		return true
+	case MutationNameAddContactMessage:
 		return true
 	case MutationNameAddCriterion:
 		return true
@@ -5620,6 +5675,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameStartTimer:
 		return true
 	case MutationNameStopTimer:
+		return true
+	case MutationNameSubmitRequest:
 		return true
 	case MutationNameUnarchiveField:
 		return true
@@ -5872,6 +5929,8 @@ const (
 	MembersRead      OAuthScope = "members:read"
 	ProjectsRead     OAuthScope = "projects:read"
 	ProjectsWrite    OAuthScope = "projects:write"
+	RequestsRead     OAuthScope = "requests:read"
+	RequestsSubmit   OAuthScope = "requests:submit"
 )
 
 // Valid indicates whether the value is a known member of the OAuthScope enum.
@@ -5898,6 +5957,10 @@ func (e OAuthScope) Valid() bool {
 	case ProjectsRead:
 		return true
 	case ProjectsWrite:
+		return true
+	case RequestsRead:
+		return true
+	case RequestsSubmit:
 		return true
 	default:
 		return false
@@ -6906,6 +6969,90 @@ func (e ReorderFieldsMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for RequestChannel.
+const (
+	RequestChannelApi   RequestChannel = "api"
+	RequestChannelEmail RequestChannel = "email"
+	RequestChannelForm  RequestChannel = "form"
+	RequestChannelMcp   RequestChannel = "mcp"
+)
+
+// Valid indicates whether the value is a known member of the RequestChannel enum.
+func (e RequestChannel) Valid() bool {
+	switch e {
+	case RequestChannelApi:
+		return true
+	case RequestChannelEmail:
+		return true
+	case RequestChannelForm:
+		return true
+	case RequestChannelMcp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RequestMessageDirection.
+const (
+	RequestMessageDirectionIn  RequestMessageDirection = "in"
+	RequestMessageDirectionOut RequestMessageDirection = "out"
+)
+
+// Valid indicates whether the value is a known member of the RequestMessageDirection enum.
+func (e RequestMessageDirection) Valid() bool {
+	switch e {
+	case RequestMessageDirectionIn:
+		return true
+	case RequestMessageDirectionOut:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RequestMessageAddedPayloadDirection.
+const (
+	RequestMessageAddedPayloadDirectionIn  RequestMessageAddedPayloadDirection = "in"
+	RequestMessageAddedPayloadDirectionOut RequestMessageAddedPayloadDirection = "out"
+)
+
+// Valid indicates whether the value is a known member of the RequestMessageAddedPayloadDirection enum.
+func (e RequestMessageAddedPayloadDirection) Valid() bool {
+	switch e {
+	case RequestMessageAddedPayloadDirectionIn:
+		return true
+	case RequestMessageAddedPayloadDirectionOut:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RequestState.
+const (
+	RequestStateClosed  RequestState = "closed"
+	RequestStateNew     RequestState = "new"
+	RequestStateOpen    RequestState = "open"
+	RequestStateWaiting RequestState = "waiting"
+)
+
+// Valid indicates whether the value is a known member of the RequestState enum.
+func (e RequestState) Valid() bool {
+	switch e {
+	case RequestStateClosed:
+		return true
+	case RequestStateNew:
+		return true
+	case RequestStateOpen:
+		return true
+	case RequestStateWaiting:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ResolveCommentMutationName.
 const (
 	ResolveCommentMutationNameResolveComment ResolveCommentMutationName = "resolveComment"
@@ -7521,6 +7668,54 @@ const (
 func (e StopTimerMutationVersion) Valid() bool {
 	switch e {
 	case StopTimerMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SubmitRequestArgsChannel.
+const (
+	SubmitRequestArgsChannelApi   SubmitRequestArgsChannel = "api"
+	SubmitRequestArgsChannelEmail SubmitRequestArgsChannel = "email"
+)
+
+// Valid indicates whether the value is a known member of the SubmitRequestArgsChannel enum.
+func (e SubmitRequestArgsChannel) Valid() bool {
+	switch e {
+	case SubmitRequestArgsChannelApi:
+		return true
+	case SubmitRequestArgsChannelEmail:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SubmitRequestMutationName.
+const (
+	SubmitRequestMutationNameSubmitRequest SubmitRequestMutationName = "submitRequest"
+)
+
+// Valid indicates whether the value is a known member of the SubmitRequestMutationName enum.
+func (e SubmitRequestMutationName) Valid() bool {
+	switch e {
+	case SubmitRequestMutationNameSubmitRequest:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SubmitRequestMutationVersion.
+const (
+	SubmitRequestMutationVersionN1 SubmitRequestMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the SubmitRequestMutationVersion enum.
+func (e SubmitRequestMutationVersion) Valid() bool {
+	switch e {
+	case SubmitRequestMutationVersionN1:
 		return true
 	default:
 		return false
@@ -9263,10 +9458,12 @@ type Actor struct {
 	// Erased Present and true when the person's data was erased (specs/erasure.md). display_name is then a placeholder in the workspace's default language; clients show their own translation instead.
 	Erased *bool              `json:"erased,omitempty"`
 	Id     openapi_types.UUID `json:"id"`
-	Kind   ActorKind          `json:"kind"`
+
+	// Kind contact: a person outside the workspace who sent a request (specs/requests.md). Clients show a kind they do not know neutrally (specs/api-conventions.md).
+	Kind ActorKind `json:"kind"`
 }
 
-// ActorKind defines model for Actor.Kind.
+// ActorKind contact: a person outside the workspace who sent a request (specs/requests.md). Clients show a kind they do not know neutrally (specs/api-conventions.md).
 type ActorKind string
 
 // ActorCreatedPayload Payload of `actor.created`. `agent` is present for agents.
@@ -9291,13 +9488,15 @@ type ActorListEntry struct {
 	DisplayName string `json:"display_name"`
 
 	// Erased Present and true when the person's data was erased (specs/erasure.md). display_name is then a placeholder in the workspace's default language; clients show their own translation instead.
-	Erased *bool                `json:"erased,omitempty"`
-	Id     openapi_types.UUID   `json:"id"`
+	Erased *bool              `json:"erased,omitempty"`
+	Id     openapi_types.UUID `json:"id"`
+
+	// Kind contact: a person outside the workspace who sent a request (specs/requests.md). Clients show a kind they do not know neutrally (specs/api-conventions.md).
 	Kind   ActorListEntryKind   `json:"kind"`
 	Status ActorListEntryStatus `json:"status"`
 }
 
-// ActorListEntryKind defines model for ActorListEntry.Kind.
+// ActorListEntryKind contact: a person outside the workspace who sent a request (specs/requests.md). Clients show a kind they do not know neutrally (specs/api-conventions.md).
 type ActorListEntryKind string
 
 // ActorListEntryStatus defines model for ActorListEntry.Status.
@@ -9399,6 +9598,47 @@ type AddCommentMutationName string
 
 // AddCommentMutationVersion defines model for AddCommentMutation.Version.
 type AddCommentMutationVersion int
+
+// AddContactMessageArgs Add a message from the contact to their request. See specs/mutations/addContactMessage.md.
+type AddContactMessageArgs struct {
+	// BodyMd What the contact wrote. CommonMark plus GFM tables and task lists. Raw HTML is stripped on write.
+	BodyMd string `json:"body_md"`
+
+	// MessageId Id of the new message, a client-generated UUIDv7.
+	MessageId openapi_types.UUID `json:"message_id"`
+
+	// RequestId The request.
+	RequestId openapi_types.UUID `json:"request_id"`
+}
+
+// AddContactMessageMutation defines model for AddContactMessageMutation.
+type AddContactMessageMutation struct {
+	// Args Add a message from the contact to their request. See specs/mutations/addContactMessage.md.
+	Args AddContactMessageArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                       `json:"issued_at,omitempty"`
+	Name     AddContactMessageMutationName    `json:"name"`
+	Version  AddContactMessageMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// AddContactMessageMutationName defines model for AddContactMessageMutation.Name.
+type AddContactMessageMutationName string
+
+// AddContactMessageMutationVersion defines model for AddContactMessageMutation.Version.
+type AddContactMessageMutationVersion int
 
 // AddCriterionArgs Add an acceptance criterion to an item. See specs/mutations/addCriterion.md.
 type AddCriterionArgs struct {
@@ -11232,6 +11472,23 @@ type ConfigSchemaKindsMutationsOp string
 
 // ConfigSchemaKindsMutationsRisk defines model for ConfigSchema.Kinds.Mutations.Risk.
 type ConfigSchemaKindsMutationsRisk string
+
+// Contact A person outside the workspace who sent a request. See specs/requests.md, Contacts.
+type Contact struct {
+	DisplayName string `json:"display_name"`
+
+	// Email In lower case.
+	Email openapi_types.Email `json:"email"`
+
+	// Id The contact's actor id.
+	Id openapi_types.UUID `json:"id"`
+
+	// Locale A BCP 47 language tag, such as de or pt-BR.
+	Locale ContactLocale `json:"locale"`
+}
+
+// ContactLocale A BCP 47 language tag, such as de or pt-BR.
+type ContactLocale = string
 
 // CreateAgentArgs Register an agent. See specs/mutations/createAgent.md.
 type CreateAgentArgs struct {
@@ -13309,8 +13566,10 @@ type ExportDocument struct {
 		DisplayName string `json:"display_name"`
 
 		// Erased Present and true when the person's data was erased (specs/erasure.md). display_name is then a placeholder in the workspace's default language; clients show their own translation instead.
-		Erased *bool                      `json:"erased,omitempty"`
-		Id     openapi_types.UUID         `json:"id"`
+		Erased *bool              `json:"erased,omitempty"`
+		Id     openapi_types.UUID `json:"id"`
+
+		// Kind contact: a person outside the workspace who sent a request (specs/requests.md). Clients show a kind they do not know neutrally (specs/api-conventions.md).
 		Kind   ExportDocumentActorsKind   `json:"kind"`
 		Status ExportDocumentActorsStatus `json:"status"`
 	} `json:"actors"`
@@ -13370,7 +13629,7 @@ type ExportDocument struct {
 	Worklogs *[]Worklog `json:"worklogs,omitempty"`
 }
 
-// ExportDocumentActorsKind defines model for ExportDocument.Actors.Kind.
+// ExportDocumentActorsKind contact: a person outside the workspace who sent a request (specs/requests.md). Clients show a kind they do not know neutrally (specs/api-conventions.md).
 type ExportDocumentActorsKind string
 
 // ExportDocumentActorsStatus defines model for ExportDocument.Actors.Status.
@@ -16047,6 +16306,104 @@ type ReorderFieldsMutationName string
 // ReorderFieldsMutationVersion defines model for ReorderFieldsMutation.Version.
 type ReorderFieldsMutationVersion int
 
+// Request What someone outside the workspace sent through an intake. See specs/requests.md.
+type Request struct {
+	AssigneeActorId nullable.Nullable[openapi_types.UUID] `json:"assignee_actor_id"`
+	Channel         RequestChannel                        `json:"channel"`
+	ClosedAt        nullable.Nullable[time.Time]          `json:"closed_at"`
+
+	// Contact A person outside the workspace who sent a request. See specs/requests.md, Contacts.
+	Contact       Contact            `json:"contact"`
+	CreatedAt     time.Time          `json:"created_at"`
+	Id            openapi_types.UUID `json:"id"`
+	IntakeId      openapi_types.UUID `json:"intake_id"`
+	LastMessageAt time.Time          `json:"last_message_at"`
+	Number        int64              `json:"number"`
+	ProjectId     openapi_types.UUID `json:"project_id"`
+
+	// ReceivedAt When the server first received it. Never changes.
+	ReceivedAt time.Time `json:"received_at"`
+
+	// Ref R- and the number, such as R-128.
+	Ref string `json:"ref"`
+
+	// State waiting: for the contact. See specs/requests.md.
+	State RequestState `json:"state"`
+
+	// Subject In the contact's words: untrusted text.
+	Subject   string    `json:"subject"`
+	UpdatedAt time.Time `json:"updated_at"`
+	Version   int64     `json:"version"`
+}
+
+// RequestChannel defines model for RequestChannel.
+type RequestChannel string
+
+// RequestMessage A message in a request's conversation with its contact. See specs/requests.md, Messages.
+type RequestMessage struct {
+	// AuthorActorId Who wrote it: the contact for in messages.
+	AuthorActorId openapi_types.UUID `json:"author_actor_id"`
+
+	// BodyMd For in messages, untrusted text.
+	BodyMd    string    `json:"body_md"`
+	CreatedAt time.Time `json:"created_at"`
+
+	// Direction in: from the contact; out: to the contact.
+	Direction RequestMessageDirection `json:"direction"`
+	Id        openapi_types.UUID      `json:"id"`
+	RequestId openapi_types.UUID      `json:"request_id"`
+}
+
+// RequestMessageDirection in: from the contact; out: to the contact.
+type RequestMessageDirection string
+
+// RequestMessageAddedPayload Payload of `request.message_added`. The message's text is read through the API.
+type RequestMessageAddedPayload struct {
+	Direction RequestMessageAddedPayloadDirection `json:"direction"`
+	MessageId openapi_types.UUID                  `json:"message_id"`
+}
+
+// RequestMessageAddedPayloadDirection defines model for RequestMessageAddedPayload.Direction.
+type RequestMessageAddedPayloadDirection string
+
+// RequestState waiting: for the contact. See specs/requests.md.
+type RequestState string
+
+// RequestSubmittedPayload Payload of `request.submitted`. Carries ids and the state, never the subject, a message or the contact's address (specs/requests.md, Events).
+type RequestSubmittedPayload struct {
+	Request struct {
+		Channel        RequestChannel     `json:"channel"`
+		ContactActorId openapi_types.UUID `json:"contact_actor_id"`
+		Id             openapi_types.UUID `json:"id"`
+		IntakeId       openapi_types.UUID `json:"intake_id"`
+		Number         int64              `json:"number"`
+		ProjectId      openapi_types.UUID `json:"project_id"`
+		ReceivedAt     time.Time          `json:"received_at"`
+
+		// State waiting: for the contact. See specs/requests.md.
+		State RequestState `json:"state"`
+	} `json:"request"`
+}
+
+// RequestUpdatedPayload Payload of `request.updated`.
+type RequestUpdatedPayload struct {
+	// Changes The changed fields, `{from, to}` each.
+	Changes struct {
+		AssigneeActorId *struct {
+			From nullable.Nullable[openapi_types.UUID] `json:"from"`
+			To   nullable.Nullable[openapi_types.UUID] `json:"to"`
+		} `json:"assignee_actor_id,omitempty"`
+		State *struct {
+			// From waiting: for the contact. See specs/requests.md.
+			From RequestState `json:"from"`
+
+			// To waiting: for the contact. See specs/requests.md.
+			To RequestState `json:"to"`
+		} `json:"state,omitempty"`
+	} `json:"changes"`
+	Version int64 `json:"version"`
+}
+
 // ResolveCommentArgs Mark a comment's thread resolved. See specs/mutations/resolveComment.md.
 type ResolveCommentArgs struct {
 	// CommentId A top-level comment.
@@ -16878,6 +17235,69 @@ type StopTimerMutationName string
 
 // StopTimerMutationVersion defines model for StopTimerMutation.Version.
 type StopTimerMutationVersion int
+
+// SubmitRequestArgs Submit a new request through an intake. See specs/mutations/submitRequest.md.
+type SubmitRequestArgs struct {
+	// BodyMd What they wrote. CommonMark plus GFM tables and task lists. Raw HTML is stripped on write.
+	BodyMd string `json:"body_md"`
+
+	// Channel How it arrived.
+	Channel *SubmitRequestArgsChannel `json:"channel,omitempty"`
+
+	// Contact Who sent it. The contact with this address is used, or created when there is none.
+	Contact struct {
+		// DisplayName Used only when the contact is created.
+		DisplayName *string             `json:"display_name,omitempty"`
+		Email       openapi_types.Email `json:"email"`
+
+		// Locale A BCP 47 language tag, such as de or pt-BR.
+		Locale *ContactLocale `json:"locale,omitempty"`
+	} `json:"contact"`
+
+	// IntakeId The intake it comes through.
+	IntakeId openapi_types.UUID `json:"intake_id"`
+
+	// MessageId Id of its first message, a client-generated UUIDv7.
+	MessageId openapi_types.UUID `json:"message_id"`
+
+	// RequestId Id of the new request, a client-generated UUIDv7.
+	RequestId openapi_types.UUID `json:"request_id"`
+
+	// Subject Plain text, trimmed.
+	Subject string `json:"subject"`
+}
+
+// SubmitRequestArgsChannel How it arrived.
+type SubmitRequestArgsChannel string
+
+// SubmitRequestMutation defines model for SubmitRequestMutation.
+type SubmitRequestMutation struct {
+	// Args Submit a new request through an intake. See specs/mutations/submitRequest.md.
+	Args SubmitRequestArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                   `json:"issued_at,omitempty"`
+	Name     SubmitRequestMutationName    `json:"name"`
+	Version  SubmitRequestMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// SubmitRequestMutationName defines model for SubmitRequestMutation.Name.
+type SubmitRequestMutationName string
+
+// SubmitRequestMutationVersion defines model for SubmitRequestMutation.Version.
+type SubmitRequestMutationVersion int
 
 // SyncClientMessage A frame the client sends on the sync stream. The server ignores unknown types.
 type SyncClientMessage struct {
@@ -18813,6 +19233,21 @@ type ProposalList struct {
 	Proposals  []Proposal                `json:"proposals"`
 }
 
+// RequestDetail defines model for RequestDetail.
+type RequestDetail struct {
+	// Messages Oldest first
+	Messages []RequestMessage `json:"messages"`
+
+	// Request What someone outside the workspace sent through an intake. See specs/requests.md.
+	Request Request `json:"request"`
+}
+
+// RequestList defines model for RequestList.
+type RequestList struct {
+	NextCursor nullable.Nullable[string] `json:"next_cursor"`
+	Requests   []Request                 `json:"requests"`
+}
+
 // SignedIn defines model for SignedIn.
 type SignedIn = Me
 
@@ -19206,6 +19641,19 @@ type CreatePushSubscriptionJSONBody struct {
 
 // CreatePushSubscriptionJSONBodyChannel defines model for CreatePushSubscriptionJSONBody.Channel.
 type CreatePushSubscriptionJSONBodyChannel string
+
+// ListRequestsParams defines parameters for ListRequests.
+type ListRequestsParams struct {
+	State    *RequestState       `form:"state,omitempty" json:"state,omitempty"`
+	IntakeId *openapi_types.UUID `form:"intake_id,omitempty" json:"intake_id,omitempty"`
+
+	// AssigneeActorId An actor id, or none for unassigned requests
+	AssigneeActorId *string `form:"assignee_actor_id,omitempty" json:"assignee_actor_id,omitempty"`
+
+	// Cursor Opaque cursor from a previous next_cursor
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
 
 // SearchItemsParams defines parameters for SearchItems.
 type SearchItemsParams struct {
@@ -23139,6 +23587,74 @@ func (t *Mutation) MergeDeleteIntakeMutation(v DeleteIntakeMutation) error {
 	return err
 }
 
+// AsSubmitRequestMutation returns the union data inside the Mutation as a SubmitRequestMutation
+func (t Mutation) AsSubmitRequestMutation() (SubmitRequestMutation, error) {
+	var body SubmitRequestMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSubmitRequestMutation overwrites any union data inside the Mutation as the provided SubmitRequestMutation
+func (t *Mutation) FromSubmitRequestMutation(v SubmitRequestMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"submitRequest"}`))
+	t.union = b
+	return err
+}
+
+// MergeSubmitRequestMutation performs a merge with any union data inside the Mutation, using the provided SubmitRequestMutation
+func (t *Mutation) MergeSubmitRequestMutation(v SubmitRequestMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"submitRequest"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsAddContactMessageMutation returns the union data inside the Mutation as a AddContactMessageMutation
+func (t Mutation) AsAddContactMessageMutation() (AddContactMessageMutation, error) {
+	var body AddContactMessageMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAddContactMessageMutation overwrites any union data inside the Mutation as the provided AddContactMessageMutation
+func (t *Mutation) FromAddContactMessageMutation(v AddContactMessageMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"addContactMessage"}`))
+	t.union = b
+	return err
+}
+
+// MergeAddContactMessageMutation performs a merge with any union data inside the Mutation, using the provided AddContactMessageMutation
+func (t *Mutation) MergeAddContactMessageMutation(v AddContactMessageMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"addContactMessage"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsCreateInitiativeMutation returns the union data inside the Mutation as a CreateInitiativeMutation
 func (t Mutation) AsCreateInitiativeMutation() (CreateInitiativeMutation, error) {
 	var body CreateInitiativeMutation
@@ -24925,6 +25441,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsAddAttachmentMutation()
 	case "addComment":
 		return t.AsAddCommentMutation()
+	case "addContactMessage":
+		return t.AsAddContactMessageMutation()
 	case "addCriterion":
 		return t.AsAddCriterionMutation()
 	case "addInitiativeProject":
@@ -25123,6 +25641,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsStartTimerMutation()
 	case "stopTimer":
 		return t.AsStopTimerMutation()
+	case "submitRequest":
+		return t.AsSubmitRequestMutation()
 	case "unarchiveField":
 		return t.AsUnarchiveFieldMutation()
 	case "unarchiveItem":
@@ -26715,6 +27235,20 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /push/vapid-public-key (the `GetVapidPublicKey` operationId).
 	GetVapidPublicKey(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListRequests List requests from outside the workspace, newest first
+	//
+	// Only requests the caller may see (specs/requests.md, Who sees what), ordered by received_at, newest first, then by id, descending. Each has its contact and no messages.
+	//
+	// Corresponds with GET /requests (the `ListRequests` operationId).
+	ListRequests(ctx context.Context, params *ListRequestsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetRequest Get a request with its contact and messages
+	//
+	// request.not_found when it does not exist or the caller may not see it. Messages are oldest first. See specs/requests.md.
+	//
+	// Corresponds with GET /requests/{requestId} (the `GetRequest` operationId).
+	GetRequest(ctx context.Context, requestId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// SearchItems Search or filter items across the projects the caller can see
 	//
@@ -29007,6 +29541,40 @@ func (c *Client) DeletePushSubscription(ctx context.Context, subscriptionId open
 // Corresponds with GET /push/vapid-public-key (the `GetVapidPublicKey` operationId).
 func (c *Client) GetVapidPublicKey(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetVapidPublicKeyRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListRequests List requests from outside the workspace, newest first
+//
+// Only requests the caller may see (specs/requests.md, Who sees what), ordered by received_at, newest first, then by id, descending. Each has its contact and no messages.
+//
+// Corresponds with GET /requests (the `ListRequests` operationId).
+func (c *Client) ListRequests(ctx context.Context, params *ListRequestsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListRequestsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetRequest Get a request with its contact and messages
+//
+// request.not_found when it does not exist or the caller may not see it. Messages are oldest first. See specs/requests.md.
+//
+// Corresponds with GET /requests/{requestId} (the `GetRequest` operationId).
+func (c *Client) GetRequest(ctx context.Context, requestId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetRequestRequest(c.Server, requestId)
 	if err != nil {
 		return nil, err
 	}
@@ -33553,6 +34121,142 @@ func NewGetVapidPublicKeyRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewListRequestsRequest constructs an http.Request for the ListRequests method
+func NewListRequestsRequest(server string, params *ListRequestsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/requests"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.State != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "state", *params.State, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.IntakeId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "intake_id", *params.IntakeId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "uuid"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.AssigneeActorId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "assignee_actor_id", *params.AssigneeActorId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetRequestRequest constructs an http.Request for the GetRequest method
+func NewGetRequestRequest(server string, requestId openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "requestId", requestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/requests/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewSearchItemsRequest constructs an http.Request for the SearchItems method
 func NewSearchItemsRequest(server string, params *SearchItemsParams) (*http.Request, error) {
 	var err error
@@ -35527,6 +36231,24 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /push/vapid-public-key (the `GetVapidPublicKey` operationId).
 	GetVapidPublicKeyWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetVapidPublicKeyResponse, error)
+
+	// ListRequestsWithResponse List requests from outside the workspace, newest first
+	//
+	// Only requests the caller may see (specs/requests.md, Who sees what), ordered by received_at, newest first, then by id, descending. Each has its contact and no messages.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /requests (the `ListRequests` operationId).
+	ListRequestsWithResponse(ctx context.Context, params *ListRequestsParams, reqEditors ...RequestEditorFn) (*ListRequestsResponse, error)
+
+	// GetRequestWithResponse Get a request with its contact and messages
+	//
+	// request.not_found when it does not exist or the caller may not see it. Messages are oldest first. See specs/requests.md.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /requests/{requestId} (the `GetRequest` operationId).
+	GetRequestWithResponse(ctx context.Context, requestId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetRequestResponse, error)
 
 	// SearchItemsWithResponse Search or filter items across the projects the caller can see
 	//
@@ -40947,6 +41669,116 @@ func (r GetVapidPublicKeyResponse) ContentType() string {
 	return ""
 }
 
+type ListRequestsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *RequestList
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListRequestsResponse) GetJSON200() *RequestList {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r ListRequestsResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ListRequestsResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r ListRequestsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListRequestsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListRequestsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListRequestsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetRequestResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *RequestDetail
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetRequestResponse) GetJSON200() *RequestDetail {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r GetRequestResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r GetRequestResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetRequestResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetRequestResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetRequestResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetRequestResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type SearchItemsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -43492,6 +44324,36 @@ func (c *ClientWithResponses) GetVapidPublicKeyWithResponse(ctx context.Context,
 		return nil, err
 	}
 	return ParseGetVapidPublicKeyResponse(rsp)
+}
+
+// ListRequestsWithResponse List requests from outside the workspace, newest first
+//
+// Only requests the caller may see (specs/requests.md, Who sees what), ordered by received_at, newest first, then by id, descending. Each has its contact and no messages.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /requests (the `ListRequests` operationId).
+func (c *ClientWithResponses) ListRequestsWithResponse(ctx context.Context, params *ListRequestsParams, reqEditors ...RequestEditorFn) (*ListRequestsResponse, error) {
+	rsp, err := c.ListRequests(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListRequestsResponse(rsp)
+}
+
+// GetRequestWithResponse Get a request with its contact and messages
+//
+// request.not_found when it does not exist or the caller may not see it. Messages are oldest first. See specs/requests.md.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /requests/{requestId} (the `GetRequest` operationId).
+func (c *ClientWithResponses) GetRequestWithResponse(ctx context.Context, requestId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetRequestResponse, error) {
+	rsp, err := c.GetRequest(ctx, requestId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetRequestResponse(rsp)
 }
 
 // SearchItemsWithResponse Search or filter items across the projects the caller can see
@@ -47564,6 +48426,86 @@ func ParseGetVapidPublicKeyResponse(rsp *http.Response) (*GetVapidPublicKeyRespo
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListRequestsResponse parses an HTTP response from a ListRequestsWithResponse call
+func ParseListRequestsResponse(rsp *http.Response) (*ListRequestsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListRequestsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest RequestList
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetRequestResponse parses an HTTP response from a GetRequestWithResponse call
+func ParseGetRequestResponse(rsp *http.Response) (*GetRequestResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetRequestResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest RequestDetail
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
 		var dest Problem

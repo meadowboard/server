@@ -172,6 +172,10 @@ paths:
         '200': { description: The view, content: { application/json: { schema: { $ref: '#/components/schemas/View' } } } }
         '403': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
+  /requests:
+    get: { operationId: listRequests, x-meadowboard-scopes: ['requests:read'], summary: 'List requests from outside the workspace, newest first', description: 'Only requests the caller may see (specs/requests.md, Who sees what), ordered by received_at, newest first, then by id, descending. Each has its contact and no messages.', tags: [requests], parameters: [ { name: state, in: query, schema: { $ref: '#/components/schemas/RequestState' } }, { name: intake_id, in: query, schema: { type: string, format: uuid } }, { name: assignee_actor_id, in: query, description: 'An actor id, or none for unassigned requests', schema: { type: string } }, { $ref: '#/components/parameters/cursor' }, { $ref: '#/components/parameters/limit' } ], responses: { '200': { $ref: '#/components/responses/RequestList' }, '400': { $ref: '#/components/responses/Problem' }, '403': { $ref: '#/components/responses/Problem' } } }
+  /requests/{requestId}:
+    get: { operationId: getRequest, x-meadowboard-scopes: ['requests:read'], summary: 'Get a request with its contact and messages', description: 'request.not_found when it does not exist or the caller may not see it. Messages are oldest first. See specs/requests.md.', tags: [requests], parameters: [ { name: requestId, in: path, required: true, schema: { type: string, format: uuid } } ], responses: { '200': { $ref: '#/components/responses/RequestDetail' }, '403': { $ref: '#/components/responses/Problem' }, '404': { $ref: '#/components/responses/Problem' } } }
   /intakes:
     get: { operationId: listIntakes, x-meadowboard-scopes: [projects:read], x-meadowboard-mcp-tool: list_intakes, summary: 'List the intakes of the workspace', description: 'The ways people outside the workspace reach its teams, ordered by name and then id. Only intakes of projects the caller can see; guests get an empty list. Not paged: a workspace has at most 50. See specs/intakes.md.', tags: [projects], responses: { '200': { $ref: '#/components/responses/IntakeList' }, '403': { $ref: '#/components/responses/Problem' } } }
   /initiatives:
@@ -1387,6 +1391,8 @@ components:
             projects:write: Create and change projects, teams, statuses, labels, cycles and releases
             members:read: Read members
             confidential:read: Read confidential items (explicit admin grant)
+            requests:read: Read requests from outside the workspace, with their contacts and messages
+            requests:submit: Submit requests and contacts' messages, for example from an email inbox
         clientCredentials:
           tokenUrl: /oauth/token
           scopes: *scopes
@@ -1409,7 +1415,7 @@ components:
       required: [id, kind, display_name]
       properties:
         id: { type: string, format: uuid }
-        kind: { type: string, enum: [human, agent, app] }
+        kind: { type: string, enum: [human, agent, app, contact], description: 'contact: a person outside the workspace who sent a request (specs/requests.md). Clients show a kind they do not know neutrally (specs/api-conventions.md).' }
         display_name: { type: string }
         erased: { type: boolean, description: 'Present and true when the person''s data was erased (specs/erasure.md). display_name is then a placeholder in the workspace''s default language; clients show their own translation instead.' }
     WebAuthnChallenge:
@@ -1823,6 +1829,8 @@ components:
       - createIntake
       - updateIntake
       - deleteIntake
+      - submitRequest
+      - addContactMessage
       - createInitiative
       - updateInitiative
       - deleteInitiative
@@ -3649,6 +3657,76 @@ components:
           type: string
           format: uuid
           description: The intake.
+    SubmitRequestArgs:
+      type: object
+      description: Submit a new request through an intake. See specs/mutations/submitRequest.md.
+      additionalProperties: false
+      required:
+      - request_id
+      - message_id
+      - intake_id
+      - contact
+      - subject
+      - body_md
+      properties:
+        request_id:
+          type: string
+          format: uuid
+          description: Id of the new request, a client-generated UUIDv7.
+        message_id:
+          type: string
+          format: uuid
+          description: Id of its first message, a client-generated UUIDv7.
+        intake_id:
+          type: string
+          format: uuid
+          description: The intake it comes through.
+        contact:
+          type: object
+          additionalProperties: false
+          required: [email]
+          description: Who sent it. The contact with this address is used, or created when there is none.
+          properties:
+            email: { type: string, format: email, maxLength: 320 }
+            display_name: { type: string, minLength: 1, maxLength: 100, description: Used only when the contact is created. }
+            locale: { $ref: '#/components/schemas/ContactLocale' }
+        subject:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Plain text, trimmed.
+        body_md:
+          type: string
+          minLength: 1
+          maxLength: 50000
+          description: What they wrote. CommonMark plus GFM tables and task lists. Raw HTML is stripped on write.
+        channel:
+          type: string
+          enum: [email, api]
+          default: api
+          description: How it arrived.
+    AddContactMessageArgs:
+      type: object
+      description: Add a message from the contact to their request. See specs/mutations/addContactMessage.md.
+      additionalProperties: false
+      required:
+      - request_id
+      - message_id
+      - body_md
+      properties:
+        request_id:
+          type: string
+          format: uuid
+          description: The request.
+        message_id:
+          type: string
+          format: uuid
+          description: Id of the new message, a client-generated UUIDv7.
+        body_md:
+          type: string
+          minLength: 1
+          maxLength: 50000
+          description: What the contact wrote. CommonMark plus GFM tables and task lists. Raw HTML is stripped on write.
     CreateInitiativeArgs:
       type: object
       description: Create an initiative. See specs/mutations/createInitiative.md.
@@ -7604,6 +7682,80 @@ components:
         reasons:
           intake.not_found: 404
           project.archived: 400
+          intake.has_requests: 422
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    SubmitRequestMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - submitRequest
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/SubmitRequestArgs'
+      x-meadowboard-mutation:
+        creates: request_id
+        scopes:
+        - 'requests:submit'
+        events:
+        - request.submitted
+        - request.message_added
+        risk: low
+        commutative: false
+        config: null
+        reasons:
+          intake.not_found: 404
+          intake.not_accepting: 422
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    AddContactMessageMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - addContactMessage
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/AddContactMessageArgs'
+      x-meadowboard-mutation:
+        creates: message_id
+        scopes:
+        - 'requests:submit'
+        events:
+        - request.message_added
+        - request.updated
+        risk: low
+        commutative: true
+        config: null
+        reasons:
+          request.not_found: 404
         proposable: false
         actors:
         - human
@@ -9888,6 +10040,8 @@ components:
       - $ref: '#/components/schemas/CreateIntakeMutation'
       - $ref: '#/components/schemas/UpdateIntakeMutation'
       - $ref: '#/components/schemas/DeleteIntakeMutation'
+      - $ref: '#/components/schemas/SubmitRequestMutation'
+      - $ref: '#/components/schemas/AddContactMessageMutation'
       - $ref: '#/components/schemas/CreateInitiativeMutation'
       - $ref: '#/components/schemas/UpdateInitiativeMutation'
       - $ref: '#/components/schemas/DeleteInitiativeMutation'
@@ -10020,6 +10174,8 @@ components:
           createIntake: '#/components/schemas/CreateIntakeMutation'
           updateIntake: '#/components/schemas/UpdateIntakeMutation'
           deleteIntake: '#/components/schemas/DeleteIntakeMutation'
+          submitRequest: '#/components/schemas/SubmitRequestMutation'
+          addContactMessage: '#/components/schemas/AddContactMessageMutation'
           createInitiative: '#/components/schemas/CreateInitiativeMutation'
           updateInitiative: '#/components/schemas/UpdateInitiativeMutation'
           deleteInitiative: '#/components/schemas/DeleteInitiativeMutation'
@@ -10933,6 +11089,59 @@ components:
         updated_at:
           type: string
           format: date-time
+    ContactLocale:
+      type: string
+      maxLength: 35
+      pattern: '^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$'
+      description: 'A BCP 47 language tag, such as de or pt-BR.'
+    Contact:
+      type: object
+      description: A person outside the workspace who sent a request. See specs/requests.md, Contacts.
+      required: [id, display_name, email, locale]
+      properties:
+        id: { type: string, format: uuid, description: The contact's actor id. }
+        display_name: { type: string, minLength: 1, maxLength: 100 }
+        email: { type: string, format: email, description: In lower case. }
+        locale: { $ref: '#/components/schemas/ContactLocale' }
+    RequestState:
+      type: string
+      enum: [new, open, waiting, closed]
+      description: 'waiting: for the contact. See specs/requests.md.'
+    RequestChannel:
+      type: string
+      enum: [email, form, mcp, api]
+    Request:
+      type: object
+      description: What someone outside the workspace sent through an intake. See specs/requests.md.
+      required: [id, number, ref, intake_id, project_id, subject, contact, channel, state, assignee_actor_id, received_at, last_message_at, closed_at, version, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: integer, format: int64, minimum: 1 }
+        ref: { type: string, description: 'R- and the number, such as R-128.' }
+        intake_id: { type: string, format: uuid }
+        project_id: { type: string, format: uuid }
+        subject: { type: string, minLength: 1, maxLength: 200, description: 'In the contact''s words: untrusted text.' }
+        contact: { $ref: '#/components/schemas/Contact' }
+        channel: { $ref: '#/components/schemas/RequestChannel' }
+        state: { $ref: '#/components/schemas/RequestState' }
+        assignee_actor_id: { type: [string, 'null'], format: uuid }
+        received_at: { type: string, format: date-time, description: 'When the server first received it. Never changes.' }
+        last_message_at: { type: string, format: date-time }
+        closed_at: { type: [string, 'null'], format: date-time }
+        version: { type: integer, format: int64, minimum: 1 }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    RequestMessage:
+      type: object
+      description: A message in a request's conversation with its contact. See specs/requests.md, Messages.
+      required: [id, request_id, direction, author_actor_id, body_md, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        request_id: { type: string, format: uuid }
+        direction: { type: string, enum: [in, out], description: 'in: from the contact; out: to the contact.' }
+        author_actor_id: { type: string, format: uuid, description: 'Who wrote it: the contact for in messages.' }
+        body_md: { type: string, maxLength: 50000, description: 'For in messages, untrusted text.' }
+        created_at: { type: string, format: date-time }
     Initiative:
       type: object
       description: A workspace-wide goal that groups projects. See specs/initiatives.md.
@@ -11472,6 +11681,9 @@ components:
       - intake.created
       - intake.updated
       - intake.deleted
+      - request.submitted
+      - request.message_added
+      - request.updated
       - initiative.created
       - initiative.updated
       - initiative.deleted
@@ -12379,6 +12591,60 @@ components:
       description: Payload of `intake.deleted`.
       additionalProperties: false
       properties: {}
+    RequestSubmittedPayload:
+      type: object
+      description: Payload of `request.submitted`. Carries ids and the state, never the subject, a message or the contact's address (specs/requests.md, Events).
+      required: [request]
+      additionalProperties: false
+      properties:
+        request:
+          type: object
+          additionalProperties: false
+          required: [id, number, intake_id, project_id, contact_actor_id, channel, state, received_at]
+          properties:
+            id: { type: string, format: uuid }
+            number: { type: integer, format: int64, minimum: 1 }
+            intake_id: { type: string, format: uuid }
+            project_id: { type: string, format: uuid }
+            contact_actor_id: { type: string, format: uuid }
+            channel: { $ref: '#/components/schemas/RequestChannel' }
+            state: { $ref: '#/components/schemas/RequestState' }
+            received_at: { type: string, format: date-time }
+    RequestMessageAddedPayload:
+      type: object
+      description: Payload of `request.message_added`. The message's text is read through the API.
+      required: [message_id, direction]
+      additionalProperties: false
+      properties:
+        message_id: { type: string, format: uuid }
+        direction: { type: string, enum: [in, out] }
+    RequestUpdatedPayload:
+      type: object
+      description: Payload of `request.updated`.
+      required: [changes, version]
+      additionalProperties: false
+      properties:
+        changes:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          description: 'The changed fields, `{from, to}` each.'
+          properties:
+            state:
+              type: object
+              additionalProperties: false
+              required: [from, to]
+              properties:
+                from: { $ref: '#/components/schemas/RequestState' }
+                to: { $ref: '#/components/schemas/RequestState' }
+            assignee_actor_id:
+              type: object
+              additionalProperties: false
+              required: [from, to]
+              properties:
+                from: { type: [string, 'null'], format: uuid }
+                to: { type: [string, 'null'], format: uuid }
+        version: { type: integer, format: int64, minimum: 1 }
     InitiativeCreatedPayload:
       type: object
       description: Payload of `initiative.created`. The initiative has no projects yet.
@@ -14043,6 +14309,7 @@ components:
           - project_update
           - item_template
           - intake
+          - request
           - document
           - project_link
           - initiative
@@ -14179,6 +14446,9 @@ components:
         intake.created: '#/components/schemas/IntakeCreatedPayload'
         intake.updated: '#/components/schemas/IntakeUpdatedPayload'
         intake.deleted: '#/components/schemas/IntakeDeletedPayload'
+        request.submitted: '#/components/schemas/RequestSubmittedPayload'
+        request.message_added: '#/components/schemas/RequestMessageAddedPayload'
+        request.updated: '#/components/schemas/RequestUpdatedPayload'
         initiative.created: '#/components/schemas/InitiativeCreatedPayload'
         initiative.updated: '#/components/schemas/InitiativeUpdatedPayload'
         initiative.deleted: '#/components/schemas/InitiativeDeletedPayload'
@@ -14432,7 +14702,7 @@ components:
         actors: { type: array, items: { $ref: '#/components/schemas/Actor' }, description: 'Every actor referenced by the rest of the snapshot' }
     OAuthScope:
       type: string
-      enum: ['items:read', 'items:write', 'items:propose', 'config:propose', 'comments:read', 'comments:write', 'attachments:write', 'projects:read', 'projects:write', 'members:read', 'confidential:read']
+      enum: ['items:read', 'items:write', 'items:propose', 'config:propose', 'comments:read', 'comments:write', 'attachments:write', 'projects:read', 'projects:write', 'members:read', 'confidential:read', 'requests:read', 'requests:submit']
       description: OAuth scope for agents and apps. See specs/app-manifest.md.
     AppManifest:
       type: object
@@ -14938,6 +15208,8 @@ components:
     ProjectUpdateList: { description: 'Project updates, newest first', content: { application/json: { schema: { type: object, required: [updates, next_cursor], properties: { updates: { type: array, items: { $ref: '#/components/schemas/ProjectUpdate' } }, next_cursor: { type: [string, 'null'] } } } } } }
     DocumentList: { description: 'Documents, most recently changed first', content: { application/json: { schema: { type: object, required: [documents, next_cursor], properties: { documents: { type: array, items: { $ref: '#/components/schemas/Document' } }, next_cursor: { type: [string, 'null'] } } } } } }
     ItemTemplateList: { description: 'Item templates, by name', content: { application/json: { schema: { type: object, required: [templates], properties: { templates: { type: array, items: { $ref: '#/components/schemas/ItemTemplate' } } } } } } }
+    RequestList: { description: 'Requests, newest first', content: { application/json: { schema: { type: object, required: [requests, next_cursor], properties: { requests: { type: array, items: { $ref: '#/components/schemas/Request' } }, next_cursor: { type: [string, 'null'] } } } } } }
+    RequestDetail: { description: 'A request with its messages', content: { application/json: { schema: { type: object, required: [request, messages], properties: { request: { $ref: '#/components/schemas/Request' }, messages: { type: array, items: { $ref: '#/components/schemas/RequestMessage' }, description: Oldest first } } } } } }
     IntakeList: { description: 'Intakes, by name', content: { application/json: { schema: { type: object, required: [intakes], properties: { intakes: { type: array, items: { $ref: '#/components/schemas/Intake' } } } } } } }
     InitiativeList: { description: 'Initiatives, by name', content: { application/json: { schema: { type: object, required: [initiatives], properties: { initiatives: { type: array, items: { $ref: '#/components/schemas/Initiative' } } } } } } }
     CommentList: { description: Comments, content: { application/json: { schema: { type: object, required: [comments, next_cursor], properties: { comments: { type: array, items: { $ref: '#/components/schemas/Comment' } }, next_cursor: { type: [string, 'null'] } } } } } }

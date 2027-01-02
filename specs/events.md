@@ -96,6 +96,9 @@ Consumers skip event types they do not know: new types are added in minor specs 
 | `intake.created` | intake | `IntakeCreatedPayload` | Carries the whole intake. |
 | `intake.updated` | intake | `IntakeUpdatedPayload` |  |
 | `intake.deleted` | intake | `IntakeDeletedPayload` |  |
+| `request.submitted` | request | `RequestSubmittedPayload` | Ids and the state only, never text (`specs/requests.md`). |
+| `request.message_added` | request | `RequestMessageAddedPayload` | The message's id and direction. |
+| `request.updated` | request | `RequestUpdatedPayload` |  |
 | `initiative.created` | initiative | `InitiativeCreatedPayload` | Carries the initiative, without projects. |
 | `initiative.updated` | initiative | `InitiativeUpdatedPayload` |  |
 | `initiative.deleted` | initiative | `InitiativeDeletedPayload` | Its projects are not changed. |

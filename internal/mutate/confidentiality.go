@@ -120,7 +120,7 @@ func changeItemAccess(ctx context.Context, m *Mutation, grant bool) error {
 	event := "item.access_granted"
 	if grant {
 		actor, err := m.DB.GetActor(ctx, a.ActorID)
-		if errors.Is(err, store.ErrNotFound) || (err == nil && actor.Status != "active") {
+		if errors.Is(err, store.ErrNotFound) || (err == nil && !memberActor(actor)) {
 			return m.Reject("actor.not_found")
 		} else if err != nil {
 			return err

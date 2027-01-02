@@ -24,6 +24,7 @@ Besides the [common reasons](README.md#rejections), the server rejects with:
 |---|---|
 | `intake.not_found` | The intake does not exist, has never existed, or the actor cannot see its project. |
 | `project.archived` | The intake's project is archived. |
+| `intake.has_requests` | Requests came through the intake. Stop it accepting new ones instead. |
 
 ## Effects
 

@@ -288,6 +288,11 @@ func deleteIntake(ctx context.Context, m *Mutation) error {
 	if err != nil {
 		return err
 	}
+	if has, err := m.Tx.IntakeHasRequests(ctx, n.ID); err != nil {
+		return err
+	} else if has {
+		return m.Reject("intake.has_requests")
+	}
 	if err := m.Tx.DeleteIntake(ctx, n.ID); err != nil {
 		return err
 	}

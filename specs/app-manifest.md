@@ -35,7 +35,7 @@ The iframe protocol is in `specs/app-bridge.md`.
 
 ## Rules
 
-- **Scopes** are least-privilege and shown to the admin at install time. Initial scopes: `items:read`, `items:write`, `items:propose`, `config:propose`, `comments:read`, `comments:write`, `attachments:write`, `projects:read`, `projects:write`, `members:read`, `confidential:read` (needs an explicit admin grant).
+- **Scopes** are least-privilege and shown to the admin at install time. Initial scopes: `items:read`, `items:write`, `items:propose`, `config:propose`, `comments:read`, `comments:write`, `attachments:write`, `projects:read`, `projects:write`, `members:read`, `requests:read`, `requests:submit` (see `specs/requests.md`), `confidential:read` (needs an explicit admin grant).
 - **Declarative UI** endpoints return a JSON tree from the Meadowboard component set (card, field, text, list, button, link, badge, divider). The host renders it, validates it against the schema, and drops anything unknown.
 - **Iframe UI** runs with `sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox"` and talks only through the postMessage bridge (`@meadowboard/app-bridge`), specified in `specs/app-bridge.md`.
 - **Slots for clients:** the App resource carries the installed manifest's slots as `ui` (`AppUi`) and its `locales`. Iframe slots and the attachment picker come with their URLs resolved against `base_url`; declarative slots come without one, because only the server calls their `endpoint`. Action and attachment source labels are resolved like the app's name.

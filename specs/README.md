@@ -28,6 +28,7 @@ Each release attaches `specs-vX.Y.Z.tar.gz`, which holds this directory and `loc
 | [`automations.md`](automations.md) | Rules that run item mutations when items change. |
 | [`item-templates.md`](item-templates.md) | Starting points for new items of a project. |
 | [`intakes.md`](intakes.md) | The ways people outside the workspace reach a project's team, such as support or security reports. |
+| [`requests.md`](requests.md) | What people outside the workspace send through an intake, the contacts who send it, and the conversation with them. |
 | [`initiatives.md`](initiatives.md) | Workspace-wide goals that group projects of any team. |
 | [`playbooks.md`](playbooks.md) | Setup playbooks that turn a few answers into a change set. |
 | [`assistant.md`](assistant.md) | The built-in setup assistant that drafts a change set from a conversation. |

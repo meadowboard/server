@@ -122,7 +122,7 @@ func issueToken(ctx context.Context, tx *store.Tx, now time.Time, ids domain.IDG
 // Sessions have all of them.
 var Scopes = []string{
 	"attachments:write", "comments:read", "comments:write", "confidential:read", "config:propose", "items:propose",
-	"items:read", "items:write", "members:read", "projects:read", "projects:write",
+	"items:read", "items:write", "members:read", "projects:read", "projects:write", "requests:read", "requests:submit",
 }
 
 // RevokeAccessToken revokes an access token the server issued for itself,

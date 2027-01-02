@@ -70,7 +70,7 @@ Comments, attachments, links, custom field values, proposals and events about an
 
 `listActors` and the actor references in snapshots follow these rules:
 
-- Owners, admins and members see every actor of the workspace.
+- Owners, admins and members see every actor of the workspace. Contacts (`specs/requests.md`) are actors but not members: `listActors` leaves them out.
 - Guests see themselves, the members of projects they can see, and the actors referenced by what they can see: creators and assignees of visible items, authors of visible comments and proposals, and the actors of visible events.
 - An agent or app sees what its principal sees, and needs the `members:read` scope for `listActors`.
 
@@ -86,6 +86,7 @@ Every read operation names the scopes it needs in its `x-meadowboard-scopes` ext
 | `items:read` | items, search, filter queries, timelines, proposals, worklogs, the caller's timer |
 | `comments:read` | comments |
 | `members:read` | agents and agent statistics |
+| `requests:read` | requests from outside the workspace, with their contacts and messages; see `specs/requests.md` for who sees which |
 
 Proposals are readable with `items:read` alone, including a proposed comment's body, because the reviewer of a proposal needs the whole change. Comments already posted need `comments:read`.
 
@@ -100,6 +101,7 @@ The pull feed, the sync stream and webhooks need no particular scope. They leave
 | project, status, label, cycle, release, project_update, item_template, document, project_link | `projects:read` or `items:read` |
 | team | `projects:read` or `items:read`; a guest gets only the events of teams it is in |
 | intake | `projects:read` or `items:read`, the project visible, and not a guest |
+| request | `requests:read`, and the request visible (`specs/requests.md`, Who sees what) |
 | initiative | `projects:read` or `items:read`, and not a guest; `initiative.project_added` and `initiative.project_removed` also need the project to be visible |
 | view | `projects:read` or `items:read`; see specs/views.md for who sees which view |
 | item, attachment, worklog, proposal | `items:read` |

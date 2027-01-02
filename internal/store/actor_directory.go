@@ -87,7 +87,8 @@ func (db *DB) ListActors(ctx context.Context, v Viewer, f ActorFilter, after *Ac
 		}
 	}
 	q := newVisibility(v)
-	where := []string{q.actor("a")}
+	// Contacts are never members of the workspace (specs/requests.md).
+	where := []string{q.actor("a"), "a.kind <> 'contact'"}
 	if f.Kind != "" {
 		where = append(where, "a.kind = "+q.arg(f.Kind))
 	}
