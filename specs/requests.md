@@ -48,6 +48,10 @@ The conversation with the contact, in both directions, oldest first.
 | `body_md` | CommonMark plus GFM tables and task lists. Raw HTML is stripped on write. At most 50000 characters. |
 | `created_at` | When it was added. |
 
+## Notes
+
+Internal notes on a request, for the team only: the contact never sees them. Each has `id`, `author_actor_id` (who wrote it), `body_md` (at most 50000 characters) and `created_at`, oldest first. Who added a note, and for whom, is recorded with the write.
+
 Whatever the contact writes is untrusted input. Clients show it as text, load no remote images from it, and show links with their real address.
 
 ## Who sees what
@@ -74,11 +78,12 @@ Request events carry ids and states, never what the contact or the team wrote, s
 | `request.submitted` | `request`: id, number, intake_id, project_id, contact_actor_id, channel, state, received_at. |
 | `request.message_added` | `message_id` and `direction`. |
 | `request.updated` | `changes` (`state`, `assignee_actor_id`), `{from, to}` each, and the new `version`. |
+| `request.note_added` | `note_id`. |
 
 ## Reading them
 
 - `GET /v1/requests` (`listRequests`, scope `requests:read`) lists the requests the caller can see, newest first by `received_at` and then id. It filters by `state`, `intake_id` and `assignee_actor_id` (`none` for unassigned), and is paged with `cursor` and `limit`. Each entry has the request and its contact, without messages.
-- `GET /v1/requests/{requestId}` (`getRequest`, scope `requests:read`) returns the request, its contact and its messages.
+- `GET /v1/requests/{requestId}` (`getRequest`, scope `requests:read`) returns the request, its contact, its messages and its notes.
 
 Requests are not part of the sync snapshot and are not kept in a client's offline copy. Clients read them through the API and use `request.*` events on the stream as a hint to refresh.
 
@@ -86,5 +91,9 @@ Requests are not part of the sync snapshot and are not kept in a client's offlin
 
 - [`submitRequest`](mutations/submitRequest.md): a new request, with its first message from the contact.
 - [`addContactMessage`](mutations/addContactMessage.md): a later message from the contact.
+- [`replyToRequest`](mutations/replyToRequest.md): a reply to the contact (scope `requests:reply`).
+- [`addRequestNote`](mutations/addRequestNote.md): an internal note (scope `requests:write`).
+- [`setRequestState`](mutations/setRequestState.md): open, waiting or closed (scope `requests:write`).
+- [`assignRequest`](mutations/assignRequest.md): who on the team answers it (scope `requests:write`).
 
-An app that receives a contact's message, such as an email app, submits it with these mutations. The app is the actor of the write and the contact is the message's author.
+An app that receives a contact's message, such as an email app, submits it with `submitRequest` and `addContactMessage`. The app is the actor of the write and the contact is the message's author. The same app sends the team's replies: it watches for `request.message_added` with direction `out` and reads the message through the API.

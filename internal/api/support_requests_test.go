@@ -25,6 +25,7 @@ const (
 type requestDetail struct {
 	Request  wire.Request          `json:"request"`
 	Messages []wire.RequestMessage `json:"messages"`
+	Notes    []wire.RequestNote    `json:"notes"`
 }
 
 func (e *itemsEnv) requests(t *testing.T, token, query string) []wire.Request {

@@ -191,3 +191,177 @@ func addContactMessage(ctx context.Context, m *Mutation) error {
 	return m.Emit(ctx, "request.updated", requestSubject(r), versionedChanges{
 		Changes: map[string]fieldChange{"state": {From: r.State, To: "open"}}, Version: version})
 }
+
+// lockVisibleRequest locks a request the caller may see.
+func lockVisibleRequest(ctx context.Context, m *Mutation, id string) (store.Request, error) {
+	r, err := m.Tx.LockRequest(ctx, m.Caller.Viewer, id)
+	if errors.Is(err, store.ErrNotFound) {
+		return r, NotFound("request")
+	}
+	return r, err
+}
+
+// setState moves a request to state and emits request.updated, unless it
+// is already in it. Closing sets closed_at; reopening keeps it.
+func setState(ctx context.Context, m *Mutation, r store.Request, state string) error {
+	if r.State == state {
+		return nil
+	}
+	closedAt := r.ClosedAt
+	if state == "closed" {
+		closedAt = &m.Now
+	}
+	version, err := m.Tx.UpdateRequestState(ctx, r.ID, state, closedAt, m.Now)
+	if err != nil {
+		return err
+	}
+	return m.Emit(ctx, "request.updated", requestSubject(r), versionedChanges{
+		Changes: map[string]fieldChange{"state": {From: r.State, To: state}}, Version: version})
+}
+
+// replyToRequest implements specs/mutations/replyToRequest.md.
+func replyToRequest(ctx context.Context, m *Mutation) error {
+	var a struct {
+		RequestID string `json:"request_id"`
+		MessageID string `json:"message_id"`
+		BodyMD    string `json:"body_md"`
+		State     string `json:"state"`
+	}
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	if err := checkRequestBody(&a.BodyMD, "/body_md"); err != nil {
+		return err
+	}
+	if a.State == "" {
+		a.State = "waiting"
+	}
+	r, err := lockVisibleRequest(ctx, m, a.RequestID)
+	if err != nil {
+		return err
+	}
+	if err := checkNewID(ctx, m, "request_messages", a.MessageID, "/message_id"); err != nil {
+		return err
+	}
+	if err := addRequestMessage(ctx, m, r, store.RequestMessage{ID: a.MessageID, RequestID: r.ID, Direction: "out",
+		AuthorActorID: m.Caller.Actor.ID, ActorID: m.Caller.Actor.ID, OnBehalfOfID: principalOf(m), BodyMD: a.BodyMD, CreatedAt: m.Now}); err != nil {
+		return err
+	}
+	return setState(ctx, m, r, a.State)
+}
+
+// addRequestNote implements specs/mutations/addRequestNote.md.
+func addRequestNote(ctx context.Context, m *Mutation) error {
+	var a struct {
+		RequestID string `json:"request_id"`
+		NoteID    string `json:"note_id"`
+		BodyMD    string `json:"body_md"`
+	}
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	if err := checkRequestBody(&a.BodyMD, "/body_md"); err != nil {
+		return err
+	}
+	r, err := lockVisibleRequest(ctx, m, a.RequestID)
+	if err != nil {
+		return err
+	}
+	if err := checkNewID(ctx, m, "request_notes", a.NoteID, "/note_id"); err != nil {
+		return err
+	}
+	if err := m.Tx.InsertRequestNote(ctx, store.RequestNote{ID: a.NoteID, RequestID: r.ID, AuthorActorID: m.Caller.Actor.ID,
+		OnBehalfOfID: principalOf(m), BodyMD: a.BodyMD, CreatedAt: m.Now}); err != nil {
+		return err
+	}
+	return m.Emit(ctx, "request.note_added", requestSubject(r), struct {
+		NoteID string `json:"note_id"`
+	}{a.NoteID})
+}
+
+// setRequestState implements specs/mutations/setRequestState.md.
+func setRequestState(ctx context.Context, m *Mutation) error {
+	var a struct {
+		RequestID string `json:"request_id"`
+		State     string `json:"state"`
+	}
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	r, err := lockVisibleRequest(ctx, m, a.RequestID)
+	if err != nil {
+		return err
+	}
+	return setState(ctx, m, r, a.State)
+}
+
+// assignRequest implements specs/mutations/assignRequest.md.
+func assignRequest(ctx context.Context, m *Mutation) error {
+	var a struct {
+		RequestID       string  `json:"request_id"`
+		AssigneeActorID *string `json:"assignee_actor_id"`
+	}
+	if err := m.DecodeArgs(&a); err != nil {
+		return InvalidArg("")
+	}
+	r, err := lockVisibleRequest(ctx, m, a.RequestID)
+	if err != nil {
+		return err
+	}
+	to := ""
+	if a.AssigneeActorID != nil {
+		to = *a.AssigneeActorID
+	}
+	if to == r.AssigneeActorID {
+		return nil
+	}
+	if to != "" {
+		if err := checkRequestAssignee(ctx, m, r, to); err != nil {
+			return err
+		}
+	}
+	version, err := m.Tx.UpdateRequestAssignee(ctx, r.ID, to, m.Now)
+	if err != nil {
+		return err
+	}
+	return m.Emit(ctx, "request.updated", requestSubject(r), versionedChanges{
+		Changes: map[string]fieldChange{"assignee_actor_id": {From: optionalID(r.AssigneeActorID), To: optionalID(to)}}, Version: version})
+}
+
+// checkRequestAssignee rejects an assignee who isn't an active person or
+// agent of the workspace, or who may not see the request.
+func checkRequestAssignee(ctx context.Context, m *Mutation, r store.Request, id string) error {
+	a, err := m.DB.GetActor(ctx, id)
+	if errors.Is(err, store.ErrNotFound) || (err == nil && (!memberActor(a) || (a.Kind != "human" && a.Kind != "agent"))) {
+		return m.Reject("request.assignee_not_member")
+	} else if err != nil {
+		return err
+	}
+	role, err := m.RoleOf(ctx, a)
+	if errors.Is(err, store.ErrNotFound) {
+		return m.Reject("request.assignee_not_member")
+	} else if err != nil {
+		return err
+	}
+	v := store.Viewer{ActorID: a.ID, PrincipalID: a.ID, Role: role, AllScopes: a.Kind == "human", Now: m.Now}
+	if a.Kind != "human" {
+		// Agents see what their granted scopes allow.
+		if v.Scopes, err = m.DB.GrantedScopes(ctx, a.ID); err != nil {
+			return err
+		}
+	}
+	if _, _, _, err := m.DB.GetRequest(ctx, v, r.ID); errors.Is(err, store.ErrNotFound) {
+		return m.Reject("request.assignee_cannot_see")
+	} else if err != nil {
+		return err
+	}
+	return nil
+}
+
+// optionalID is id, or nil when it is empty.
+func optionalID(id string) any {
+	if id == "" {
+		return nil
+	}
+	return id
+}

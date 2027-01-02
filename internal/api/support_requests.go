@@ -72,6 +72,7 @@ func (a *API) listRequests(w http.ResponseWriter, r *http.Request) {
 type requestDetailJSON struct {
 	Request  wire.Request          `json:"request"`
 	Messages []wire.RequestMessage `json:"messages"`
+	Notes    []wire.RequestNote    `json:"notes"`
 }
 
 // getRequest is GET /v1/requests/{requestId}: a request the caller may
@@ -87,7 +88,7 @@ func (a *API) getRequest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ws, _ := WorkspaceFrom(r.Context())
-	rq, msgs, err := ws.DB.GetRequest(r.Context(), p.Viewer(a.opts.Clock.Now()), id)
+	rq, msgs, notes, err := ws.DB.GetRequest(r.Context(), p.Viewer(a.opts.Clock.Now()), id)
 	if errors.Is(err, store.ErrNotFound) {
 		writeProblem(w, r, a.opts.Messages, http.StatusNotFound, "request.not_found")
 		return
@@ -96,9 +97,12 @@ func (a *API) getRequest(w http.ResponseWriter, r *http.Request) {
 		a.internalError(w, r, "get request", err)
 		return
 	}
-	out := requestDetailJSON{Request: wire.FromRequest(rq), Messages: []wire.RequestMessage{}}
+	out := requestDetailJSON{Request: wire.FromRequest(rq), Messages: []wire.RequestMessage{}, Notes: []wire.RequestNote{}}
 	for _, m := range msgs {
 		out.Messages = append(out.Messages, wire.FromRequestMessage(m))
+	}
+	for _, n := range notes {
+		out.Notes = append(out.Notes, wire.FromRequestNote(n))
 	}
 	writeJSON(w, http.StatusOK, out)
 }

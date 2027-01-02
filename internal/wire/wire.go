@@ -875,3 +875,17 @@ type RequestMessage struct {
 func FromRequestMessage(m store.RequestMessage) RequestMessage {
 	return RequestMessage{ID: m.ID, RequestID: m.RequestID, Direction: m.Direction, AuthorActorID: m.AuthorActorID, BodyMD: m.BodyMD, CreatedAt: m.CreatedAt.UTC()}
 }
+
+// RequestNote is the RequestNote schema.
+type RequestNote struct {
+	ID            string    `json:"id"`
+	RequestID     string    `json:"request_id"`
+	AuthorActorID string    `json:"author_actor_id"`
+	BodyMD        string    `json:"body_md"`
+	CreatedAt     time.Time `json:"created_at"`
+}
+
+// FromRequestNote converts a store request note.
+func FromRequestNote(n store.RequestNote) RequestNote {
+	return RequestNote{ID: n.ID, RequestID: n.RequestID, AuthorActorID: n.AuthorActorID, BodyMD: n.BodyMD, CreatedAt: n.CreatedAt.UTC()}
+}
