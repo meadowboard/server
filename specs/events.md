@@ -93,6 +93,9 @@ Consumers skip event types they do not know: new types are added in minor specs 
 | `item_template.created` | item_template | `ItemTemplateCreatedPayload` | Carries the whole template. |
 | `item_template.updated` | item_template | `ItemTemplateUpdatedPayload` |  |
 | `item_template.deleted` | item_template | `ItemTemplateDeletedPayload` |  |
+| `intake.created` | intake | `IntakeCreatedPayload` | Carries the whole intake. |
+| `intake.updated` | intake | `IntakeUpdatedPayload` |  |
+| `intake.deleted` | intake | `IntakeDeletedPayload` |  |
 | `initiative.created` | initiative | `InitiativeCreatedPayload` | Carries the initiative, without projects. |
 | `initiative.updated` | initiative | `InitiativeUpdatedPayload` |  |
 | `initiative.deleted` | initiative | `InitiativeDeletedPayload` | Its projects are not changed. |
