@@ -2094,6 +2094,36 @@ func (e CreateInitiativeMutationVersion) Valid() bool {
 	}
 }
 
+// Defines values for CreateIntakeMutationName.
+const (
+	CreateIntakeMutationNameCreateIntake CreateIntakeMutationName = "createIntake"
+)
+
+// Valid indicates whether the value is a known member of the CreateIntakeMutationName enum.
+func (e CreateIntakeMutationName) Valid() bool {
+	switch e {
+	case CreateIntakeMutationNameCreateIntake:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for CreateIntakeMutationVersion.
+const (
+	CreateIntakeMutationVersionN1 CreateIntakeMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the CreateIntakeMutationVersion enum.
+func (e CreateIntakeMutationVersion) Valid() bool {
+	switch e {
+	case CreateIntakeMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for CreateItemMutationName.
 const (
 	CreateItemMutationNameCreateItem CreateItemMutationName = "createItem"
@@ -2658,6 +2688,36 @@ const (
 func (e DeleteInitiativeMutationVersion) Valid() bool {
 	switch e {
 	case DeleteInitiativeMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeleteIntakeMutationName.
+const (
+	DeleteIntakeMutationNameDeleteIntake DeleteIntakeMutationName = "deleteIntake"
+)
+
+// Valid indicates whether the value is a known member of the DeleteIntakeMutationName enum.
+func (e DeleteIntakeMutationName) Valid() bool {
+	switch e {
+	case DeleteIntakeMutationNameDeleteIntake:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DeleteIntakeMutationVersion.
+const (
+	DeleteIntakeMutationVersionN1 DeleteIntakeMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the DeleteIntakeMutationVersion enum.
+func (e DeleteIntakeMutationVersion) Valid() bool {
+	switch e {
+	case DeleteIntakeMutationVersionN1:
 		return true
 	default:
 		return false
@@ -3296,6 +3356,7 @@ const (
 	EventSubjectKindField         EventSubjectKind = "field"
 	EventSubjectKindImport        EventSubjectKind = "import"
 	EventSubjectKindInitiative    EventSubjectKind = "initiative"
+	EventSubjectKindIntake        EventSubjectKind = "intake"
 	EventSubjectKindInvitation    EventSubjectKind = "invitation"
 	EventSubjectKindItem          EventSubjectKind = "item"
 	EventSubjectKindItemTemplate  EventSubjectKind = "item_template"
@@ -3340,6 +3401,8 @@ func (e EventSubjectKind) Valid() bool {
 	case EventSubjectKindImport:
 		return true
 	case EventSubjectKindInitiative:
+		return true
+	case EventSubjectKindIntake:
 		return true
 	case EventSubjectKindInvitation:
 		return true
@@ -3435,6 +3498,9 @@ const (
 	EventTypeInitiativeProjectAdded         EventType = "initiative.project_added"
 	EventTypeInitiativeProjectRemoved       EventType = "initiative.project_removed"
 	EventTypeInitiativeUpdated              EventType = "initiative.updated"
+	EventTypeIntakeCreated                  EventType = "intake.created"
+	EventTypeIntakeDeleted                  EventType = "intake.deleted"
+	EventTypeIntakeUpdated                  EventType = "intake.updated"
 	EventTypeInvitationAccepted             EventType = "invitation.accepted"
 	EventTypeInvitationCreated              EventType = "invitation.created"
 	EventTypeInvitationRevoked              EventType = "invitation.revoked"
@@ -3625,6 +3691,12 @@ func (e EventType) Valid() bool {
 	case EventTypeInitiativeProjectRemoved:
 		return true
 	case EventTypeInitiativeUpdated:
+		return true
+	case EventTypeIntakeCreated:
+		return true
+	case EventTypeIntakeDeleted:
+		return true
+	case EventTypeIntakeUpdated:
 		return true
 	case EventTypeInvitationAccepted:
 		return true
@@ -4257,6 +4329,42 @@ func (e InsightSeriesMeasure) Valid() bool {
 	case InsightSeriesMeasureCount:
 		return true
 	case InsightSeriesMeasureEstimate:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IntakeKind.
+const (
+	Security IntakeKind = "security"
+	Support  IntakeKind = "support"
+)
+
+// Valid indicates whether the value is a known member of the IntakeKind enum.
+func (e IntakeKind) Valid() bool {
+	switch e {
+	case Security:
+		return true
+	case Support:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for IntakeReplyName.
+const (
+	IntakeReplyNamePerson    IntakeReplyName = "person"
+	IntakeReplyNameWorkspace IntakeReplyName = "workspace"
+)
+
+// Valid indicates whether the value is a known member of the IntakeReplyName enum.
+func (e IntakeReplyName) Valid() bool {
+	switch e {
+	case IntakeReplyNamePerson:
+		return true
+	case IntakeReplyNameWorkspace:
 		return true
 	default:
 		return false
@@ -5202,6 +5310,7 @@ const (
 	MutationNameCreateDocument             MutationName = "createDocument"
 	MutationNameCreateField                MutationName = "createField"
 	MutationNameCreateInitiative           MutationName = "createInitiative"
+	MutationNameCreateIntake               MutationName = "createIntake"
 	MutationNameCreateItem                 MutationName = "createItem"
 	MutationNameCreateItemTemplate         MutationName = "createItemTemplate"
 	MutationNameCreateLabel                MutationName = "createLabel"
@@ -5216,6 +5325,7 @@ const (
 	MutationNameDeleteCycle                MutationName = "deleteCycle"
 	MutationNameDeleteDocument             MutationName = "deleteDocument"
 	MutationNameDeleteInitiative           MutationName = "deleteInitiative"
+	MutationNameDeleteIntake               MutationName = "deleteIntake"
 	MutationNameDeleteItem                 MutationName = "deleteItem"
 	MutationNameDeleteItemTemplate         MutationName = "deleteItemTemplate"
 	MutationNameDeleteLabel                MutationName = "deleteLabel"
@@ -5293,6 +5403,7 @@ const (
 	MutationNameUpdateDocument             MutationName = "updateDocument"
 	MutationNameUpdateField                MutationName = "updateField"
 	MutationNameUpdateInitiative           MutationName = "updateInitiative"
+	MutationNameUpdateIntake               MutationName = "updateIntake"
 	MutationNameUpdateItemFields           MutationName = "updateItemFields"
 	MutationNameUpdateItemTemplate         MutationName = "updateItemTemplate"
 	MutationNameUpdateLabel                MutationName = "updateLabel"
@@ -5358,6 +5469,8 @@ func (e MutationName) Valid() bool {
 		return true
 	case MutationNameCreateInitiative:
 		return true
+	case MutationNameCreateIntake:
+		return true
 	case MutationNameCreateItem:
 		return true
 	case MutationNameCreateItemTemplate:
@@ -5385,6 +5498,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameDeleteDocument:
 		return true
 	case MutationNameDeleteInitiative:
+		return true
+	case MutationNameDeleteIntake:
 		return true
 	case MutationNameDeleteItem:
 		return true
@@ -5539,6 +5654,8 @@ func (e MutationName) Valid() bool {
 	case MutationNameUpdateField:
 		return true
 	case MutationNameUpdateInitiative:
+		return true
+	case MutationNameUpdateIntake:
 		return true
 	case MutationNameUpdateItemFields:
 		return true
@@ -8205,6 +8322,36 @@ const (
 func (e UpdateInitiativeMutationVersion) Valid() bool {
 	switch e {
 	case UpdateInitiativeMutationVersionN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateIntakeMutationName.
+const (
+	UpdateIntakeMutationNameUpdateIntake UpdateIntakeMutationName = "updateIntake"
+)
+
+// Valid indicates whether the value is a known member of the UpdateIntakeMutationName enum.
+func (e UpdateIntakeMutationName) Valid() bool {
+	switch e {
+	case UpdateIntakeMutationNameUpdateIntake:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for UpdateIntakeMutationVersion.
+const (
+	UpdateIntakeMutationVersionN1 UpdateIntakeMutationVersion = 1
+)
+
+// Valid indicates whether the value is a known member of the UpdateIntakeMutationVersion enum.
+func (e UpdateIntakeMutationVersion) Valid() bool {
+	switch e {
+	case UpdateIntakeMutationVersionN1:
 		return true
 	default:
 		return false
@@ -11426,6 +11573,68 @@ type CreateInitiativeMutationName string
 // CreateInitiativeMutationVersion defines model for CreateInitiativeMutation.Version.
 type CreateInitiativeMutationVersion int
 
+// CreateIntakeArgs Create an intake. See specs/mutations/createIntake.md.
+type CreateIntakeArgs struct {
+	// Accepting Whether it takes new submissions.
+	Accepting *bool `json:"accepting,omitempty"`
+
+	// DescriptionMd What the intake is for, shown to outside people before they write. CommonMark plus GFM tables and task lists. Raw HTML is stripped on write.
+	DescriptionMd *string `json:"description_md,omitempty"`
+
+	// HandlerActorIds The people and agents who handle it: active members of the workspace who can see the project, not guests.
+	HandlerActorIds *[]openapi_types.UUID `json:"handler_actor_ids,omitempty"`
+
+	// IntakeId Id of the new intake, a client-generated UUIDv7.
+	IntakeId openapi_types.UUID `json:"intake_id"`
+
+	// Key The intake's name in addresses, unique in the workspace: lowercase letters, digits and hyphens, starting and ending with a letter or digit.
+	Key IntakeKey `json:"key"`
+
+	// Kind support or security; security reports are seen only by the handlers, owners and admins. See specs/intakes.md, Kinds.
+	Kind IntakeKind `json:"kind"`
+
+	// Name What outside people see, unique in the workspace (compared case-insensitively).
+	Name string `json:"name"`
+
+	// ProjectId The project that handles it.
+	ProjectId openapi_types.UUID `json:"project_id"`
+
+	// ReplyName Whose name outside people see on replies: the workspace's or that of whoever replied.
+	ReplyName *IntakeReplyName `json:"reply_name,omitempty"`
+
+	// RetentionDays Days a closed submission is kept before it is deleted.
+	RetentionDays *int `json:"retention_days,omitempty"`
+}
+
+// CreateIntakeMutation defines model for CreateIntakeMutation.
+type CreateIntakeMutation struct {
+	// Args Create an intake. See specs/mutations/createIntake.md.
+	Args CreateIntakeArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                  `json:"issued_at,omitempty"`
+	Name     CreateIntakeMutationName    `json:"name"`
+	Version  CreateIntakeMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// CreateIntakeMutationName defines model for CreateIntakeMutation.Name.
+type CreateIntakeMutationName string
+
+// CreateIntakeMutationVersion defines model for CreateIntakeMutation.Version.
+type CreateIntakeMutationVersion int
+
 // CreateItemArgs Create an item in a project. See specs/mutations/createItem.md.
 type CreateItemArgs struct {
 	// AssigneeActorId Initial assignee. Default: none.
@@ -12202,6 +12411,41 @@ type DeleteInitiativeMutationName string
 
 // DeleteInitiativeMutationVersion defines model for DeleteInitiativeMutation.Version.
 type DeleteInitiativeMutationVersion int
+
+// DeleteIntakeArgs Delete an intake. See specs/mutations/deleteIntake.md.
+type DeleteIntakeArgs struct {
+	// IntakeId The intake.
+	IntakeId openapi_types.UUID `json:"intake_id"`
+}
+
+// DeleteIntakeMutation defines model for DeleteIntakeMutation.
+type DeleteIntakeMutation struct {
+	// Args Delete an intake. See specs/mutations/deleteIntake.md.
+	Args DeleteIntakeArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                  `json:"issued_at,omitempty"`
+	Name     DeleteIntakeMutationName    `json:"name"`
+	Version  DeleteIntakeMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// DeleteIntakeMutationName defines model for DeleteIntakeMutation.Name.
+type DeleteIntakeMutationName string
+
+// DeleteIntakeMutationVersion defines model for DeleteIntakeMutation.Version.
+type DeleteIntakeMutationVersion int
 
 // DeleteItemArgs Delete an item. See specs/mutations/deleteItem.md.
 type DeleteItemArgs struct {
@@ -13450,6 +13694,56 @@ type InsightSeriesInterval string
 
 // InsightSeriesMeasure defines model for InsightSeries.Measure.
 type InsightSeriesMeasure string
+
+// Intake A way for people outside the workspace to reach a project's team. See specs/intakes.md.
+type Intake struct {
+	Accepting     bool      `json:"accepting"`
+	CreatedAt     time.Time `json:"created_at"`
+	DescriptionMd string    `json:"description_md"`
+
+	// HandlerActorIds Sorted by id.
+	HandlerActorIds []openapi_types.UUID `json:"handler_actor_ids"`
+	Id              openapi_types.UUID   `json:"id"`
+
+	// Key The intake's name in addresses, unique in the workspace: lowercase letters, digits and hyphens, starting and ending with a letter or digit.
+	Key IntakeKey `json:"key"`
+
+	// Kind support or security; security reports are seen only by the handlers, owners and admins. See specs/intakes.md, Kinds.
+	Kind      IntakeKind         `json:"kind"`
+	Name      string             `json:"name"`
+	ProjectId openapi_types.UUID `json:"project_id"`
+
+	// ReplyName Whose name outside people see on replies: the workspace's or that of whoever replied.
+	ReplyName     IntakeReplyName `json:"reply_name"`
+	RetentionDays int             `json:"retention_days"`
+	UpdatedAt     time.Time       `json:"updated_at"`
+	Version       int64           `json:"version"`
+}
+
+// IntakeCreatedPayload Payload of `intake.created`.
+type IntakeCreatedPayload struct {
+	// Intake A way for people outside the workspace to reach a project's team. See specs/intakes.md.
+	Intake Intake `json:"intake"`
+}
+
+// IntakeDeletedPayload Payload of `intake.deleted`.
+type IntakeDeletedPayload = map[string]any
+
+// IntakeKey The intake's name in addresses, unique in the workspace: lowercase letters, digits and hyphens, starting and ending with a letter or digit.
+type IntakeKey = string
+
+// IntakeKind support or security; security reports are seen only by the handlers, owners and admins. See specs/intakes.md, Kinds.
+type IntakeKind string
+
+// IntakeReplyName Whose name outside people see on replies: the workspace's or that of whoever replied.
+type IntakeReplyName string
+
+// IntakeUpdatedPayload Payload of `intake.updated`.
+type IntakeUpdatedPayload struct {
+	// Changes The changed fields (name, key, description_md, accepting, handler_actor_ids, reply_name, retention_days), `{from, to}` each.
+	Changes map[string]map[string]any `json:"changes"`
+	Version int64                     `json:"version"`
+}
 
 // Invitation defines model for Invitation.
 type Invitation struct {
@@ -17521,6 +17815,58 @@ type UpdateInitiativeMutationName string
 // UpdateInitiativeMutationVersion defines model for UpdateInitiativeMutation.Version.
 type UpdateInitiativeMutationVersion int
 
+// UpdateIntakeArgs Change an intake. See specs/mutations/updateIntake.md.
+type UpdateIntakeArgs struct {
+	// Fields Only the fields to change. The project and the kind can't be changed.
+	Fields struct {
+		Accepting     *bool   `json:"accepting,omitempty"`
+		DescriptionMd *string `json:"description_md,omitempty"`
+
+		// HandlerActorIds Replaces the handlers.
+		HandlerActorIds *[]openapi_types.UUID `json:"handler_actor_ids,omitempty"`
+
+		// Key The intake's name in addresses, unique in the workspace: lowercase letters, digits and hyphens, starting and ending with a letter or digit.
+		Key  *IntakeKey `json:"key,omitempty"`
+		Name *string    `json:"name,omitempty"`
+
+		// ReplyName Whose name outside people see on replies: the workspace's or that of whoever replied.
+		ReplyName     *IntakeReplyName `json:"reply_name,omitempty"`
+		RetentionDays *int             `json:"retention_days,omitempty"`
+	} `json:"fields"`
+
+	// IntakeId The intake.
+	IntakeId openapi_types.UUID `json:"intake_id"`
+}
+
+// UpdateIntakeMutation defines model for UpdateIntakeMutation.
+type UpdateIntakeMutation struct {
+	// Args Change an intake. See specs/mutations/updateIntake.md.
+	Args UpdateIntakeArgs `json:"args"`
+
+	// Base What the client based the mutation on, for the three-way check. Omit for last-writer-wins.
+	Base *MutationBase `json:"base,omitempty"`
+
+	// ClientMutationId Client-generated UUIDv7. Resending a mutation with the same id returns the original result.
+	ClientMutationId openapi_types.UUID `json:"client_mutation_id"`
+
+	// Evidence What an agent or app offers as proof for a change. Shown to reviewers; never trusted for permission decisions.
+	Evidence *Evidence `json:"evidence,omitempty"`
+
+	// IssuedAt When the client issued the mutation. Informational; the server orders by arrival.
+	IssuedAt *time.Time                  `json:"issued_at,omitempty"`
+	Name     UpdateIntakeMutationName    `json:"name"`
+	Version  UpdateIntakeMutationVersion `json:"version"`
+
+	// ViaApp Set only by a signed-in user's client when the mutation was requested by an installed app through the app bridge (specs/app-bridge.md): the app's actor id. The server then records the app as the actor and the user as on_behalf_of, and requires both the user's permissions and the app's granted scopes.
+	ViaApp *openapi_types.UUID `json:"via_app,omitempty"`
+}
+
+// UpdateIntakeMutationName defines model for UpdateIntakeMutation.Name.
+type UpdateIntakeMutationName string
+
+// UpdateIntakeMutationVersion defines model for UpdateIntakeMutation.Version.
+type UpdateIntakeMutationVersion int
+
 // UpdateItemFieldsArgs Change the title, body, priority, cycle, release, parent, dates or estimate of an item. See specs/mutations/updateItemFields.md.
 type UpdateItemFieldsArgs struct {
 	// Fields Only the fields to change. `null` clears a nullable field.
@@ -18282,6 +18628,9 @@ type WorkspaceConfig struct {
 	Projects []struct {
 		Cycles []Cycle `json:"cycles"`
 
+		// Intakes Ordered by name, then id; empty for guests. See specs/intakes.md.
+		Intakes []Intake `json:"intakes"`
+
 		// ItemTemplates Ordered by name, then id; see specs/item-templates.md
 		ItemTemplates []ItemTemplate `json:"item_templates"`
 		Labels        []Label        `json:"labels"`
@@ -18384,6 +18733,11 @@ type EventList struct {
 // InitiativeList defines model for InitiativeList.
 type InitiativeList struct {
 	Initiatives []Initiative `json:"initiatives"`
+}
+
+// IntakeList defines model for IntakeList.
+type IntakeList struct {
+	Intakes []Intake `json:"intakes"`
 }
 
 // ItemDetail defines model for ItemDetail.
@@ -22683,6 +23037,108 @@ func (t *Mutation) MergeDeleteItemTemplateMutation(v DeleteItemTemplateMutation)
 	return err
 }
 
+// AsCreateIntakeMutation returns the union data inside the Mutation as a CreateIntakeMutation
+func (t Mutation) AsCreateIntakeMutation() (CreateIntakeMutation, error) {
+	var body CreateIntakeMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromCreateIntakeMutation overwrites any union data inside the Mutation as the provided CreateIntakeMutation
+func (t *Mutation) FromCreateIntakeMutation(v CreateIntakeMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"createIntake"}`))
+	t.union = b
+	return err
+}
+
+// MergeCreateIntakeMutation performs a merge with any union data inside the Mutation, using the provided CreateIntakeMutation
+func (t *Mutation) MergeCreateIntakeMutation(v CreateIntakeMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"createIntake"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsUpdateIntakeMutation returns the union data inside the Mutation as a UpdateIntakeMutation
+func (t Mutation) AsUpdateIntakeMutation() (UpdateIntakeMutation, error) {
+	var body UpdateIntakeMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromUpdateIntakeMutation overwrites any union data inside the Mutation as the provided UpdateIntakeMutation
+func (t *Mutation) FromUpdateIntakeMutation(v UpdateIntakeMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"updateIntake"}`))
+	t.union = b
+	return err
+}
+
+// MergeUpdateIntakeMutation performs a merge with any union data inside the Mutation, using the provided UpdateIntakeMutation
+func (t *Mutation) MergeUpdateIntakeMutation(v UpdateIntakeMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"updateIntake"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsDeleteIntakeMutation returns the union data inside the Mutation as a DeleteIntakeMutation
+func (t Mutation) AsDeleteIntakeMutation() (DeleteIntakeMutation, error) {
+	var body DeleteIntakeMutation
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromDeleteIntakeMutation overwrites any union data inside the Mutation as the provided DeleteIntakeMutation
+func (t *Mutation) FromDeleteIntakeMutation(v DeleteIntakeMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"deleteIntake"}`))
+	t.union = b
+	return err
+}
+
+// MergeDeleteIntakeMutation performs a merge with any union data inside the Mutation, using the provided DeleteIntakeMutation
+func (t *Mutation) MergeDeleteIntakeMutation(v DeleteIntakeMutation) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	b, err = runtime.JSONMerge(b, []byte(`{"name":"deleteIntake"}`))
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsCreateInitiativeMutation returns the union data inside the Mutation as a CreateInitiativeMutation
 func (t Mutation) AsCreateInitiativeMutation() (CreateInitiativeMutation, error) {
 	var body CreateInitiativeMutation
@@ -24515,6 +24971,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsCreateFieldMutation()
 	case "createInitiative":
 		return t.AsCreateInitiativeMutation()
+	case "createIntake":
+		return t.AsCreateIntakeMutation()
 	case "createItem":
 		return t.AsCreateItemMutation()
 	case "createItemTemplate":
@@ -24543,6 +25001,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsDeleteDocumentMutation()
 	case "deleteInitiative":
 		return t.AsDeleteInitiativeMutation()
+	case "deleteIntake":
+		return t.AsDeleteIntakeMutation()
 	case "deleteItem":
 		return t.AsDeleteItemMutation()
 	case "deleteItemTemplate":
@@ -24697,6 +25157,8 @@ func (t Mutation) ValueByDiscriminator() (any, error) {
 		return t.AsUpdateFieldMutation()
 	case "updateInitiative":
 		return t.AsUpdateInitiativeMutation()
+	case "updateIntake":
+		return t.AsUpdateIntakeMutation()
 	case "updateItemFields":
 		return t.AsUpdateItemFieldsMutation()
 	case "updateItemTemplate":
@@ -25756,6 +26218,13 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /insights/series (the `GetInsightSeries` operationId).
 	GetInsightSeries(ctx context.Context, body GetInsightSeriesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListIntakes List the intakes of the workspace
+	//
+	// The ways people outside the workspace reach its teams, ordered by name and then id. Only intakes of projects the caller can see; guests get an empty list. Not paged: a workspace has at most 50. See specs/intakes.md.
+	//
+	// Corresponds with GET /intakes (the `ListIntakes` operationId).
+	ListIntakes(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListInvitations List pending invitations
 	//
@@ -27431,6 +27900,23 @@ func (c *Client) GetInsightSeriesWithBody(ctx context.Context, contentType strin
 // Corresponds with POST /insights/series (the `GetInsightSeries` operationId).
 func (c *Client) GetInsightSeries(ctx context.Context, body GetInsightSeriesJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetInsightSeriesRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListIntakes List the intakes of the workspace
+//
+// The ways people outside the workspace reach its teams, ordered by name and then id. Only intakes of projects the caller can see; guests get an empty list. Not paged: a workspace has at most 50. See specs/intakes.md.
+//
+// Corresponds with GET /intakes (the `ListIntakes` operationId).
+func (c *Client) ListIntakes(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListIntakesRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -30745,6 +31231,33 @@ func NewGetInsightSeriesRequestWithBody(server string, contentType string, body 
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewListIntakesRequest constructs an http.Request for the ListIntakes method
+func NewListIntakesRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/intakes"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -34436,6 +34949,15 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /insights/series (the `GetInsightSeries` operationId).
 	GetInsightSeriesWithResponse(ctx context.Context, body GetInsightSeriesJSONRequestBody, reqEditors ...RequestEditorFn) (*GetInsightSeriesResponse, error)
 
+	// ListIntakesWithResponse List the intakes of the workspace
+	//
+	// The ways people outside the workspace reach its teams, ordered by name and then id. Only intakes of projects the caller can see; guests get an empty list. Not paged: a workspace has at most 50. See specs/intakes.md.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /intakes (the `ListIntakes` operationId).
+	ListIntakesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListIntakesResponse, error)
+
 	// ListInvitationsWithResponse List pending invitations
 	//
 	// Owners and admins only. Create and revoke invitations with the inviteMember and revokeInvitation mutations.
@@ -37483,6 +38005,54 @@ func (r GetInsightSeriesResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetInsightSeriesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ListIntakesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *IntakeList
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListIntakesResponse) GetJSON200() *IntakeList {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r ListIntakesResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetBody returns the raw response body bytes
+func (r ListIntakesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListIntakesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListIntakesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListIntakesResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -41979,6 +42549,21 @@ func (c *ClientWithResponses) GetInsightSeriesWithResponse(ctx context.Context, 
 	return ParseGetInsightSeriesResponse(rsp)
 }
 
+// ListIntakesWithResponse List the intakes of the workspace
+//
+// The ways people outside the workspace reach its teams, ordered by name and then id. Only intakes of projects the caller can see; guests get an empty list. Not paged: a workspace has at most 50. See specs/intakes.md.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /intakes (the `ListIntakes` operationId).
+func (c *ClientWithResponses) ListIntakesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListIntakesResponse, error) {
+	rsp, err := c.ListIntakes(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListIntakesResponse(rsp)
+}
+
 // ListInvitationsWithResponse List pending invitations
 //
 // Owners and admins only. Create and revoke invitations with the inviteMember and revokeInvitation mutations.
@@ -44835,6 +45420,39 @@ func ParseGetInsightSeriesResponse(rsp *http.Response) (*GetInsightSeriesRespons
 			return nil, err
 		}
 		response.ApplicationproblemJSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListIntakesResponse parses an HTTP response from a ListIntakesWithResponse call
+func ParseListIntakesResponse(rsp *http.Response) (*ListIntakesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListIntakesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest IntakeList
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
 
 	}
 

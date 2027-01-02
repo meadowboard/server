@@ -172,6 +172,8 @@ paths:
         '200': { description: The view, content: { application/json: { schema: { $ref: '#/components/schemas/View' } } } }
         '403': { $ref: '#/components/responses/Problem' }
         '404': { $ref: '#/components/responses/Problem' }
+  /intakes:
+    get: { operationId: listIntakes, x-meadowboard-scopes: [projects:read], x-meadowboard-mcp-tool: list_intakes, summary: 'List the intakes of the workspace', description: 'The ways people outside the workspace reach its teams, ordered by name and then id. Only intakes of projects the caller can see; guests get an empty list. Not paged: a workspace has at most 50. See specs/intakes.md.', tags: [projects], responses: { '200': { $ref: '#/components/responses/IntakeList' }, '403': { $ref: '#/components/responses/Problem' } } }
   /initiatives:
     get: { operationId: listInitiatives, x-meadowboard-scopes: [projects:read], x-meadowboard-mcp-tool: list_initiatives, summary: 'List the initiatives of the workspace', description: 'Workspace-wide goals that group projects, ordered by name and then id, each with the projects in it that the caller can see. Not paged: a workspace has at most 500. Guests get an empty list. See specs/initiatives.md.', tags: [projects], responses: { '200': { $ref: '#/components/responses/InitiativeList' }, '403': { $ref: '#/components/responses/Problem' } } }
   /teams:
@@ -1818,6 +1820,9 @@ components:
       - createItemTemplate
       - updateItemTemplate
       - deleteItemTemplate
+      - createIntake
+      - updateIntake
+      - deleteIntake
       - createInitiative
       - updateInitiative
       - deleteInitiative
@@ -3537,6 +3542,113 @@ components:
           type: string
           format: uuid
           description: The template.
+    CreateIntakeArgs:
+      type: object
+      description: Create an intake. See specs/mutations/createIntake.md.
+      additionalProperties: false
+      required:
+      - intake_id
+      - project_id
+      - kind
+      - name
+      - key
+      properties:
+        intake_id:
+          type: string
+          format: uuid
+          description: Id of the new intake, a client-generated UUIDv7.
+        project_id:
+          type: string
+          format: uuid
+          description: The project that handles it.
+        kind:
+          $ref: '#/components/schemas/IntakeKind'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: What outside people see, unique in the workspace (compared case-insensitively).
+        key:
+          $ref: '#/components/schemas/IntakeKey'
+        description_md:
+          type: string
+          maxLength: 5000
+          default: ''
+          description: What the intake is for, shown to outside people before they write. CommonMark plus GFM tables and task lists. Raw HTML is stripped on write.
+        accepting:
+          type: boolean
+          default: true
+          description: Whether it takes new submissions.
+        handler_actor_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          uniqueItems: true
+          maxItems: 50
+          description: 'The people and agents who handle it: active members of the workspace who can see the project, not guests.'
+        reply_name:
+          $ref: '#/components/schemas/IntakeReplyName'
+        retention_days:
+          type: integer
+          minimum: 30
+          maximum: 3650
+          default: 730
+          description: Days a closed submission is kept before it is deleted.
+    UpdateIntakeArgs:
+      type: object
+      description: Change an intake. See specs/mutations/updateIntake.md.
+      additionalProperties: false
+      required:
+      - intake_id
+      - fields
+      properties:
+        intake_id:
+          type: string
+          format: uuid
+          description: The intake.
+        fields:
+          type: object
+          additionalProperties: false
+          minProperties: 1
+          description: Only the fields to change. The project and the kind can't be changed.
+          properties:
+            name:
+              type: string
+              minLength: 1
+              maxLength: 100
+            key:
+              $ref: '#/components/schemas/IntakeKey'
+            description_md:
+              type: string
+              maxLength: 5000
+            accepting:
+              type: boolean
+            handler_actor_ids:
+              type: array
+              items:
+                type: string
+                format: uuid
+              uniqueItems: true
+              maxItems: 50
+              description: Replaces the handlers.
+            reply_name:
+              $ref: '#/components/schemas/IntakeReplyName'
+            retention_days:
+              type: integer
+              minimum: 30
+              maximum: 3650
+    DeleteIntakeArgs:
+      type: object
+      description: Delete an intake. See specs/mutations/deleteIntake.md.
+      additionalProperties: false
+      required:
+      - intake_id
+      properties:
+        intake_id:
+          type: string
+          format: uuid
+          description: The intake.
     CreateInitiativeArgs:
       type: object
       description: Create an initiative. See specs/mutations/createInitiative.md.
@@ -7382,6 +7494,121 @@ components:
         - human
         - agent
         - app
+    CreateIntakeMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - createIntake
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/CreateIntakeArgs'
+      x-meadowboard-mutation:
+        creates: intake_id
+        scopes:
+        - 'projects:write'
+        events:
+        - intake.created
+        risk: high
+        commutative: false
+        config: { kind: intake, op: create, reversible: true }
+        reasons:
+          project.not_found: 404
+          project.archived: 400
+          intake.name_taken: 422
+          intake.key_taken: 422
+          intake.limit_reached: 422
+          intake.handler_not_member: 422
+          intake.handler_cannot_see_project: 422
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    UpdateIntakeMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - updateIntake
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/UpdateIntakeArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - intake.updated
+        risk: high
+        commutative: false
+        config: { kind: intake, op: update, reversible: true }
+        reasons:
+          intake.not_found: 404
+          project.archived: 400
+          intake.name_taken: 422
+          intake.key_taken: 422
+          intake.handler_not_member: 422
+          intake.handler_cannot_see_project: 422
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
+    DeleteIntakeMutation:
+      allOf:
+      - $ref: '#/components/schemas/MutationEnvelope'
+      - type: object
+        required:
+        - name
+        - version
+        - args
+        properties:
+          name:
+            type: string
+            enum:
+            - deleteIntake
+          version:
+            type: integer
+            enum:
+            - 1
+          args:
+            $ref: '#/components/schemas/DeleteIntakeArgs'
+      x-meadowboard-mutation:
+        scopes:
+        - 'projects:write'
+        events:
+        - intake.deleted
+        risk: high
+        commutative: true
+        config: { kind: intake, op: delete, reversible: true }
+        reasons:
+          intake.not_found: 404
+          project.archived: 400
+        proposable: false
+        actors:
+        - human
+        - agent
+        - app
     CreateInitiativeMutation:
       allOf:
       - $ref: '#/components/schemas/MutationEnvelope'
@@ -9658,6 +9885,9 @@ components:
       - $ref: '#/components/schemas/CreateItemTemplateMutation'
       - $ref: '#/components/schemas/UpdateItemTemplateMutation'
       - $ref: '#/components/schemas/DeleteItemTemplateMutation'
+      - $ref: '#/components/schemas/CreateIntakeMutation'
+      - $ref: '#/components/schemas/UpdateIntakeMutation'
+      - $ref: '#/components/schemas/DeleteIntakeMutation'
       - $ref: '#/components/schemas/CreateInitiativeMutation'
       - $ref: '#/components/schemas/UpdateInitiativeMutation'
       - $ref: '#/components/schemas/DeleteInitiativeMutation'
@@ -9787,6 +10017,9 @@ components:
           createItemTemplate: '#/components/schemas/CreateItemTemplateMutation'
           updateItemTemplate: '#/components/schemas/UpdateItemTemplateMutation'
           deleteItemTemplate: '#/components/schemas/DeleteItemTemplateMutation'
+          createIntake: '#/components/schemas/CreateIntakeMutation'
+          updateIntake: '#/components/schemas/UpdateIntakeMutation'
+          deleteIntake: '#/components/schemas/DeleteIntakeMutation'
           createInitiative: '#/components/schemas/CreateInitiativeMutation'
           updateInitiative: '#/components/schemas/UpdateInitiativeMutation'
           deleteInitiative: '#/components/schemas/DeleteInitiativeMutation'
@@ -10333,7 +10566,7 @@ components:
           description: 'Every project the caller can see, archived ones included, ordered by key'
           items:
             type: object
-            required: [project, statuses, labels, cycles, releases, item_templates, member_actor_ids]
+            required: [project, statuses, labels, cycles, releases, item_templates, intakes, member_actor_ids]
             properties:
               project: { $ref: '#/components/schemas/Project' }
               statuses: { type: array, items: { $ref: '#/components/schemas/Status' }, description: 'Ordered by position' }
@@ -10341,6 +10574,7 @@ components:
               cycles: { type: array, items: { $ref: '#/components/schemas/Cycle' } }
               releases: { type: array, items: { $ref: '#/components/schemas/Release' } }
               item_templates: { type: array, items: { $ref: '#/components/schemas/ItemTemplate' }, description: 'Ordered by name, then id; see specs/item-templates.md' }
+              intakes: { type: array, items: { $ref: '#/components/schemas/Intake' }, description: 'Ordered by name, then id; empty for guests. See specs/intakes.md.' }
               member_actor_ids: { type: array, items: { type: string, format: uuid }, description: 'Explicit project members, sorted by id; see specs/permissions.md' }
         teams: { type: array, items: { $ref: '#/components/schemas/Team' }, description: 'Ordered by key' }
         views: { type: array, items: { $ref: '#/components/schemas/View' }, description: 'Shared views the caller can see, oldest first. Personal views are left out.' }
@@ -10625,6 +10859,80 @@ components:
       - completed
       default: planned
       description: Where an initiative stands.
+    IntakeKind:
+      type: string
+      enum: [support, security]
+      description: 'support or security; security reports are seen only by the handlers, owners and admins. See specs/intakes.md, Kinds.'
+    IntakeKey:
+      type: string
+      minLength: 1
+      maxLength: 40
+      pattern: '^[a-z0-9]([a-z0-9-]*[a-z0-9])?$'
+      description: 'The intake''s name in addresses, unique in the workspace: lowercase letters, digits and hyphens, starting and ending with a letter or digit.'
+    IntakeReplyName:
+      type: string
+      enum: [workspace, person]
+      default: workspace
+      description: 'Whose name outside people see on replies: the workspace''s or that of whoever replied.'
+    Intake:
+      type: object
+      description: A way for people outside the workspace to reach a project's team. See specs/intakes.md.
+      required:
+      - id
+      - project_id
+      - kind
+      - name
+      - key
+      - description_md
+      - accepting
+      - handler_actor_ids
+      - reply_name
+      - retention_days
+      - version
+      - created_at
+      - updated_at
+      properties:
+        id:
+          type: string
+          format: uuid
+        project_id:
+          type: string
+          format: uuid
+        kind:
+          $ref: '#/components/schemas/IntakeKind'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        key:
+          $ref: '#/components/schemas/IntakeKey'
+        description_md:
+          type: string
+          maxLength: 5000
+        accepting:
+          type: boolean
+        handler_actor_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Sorted by id.
+        reply_name:
+          $ref: '#/components/schemas/IntakeReplyName'
+        retention_days:
+          type: integer
+          minimum: 30
+          maximum: 3650
+        version:
+          type: integer
+          format: int64
+          minimum: 1
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
     Initiative:
       type: object
       description: A workspace-wide goal that groups projects. See specs/initiatives.md.
@@ -11161,6 +11469,9 @@ components:
       - item_template.created
       - item_template.updated
       - item_template.deleted
+      - intake.created
+      - intake.updated
+      - intake.deleted
       - initiative.created
       - initiative.updated
       - initiative.deleted
@@ -12037,6 +12348,35 @@ components:
     ItemTemplateDeletedPayload:
       type: object
       description: Payload of `item_template.deleted`.
+      additionalProperties: false
+      properties: {}
+    IntakeCreatedPayload:
+      type: object
+      description: Payload of `intake.created`.
+      required:
+      - intake
+      additionalProperties: false
+      properties:
+        intake:
+          $ref: '#/components/schemas/Intake'
+    IntakeUpdatedPayload:
+      type: object
+      description: Payload of `intake.updated`.
+      required:
+      - changes
+      - version
+      additionalProperties: false
+      properties:
+        changes:
+          type: object
+          additionalProperties:
+            type: object
+            required: [from, to]
+          description: 'The changed fields (name, key, description_md, accepting, handler_actor_ids, reply_name, retention_days), `{from, to}` each.'
+        version: { type: integer, format: int64, minimum: 1 }
+    IntakeDeletedPayload:
+      type: object
+      description: Payload of `intake.deleted`.
       additionalProperties: false
       properties: {}
     InitiativeCreatedPayload:
@@ -13702,6 +14042,7 @@ components:
           - release
           - project_update
           - item_template
+          - intake
           - document
           - project_link
           - initiative
@@ -13835,6 +14176,9 @@ components:
         item_template.created: '#/components/schemas/ItemTemplateCreatedPayload'
         item_template.updated: '#/components/schemas/ItemTemplateUpdatedPayload'
         item_template.deleted: '#/components/schemas/ItemTemplateDeletedPayload'
+        intake.created: '#/components/schemas/IntakeCreatedPayload'
+        intake.updated: '#/components/schemas/IntakeUpdatedPayload'
+        intake.deleted: '#/components/schemas/IntakeDeletedPayload'
         initiative.created: '#/components/schemas/InitiativeCreatedPayload'
         initiative.updated: '#/components/schemas/InitiativeUpdatedPayload'
         initiative.deleted: '#/components/schemas/InitiativeDeletedPayload'
@@ -14594,6 +14938,7 @@ components:
     ProjectUpdateList: { description: 'Project updates, newest first', content: { application/json: { schema: { type: object, required: [updates, next_cursor], properties: { updates: { type: array, items: { $ref: '#/components/schemas/ProjectUpdate' } }, next_cursor: { type: [string, 'null'] } } } } } }
     DocumentList: { description: 'Documents, most recently changed first', content: { application/json: { schema: { type: object, required: [documents, next_cursor], properties: { documents: { type: array, items: { $ref: '#/components/schemas/Document' } }, next_cursor: { type: [string, 'null'] } } } } } }
     ItemTemplateList: { description: 'Item templates, by name', content: { application/json: { schema: { type: object, required: [templates], properties: { templates: { type: array, items: { $ref: '#/components/schemas/ItemTemplate' } } } } } } }
+    IntakeList: { description: 'Intakes, by name', content: { application/json: { schema: { type: object, required: [intakes], properties: { intakes: { type: array, items: { $ref: '#/components/schemas/Intake' } } } } } } }
     InitiativeList: { description: 'Initiatives, by name', content: { application/json: { schema: { type: object, required: [initiatives], properties: { initiatives: { type: array, items: { $ref: '#/components/schemas/Initiative' } } } } } } }
     CommentList: { description: Comments, content: { application/json: { schema: { type: object, required: [comments, next_cursor], properties: { comments: { type: array, items: { $ref: '#/components/schemas/Comment' } }, next_cursor: { type: [string, 'null'] } } } } } }
     WorklogList: { description: 'Worklogs, latest day first, with the item total', content: { application/json: { schema: { type: object, required: [worklogs, total_minutes, next_cursor], properties: { worklogs: { type: array, items: { $ref: '#/components/schemas/Worklog' } }, total_minutes: { type: integer, format: int64, minimum: 0, description: 'Minutes logged on the item in total' }, next_cursor: { type: [string, 'null'] } } } } } }

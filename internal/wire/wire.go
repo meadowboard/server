@@ -768,6 +768,33 @@ func FromItemTemplate(t store.ItemTemplate) ItemTemplate {
 		Estimate: t.Estimate, StatusID: t.StatusID, AssigneeActorID: t.AssigneeActorID, LabelIDs: labels, Version: t.Version, CreatedAt: t.CreatedAt.UTC(), UpdatedAt: t.UpdatedAt.UTC()}
 }
 
+// Intake is the Intake schema.
+type Intake struct {
+	ID              string    `json:"id"`
+	ProjectID       string    `json:"project_id"`
+	Kind            string    `json:"kind"`
+	Name            string    `json:"name"`
+	Key             string    `json:"key"`
+	DescriptionMD   string    `json:"description_md"`
+	Accepting       bool      `json:"accepting"`
+	HandlerActorIDs []string  `json:"handler_actor_ids"`
+	ReplyName       string    `json:"reply_name"`
+	RetentionDays   int       `json:"retention_days"`
+	Version         int64     `json:"version"`
+	CreatedAt       time.Time `json:"created_at"`
+	UpdatedAt       time.Time `json:"updated_at"`
+}
+
+// FromIntake converts a store intake.
+func FromIntake(n store.Intake) Intake {
+	handlers := n.HandlerActorIDs
+	if handlers == nil {
+		handlers = []string{}
+	}
+	return Intake{ID: n.ID, ProjectID: n.ProjectID, Kind: n.Kind, Name: n.Name, Key: n.Key, DescriptionMD: n.DescriptionMD, Accepting: n.Accepting,
+		HandlerActorIDs: handlers, ReplyName: n.ReplyName, RetentionDays: n.RetentionDays, Version: n.Version, CreatedAt: n.CreatedAt.UTC(), UpdatedAt: n.UpdatedAt.UTC()}
+}
+
 // Initiative is the Initiative schema.
 type Initiative struct {
 	ID            string    `json:"id"`

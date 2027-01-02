@@ -19,6 +19,7 @@ type configProjectJSON struct {
 	Cycles         []wire.Cycle        `json:"cycles"`
 	Releases       []wire.Release      `json:"releases"`
 	ItemTemplates  []wire.ItemTemplate `json:"item_templates"`
+	Intakes        []wire.Intake       `json:"intakes"`
 	MemberActorIDs []string            `json:"member_actor_ids"`
 }
 
@@ -72,6 +73,11 @@ func (a *API) getConfig(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out.Settings = wire.FromSettings(settings)
+	intakes, err := ws.DB.ListIntakes(ctx, v)
+	if err != nil {
+		a.internalError(w, r, "config: intakes", err)
+		return
+	}
 
 	for after := ""; ; {
 		projects, err := ws.DB.ListProjects(ctx, v, after, true, "", "", configPage)
@@ -91,7 +97,7 @@ func (a *API) getConfig(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			cp := configProjectJSON{Project: wire.FromProject(pr), Statuses: []wire.Status{}, Labels: []wire.Label{},
-				Cycles: []wire.Cycle{}, Releases: []wire.Release{}, ItemTemplates: []wire.ItemTemplate{}, MemberActorIDs: members}
+				Cycles: []wire.Cycle{}, Releases: []wire.Release{}, ItemTemplates: []wire.ItemTemplate{}, Intakes: []wire.Intake{}, MemberActorIDs: members}
 			for _, s := range wf.Statuses {
 				cp.Statuses = append(cp.Statuses, wire.FromStatus(s))
 			}
@@ -111,6 +117,11 @@ func (a *API) getConfig(w http.ResponseWriter, r *http.Request) {
 			}
 			for _, t := range templates {
 				cp.ItemTemplates = append(cp.ItemTemplates, wire.FromItemTemplate(t))
+			}
+			for _, n := range intakes {
+				if n.ProjectID == pr.ID {
+					cp.Intakes = append(cp.Intakes, wire.FromIntake(n))
+				}
 			}
 			out.Projects = append(out.Projects, cp)
 		}

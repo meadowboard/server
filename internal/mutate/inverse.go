@@ -275,6 +275,12 @@ func (e *Executor) configEntity(ctx context.Context, tx *store.Tx, author Caller
 			return nil, err
 		}
 		v = wire.FromItemTemplate(t)
+	case "intake":
+		n, err := tx.LockIntake(ctx, author.Viewer, id)
+		if err != nil {
+			return nil, err
+		}
+		v = wire.FromIntake(n)
 	case "view":
 		w, err := tx.LockView(ctx, author.Viewer, id)
 		if err != nil {
