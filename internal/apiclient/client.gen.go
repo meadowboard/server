@@ -5990,9 +5990,10 @@ func (e MutationName) Valid() bool {
 
 // Defines values for MutationPolicyActors.
 const (
-	MutationPolicyActorsAgent MutationPolicyActors = "agent"
-	MutationPolicyActorsApp   MutationPolicyActors = "app"
-	MutationPolicyActorsHuman MutationPolicyActors = "human"
+	MutationPolicyActorsAgent   MutationPolicyActors = "agent"
+	MutationPolicyActorsApp     MutationPolicyActors = "app"
+	MutationPolicyActorsContact MutationPolicyActors = "contact"
+	MutationPolicyActorsHuman   MutationPolicyActors = "human"
 )
 
 // Valid indicates whether the value is a known member of the MutationPolicyActors enum.
@@ -6001,6 +6002,8 @@ func (e MutationPolicyActors) Valid() bool {
 	case MutationPolicyActorsAgent:
 		return true
 	case MutationPolicyActorsApp:
+		return true
+	case MutationPolicyActorsContact:
 		return true
 	case MutationPolicyActorsHuman:
 		return true
@@ -8035,6 +8038,7 @@ func (e StopTimerMutationVersion) Valid() bool {
 const (
 	SubmitRequestArgsChannelApi   SubmitRequestArgsChannel = "api"
 	SubmitRequestArgsChannelEmail SubmitRequestArgsChannel = "email"
+	SubmitRequestArgsChannelForm  SubmitRequestArgsChannel = "form"
 )
 
 // Valid indicates whether the value is a known member of the SubmitRequestArgsChannel enum.
@@ -8043,6 +8047,8 @@ func (e SubmitRequestArgsChannel) Valid() bool {
 	case SubmitRequestArgsChannelApi:
 		return true
 	case SubmitRequestArgsChannelEmail:
+		return true
+	case SubmitRequestArgsChannelForm:
 		return true
 	default:
 		return false
@@ -8091,6 +8097,45 @@ func (e SupportIntakeKind) Valid() bool {
 	case SupportIntakeKindSecurity:
 		return true
 	case SupportIntakeKindSupport:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SupportMessageDirection.
+const (
+	SupportMessageDirectionIn  SupportMessageDirection = "in"
+	SupportMessageDirectionOut SupportMessageDirection = "out"
+)
+
+// Valid indicates whether the value is a known member of the SupportMessageDirection enum.
+func (e SupportMessageDirection) Valid() bool {
+	switch e {
+	case SupportMessageDirectionIn:
+		return true
+	case SupportMessageDirectionOut:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SupportRequestState.
+const (
+	SupportRequestStateClosed  SupportRequestState = "closed"
+	SupportRequestStateOpen    SupportRequestState = "open"
+	SupportRequestStateWaiting SupportRequestState = "waiting"
+)
+
+// Valid indicates whether the value is a known member of the SupportRequestState enum.
+func (e SupportRequestState) Valid() bool {
+	switch e {
+	case SupportRequestStateClosed:
+		return true
+	case SupportRequestStateOpen:
+		return true
+	case SupportRequestStateWaiting:
 		return true
 	default:
 		return false
@@ -15600,7 +15645,7 @@ type MutationName string
 
 // MutationPolicy A named mutation's x-meadowboard-mutation policy, as listMutations returns it.
 type MutationPolicy struct {
-	// Actors The actor kinds that may submit it
+	// Actors The actor kinds that may submit it. contact: a contact for themselves, from the support pages (specs/support-pages.md).
 	Actors []MutationPolicyActors `json:"actors"`
 
 	// Config Set for mutations that change workspace configuration; null otherwise.
@@ -18039,7 +18084,7 @@ type SubmitRequestArgs struct {
 	// BodyMd What they wrote. CommonMark plus GFM tables and task lists. Raw HTML is stripped on write.
 	BodyMd string `json:"body_md"`
 
-	// Channel How it arrived.
+	// Channel How it arrived. Only a contact uses form, and a contact always does (specs/support-pages.md).
 	Channel *SubmitRequestArgsChannel `json:"channel,omitempty"`
 
 	// Contact Who sent it. The contact with this address is used, or created when there is none.
@@ -18068,7 +18113,7 @@ type SubmitRequestArgs struct {
 	Subject string `json:"subject"`
 }
 
-// SubmitRequestArgsChannel How it arrived.
+// SubmitRequestArgsChannel How it arrived. Only a contact uses form, and a contact always does (specs/support-pages.md).
 type SubmitRequestArgsChannel string
 
 // SubmitRequestMutation defines model for SubmitRequestMutation.
@@ -18123,6 +18168,48 @@ type SupportMe struct {
 
 	// Email The address the session signed in with, in lower case.
 	Email string `json:"email"`
+}
+
+// SupportMessage defines model for SupportMessage.
+type SupportMessage struct {
+	// AuthorName The contact's name on their messages. On replies, the workspace's name or the name of whoever replied, as the intake's reply_name says.
+	AuthorName string    `json:"author_name"`
+	BodyMd     string    `json:"body_md"`
+	CreatedAt  time.Time `json:"created_at"`
+
+	// Direction in: from the contact. out: from the team.
+	Direction SupportMessageDirection `json:"direction"`
+	Id        openapi_types.UUID      `json:"id"`
+}
+
+// SupportMessageDirection in: from the contact. out: from the team.
+type SupportMessageDirection string
+
+// SupportRequest defines model for SupportRequest.
+type SupportRequest struct {
+	Id     openapi_types.UUID `json:"id"`
+	Intake struct {
+		Key  string `json:"key"`
+		Name string `json:"name"`
+	} `json:"intake"`
+	LastMessageAt time.Time `json:"last_message_at"`
+
+	// Number The request's reference is R- and this number.
+	Number     int       `json:"number"`
+	ReceivedAt time.Time `json:"received_at"`
+
+	// State waiting: for the contact. A request the team has not looked at yet is open.
+	State   SupportRequestState `json:"state"`
+	Subject string              `json:"subject"`
+}
+
+// SupportRequestState waiting: for the contact. A request the team has not looked at yet is open.
+type SupportRequestState string
+
+// SupportRequestDetail defines model for SupportRequestDetail.
+type SupportRequestDetail struct {
+	Messages []SupportMessage `json:"messages"`
+	Request  SupportRequest   `json:"request"`
 }
 
 // SyncClientMessage A frame the client sends on the sync stream. The server ignores unknown types.
@@ -20584,6 +20671,39 @@ type VerifySupportEmailCodeJSONBody struct {
 	Email openapi_types.Email `json:"email"`
 }
 
+// ListSupportRequestsParams defines parameters for ListSupportRequests.
+type ListSupportRequestsParams struct {
+	// Cursor Opaque cursor from a previous next_cursor
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit  *Limit  `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// SendSupportRequestJSONBody defines body for SendSupportRequest for application/json ContentType.
+type SendSupportRequestJSONBody struct {
+	BodyMd string `json:"body_md"`
+
+	// DisplayName The contact's name. Used only when the contact is created.
+	DisplayName *string `json:"display_name,omitempty"`
+
+	// Intake The intake's key.
+	Intake string `json:"intake"`
+
+	// MessageId Id of its first message, a client-generated UUIDv7.
+	MessageId openapi_types.UUID `json:"message_id"`
+
+	// RequestId Id of the new request, a client-generated UUIDv7.
+	RequestId openapi_types.UUID `json:"request_id"`
+	Subject   string             `json:"subject"`
+}
+
+// SendSupportMessageJSONBody defines body for SendSupportMessage for application/json ContentType.
+type SendSupportMessageJSONBody struct {
+	BodyMd string `json:"body_md"`
+
+	// MessageId Id of the new message, a client-generated UUIDv7.
+	MessageId openapi_types.UUID `json:"message_id"`
+}
+
 // SyncEventsParams defines parameters for SyncEvents.
 type SyncEventsParams struct {
 	After int64 `form:"after" json:"after"`
@@ -20759,6 +20879,12 @@ type RequestSupportEmailCodeJSONRequestBody RequestSupportEmailCodeJSONBody
 
 // VerifySupportEmailCodeJSONRequestBody defines body for VerifySupportEmailCode for application/json ContentType.
 type VerifySupportEmailCodeJSONRequestBody VerifySupportEmailCodeJSONBody
+
+// SendSupportRequestJSONRequestBody defines body for SendSupportRequest for application/json ContentType.
+type SendSupportRequestJSONRequestBody SendSupportRequestJSONBody
+
+// SendSupportMessageJSONRequestBody defines body for SendSupportMessage for application/json ContentType.
+type SendSupportMessageJSONRequestBody SendSupportMessageJSONBody
 
 // ReceiveEventJSONRequestBody defines body for ReceiveEvent for application/json ContentType.
 type ReceiveEventJSONRequestBody = Event
@@ -28577,6 +28703,56 @@ type ClientInterface interface {
 	// Corresponds with GET /support/me (the `GetSupportMe` operationId).
 	GetSupportMe(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListSupportRequests List the signed-in contact's requests, newest first
+	//
+	// Only the contact's own requests, in every intake, ordered by received_at, newest first, then by id. See specs/support-pages.md, Their requests.
+	//
+	// Corresponds with GET /support/requests (the `ListSupportRequests` operationId).
+	ListSupportRequests(ctx context.Context, params *ListSupportRequestsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SendSupportRequestWithBody Send a new request as the signed-in contact
+	//
+	// Runs submitRequest with the contact as its actor and channel form. Answers 202 once the server has taken it, whether it became a request, was held or was dropped. See specs/support-pages.md, Their requests.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /support/requests (the `SendSupportRequest` operationId).
+	SendSupportRequestWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SendSupportRequest Send a new request as the signed-in contact
+	//
+	// Runs submitRequest with the contact as its actor and channel form. Answers 202 once the server has taken it, whether it became a request, was held or was dropped. See specs/support-pages.md, Their requests.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /support/requests (the `SendSupportRequest` operationId).
+	SendSupportRequest(ctx context.Context, body SendSupportRequestJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetSupportRequest Get one of the signed-in contact's requests with its messages
+	//
+	// request.not_found for anyone else's request. Messages are oldest first. See specs/support-pages.md, Their requests.
+	//
+	// Corresponds with GET /support/requests/{requestId} (the `GetSupportRequest` operationId).
+	GetSupportRequest(ctx context.Context, requestId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SendSupportMessageWithBody Add a message to one of the signed-in contact's requests
+	//
+	// Runs addContactMessage with the contact as its actor. Answers 202 once the server has taken it, whether it was added, held or dropped. See specs/support-pages.md, Their requests.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /support/requests/{requestId}/messages (the `SendSupportMessage` operationId).
+	SendSupportMessageWithBody(ctx context.Context, requestId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SendSupportMessage Add a message to one of the signed-in contact's requests
+	//
+	// Runs addContactMessage with the contact as its actor. Answers 202 once the server has taken it, whether it was added, held or dropped. See specs/support-pages.md, Their requests.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /support/requests/{requestId}/messages (the `SendSupportMessage` operationId).
+	SendSupportMessage(ctx context.Context, requestId openapi_types.UUID, body SendSupportMessageJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// SignOutSupport End the current contact session
 	//
 	// Corresponds with POST /support/sign-out (the `SignOutSupport` operationId).
@@ -31058,6 +31234,116 @@ func (c *Client) GetSupportIntake(ctx context.Context, key string, reqEditors ..
 // Corresponds with GET /support/me (the `GetSupportMe` operationId).
 func (c *Client) GetSupportMe(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetSupportMeRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListSupportRequests List the signed-in contact's requests, newest first
+//
+// Only the contact's own requests, in every intake, ordered by received_at, newest first, then by id. See specs/support-pages.md, Their requests.
+//
+// Corresponds with GET /support/requests (the `ListSupportRequests` operationId).
+func (c *Client) ListSupportRequests(ctx context.Context, params *ListSupportRequestsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListSupportRequestsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SendSupportRequestWithBody Send a new request as the signed-in contact
+//
+// Runs submitRequest with the contact as its actor and channel form. Answers 202 once the server has taken it, whether it became a request, was held or was dropped. See specs/support-pages.md, Their requests.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /support/requests (the `SendSupportRequest` operationId).
+func (c *Client) SendSupportRequestWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSendSupportRequestRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SendSupportRequest Send a new request as the signed-in contact
+//
+// Runs submitRequest with the contact as its actor and channel form. Answers 202 once the server has taken it, whether it became a request, was held or was dropped. See specs/support-pages.md, Their requests.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /support/requests (the `SendSupportRequest` operationId).
+func (c *Client) SendSupportRequest(ctx context.Context, body SendSupportRequestJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSendSupportRequestRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetSupportRequest Get one of the signed-in contact's requests with its messages
+//
+// request.not_found for anyone else's request. Messages are oldest first. See specs/support-pages.md, Their requests.
+//
+// Corresponds with GET /support/requests/{requestId} (the `GetSupportRequest` operationId).
+func (c *Client) GetSupportRequest(ctx context.Context, requestId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetSupportRequestRequest(c.Server, requestId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SendSupportMessageWithBody Add a message to one of the signed-in contact's requests
+//
+// Runs addContactMessage with the contact as its actor. Answers 202 once the server has taken it, whether it was added, held or dropped. See specs/support-pages.md, Their requests.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /support/requests/{requestId}/messages (the `SendSupportMessage` operationId).
+func (c *Client) SendSupportMessageWithBody(ctx context.Context, requestId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSendSupportMessageRequestWithBody(c.Server, requestId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// SendSupportMessage Add a message to one of the signed-in contact's requests
+//
+// Runs addContactMessage with the contact as its actor. Answers 202 once the server has taken it, whether it was added, held or dropped. See specs/support-pages.md, Their requests.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /support/requests/{requestId}/messages (the `SendSupportMessage` operationId).
+func (c *Client) SendSupportMessage(ctx context.Context, requestId openapi_types.UUID, body SendSupportMessageJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSendSupportMessageRequest(c.Server, requestId, body)
 	if err != nil {
 		return nil, err
 	}
@@ -36060,6 +36346,193 @@ func NewGetSupportMeRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewListSupportRequestsRequest constructs an http.Request for the ListSupportRequests method
+func NewListSupportRequestsRequest(server string, params *ListSupportRequestsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/support/requests"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSendSupportRequestRequest calls the generic SendSupportRequest builder with application/json body
+func NewSendSupportRequestRequest(server string, body SendSupportRequestJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSendSupportRequestRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewSendSupportRequestRequestWithBody constructs an http.Request for the SendSupportRequest method, with any body, and a specified content type
+func NewSendSupportRequestRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/support/requests"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetSupportRequestRequest constructs an http.Request for the GetSupportRequest method
+func NewGetSupportRequestRequest(server string, requestId openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "requestId", requestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/support/requests/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewSendSupportMessageRequest calls the generic SendSupportMessage builder with application/json body
+func NewSendSupportMessageRequest(server string, requestId openapi_types.UUID, body SendSupportMessageJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSendSupportMessageRequestWithBody(server, requestId, "application/json", bodyReader)
+}
+
+// NewSendSupportMessageRequestWithBody constructs an http.Request for the SendSupportMessage method, with any body, and a specified content type
+func NewSendSupportMessageRequestWithBody(server string, requestId openapi_types.UUID, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "requestId", requestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/support/requests/" + pathParam0 + "/messages"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewSignOutSupportRequest constructs an http.Request for the SignOutSupport method
 func NewSignOutSupportRequest(server string) (*http.Request, error) {
 	var err error
@@ -38034,6 +38507,60 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /support/me (the `GetSupportMe` operationId).
 	GetSupportMeWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetSupportMeResponse, error)
+
+	// ListSupportRequestsWithResponse List the signed-in contact's requests, newest first
+	//
+	// Only the contact's own requests, in every intake, ordered by received_at, newest first, then by id. See specs/support-pages.md, Their requests.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /support/requests (the `ListSupportRequests` operationId).
+	ListSupportRequestsWithResponse(ctx context.Context, params *ListSupportRequestsParams, reqEditors ...RequestEditorFn) (*ListSupportRequestsResponse, error)
+
+	// SendSupportRequestWithBodyWithResponse Send a new request as the signed-in contact
+	//
+	// Runs submitRequest with the contact as its actor and channel form. Answers 202 once the server has taken it, whether it became a request, was held or was dropped. See specs/support-pages.md, Their requests.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /support/requests (the `SendSupportRequest` operationId).
+	SendSupportRequestWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SendSupportRequestResponse, error)
+
+	// SendSupportRequestWithResponse Send a new request as the signed-in contact
+	//
+	// Runs submitRequest with the contact as its actor and channel form. Answers 202 once the server has taken it, whether it became a request, was held or was dropped. See specs/support-pages.md, Their requests.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /support/requests (the `SendSupportRequest` operationId).
+	SendSupportRequestWithResponse(ctx context.Context, body SendSupportRequestJSONRequestBody, reqEditors ...RequestEditorFn) (*SendSupportRequestResponse, error)
+
+	// GetSupportRequestWithResponse Get one of the signed-in contact's requests with its messages
+	//
+	// request.not_found for anyone else's request. Messages are oldest first. See specs/support-pages.md, Their requests.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /support/requests/{requestId} (the `GetSupportRequest` operationId).
+	GetSupportRequestWithResponse(ctx context.Context, requestId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetSupportRequestResponse, error)
+
+	// SendSupportMessageWithBodyWithResponse Add a message to one of the signed-in contact's requests
+	//
+	// Runs addContactMessage with the contact as its actor. Answers 202 once the server has taken it, whether it was added, held or dropped. See specs/support-pages.md, Their requests.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /support/requests/{requestId}/messages (the `SendSupportMessage` operationId).
+	SendSupportMessageWithBodyWithResponse(ctx context.Context, requestId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SendSupportMessageResponse, error)
+
+	// SendSupportMessageWithResponse Add a message to one of the signed-in contact's requests
+	//
+	// Runs addContactMessage with the contact as its actor. Answers 202 once the server has taken it, whether it was added, held or dropped. See specs/support-pages.md, Their requests.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /support/requests/{requestId}/messages (the `SendSupportMessage` operationId).
+	SendSupportMessageWithResponse(ctx context.Context, requestId openapi_types.UUID, body SendSupportMessageJSONRequestBody, reqEditors ...RequestEditorFn) (*SendSupportMessageResponse, error)
 
 	// SignOutSupportWithResponse End the current contact session
 	//
@@ -43926,6 +44453,253 @@ func (r GetSupportMeResponse) ContentType() string {
 	return ""
 }
 
+type ListSupportRequestsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		NextCursor nullable.Nullable[string] `json:"next_cursor"`
+		Requests   []SupportRequest          `json:"requests"`
+	}
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListSupportRequestsResponse) GetJSON200() *struct {
+	NextCursor nullable.Nullable[string] `json:"next_cursor"`
+	Requests   []SupportRequest          `json:"requests"`
+} {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r ListSupportRequestsResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r ListSupportRequestsResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetBody returns the raw response body bytes
+func (r ListSupportRequestsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListSupportRequestsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListSupportRequestsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListSupportRequestsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SendSupportRequestResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+	// ApplicationproblemJSON422 the response for an HTTP 422 `application/problem+json` response
+	ApplicationproblemJSON422 *Problem
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r SendSupportRequestResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r SendSupportRequestResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r SendSupportRequestResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r SendSupportRequestResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON422 returns the response for an HTTP 422 `application/problem+json` response
+func (r SendSupportRequestResponse) GetApplicationproblemJSON422() *Problem {
+	return r.ApplicationproblemJSON422
+}
+
+// GetBody returns the raw response body bytes
+func (r SendSupportRequestResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SendSupportRequestResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SendSupportRequestResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SendSupportRequestResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetSupportRequestResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *SupportRequestDetail
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetSupportRequestResponse) GetJSON200() *SupportRequestDetail {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r GetSupportRequestResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r GetSupportRequestResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetSupportRequestResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetSupportRequestResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetSupportRequestResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetSupportRequestResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type SendSupportMessageResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r SendSupportMessageResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r SendSupportMessageResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r SendSupportMessageResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r SendSupportMessageResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r SendSupportMessageResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r SendSupportMessageResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SendSupportMessageResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r SendSupportMessageResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type SignOutSupportResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -46579,6 +47353,96 @@ func (c *ClientWithResponses) GetSupportMeWithResponse(ctx context.Context, reqE
 		return nil, err
 	}
 	return ParseGetSupportMeResponse(rsp)
+}
+
+// ListSupportRequestsWithResponse List the signed-in contact's requests, newest first
+//
+// Only the contact's own requests, in every intake, ordered by received_at, newest first, then by id. See specs/support-pages.md, Their requests.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /support/requests (the `ListSupportRequests` operationId).
+func (c *ClientWithResponses) ListSupportRequestsWithResponse(ctx context.Context, params *ListSupportRequestsParams, reqEditors ...RequestEditorFn) (*ListSupportRequestsResponse, error) {
+	rsp, err := c.ListSupportRequests(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListSupportRequestsResponse(rsp)
+}
+
+// SendSupportRequestWithBodyWithResponse Send a new request as the signed-in contact
+//
+// Runs submitRequest with the contact as its actor and channel form. Answers 202 once the server has taken it, whether it became a request, was held or was dropped. See specs/support-pages.md, Their requests.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /support/requests (the `SendSupportRequest` operationId).
+func (c *ClientWithResponses) SendSupportRequestWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SendSupportRequestResponse, error) {
+	rsp, err := c.SendSupportRequestWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSendSupportRequestResponse(rsp)
+}
+
+// SendSupportRequestWithResponse Send a new request as the signed-in contact
+//
+// Runs submitRequest with the contact as its actor and channel form. Answers 202 once the server has taken it, whether it became a request, was held or was dropped. See specs/support-pages.md, Their requests.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /support/requests (the `SendSupportRequest` operationId).
+func (c *ClientWithResponses) SendSupportRequestWithResponse(ctx context.Context, body SendSupportRequestJSONRequestBody, reqEditors ...RequestEditorFn) (*SendSupportRequestResponse, error) {
+	rsp, err := c.SendSupportRequest(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSendSupportRequestResponse(rsp)
+}
+
+// GetSupportRequestWithResponse Get one of the signed-in contact's requests with its messages
+//
+// request.not_found for anyone else's request. Messages are oldest first. See specs/support-pages.md, Their requests.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /support/requests/{requestId} (the `GetSupportRequest` operationId).
+func (c *ClientWithResponses) GetSupportRequestWithResponse(ctx context.Context, requestId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetSupportRequestResponse, error) {
+	rsp, err := c.GetSupportRequest(ctx, requestId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetSupportRequestResponse(rsp)
+}
+
+// SendSupportMessageWithBodyWithResponse Add a message to one of the signed-in contact's requests
+//
+// Runs addContactMessage with the contact as its actor. Answers 202 once the server has taken it, whether it was added, held or dropped. See specs/support-pages.md, Their requests.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /support/requests/{requestId}/messages (the `SendSupportMessage` operationId).
+func (c *ClientWithResponses) SendSupportMessageWithBodyWithResponse(ctx context.Context, requestId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SendSupportMessageResponse, error) {
+	rsp, err := c.SendSupportMessageWithBody(ctx, requestId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSendSupportMessageResponse(rsp)
+}
+
+// SendSupportMessageWithResponse Add a message to one of the signed-in contact's requests
+//
+// Runs addContactMessage with the contact as its actor. Answers 202 once the server has taken it, whether it was added, held or dropped. See specs/support-pages.md, Their requests.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /support/requests/{requestId}/messages (the `SendSupportMessage` operationId).
+func (c *ClientWithResponses) SendSupportMessageWithResponse(ctx context.Context, requestId openapi_types.UUID, body SendSupportMessageJSONRequestBody, reqEditors ...RequestEditorFn) (*SendSupportMessageResponse, error) {
+	rsp, err := c.SendSupportMessage(ctx, requestId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSendSupportMessageResponse(rsp)
 }
 
 // SignOutSupportWithResponse End the current contact session
@@ -50988,6 +51852,196 @@ func ParseGetSupportMeResponse(rsp *http.Response) (*GetSupportMeResponse, error
 			return nil, err
 		}
 		response.ApplicationproblemJSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListSupportRequestsResponse parses an HTTP response from a ListSupportRequestsWithResponse call
+func ParseListSupportRequestsResponse(rsp *http.Response) (*ListSupportRequestsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListSupportRequestsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			NextCursor nullable.Nullable[string] `json:"next_cursor"`
+			Requests   []SupportRequest          `json:"requests"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSendSupportRequestResponse parses an HTTP response from a SendSupportRequestWithResponse call
+func ParseSendSupportRequestResponse(rsp *http.Response) (*SendSupportRequestResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SendSupportRequestResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 202:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetSupportRequestResponse parses an HTTP response from a GetSupportRequestWithResponse call
+func ParseGetSupportRequestResponse(rsp *http.Response) (*GetSupportRequestResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetSupportRequestResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest SupportRequestDetail
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSendSupportMessageResponse parses an HTTP response from a SendSupportMessageWithResponse call
+func ParseSendSupportMessageResponse(rsp *http.Response) (*SendSupportMessageResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SendSupportMessageResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 202:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
 
 	}
 

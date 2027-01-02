@@ -196,7 +196,27 @@ func submitRequest(ctx context.Context, m *Mutation) error {
 	if a.SenderAuthenticated != nil {
 		authenticated = *a.SenderAuthenticated
 	}
-	n, err := m.Tx.LockIntake(ctx, m.Caller.Viewer, a.IntakeID)
+	var n store.Intake
+	var err error
+	if m.Caller.Actor.Kind == "contact" {
+		// A contact writes for themselves, from the support pages
+		// (specs/support-pages.md): with their own address, through any
+		// intake, and verified by their session.
+		self, lockErr := m.Tx.LockContact(ctx, m.Caller.Actor.ID)
+		if lockErr != nil {
+			return lockErr
+		}
+		if self.Email != email {
+			return Reject(http.StatusForbidden, "permission.denied")
+		}
+		a.Channel, authenticated = "form", true
+		n, err = m.Tx.LockIntakeForContact(ctx, a.IntakeID)
+	} else {
+		if a.Channel == "form" {
+			return InvalidArg("/channel")
+		}
+		n, err = m.Tx.LockIntake(ctx, m.Caller.Viewer, a.IntakeID)
+	}
 	if errors.Is(err, store.ErrNotFound) {
 		return NotFound("intake")
 	} else if err != nil {
@@ -262,7 +282,16 @@ func addContactMessage(ctx context.Context, m *Mutation) error {
 	if err := checkRequestBody(&a.BodyMD, "/body_md"); err != nil {
 		return err
 	}
-	r, err := m.Tx.LockRequest(ctx, m.Caller.Viewer, a.RequestID)
+	authenticated := a.SenderAuthenticated == nil || *a.SenderAuthenticated
+	var r store.Request
+	var err error
+	if m.Caller.Actor.Kind == "contact" {
+		// Only their own requests, from the support pages.
+		r, err = m.Tx.LockContactRequest(ctx, m.Caller.Actor.ID, a.RequestID)
+		authenticated = true
+	} else {
+		r, err = m.Tx.LockRequest(ctx, m.Caller.Viewer, a.RequestID)
+	}
 	if errors.Is(err, store.ErrNotFound) {
 		return NotFound("request")
 	} else if err != nil {
@@ -273,12 +302,12 @@ func addContactMessage(ctx context.Context, m *Mutation) error {
 			return err
 		}
 	}
-	reason, drop, err := holdReason(ctx, m, r.IntakeID, r.Contact.Email, a.SenderAuthenticated == nil || *a.SenderAuthenticated)
+	reason, drop, err := holdReason(ctx, m, r.IntakeID, r.Contact.Email, authenticated)
 	if err != nil || drop {
 		return err
 	}
 	if reason != "" {
-		n, err := m.Tx.LockIntake(ctx, m.Caller.Viewer, r.IntakeID)
+		n, err := m.Tx.LockIntakeForContact(ctx, r.IntakeID)
 		if err != nil {
 			return err
 		}
