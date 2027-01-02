@@ -9646,6 +9646,8 @@ components:
       - $ref: '#/components/schemas/DeleteWorklogMutation'
       - $ref: '#/components/schemas/EraseItemMutation'
       - $ref: '#/components/schemas/EraseCommentMutation'
+      - $ref: '#/components/schemas/EraseDocumentMutation'
+      - $ref: '#/components/schemas/EraseProjectUpdateMutation'
       - $ref: '#/components/schemas/SetErasureHoldMutation'
       - $ref: '#/components/schemas/ErasePersonMutation'
       - $ref: '#/components/schemas/StartTimerMutation'
